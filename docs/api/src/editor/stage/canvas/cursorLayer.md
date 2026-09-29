@@ -1,6 +1,6 @@
 # src/editor/stage/canvas/cursorLayer.ts
 
-The cursor's own layer of the editor preview, split out of `previewCanvas.ts` so there is a real seam between the panels and the cursor - `drawCompositeFrame` (`hooks/stage/compositeFrame.ts`) calls this right after `drawPreview` returns its `PreviewGeom`, and Batch 2's `drawMasks`/`gradeCanvas` land in the gap between the two calls. Draws through `drawCursorSprite` (`../cursor/cursorPreview.ts`) at the cursor's zoom-projected position, scaled and clipped to the screen panel exactly as `drawPreview` scales and clips the screen and webcam panels - matching the export, which projects/scales the cursor after its own crop too.
+The cursor's own layer of the editor preview, split out of `previewCanvas.ts` so there is a real seam between the panels and the cursor - `drawCompositeFrame` (`hooks/stage/compositeFrame.ts`) calls this right after `drawPreview` returns its `PreviewGeom`, and `drawMasks` (the Highlight masks) and `gradeCanvas` land in the gap between the two calls. A Blur or Pixelate is not in that gap: it was applied to the screen frame before `drawPreview` composited it, so the cursor, like the webcam, is drawn over it. Draws through `drawCursorSprite` (`../cursor/cursorPreview.ts`) at the cursor's zoom-projected position, scaled and clipped to the screen panel exactly as `drawPreview` scales and clips the screen and webcam panels - matching the export, which projects/scales the cursor after its own crop too.
 
 ## drawCursorLayer
 

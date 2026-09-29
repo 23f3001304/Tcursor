@@ -24,6 +24,8 @@ Blend the held `prev` frame into `cur` over the destination rect, writing the re
 - `dst: RectF` - the rect the incoming picture occupies in `cur` (the new span's `src`). *Why the destination is the NEW rect:* the compositor is given one crop rect, and it has to be the one the panel is shaped for.
 - `alpha: f32` - the weight of `cur`: 0 at the switch instant, 1 at the end of the transition.
 
+**Who calls it.** `FrameRenderer::composite_at` (`composite.md`), up to twice a frame and always with layers that are already masked. For a CLIP dissolve, `prev` is the outgoing clip's latched frame, both rects are `scene.src` (an identity resample) and the result goes to `clip_buf`; for a display switch, `prev` is the held frame, `prev_src` is its span's rect and the result goes to `mix_buf`. In both, `cur` and `prev` were masked with the privacy masks live at their own instants before they get here, and this function knows nothing about masks: it is a plain linear blend.
+
 ### Behaviors worth knowing
 
 - `alpha >= 0.999` (and a `prev` of the wrong length) is a pure copy, so a caller always gets a complete frame back.

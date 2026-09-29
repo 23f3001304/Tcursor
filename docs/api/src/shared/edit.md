@@ -286,9 +286,9 @@ export interface EffectRegion {
 An editable effect region on the timeline: Spotlight, plus the three mask kinds. Held in `EditDoc.effects`. The `add_effect` / `update_effect` / `remove_effect` `EditOp`s mutate it; the timeline lays them into layers (`layoutRegions`) and draws each as a draggable pill. `layer: number` doubles as that timeline row-stacking index and, for regions overlapping at the same instant, an explicit priority - the preview's `spotlightPreview.ts` picks the highest-`layer` region active at a given time among `"spotlight"`-kind regions only (ties go to the last one in the array), mirroring the Rust `max_by_key` overlap rule.
 
 - `rect?: [number, number, number, number]` - *mask kinds only: `[x, y, w, h]` in CANVAS-FRACTION space - fractions of the recorded canvas, `[0, 1]` on each axis, `(0,0)` at its top left (spec 1.1). Absent on every doc written before masks existed, and on every Spotlight region forever.*
-- `strength?: number` - *blur radius or pixel-cell size, as a fraction of output height. Absent = the kind's default (unused by Highlight).*
+- `strength?: number` - *blur radius or pixel-cell size, as a fraction of the RECORDING's height (the video's own pixels, not the output's, so a camera zoom scales the effect with the content). Absent = the kind's default (unused by Highlight). Clamped to 0.002..0.12 (Rust `STRENGTH_RANGE`) on write and again when drawn.*
 - `roundness?: number` - *corner rounding of the mask rect, as a fraction of its SHORT side, 0..0.5. Absent = 0.06.*
-- `feather?: number` - *Spotlight: its own soft edge. Masks: reused as the mask's soft edge width, a fraction of output height. Absent = 0.010.*
+- `feather?: number` - *Spotlight: its own soft edge. Masks: reused as the mask's soft edge width, a fraction of output height for a Highlight and of the recording's height for a Blur or Pixelate. A Highlight's edge is centred on the rect's outline; a Blur or Pixelate's lies wholly outside it, so the whole rect is covered. Absent = 0.010.*
 - `dim?: number` - *Spotlight: max darkness outside the beam. Highlight (the mask kind): reused for the same purpose - how dark everything outside the rect goes. Absent = the global `clickfx.spotlight_dim` either way.*
 
 ## CaptionWord

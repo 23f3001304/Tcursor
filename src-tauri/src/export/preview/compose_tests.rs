@@ -97,34 +97,39 @@ fn an_empty_plan_latches_no_outgoing_frame() {
 }
 
 #[test]
-fn the_paused_dissolve_decodes_the_latched_frame_and_blends_it_at_the_incoming_weight() {
+fn the_paused_dissolve_decodes_the_latched_frame_and_hands_it_to_composite_at() {
     let src = include_str!("compose.rs");
     let at = |from: usize, needle: &str| {
         src[from..]
             .find(needle)
             .unwrap_or_else(|| panic!("{needle:?} is gone from the dissolve"))
     };
-    let d = at(0, "fn clip_dissolve");
-    let (latched, decode, blend) = (
-        at(d, "latched_ms("),
-        at(d, "decode_screen("),
-        at(d, "blend_into("),
-    );
+    let d = at(0, "fn latched_frame");
     assert!(
-        latched < decode && decode < blend,
-        "clip_dissolve must find the latched instant, decode it, then blend it"
+        at(d, "latched_ms(") < at(d, "decode_screen("),
+        "latched_frame must find the latched instant, then decode it"
     );
-    let body = &src[d..d + at(d, "\n}")];
+    let body = &src[d..d + at(d, "
+}")];
     assert!(
         !body.contains("clip_of("),
         "B4-R16: clip_of(prev_out_ms) lands on the frame AFTER the export's latch"
     );
     assert!(
-        body.contains("m.alpha"),
-        "the blend runs on the incoming clip's weight"
+        !body.contains("blend_into("),
+        "the blend belongs to composite_at, after each layer is masked at its own instant"
     );
+    let frame = &src[at(0, "fn composite_frame")..];
     assert!(
-        src[at(0, "fn composite_frame")..].contains("clip_dissolve("),
-        "composite_frame must run the dissolve"
+        frame.contains("latched_frame(") && frame.contains("latched.as_deref()"),
+        "composite_frame must hand the latched frame to composite_at"
+    );
+    let composite = include_str!("../render/composite.rs");
+    let clip = composite
+        .find("pose.clip_mix")
+        .expect("composite_at blends the clip dissolve");
+    assert!(
+        composite[clip..].contains("m.alpha"),
+        "the blend runs on the incoming clip's weight"
     );
 }

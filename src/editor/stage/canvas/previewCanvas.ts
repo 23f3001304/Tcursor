@@ -1,7 +1,15 @@
 import type { PreviewLayout } from "../../../shared/ipc";
 import { FULL_SRC } from "./sourceSpans";
 import { drawBackground, type StageBgState } from "./stageBg";
-import { coverDraw, drawScreenPanel, paintPanel, roundRect, type ScreenMix } from "./previewDraw";
+import {
+  coverDraw,
+  drawScreenPanel,
+  frameSize,
+  paintPanel,
+  roundRect,
+  type Frameable,
+  type ScreenMix,
+} from "./previewDraw";
 
 export { coverDraw, drawScreenPanel, paintPanel, roundRect };
 export type { ScreenMix };
@@ -26,7 +34,7 @@ export function drawPreview(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
-  screen: HTMLVideoElement,
+  screen: Frameable,
   webcam: HTMLVideoElement | null,
   cam: DrawCam,
   layout: PreviewLayout | null,
@@ -63,8 +71,7 @@ export function drawPreview(
   const screenAlpha = layout?.screenAlpha ?? 1;
   const src = layout?.src ?? FULL_SRC;
   drawScreenPanel(octx, layer, { dx, dy, dw, dh, r, w, h, alpha: screenAlpha, src }, screen, mix);
-  const vw = screen.videoWidth,
-    vh = screen.videoHeight;
+  const [vw, vh] = frameSize(screen);
 
   const scale = Math.max(cam.scale, 0.01);
   const cw = Math.max(1, w / scale),

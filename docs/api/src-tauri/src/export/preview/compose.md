@@ -11,7 +11,7 @@ The one-frame compositor behind every preview command: resolve the instant the c
 pub enum PreviewAt { Clip(u32), Out(u32) }
 ```
 
-Which clock the caller is speaking in. `Out(o)` is the editor's output time, what the `preview_frame` command takes since Batch 4. `Clip(t)` is source time, kept for `render_preview` (the uncached entry point behind `preview_frame_bench`), which measures a decode at a source instant and has no timeline to speak from.
+Which clock the caller is speaking in. `Out(o)` is the editor's output time, what the `preview_frame` command takes since Batch 4. `Clip(t)` is source time, for callers with no timeline to speak from: `preview_frame_bench` passes it because it measures a decode at a source instant. `render_preview` (the uncached entry point) takes a `PreviewAt` and lets its caller choose, so `tests/privacy_masks.rs` can ask for `Out(1200)` to land a frame inside a clip dissolve.
 
 ## at_instants
 
@@ -47,15 +47,17 @@ fn decode_screen(paths: &ProjectPaths, meta: &RenderMeta, time_ms: u32, buf: &mu
 
 Seek-decodes one screen frame at `time_ms` (source time) into `buf` as nv12 at the renderer's own crop. Factored out because `composite_frame` decodes up to THREE frames: the one at `time_ms`; the frame at `SpanMix::hold_ms` when the instant is inside a mid-take display switch; and, inside a clip dissolve, the frame `latched_ms` names. Each of those extra ones is the picture the EXPORT holds at that instant, so a ghost image in a paused preview frame is the export's own. Only the first is fatal: the other two drop their dissolve rather than fail the scrub, since only the export treats a screen decode as a deliverable.
 
-## clip_dissolve
+## latched_frame
 
 ```rust
-fn clip_dissolve(map: &TimeMap, meta: &RenderMeta, paths: &ProjectPaths, pose: &FramePose, cur: &[u8]) -> Option<Vec<u8>>
+fn latched_frame(map: &TimeMap, meta: &RenderMeta, paths: &ProjectPaths, pose: &FramePose) -> Option<Vec<u8>>
 ```
 
-The paused frame's half of the clip cross-dissolve, the mirror of the export's blend arm in `pipeline/frame_loop.rs`. `None` when the pose carries no `clip_mix` (every frame outside a dissolve window), when the plan is empty, or when the outgoing frame will not decode; otherwise the incoming frame `cur` with the outgoing clip's latched frame blended under it.
+The outgoing clip's latched frame, for the paused frame's clip cross-dissolve: the picture the export's frame loop holds in `Pipes::clip_held`. `None` when the pose carries no `clip_mix` (every frame outside a dissolve window), when the plan is empty, or when the outgoing frame will not decode; otherwise the NV12 frame decoded at the instant `latched_ms` names for `ClipMix::prev_out_ms`.
 
-Where the export already HOLDS the outgoing frame (Task 2 latches it at every join) the preview renders one instant and holds nothing, so it decodes that frame on the spot: one extra ffmpeg seek, and only on the frames inside a dissolve window. Everything else is the export's arm verbatim - `screen_mix::blend_into` over `pose.scene.src` for both source and destination rect, at `ClipMix::alpha`, which is the INCOMING clip's weight and runs on `camera::ease` (ruling B4-R1) because Task 3 resolved it that way; nothing here evaluates a curve. A failed decode is logged (`[PREVIEW] outgoing clip frame at ...`) the way the webcam failure beside it is and falls back to the unblended frame, rather than being swallowed by an `.ok()`.
+**It returns the frame unblended and unmasked.** The function used to be `clip_dissolve`: it took the incoming frame too, blended the latched one under it and handed back the blend, as the mirror of the export loop's blend arm. Both blends now live in `FrameRenderer::composite_at` (`composite.md`): it masks this frame with the privacy masks live at `prev_out_ms` and blends it under the incoming frame over `pose.scene.src` for both rects at `ClipMix::alpha`, which is the INCOMING clip's weight and runs on `camera::ease` (ruling B4-R1) because Task 3 resolved it that way; nothing here evaluates a curve. So the export and the paused preview run the very same masking and blending code and differ only in where the latched frame comes from.
+
+Where the export already HOLDS the outgoing frame (Task 2 latches it at every join) the preview renders one instant and holds nothing, so it decodes that frame on the spot: one extra ffmpeg seek, and only on the frames inside a dissolve window. A failed decode is logged (`[PREVIEW] outgoing clip frame at ...`) the way the webcam failure beside it is and the dissolve is dropped for that frame (`None`), rather than being swallowed by an `.ok()`.
 
 ## composite_frame
 
@@ -63,12 +65,14 @@ Where the export already HOLDS the outgoing frame (Task 2 latches it at every jo
 pub(super) fn composite_frame(renderer: &mut FrameRenderer, meta: &RenderMeta, paths: &ProjectPaths, at: PreviewAt) -> Result<Vec<u8>>
 ```
 
-One composited BGRA frame at `at`, for `render_preview` (which passes `Clip`) and the `preview_frame` command (which passes `Out`).
+One composited BGRA frame at `at`, for `render_preview` (which passes on whichever `PreviewAt` its caller gave it) and the `preview_frame` command (which passes `Out`).
 
 1. `reset_camera`, then `at_instants` for the `(out_ms, clip_ms)` pair and `walk_to(out_ms)` for the pose.
-2. `decode_screen` at `clip_ms` into the screen buffer; if `clip_dissolve` returns a blend, that becomes the screen buffer instead.
-3. `pose.mix` (a mid-take display switch) decodes its own held frame at `clip_of(hold_ms)`, passed to `composite_at` as `prev` so the compositor dissolves the panel geometry. This one still goes through `clip_of` because `SpanMix::hold_ms` is already the held frame's own output instant and not one millisecond before a join.
+2. `decode_screen` at `clip_ms` into the screen buffer, left RAW; then `latched_frame` for the clip dissolve's outgoing frame (`None` outside a dissolve window).
+3. `pose.mix` (a mid-take display switch) decodes its own held frame at `clip_of(hold_ms)`, passed to `composite_at` as `held` (the local variable is still called `prev`) so the compositor dissolves the panel geometry. This one still goes through `clip_of` because `SpanMix::hold_ms` is already the held frame's own output instant and not one millisecond before a join.
 4. The webcam, when `webcam.webm` exists, at `video_start + clip_ms` through the export's own `webcam_box` decode box. A read failure here logs and leaves the buffer as it was: `webcam.webm` routinely ends before `video.mp4`, and failing a whole preview frame for it would make the last seconds of a project un-scrubbable (see `mod.md` on the honest-failure rule this relaxes).
-5. `renderer.composite_at(&pose, &screen_buf, prev, wc_ref, &mut bgra)`.
+5. `renderer.composite_at(&pose, &screen_buf, prev.as_deref(), latched.as_deref(), wc_ref, &mut bgra)`: the raw current frame, the display switch's held frame and the clip dissolve's latched frame, each masked at its own instant and blended inside the renderer.
 
-**What is pinned and what is not.** The instants are unit tested (`at_instants`, `latched_ms`); the body needs a real recording, ffmpeg and a GPU, so the dissolve branch is held by `the_paused_dissolve_decodes_the_latched_frame_and_blends_it_at_the_incoming_weight`, a source pin over this file's own text in the shape of `fx_seam_tests.rs`: `clip_dissolve` must find the latched instant, decode it and then blend it, must not reach for `clip_of` (the B4-R16 regression), must blend at `m.alpha`, and `composite_frame` must call it. Whether the paused frame and the export's frame are the same PICTURE is the owner's look pass.
+**What is pinned and what is not.** The instants are unit tested (`at_instants`, `latched_ms`); the body needs a real recording, ffmpeg and a GPU, so the dissolve is held end to end by `a_clip_dissolve_keeps_the_latched_frame_masked_after_the_region_ends` in `tests/privacy_masks.rs`, which renders the paused frame at `PreviewAt::Out(1200)` and a real export and checks that a frame frozen from inside a blurred range is still blurred (`veil.md`). Whether the paused frame and the export's frame are the same PICTURE is the owner's look pass.
+
+**The source pin.** `the_paused_dissolve_decodes_the_latched_frame_and_hands_it_to_composite_at` in `compose_tests.rs` reads this file's own text in the shape of `fx_seam_tests.rs`: `latched_frame` finds the latched instant (`latched_ms`) before it decodes (`decode_screen`), never reaches for `clip_of` (the B4-R16 regression) and never blends; `composite_frame` calls it and passes `latched.as_deref()` to `composite_at`. It also reads `render/composite.rs` to check that the clip blend there still runs on the incoming clip's weight, `m.alpha`, since that blend moved out of this file.

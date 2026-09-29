@@ -190,27 +190,25 @@ fn the_mask_block_is_three_vec4_per_mask_and_the_grade_block_still_trails_it() {
 #[test]
 fn pack_masks_lays_out_three_vec4_per_slot_and_caps_at_eight() {
     use crate::export::fx::fx_masks::MaskDraw;
-    let d = |k: u32, a: f32| MaskDraw {
+    let d = |a: f32| MaskDraw {
         mn: [10.0, 20.0],
         mx: [110.0, 220.0],
         r: 6.0,
         feather_px: 11.0,
-        amount_px: 21.0,
         dim: 0.6,
-        kind: k,
         alpha: a,
     };
-    let packed = pack_masks(&[d(1, 0.5), d(3, 1.0)]);
+    let packed = pack_masks(&[d(0.5), d(1.0)]);
     assert_eq!(packed[0], [10.0, 20.0, 110.0, 220.0]);
-    assert_eq!(packed[1], [6.0, 11.0, 21.0, 1.0]);
+    assert_eq!(packed[1], [6.0, 11.0, 0.0, 1.0]);
     assert_eq!(packed[2], [0.6, 0.5, 0.0, 0.0]);
-    assert_eq!(packed[4][3], 3.0, "the second slot's kind id sits in b.w");
+    assert_eq!(packed[4][3], 1.0, "b.w marks the second slot as used");
     assert_eq!(packed[5][1], 1.0);
     assert_eq!(
         packed[6], [0.0; 4],
         "an unused slot stays zero, which is the empty marker"
     );
-    let many: Vec<MaskDraw> = (0..12).map(|_| d(2, 1.0)).collect();
+    let many: Vec<MaskDraw> = (0..12).map(|_| d(1.0)).collect();
     let packed = pack_masks(&many);
     assert_eq!(
         packed[3 * MAX_MASKS - 1][1],

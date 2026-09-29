@@ -8,9 +8,9 @@ The one rounded rectangle in the app. Three effects draw a rounded box - the spo
 pub fn rrect_sd(x: f32, y: f32, mn: [f32; 2], mx: [f32; 2], r: f32) -> f32
 ```
 
-The signed distance from the point `(x, y)` to the rounded rectangle bounded by `mn` and `mx` with corner radius `r`, in OUTPUT PIXELS: negative inside, zero on the edge, positive outside, and the magnitude is the real distance in either direction.
+The signed distance from the point `(x, y)` to the rounded rectangle bounded by `mn` and `mx` with corner radius `r`, in the pixels the caller's rect is in - output pixels for the highlight and the spotlight, SOURCE pixels for the privacy masks (`veil`): negative inside, zero on the edge, positive outside, and the magnitude is the real distance in either direction.
 
-*Why a distance rather than a coverage:* the mask feather divides by it (`maskdraw::cov` computes `clamp(0.5 - sd / feather_px, 0, 1)`), so a soft edge of any width falls straight out of the same number. A coverage has already collapsed the distance to a single antialiased pixel and cannot be widened afterwards.
+*Why a distance rather than a coverage:* the mask feather divides by it, so a soft edge of any width falls straight out of the same number. `maskdraw::cov` computes `clamp(0.5 - sd / feather_px, 0, 1)` for a highlight, an edge centred on the outline; `veil::Cover::at` computes `clamp(1 - sd / feather_px, 0, 1)` for a blur or pixelate, an edge that lies wholly outside the outline. A coverage has already collapsed the distance to a single antialiased pixel and cannot be widened afterwards.
 
 *Why the bounding-box corner reads positive once `r > 0`:* a rounded rect's corner arc is inset by `r` from the box's literal corner, so the pixel at `mn` exactly is legitimately OUTSIDE the shape. That is a property of a real rounded-rect SDF, not an off-by-one (see `a_corner_radius_rounds_the_corner_in_and_nothing_else`, and `spotdraw`'s `dim_camera_false_keeps_camera_rect_lit`, which probes the rect's centre for this reason).
 
@@ -18,7 +18,8 @@ The shape `fx_mask.wgsl`'s `rrect_sd` transcribes line for line; the WGSL takes 
 
 ### Used by
 
-- `src-tauri/src/export/fx/mask/maskdraw.rs` (`cov`) - the per-pixel mask coverage, feather included.
+- `src-tauri/src/export/fx/mask/maskdraw.rs` (`cov`) - the per-pixel highlight coverage, feather included.
+- `src-tauri/src/export/fx/mask/veil.rs` (`Cover::at`) - the per-sample coverage of a blur or pixelate, feather included and outward, in source pixels.
 - `src-tauri/src/export/fx/mask/rrect.rs` (`rrect_cov`) - the antialiased coverage below.
 
 ## rrect_cov

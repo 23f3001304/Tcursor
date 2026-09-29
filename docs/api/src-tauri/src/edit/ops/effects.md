@@ -1,6 +1,6 @@
 # src-tauri/src/edit/ops/effects.rs
 
-Effect-region edit ops (add/update/remove), split out of `api.rs` so each file stays focused. It covers all four `EffectKind` variants - Spotlight, and the three masks Blur, Pixelate and Highlight - and carries the mask validation with them: `clamp_rect` holds a mask's canvas-fraction rect inside the canvas with a minimum size, `strength` is clamped to `STRENGTH_RANGE` and `roundness` to `0..0.5`, `apply_effect`'s `AddEffect` arm seeds a mask with `MASK_SEED_RECT` while a spotlight gets no rect at all, and a spotlight ignores rect/strength/roundness exactly as a mask ignores mode and radius. `api::apply` delegates the three effect-op variants here.
+Effect-region edit ops (add/update/remove), split out of `api.rs` so each file stays focused. It covers all four `EffectKind` variants - Spotlight, and the three masks Blur, Pixelate and Highlight - and carries the mask validation with them: `clamp_rect` holds a mask's canvas-fraction rect inside the canvas with a minimum size, `strength` is clamped to `STRENGTH_RANGE` (defined in `edit/effect.rs` and imported here, so the export clamps to the same one) and `roundness` to `0..0.5`, `apply_effect`'s `AddEffect` arm seeds a mask with `MASK_SEED_RECT` while a spotlight gets no rect at all, and a spotlight ignores rect/strength/roundness exactly as a mask ignores mode and radius. `api::apply` delegates the three effect-op variants here.
 
 ## apply_effect
 
@@ -12,8 +12,8 @@ Applies an effect-region op:
 
 - `AddEffect { kind, start_ms, end_ms }` pushes a new `EffectRegion` with a generated id (`next_effect_id`: `e0`, `e1`, ... mirroring the zoom ids); a new mask is seeded with `MASK_SEED_RECT`.
 - `UpdateEffect { id, start_ms?, end_ms? }` patches the supplied fields of the matching region, then runs `region::clamp_order` on the result (M5) so a partial update can never leave `start_ms > end_ms` persisted.
-- `rect`: every component finite; `w` and `h` clamped to `[0.01, 1.0]`; `x` to `[0.0, 1.0 - w]` and `y` to `[0.0, 1.0 - h]`, so a mask can never leave the canvas. A non-finite rect is dropped and the stored one kept.
-- `strength`: clamped to `[0.002, 0.120]`. Below the floor a blur does nothing and a pixel cell is one pixel; above the ceiling the blur costs more than the frame.
+- `rect`: every component finite; `w` and `h` clamped to `[0.01, 1.0]`; `x` to `[0.0, 1.0 - w]` and `y` to `[0.0, 1.0 - h]`, so a mask can never leave the canvas. A non-finite rect is dropped and the stored one kept. A mask dragged against the border is therefore held exactly on it, which is the case `privacy::one` handles by pushing that edge past the frame.
+- `strength`: clamped to `STRENGTH_RANGE`, `[0.002, 0.120]`. Below the floor a blur does nothing and a pixel cell is one pixel; above the ceiling the blur costs more than the frame. (That last reason dates from when a blur's cost grew with its radius. `veil::blur` now runs on a downsampled grid, so the cost is roughly flat; the clamp itself is unchanged.) The clamp lives here only for what goes through an op: `privacy::one` applies the same range when it draws, so a document written some other way is held to it too.
 - `roundness`: clamped to `[0.0, 0.5]`, the range `CameraMove::roundness` uses.
 - `rect` is ignored on a Spotlight, and `mode`/`radius` on a mask, so a stale field can never change a look.
 - `RemoveEffect { id }` drops the region by id.

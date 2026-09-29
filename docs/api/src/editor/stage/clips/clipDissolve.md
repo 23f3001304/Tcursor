@@ -36,7 +36,7 @@ One window, in output milliseconds: where it opens, which clip is dissolving OUT
 export interface ClipMix { prevClip: number; prevOutMs: number; alpha: number }
 ```
 
-The mix at one output instant. `alpha` is the INCOMING clip's weight, so the panel is `alpha * incoming + (1 - alpha) * outgoing` and the boundary frame, where `alpha` is 0, is entirely the outgoing clip. `prevOutMs` is the last output millisecond before the window; the export latches on the PLAN entry that millisecond falls in, which is the lookup `preseekAt` makes rather than a mapping back to source.
+The mix at one output instant. `alpha` is the INCOMING clip's weight, so the panel is `alpha * incoming + (1 - alpha) * outgoing` and the boundary frame, where `alpha` is 0, is entirely the outgoing clip. `prevOutMs` is the last output millisecond before the window; the export latches on the PLAN entry that millisecond falls in, which is the lookup `preseekAt` makes rather than a mapping back to source. It is also the MOMENT the frozen outgoing picture comes from, so `compositeFrame.ts` masks the second video with the privacy masks live at `prevOutMs` and not at the instant on display, as the export does with Rust's `prev_out_ms`.
 
 ## clipDissolves
 
@@ -92,4 +92,4 @@ The SOURCE instant the second `<video>` should be parked on at `outMs`, or `null
 ### Used by
 
 - `../useStageEngine.md` - memoises `clipDissolves(p.map, p.clips)` and `preseekAt(dissolves, p.map, tOut)` once per render, returns `wantsScreenB: dissolves.length > 0` for the second element, and mirrors the list and the easing into the loop through `useSyncRefs`.
-- `../../hooks/stage/compositeFrame.md` - calls `clipMixAt` once per painted tick and hands the result to `drawPreview` as its `mix`.
+- `../../hooks/stage/compositeFrame.md` - calls `clipMixAt` once per painted tick, reads `prevOutMs` to mask the outgoing video (`privacyAt(effects, cm.prevOutMs)`), and hands the masked result to `drawPreview` as its `mix`.

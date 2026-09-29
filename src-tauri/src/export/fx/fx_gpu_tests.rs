@@ -187,15 +187,13 @@ fn seeded(p: GradePreset) -> GradeParams {
     .unwrap()
 }
 
-fn centred(kind: u32, amount_px: f32) -> MaskDraw {
+fn centred() -> MaskDraw {
     MaskDraw {
         mn: [32.0, 32.0],
         mx: [96.0, 96.0],
         r: 0.0,
         feather_px: 1.0,
-        amount_px,
         dim: 0.6,
-        kind,
         alpha: 1.0,
     }
 }
@@ -203,12 +201,9 @@ fn centred(kind: u32, amount_px: f32) -> MaskDraw {
 #[test]
 fn the_mask_and_grade_stages_agree_between_the_gpu_and_the_cpu() {
     let (w, h) = (128u32, 128u32);
-    for (kind, amount_px, preset) in [
-        (3u32, 0.0f32, GradePreset::Noir),
-        (2, 9.0, GradePreset::Cinematic),
-    ] {
+    for preset in [GradePreset::Noir, GradePreset::Cinematic] {
         let st = FxState {
-            masks: vec![centred(kind, amount_px)],
+            masks: vec![centred()],
             grade: Some(seeded(preset)),
             ..Default::default()
         };
@@ -224,7 +219,7 @@ fn the_mask_and_grade_stages_agree_between_the_gpu_and_the_cpu() {
         }
         assert!(
             worst <= 3,
-            "mask kind {kind} under {preset:?}: {worst} of 255 apart at ({}, {}), gpu {} vs cpu {}",
+            "highlight under {preset:?}: {worst} of 255 apart at ({}, {}), gpu {} vs cpu {}",
             (at / 4) as u32 % w,
             (at / 4) as u32 / w,
             gpu[at],

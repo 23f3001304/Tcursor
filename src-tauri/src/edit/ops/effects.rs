@@ -1,3 +1,4 @@
+use crate::edit::effect::STRENGTH_RANGE;
 use crate::edit::model::{EditDoc, EffectKind, EffectRegion};
 use crate::edit::ops::api::EditOp;
 use crate::edit::ops::region::{auto_layer, clamp_order, dur_bound};
@@ -14,7 +15,6 @@ fn next_effect_id(doc: &EditDoc) -> String {
 }
 
 pub const MASK_SEED_RECT: [f32; 4] = [0.35, 0.40, 0.30, 0.20];
-const STRENGTH_RANGE: (f32, f32) = (0.002, 0.120);
 
 pub fn clamp_rect(r: [f32; 4]) -> Option<[f32; 4]> {
     if r.iter().any(|v| !v.is_finite()) {

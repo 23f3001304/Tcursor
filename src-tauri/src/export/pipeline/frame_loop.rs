@@ -6,7 +6,6 @@ use crate::export::pipeline::bg_pipe::BgPipe;
 use crate::export::pipeline::plan_walk::{join_at, PlanCursor};
 use crate::export::pipeline::{ScreenPipe, WebcamPipe};
 use crate::export::remap::ClipSpan;
-use crate::export::render::screen_mix;
 use crate::export::render::FrameRenderer;
 use anyhow::{anyhow, Result};
 use std::path::{Path, PathBuf};
@@ -22,7 +21,6 @@ pub(super) struct Pipes {
     pub wc_frames: u64,
     pub held: Option<(usize, Vec<u8>)>,
     pub clip_held: Option<(usize, Vec<u8>)>,
-    pub mix_scratch: Vec<u8>,
 }
 
 #[derive(Default)]
@@ -131,8 +129,6 @@ pub(super) struct ClipDecode {
     pub wc_dims: (u32, u32),
     pub wc_bytes: usize,
     pub depth: usize,
-    pub sw: u32,
-    pub sh: u32,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -196,7 +192,6 @@ pub(super) fn run(
             let Pipes {
                 spipe,
                 clip_held,
-                mix_scratch,
                 last_webcam,
                 held,
                 ..
@@ -205,21 +200,9 @@ pub(super) fn run(
                 failed = Some(anyhow!("no screen frame held at output frame {j}"));
                 return false;
             };
-            let screen = match (pose.clip_mix, clip_held.as_ref()) {
-                (Some(m), Some((c, prev))) if *c == m.prev_clip => {
-                    screen_mix::blend_into(
-                        mix_scratch,
-                        screen,
-                        prev,
-                        dec.sw,
-                        dec.sh,
-                        pose.scene.src,
-                        pose.scene.src,
-                        m.alpha,
-                    );
-                    &mix_scratch[..]
-                }
-                _ => screen,
+            let latched = match (pose.clip_mix, clip_held.as_ref()) {
+                (Some(m), Some((c, prev))) if *c == m.prev_clip => Some(prev.as_slice()),
+                _ => None,
             };
             let wc_ref = last_webcam.as_ref().map(|(b, w, h)| (b.as_slice(), *w, *h));
             let prev = pose
@@ -228,7 +211,7 @@ pub(super) fn run(
                 .and_then(|m| held.as_ref().filter(|(i, _)| *i == m.prev_span))
                 .map(|(_, b)| b.as_slice());
             let to_hold = pose.hold.map(|i| (i, screen.to_vec()));
-            r.composite_at(pose, screen, prev, wc_ref, &mut out);
+            r.composite_at(pose, screen, prev, latched, wc_ref, &mut out);
             if let Some(h) = to_hold {
                 *held = Some(h);
             }

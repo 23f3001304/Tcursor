@@ -32,7 +32,7 @@ The cursor's per-frame position: the raw interpolated recording, or the rest/mov
 
 ## render
 
-Reusable per-frame renderer extracted from `exporter.rs`; owns all compositing state except raw decoders and the encoder sink. Key items: `OUT_FPS` constant (60, the preview/test default - export's own output rate comes from `ExportSettings.fps` instead); `RenderMeta` struct (decoder setup info returned by `new`); `FramePose` struct (resolved camera + scene for one frame); `FrameRenderer` struct, `FrameRenderer::new(paths, layout, fps, resolution, preview_cap) -> Result<(Self, RenderMeta)>`, `FrameRenderer::step_camera(t) -> FramePose`, `FrameRenderer::composite_at(pose, screen, webcam, out: &mut Vec<u8>)`; `select_compositor(layout) -> Box<dyn Compositor>`.
+Reusable per-frame renderer extracted from `exporter.rs`; owns all compositing state except raw decoders and the encoder sink. Key items: `OUT_FPS` constant (60, the preview/test default - export's own output rate comes from `ExportSettings.fps` instead); `RenderMeta` struct (decoder setup info returned by `new`); `FramePose` struct (resolved camera + scene for one frame); `FrameRenderer` struct, `FrameRenderer::new(paths, layout, fps, resolution, preview_cap) -> Result<(Self, RenderMeta)>`, `FrameRenderer::step_camera(t) -> FramePose`, `FrameRenderer::composite_at(pose, screen, held, latched, webcam, out: &mut Vec<u8>)` (masks each screen layer at its own instant, blends the clip and display-switch dissolves, then composites); `select_compositor(layout) -> Box<dyn Compositor>`.
 
 ## scene
 
@@ -40,7 +40,7 @@ Defines two-panel scene geometry, resolves `LayoutId` presets into output-pixel 
 
 ## preview
 
-Single-frame preview engine: renders one composited frame at an arbitrary scrub position from `edit.json`, reusing `FrameRenderer` so the preview is byte-faithful to the export. Key items: `render_preview(paths, time_ms) -> Result<Vec<u8>>` (fast-forwards step_camera, seek-decodes screen + webcam, composites, PNG-encodes via ffmpeg); `preview_frame(folder, out_ms) -> Result<String, String>` (Tauri command rendering the same frame through the warm cache at the doc's resolved aspect, downscaled to `PREVIEW_LONG_EDGE`, returns a JPEG data URL; it takes OUTPUT ms, where `render_preview` takes clip ms).
+Single-frame preview engine: renders one composited frame at an arbitrary scrub position from `edit.json`, reusing `FrameRenderer` so the preview is byte-faithful to the export. Key items: `render_preview(paths, at: PreviewAt, system) -> Result<Vec<u8>>` (fast-forwards step_camera, seek-decodes screen + webcam, composites, PNG-encodes via ffmpeg); `preview_frame(folder, out_ms) -> Result<String, String>` (Tauri command rendering the same frame through the warm cache at the doc's resolved aspect, downscaled to `PREVIEW_LONG_EDGE`, returns a JPEG data URL; it takes OUTPUT ms, where `render_preview` takes a `PreviewAt` and lets its caller pick the clock, output or clip).
 
 ## remap
 

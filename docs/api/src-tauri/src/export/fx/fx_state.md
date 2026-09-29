@@ -119,7 +119,7 @@ Complete renderer-agnostic description of all active FX at one output frame. Bui
 - `color` - *user-configured effect color as RGB bytes.*
 - `intensity` - *user-configured effect strength scalar.*
 - `hits` - *zero or more active click effects; always empty when `style` is `ClickFxStyle::None`.*
-- `masks` - *the mask rectangles live at this frame, in layer order. See `FxState::masks`.*
+- `masks` - *the Highlight rectangles live at this frame, in layer order. See `FxState::masks`.*
 - `spot` - *`None` when neither the spotlight toggle nor any Spotlight effect region is active at this frame.*
 - `video` - *`None` when no `VideoFxHold` pair is active at this frame.*
 
@@ -136,11 +136,11 @@ Complete renderer-agnostic description of all active FX at one output frame. Bui
 pub masks: Vec<crate::export::fx::fx_masks::MaskDraw>,
 ```
 
-The **blur, pixelate and highlight rectangles** live at this frame, already projected to output pixels and sorted by layer (`fx_masks::masks_at`). Empty for a project with no masks, which is every recording until someone draws one.
+The **Highlight rectangles** live at this frame, already projected to output pixels and sorted by layer (`fx_masks::masks_at`). Empty for a project with no highlights, which is every recording until someone draws one. Blur and Pixelate regions are not here: they are applied to the decoded recording before it is composited (`mask/privacy.md`, `mask/veil.md`), so a blur never passes through this pass or this list.
 
-*Why it is a `Vec` and not an `Option` like `spot`:* two spotlights at once is a lighting contradiction and `SpotlightSim` elects a winner, but two blurs over two different passwords must both be blurred. Masks compose; there is no winner to elect.
+*Why it is a `Vec` and not an `Option` like `spot`:* two spotlights at once is a lighting contradiction and `SpotlightSim` elects a winner, but two highlights over different parts of the frame must both be drawn. Masks compose; there is no winner to elect.
 
-*Why it rides the FX pass.* Blur and pixelate must re-sample the composited frame, and this is the one pass that has the frame uploaded as a texture. Like `lens`, it is **not a click effect**: `fx_state_at` never sets it, `render` attaches it afterwards, and a user who turned click animations off still gets the blur over their password. The renderers see the first `MAX_MASKS` here; `render` has already painted any beyond that on the CPU.
+*Why it rides the FX pass.* A highlight is a per-pixel multiply of the finished frame, and this is the one pass that already reads and writes every output pixel, so drawing it here costs no extra pass; it goes ahead of the grade so the grade takes a dimmed pixel. Like `lens`, it is **not a click effect**: `fx_state_at` never sets it, `render` attaches it afterwards, and a user who turned click animations off still gets their highlight. The renderers see the first `MAX_MASKS` here; `render` has already painted any beyond that on the CPU.
 
 ### FxState::lens
 
@@ -283,7 +283,7 @@ pub fn render(
 
 Per-frame entry point called by the exporter after compositing the base frame. Builds FX state, applies the renderer, then overlays captions.
 
-**Three of the things this pass draws are not click effects**, and all three are computed by the CALLER and merged in here rather than by `fx_state_at`: the cursor `lens`, the `masks` and the `grade`. `fx_state_at` only runs when `fx.enabled`, so anything built inside it disappears when a user turns click animations off. **Turning click animations off must not remove a blur over a password**, and it must not remove the glass cursor or the project's look either. So `render` builds its state as "whatever `fx_state_at` produced, OR an otherwise-inert `FxState` if any of the three is present", then attaches all three.
+**Three of the things this pass draws are not click effects**, and all three are computed by the CALLER and merged in here rather than by `fx_state_at`: the cursor `lens`, the `masks` (highlights) and the `grade`. `fx_state_at` only runs when `fx.enabled`, so anything built inside it disappears when a user turns click animations off. **Turning click animations off must not remove a highlight**, and it must not remove the glass cursor or the project's look either. So `render` builds its state as "whatever `fx_state_at` produced, OR an otherwise-inert `FxState` if any of the three is present", then attaches all three. A blur over a password is safe from that switch for a different reason now: it is applied to the recording in `FrameRenderer::composite_at` before this pass runs, and nothing here can turn it off.
 
 ### Inputs
 
@@ -293,18 +293,18 @@ Per-frame entry point called by the exporter after compositing the base frame. B
 - `events`, `actions`, `effects`, `scene`, `cam`, `cur`, `screen`, `has_webcam`, `sw`, `sh`, `region_t`, `ev_t`, `spot_sim` - forwarded verbatim to `fx_state_at`. `FrameRenderer::composite_at` passes `&self.cursor.screen()` (the `Cursor`'s own `ScreenInfo`, already used for its own `to_frame` conversions in `clicks`/`path::PathModel::new`) rather than storing a second copy, and `self.has_webcam` (computed once via `paths.webcam().exists()` in `FrameRenderer::new`).
 - `keys: &HotkeySettings` - hotkey bindings forwarded to `caption::overlay`. *Why:* captions label hotkey actions and need the binding strings to construct the text.*
 - `lens: Option<Lenses>` - the glass cursor shapes for this frame, placed by `lens::build::lenses_at` before the pass because the sprite they belong to is blitted after it. See `FxState::lens`.
-- `masks: Vec<MaskDraw>` - the mask rectangles for this frame, projected by `fx_masks::masks_at`, in layer order. See `FxState::masks`.
+- `masks: Vec<MaskDraw>` - the Highlight rectangles for this frame, projected by `fx_masks::masks_at`, in layer order. See `FxState::masks`.
 - `grade: Option<GradeParams>` - the project's colour grade, resolved once by `EditState::load` and carried on `FrameRenderer`. Like `lens` and `masks` it is attached to the state after `fx_state_at` has run, never by it. **It is not gated on `fx.enabled`:** turning click animations off must not remove the project's look, so a `Some` here builds a state on its own even when nothing else is active, and the `!fx.enabled` early return sits AFTER the renderer is applied rather than before it. See `FxState::grade`.
 
 ### The ninth mask
 
-The GPU uniform block holds `fx_uniforms::MAX_MASKS` (eight) masks. `render` splits the list at that point, hands the first eight to the renderer through `FxState::masks`, and paints **any beyond the eighth straight onto `out` with `maskdraw::draw_masks` before the renderer runs**. So the cap degrades instead of dropping a mask, at two costs worth knowing: a spilled mask is drawn by the CPU path even on a GPU machine, and because it lands before the pass it sits UNDER everything the pass draws - the kept masks, and the grade.
+The GPU uniform block holds `fx_uniforms::MAX_MASKS` (eight) masks, and only highlights reach it. `render` splits the list at that point, hands the first eight to the renderer through `FxState::masks`, and paints **any beyond the eighth straight onto `out` with `maskdraw::draw_masks` before the renderer runs**. So the cap degrades instead of dropping a highlight, at two costs worth knowing: a spilled highlight is drawn by the CPU path even on a GPU machine, and because it lands before the pass it sits UNDER everything the pass draws - the kept highlights, and the grade.
 
 ### Implementation
 
 1. Call `fx_state_at` only when `fx.enabled`; otherwise nothing is built from the click settings.
 2. Split `masks` at `MAX_MASKS` and CPU-paint the overflow onto `out`.
-3. `let extra = lens.is_some() || !masks.is_empty() || grade.is_some();` - if nothing was built but there IS an extra, stand up an inert `FxState` over `Default::default()` carrying only `fx.color` and `fx.intensity`, so the renderer has something to attach them to. All three bypass `fx.enabled` for the same reason: none of them is a click animation, and a user who turned click FX off still wants their blur, their glass cursor and their look.
+3. `let extra = lens.is_some() || !masks.is_empty() || grade.is_some();` - if nothing was built but there IS an extra, stand up an inert `FxState` over `Default::default()` carrying only `fx.color` and `fx.intensity`, so the renderer has something to attach them to. All three bypass `fx.enabled` for the same reason: none of them is a click animation, and a user who turned click FX off still wants their highlight, their glass cursor and their look.
 4. Attach `lens`, `masks` and `grade` to whichever state exists, then `r.apply(out, ow, oh, &state)`.
 5. Return before the hotkey captions when `!fx.enabled` - those ARE a click-FX feature, and this is the one thing the toggle really does switch off.
 6. Otherwise call `click::hotkeycap::overlay(out, ow, oh, actions, keys, ev_t, fx.captions)`. *Why `ev_t`:* captions label hotkey presses read straight from the action log, which is an event-clock stream, not a doc region.

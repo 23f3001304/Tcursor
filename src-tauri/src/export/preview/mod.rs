@@ -29,11 +29,11 @@ fn build_renderer(
 
 pub fn render_preview(
     paths: &ProjectPaths,
-    time_ms: u32,
+    at: PreviewAt,
     system: &dyn SystemPort,
 ) -> Result<Vec<u8>> {
     let (mut renderer, meta) = build_renderer(paths, system)?;
-    let bgra = composite_frame(&mut renderer, &meta, paths, PreviewAt::Clip(time_ms))?;
+    let bgra = composite_frame(&mut renderer, &meta, paths, at)?;
     png_encode(&bgra, meta.out_w, meta.out_h)
 }
 

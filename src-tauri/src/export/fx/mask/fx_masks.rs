@@ -1,6 +1,4 @@
-use crate::edit::effect::{
-    DEFAULT_BLUR, DEFAULT_MASK_FEATHER, DEFAULT_MASK_ROUNDNESS, DEFAULT_PIXEL,
-};
+use crate::edit::effect::{DEFAULT_MASK_FEATHER, DEFAULT_MASK_ROUNDNESS};
 use crate::edit::model::{EffectKind, EffectRegion};
 use crate::export::coordmap::{project, to_panel};
 use crate::export::fx::spot::spotlight_sim::region_alpha;
@@ -15,19 +13,8 @@ pub struct MaskDraw {
     pub mx: [f32; 2],
     pub r: f32,
     pub feather_px: f32,
-    pub amount_px: f32,
     pub dim: f32,
-    pub kind: u32,
     pub alpha: f32,
-}
-
-pub fn mask_kind_id(kind: EffectKind) -> u32 {
-    match kind {
-        EffectKind::Spotlight => 0,
-        EffectKind::Blur => 1,
-        EffectKind::Pixelate => 2,
-        EffectKind::Highlight => 3,
-    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -47,7 +34,7 @@ pub fn masks_at(
     let mut live: Vec<(u32, usize, &EffectRegion)> = effects
         .iter()
         .enumerate()
-        .filter(|(_, e)| e.kind.is_mask())
+        .filter(|(_, e)| e.kind == EffectKind::Highlight)
         .map(|(i, e)| (e.layer, i, e))
         .collect();
     live.sort_by_key(|(layer, i, _)| (*layer, *i));
@@ -73,10 +60,6 @@ fn one(
     }
     let (mn, mx) = project_rect(e.rect?, scene, cam, src_full, ow, oh)?;
     let short = (mx[0] - mn[0]).min(mx[1] - mn[1]);
-    let amount = e.strength.unwrap_or(match e.kind {
-        EffectKind::Pixelate => DEFAULT_PIXEL,
-        _ => DEFAULT_BLUR,
-    });
     Some(MaskDraw {
         mn,
         mx,
@@ -85,9 +68,7 @@ fn one(
                 .unwrap_or(DEFAULT_MASK_ROUNDNESS)
                 .clamp(0.0, 0.5),
         feather_px: oh as f32 * e.feather.unwrap_or(DEFAULT_MASK_FEATHER).max(0.0),
-        amount_px: oh as f32 * amount.max(0.0),
         dim: e.dim.unwrap_or(default_dim).clamp(0.0, 1.0),
-        kind: mask_kind_id(e.kind),
         alpha,
     })
 }

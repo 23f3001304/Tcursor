@@ -96,7 +96,7 @@ pub fn pack_masks(masks: &[crate::export::fx::fx_masks::MaskDraw]) -> [[f32; 4];
     let mut m = [[0.0f32; 4]; 3 * MAX_MASKS];
     for (i, d) in masks.iter().take(MAX_MASKS).enumerate() {
         m[i * 3] = [d.mn[0], d.mn[1], d.mx[0], d.mx[1]];
-        m[i * 3 + 1] = [d.r, d.feather_px, d.amount_px, d.kind as f32];
+        m[i * 3 + 1] = [d.r, d.feather_px, 0.0, 1.0];
         m[i * 3 + 2] = [d.dim, d.alpha, 0.0, 0.0];
     }
     m

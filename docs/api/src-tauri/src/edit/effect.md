@@ -42,9 +42,10 @@ An editable effect region on the timeline: Spotlight, plus the three mask kinds.
 
 - `layer` - *priority when this region overlaps another Spotlight region; higher wins.*
 - `rect` - *mask kinds only: `[x, y, w, h]` in CANVAS-FRACTION space - stored as fractions of the recorded canvas, `[0, 1]` on each axis, `(0,0)` at its top left (spec 1.1). Absent on every doc written before masks existed, and on every Spotlight region forever; a mask with no rect renders nothing rather than covering the frame.*
-- `strength` - *blur radius or pixel-cell size, as a fraction of output height. Absent = the kind's default (`DEFAULT_BLUR` 0.020, `DEFAULT_PIXEL` 0.018; unused by Highlight).*
+- `strength` - *blur radius or pixel-cell size, as a fraction of the RECORDING's height (the decoded screen frame's, in source pixels - not the output's, so a camera zoom scales the effect with the content). Absent = the kind's default (`DEFAULT_BLUR` 0.020, `DEFAULT_PIXEL` 0.018; unused by Highlight). Clamped to `STRENGTH_RANGE` both when written (`update_effect`) and when drawn (`privacy::one`).*
 - `roundness` - *corner rounding of the mask rect, as a fraction of its SHORT side, 0..0.5. Absent = 0.06 (`DEFAULT_MASK_ROUNDNESS`).*
-- `feather` - *Spotlight: its own soft edge. Masks: reused for the same purpose - the mask's soft edge width, a fraction of output height. Absent = 0.010 (`DEFAULT_MASK_FEATHER`).*
+- `feather` - *Spotlight: its own soft edge. Masks: reused for the same purpose - the mask's soft edge width, a fraction of output height for a Highlight and of the recording's height for a Blur or Pixelate. A Highlight's edge is centred on the rect's outline; a Blur or Pixelate's lies wholly OUTSIDE it (`veil::Cover::at`), so the whole rect is covered. Absent = 0.010 (`DEFAULT_MASK_FEATHER`).*
+- `fade_in_ms`, `fade_out_ms` - *a Spotlight or Highlight fades INSIDE its region (`spotlight_sim::region_alpha`). A Blur or Pixelate ramps OUTSIDE it - up over `fade_in_ms` before `start_ms`, down over `fade_out_ms` after `end_ms` - and the ramp scales the blur radius or the pixel cell, so the whole region is at full strength (`privacy::strength_at`).*
 - `dim` - *Spotlight: max darkness outside the beam. Highlight (the mask kind): reused for the same purpose - how dark everything outside the rect goes. Absent = the global `clickfx.spotlight_dim` either way.*
 
 ### Behaviors
@@ -61,7 +62,7 @@ An editable effect region on the timeline: Spotlight, plus the three mask kinds.
 pub const DEFAULT_BLUR: f32 = 0.020;
 ```
 
-The default blur radius (fraction of output height) when a Blur mask's `strength` is absent.
+The default blur radius (fraction of the recording's height) when a Blur mask's `strength` is absent.
 
 ## DEFAULT_PIXEL
 
@@ -69,7 +70,7 @@ The default blur radius (fraction of output height) when a Blur mask's `strength
 pub const DEFAULT_PIXEL: f32 = 0.018;
 ```
 
-The default pixel-cell size (fraction of output height) when a Pixelate mask's `strength` is absent.
+The default pixel-cell size (fraction of the recording's height) when a Pixelate mask's `strength` is absent.
 
 ## DEFAULT_MASK_ROUNDNESS
 
@@ -85,4 +86,12 @@ The default corner rounding (fraction of the mask rect's short side) when a mask
 pub const DEFAULT_MASK_FEATHER: f32 = 0.010;
 ```
 
-The default soft-edge width (fraction of output height) when a mask's `feather` is absent.
+The default soft-edge width (fraction of output height for a Highlight, of the recording's height for a Blur or Pixelate) when a mask's `feather` is absent.
+
+## STRENGTH_RANGE
+
+```rust
+pub const STRENGTH_RANGE: (f32, f32) = (0.002, 0.120);
+```
+
+The `(min, max)` a mask's `strength` is clamped to: 0.002 to 0.120 of the recording's height, about 2 to 130 px on a 1080 px recording. It is defined here, beside the defaults, so the two places that clamp share one number: `edit::ops::effects` clamps every `update_effect` write to it, and `export::fx::mask::privacy::one` clamps whatever strength the document holds when it resolves a mask to pixels, because a document can arrive without passing through an op (a hand-edited or older `edit.json`). The preview mirrors it as the literals 0.002 and 0.12 in `privacy.ts`'s `one`. Both defaults (`DEFAULT_BLUR`, `DEFAULT_PIXEL`) lie inside it. See `edit/ops/effects.md` for what each end is for.

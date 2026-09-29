@@ -4,7 +4,7 @@ Submodule overviews for the `fx` group. Six of them are folders - `caption`, `cl
 
 Six module aliases live here so callers outside `fx` keep the paths they had before the folders existed: `pub use self::caption::captiondraw`, `pub use self::lens as fx_lens`, `pub use self::lens::build as fx_lensbuild`, `pub use self::mask::{fx_masks, maskdraw}` and `pub use self::text::textdraw`. INVARIANT: they exist only for `export/cursor` and `export/render`; nothing inside `fx` may use them.
 
-The group also carries the FX shader itself, which is not a Rust module and so has no doc page of its own: **`fx.wgsl` + `fx_clicks.wgsl` + `fx_lens.wgsl` + `mask/fx_mask.wgsl` + `fx_grade.wgsl`**, five files `fx_gpu::build_pipeline` concatenates (in that order) into ONE wgpu shader module. `fx.wgsl` owns the `FxU` uniform struct, the bindings, the `FX_*`/`SP_*`/`VF_*` id constants, the vertex stage, the noise/nebula helpers, the shockwave UV warp and chromatic dispersion (both of which have to run before the frame is sampled) and the spotlight/video-FX blending; `fx_clicks.wgsl` owns the shared click timing (`fx_ease`, `fx_alpha`), the coverage helpers and `clicks(base, px, oh, style, n)`, the single function `fs_main` calls for every click style; `fx_lens.wgsl` owns the glass cursor material, `mask/fx_mask.wgsl` the three mask kinds and `fx_grade.wgsl` the colour grade. Everything that changes on its own schedule is kept in a file of its own; WGSL resolves module-scope names out of order, so `fs_main` calling `clicks`, `mask_fx` and `grade_fx` forward is legal. See `fx_gpu.md`.
+The group also carries the FX shader itself, which is not a Rust module and so has no doc page of its own: **`fx.wgsl` + `fx_clicks.wgsl` + `fx_lens.wgsl` + `mask/fx_mask.wgsl` + `fx_grade.wgsl`**, five files `fx_gpu::build_pipeline` concatenates (in that order) into ONE wgpu shader module. `fx.wgsl` owns the `FxU` uniform struct, the bindings, the `FX_*`/`SP_*`/`VF_*` id constants, the vertex stage, the noise/nebula helpers, the shockwave UV warp and chromatic dispersion (both of which have to run before the frame is sampled) and the spotlight/video-FX blending; `fx_clicks.wgsl` owns the shared click timing (`fx_ease`, `fx_alpha`), the coverage helpers and `clicks(base, px, oh, style, n)`, the single function `fs_main` calls for every click style; `fx_lens.wgsl` owns the glass cursor material, `mask/fx_mask.wgsl` the Highlight mask (Blur and Pixelate are not shader work; they are applied to the recording before compositing) and `fx_grade.wgsl` the colour grade. Everything that changes on its own schedule is kept in a file of its own; WGSL resolves module-scope names out of order, so `fs_main` calling `clicks`, `mask_fx` and `grade_fx` forward is legal. See `fx_gpu.md`.
 
 ## fx_state
 
@@ -16,7 +16,7 @@ Packs `FxState` into the `FxU` GPU uniform struct consumed by the FX shader, def
 
 ## fx_gpu
 
-GPU-backed `FxRenderer` that uploads the composited frame, runs the FX shader (the five `.wgsl` files concatenated into one module: masks, the colour grade, video FX, spotlight, click effects and the cursor lens), and reads processed pixels back into the caller's buffer. Key items: `GpuFx` struct, `GpuFx::new(ow, oh) -> Option<GpuFx>`, `GpuFx::apply(out, ow, oh, state)`.
+GPU-backed `FxRenderer` that uploads the composited frame, runs the FX shader (the five `.wgsl` files concatenated into one module: highlight masks, the colour grade, video FX, spotlight, click effects and the cursor lens), and reads processed pixels back into the caller's buffer. Key items: `GpuFx` struct, `GpuFx::new(ow, oh) -> Option<GpuFx>`, `GpuFx::apply(out, ow, oh, state)`.
 
 ## fx_gpu_pipeline
 
@@ -44,7 +44,7 @@ The glass cursor material: the shapes and the timing math (`lens/mod.rs`), where
 
 ## mask
 
-The rectangular masks - blur, pixelate, highlight - a user draws over the picture: the one rounded-rect distance the whole app shares (`mask/rrect.rs`), the projection from canvas fractions to output pixels (`mask/fx_masks.rs`), the CPU blit (`mask/maskdraw.rs`) and the shader half (`mask/fx_mask.wgsl`). See `mask/mod.md`.
+The rectangular masks - blur, pixelate, highlight - a user draws over the picture, in two halves. The Highlight is an effects-pass mask: the projection from canvas fractions to output pixels (`mask/fx_masks.rs`), the CPU blit (`mask/maskdraw.rs`) and the shader half (`mask/fx_mask.wgsl`). Blur and Pixelate are privacy masks applied to the decoded recording before compositing, not part of the FX pass: `mask/privacy.rs` resolves them in source pixels and `mask/veil.rs` blurs or pixelates the NV12 frame. The one rounded-rect distance the whole app shares is `mask/rrect.rs`. See `mask/mod.md`.
 
 ## caption
 

@@ -108,7 +108,6 @@ pub fn export(
         wc_frames: 0,
         held: None,
         clip_held: None,
-        mix_scratch: Vec::new(),
     };
 
     let map = r.time_map().clone();
@@ -133,8 +132,6 @@ pub fn export(
         wc_dims,
         wc_bytes,
         depth,
-        sw: meta.sw,
-        sh: meta.sh,
     };
     let (sent, timing) = frame_loop::run(
         &mut r,
@@ -158,7 +155,6 @@ pub fn export(
         wc_frames,
         held: _,
         clip_held: _,
-        mix_scratch: _,
     } = pipes;
     let had_webcam = wpipe.is_some();
     if let (Some(w), Some((buf, _, _))) = (wpipe.as_ref(), last_webcam) {
@@ -229,7 +225,8 @@ mod bench {
             folder: std::path::PathBuf::from(&folder),
         };
         let platform = crate::platform::current();
-        let png = crate::export::preview::render_preview(&paths, ms, platform.system.as_ref())
+        let at = crate::export::preview::PreviewAt::Clip(ms);
+        let png = crate::export::preview::render_preview(&paths, at, platform.system.as_ref())
             .expect("render failed");
         let out = std::env::temp_dir().join("tcursor-preview-frame.png");
         std::fs::write(&out, png).expect("write png");

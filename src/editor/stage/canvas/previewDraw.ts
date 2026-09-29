@@ -71,8 +71,14 @@ export interface ScreenPanelGeom {
   src: [number, number, number, number];
 }
 
+export type Frameable = HTMLVideoElement | HTMLCanvasElement;
+
+export function frameSize(src: Frameable): [number, number] {
+  return "videoWidth" in src ? [src.videoWidth, src.videoHeight] : [src.width, src.height];
+}
+
 export interface ScreenMix {
-  video: HTMLVideoElement;
+  video: Frameable;
   alpha: number;
 }
 
@@ -80,13 +86,12 @@ export function drawScreenPanel(
   octx: CanvasRenderingContext2D,
   layer: HTMLCanvasElement,
   g: ScreenPanelGeom,
-  screen: HTMLVideoElement,
+  screen: Frameable,
   mix: ScreenMix | null,
 ) {
-  const vw = screen.videoWidth,
-    vh = screen.videoHeight;
+  const [vw, vh] = frameSize(screen);
   if (!(vw > 0 && vh > 0) || g.alpha < 0.004) return;
-  const frame = (c: CanvasRenderingContext2D, v: HTMLVideoElement) =>
+  const frame = (c: CanvasRenderingContext2D, v: Frameable) =>
     c.drawImage(v, g.src[0] * vw, g.src[1] * vh, g.src[2] * vw, g.src[3] * vh, g.dx, g.dy, g.dw, g.dh);
   paintPanel(octx, g.alpha, layer, g.w, g.h, (c) => {
     c.save();
@@ -100,7 +105,7 @@ export function drawScreenPanel(
     c.save();
     roundRect(c, g.dx, g.dy, g.dw, g.dh, g.r);
     c.clip();
-    if (mix && mix.video.videoWidth > 0) {
+    if (mix && frameSize(mix.video)[0] > 0) {
       frame(c, mix.video);
       c.globalAlpha = Math.min(1, Math.max(0, mix.alpha));
     }

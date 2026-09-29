@@ -1,6 +1,6 @@
 # src/editor/stage/canvas/previewDraw.ts
 
-The Canvas2D primitives `drawPreview` composites with: the once-per-panel alpha blit, the cover-crop draw and the rounded-rect path. Split back out of `previewCanvas.ts` - they are the drawing vocabulary, not the frame recipe, and every one of them mirrors a specific piece of the export's shader. `drawScreenPanel` at the end (Batch 4 T7) is the one composite draw here rather than a primitive: the screen panel moved out of `drawPreview` whole, so the clip dissolve is one branch inside one function instead of a second copy of the panel.
+The Canvas2D primitives `drawPreview` composites with: the once-per-panel alpha blit, the cover-crop draw and the rounded-rect path. Split back out of `previewCanvas.ts` - they are the drawing vocabulary, not the frame recipe, and every one of them mirrors a specific piece of the export's shader. `drawScreenPanel` at the end (Batch 4 T7) is the one composite draw here rather than a primitive: the screen panel moved out of `drawPreview` whole, so the clip dissolve is one branch inside one function instead of a second copy of the panel. `Frameable` and `frameSize` let that panel draw either the screen `<video>` or the canvas `applyPrivacy` (`../mask/privacyLayer.ts`) returns when a Blur or Pixelate is live, without the panel code knowing which it got.
 
 ## paintPanel
 
@@ -65,23 +65,41 @@ export interface ScreenPanelGeom {
 
 Everything the screen panel needs for one frame, in one value: the panel rect and corner radius in canvas pixels, the canvas size `paintPanel`'s scratch layer is sized to, the layout's interpolated `screenAlpha`, and `src`, the active source span as a fraction of the RECORDED canvas. It is a struct rather than nine parameters because `drawPreview` resolves all nine in one place and hands them straight over.
 
+## Frameable
+
+```ts
+export type Frameable = HTMLVideoElement | HTMLCanvasElement;
+```
+
+Something the screen panel can draw a frame from and `frameSize` can measure: the screen `<video>` itself, or the canvas `applyPrivacy` returns in its place when a privacy mask is live (`../mask/privacyLayer.ts`, which hands back the `<video>` untouched when none is). A union of the two rather than `CanvasImageSource`, because the panel needs a size and the two get it differently.
+
+## frameSize
+
+```ts
+export function frameSize(src: Frameable): [number, number]
+```
+
+The width and height of a frame: `[videoWidth, videoHeight]` when `src` has a `videoWidth` (a `<video>`), else `[width, height]` (a canvas). A `<video>` with nothing decoded yet reports 0 by 0, so the `vw > 0 && vh > 0` guards that callers make mean "there is a frame" for either kind.
+
+Used by `drawScreenPanel` and `drawPreview` for the source dimensions the crop and `PreviewGeom.hasVideo` are computed from, and by `applyPrivacy` to size its work canvas.
+
 ## ScreenMix
 
 ```ts
-export interface ScreenMix { video: HTMLVideoElement; alpha: number }
+export interface ScreenMix { video: Frameable; alpha: number }
 ```
 
-The clip dissolve for one frame: the second hidden `<video>`, parked on the outgoing clip's tail, and the INCOMING clip's weight. `null` is the ordinary case and the one every document without a clip transition takes.
+The clip dissolve for one frame: the OUTGOING clip's frame - the second hidden `<video>`, parked on the outgoing clip's tail, or the canvas `applyPrivacy` drew its masked copy into while a privacy mask is live - and the INCOMING clip's weight. `null` is the ordinary case and the one every document without a clip transition takes.
 
 ## drawScreenPanel
 
 ```ts
 export function drawScreenPanel(octx: CanvasRenderingContext2D, layer: HTMLCanvasElement,
-  g: ScreenPanelGeom, screen: HTMLVideoElement, mix: ScreenMix | null)
+  g: ScreenPanelGeom, screen: Frameable, mix: ScreenMix | null)
 ```
 
-The screen panel's own draw, lifted out of `drawPreview` (Batch 4 T7) so the dissolve has somewhere to live: the drop shadow and the black backing once through `paintPanel`, then the video through the source span's crop, clipped to the rounded rect. With `mix` at `null` it is the block that used to sit inline, statement for statement, including its two guards (`videoWidth`/`videoHeight` above zero, `alpha` at least 0.004).
+The screen panel's own draw, lifted out of `drawPreview` (Batch 4 T7) so the dissolve has somewhere to live: the drop shadow and the black backing once through `paintPanel`, then the frame through the source span's crop, clipped to the rounded rect. `screen` is the current clip's frame, a `<video>` or a privacy-masked canvas (`Frameable`); the crop is a fraction of its own `frameSize`, so a canvas at the video's native size crops identically. With `mix` at `null` it is the block that used to sit inline, statement for statement, including its two guards (`frameSize` above zero on both axes, `alpha` at least 0.004).
 
-**The dissolve.** With a `mix` whose video has decoded (`videoWidth > 0`), the OUTGOING frame is drawn first at full alpha and the incoming one over it at `mix.alpha`, both through the same source rect and into the same destination rect, inside the same clip. That is `alpha * cur + (1 - alpha) * prev` within the panel, which is exactly what `screen_mix::blend_into` computes on the nv12 planes in the export. The shadow and the black backing happen ONCE, under both, because they are the panel and not the picture; and only the SCREEN plane dissolves, matching the export, where the webcam panel and the background are untouched at a clip boundary. A `mix` whose element has not decoded yet draws the incoming frame alone at full alpha, which is the pre-dissolve picture rather than a black flash.
+**The dissolve.** With a `mix` whose frame has decoded (`frameSize(mix.video)[0] > 0`), the OUTGOING frame is drawn first at full alpha and the incoming one over it at `mix.alpha`, both through the same source rect and into the same destination rect, inside the same clip. That is `alpha * cur + (1 - alpha) * prev` within the panel, which is exactly what `screen_mix::blend_into` computes on the nv12 planes in the export. The shadow and the black backing happen ONCE, under both, because they are the panel and not the picture; and only the SCREEN plane dissolves, matching the export, where the webcam panel and the background are untouched at a clip boundary. A `mix` whose frame has not decoded yet draws the incoming frame alone at full alpha, which is the pre-dissolve picture rather than a black flash.
 
-Both elements carry the same `src` attribute (the one screen proxy), so `vw`/`vh` read off the incoming element frame the outgoing one correctly too.
+Both frames are the same size - both elements carry the one screen proxy, and a privacy canvas is made at its source's native size - so `vw`/`vh` read off the incoming frame serve the outgoing one correctly too.

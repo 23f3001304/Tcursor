@@ -166,7 +166,7 @@ fn masks_at_projects_a_canvas_rect_through_the_scene() {
             _ => cam(2.2, 120.0, 90.0),
         };
         let got = masks_at(
-            &[mask(EffectKind::Blur, rect)],
+            &[mask(EffectKind::Highlight, rect)],
             &scene,
             c,
             SRC,
@@ -206,7 +206,7 @@ fn print_mask_parity_table() {
         ] {
             for r in rects {
                 let m = masks_at(
-                    &[mask(EffectKind::Blur, r)],
+                    &[mask(EffectKind::Highlight, r)],
                     &scene,
                     c,
                     SRC,

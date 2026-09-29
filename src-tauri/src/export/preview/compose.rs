@@ -1,8 +1,6 @@
 use crate::export::pipeline::ffio::RawDecoder;
 use crate::export::remap::TimeMap;
-use crate::export::render::{
-    screen_mix, FramePose, FrameRenderer, RenderMeta, OUT_FPS, OUT_STEP_MS,
-};
+use crate::export::render::{FramePose, FrameRenderer, RenderMeta, OUT_FPS, OUT_STEP_MS};
 use crate::session::paths::ProjectPaths;
 use anyhow::Result;
 
@@ -67,12 +65,11 @@ fn decode_screen(
     Ok(())
 }
 
-fn clip_dissolve(
+fn latched_frame(
     map: &TimeMap,
     meta: &RenderMeta,
     paths: &ProjectPaths,
     pose: &FramePose,
-    cur: &[u8],
 ) -> Option<Vec<u8>> {
     let m = pose.clip_mix?;
     let prev_ms = latched_ms(map, m.prev_out_ms, OUT_FPS)?;
@@ -81,18 +78,7 @@ fn clip_dissolve(
         eprintln!("[PREVIEW] outgoing clip frame at {prev_ms}ms: {e}");
         return None;
     }
-    let mut mixed = Vec::new();
-    screen_mix::blend_into(
-        &mut mixed,
-        cur,
-        &prev,
-        meta.sw,
-        meta.sh,
-        pose.scene.src,
-        pose.scene.src,
-        m.alpha,
-    );
-    Some(mixed)
+    Some(prev)
 }
 
 pub(super) fn composite_frame(
@@ -107,9 +93,7 @@ pub(super) fn composite_frame(
 
     let mut screen_buf = vec![0u8; meta.screen_bytes];
     decode_screen(paths, meta, time_ms, &mut screen_buf)?;
-    if let Some(mixed) = clip_dissolve(renderer.time_map(), meta, paths, &pose, &screen_buf) {
-        screen_buf = mixed;
-    }
+    let latched = latched_frame(renderer.time_map(), meta, paths, &pose);
 
     let prev = pose.mix.and_then(|m| {
         let clip = renderer.time_map().clip_of(m.hold_ms);
@@ -143,7 +127,14 @@ pub(super) fn composite_frame(
 
     let wc_ref = webcam.as_ref().map(|(b, w, h)| (b.as_slice(), *w, *h));
     let mut bgra = Vec::new();
-    renderer.composite_at(&pose, &screen_buf, prev.as_deref(), wc_ref, &mut bgra);
+    renderer.composite_at(
+        &pose,
+        &screen_buf,
+        prev.as_deref(),
+        latched.as_deref(),
+        wc_ref,
+        &mut bgra,
+    );
     Ok(bgra)
 }
 

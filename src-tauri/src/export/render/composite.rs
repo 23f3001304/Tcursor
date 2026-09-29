@@ -1,32 +1,75 @@
 use super::screen_mix;
 use super::{FramePose, FrameRenderer};
+use crate::edit::model::EffectRegion;
 use crate::export::coordmap::inset_rect;
+use crate::export::fx::mask::privacy::privacy_at;
+use crate::export::fx::mask::veil::apply_nv12;
+
+fn veiled<'a>(
+    buf: &'a mut Vec<u8>,
+    src: &'a [u8],
+    effects: &[EffectRegion],
+    (sw, sh): (u32, u32),
+    t: u32,
+) -> &'a [u8] {
+    let masks = privacy_at(effects, sw, sh, t);
+    if masks.is_empty() {
+        return src;
+    }
+    buf.clear();
+    buf.extend_from_slice(src);
+    apply_nv12(buf, sw, sh, &masks);
+    buf
+}
 
 impl FrameRenderer {
     pub fn composite_at(
         &mut self,
         pose: &FramePose,
         screen: &[u8],
-        prev: Option<&[u8]>,
+        held: Option<&[u8]>,
+        latched: Option<&[u8]>,
         webcam: Option<(&[u8], u32, u32)>,
         out: &mut Vec<u8>,
     ) {
         let (ow, oh) = (self.layout.out_w, self.layout.out_h);
-        let screen = match (pose.mix, prev) {
+        let dims = (self.sw, self.sh);
+        let cur = veiled(&mut self.mask_buf, screen, &self.effects, dims, pose.out_t);
+        let cur = match (pose.clip_mix, latched) {
             (Some(m), Some(p)) => {
+                let p = veiled(&mut self.prev_buf, p, &self.effects, dims, m.prev_out_ms);
+                let src = pose.scene.src;
+                screen_mix::blend_into(
+                    &mut self.clip_buf,
+                    cur,
+                    p,
+                    dims.0,
+                    dims.1,
+                    src,
+                    src,
+                    m.alpha,
+                );
+                &self.clip_buf[..]
+            }
+            _ => cur,
+        };
+        let screen = match (pose.mix, held) {
+            (Some(m), Some(p)) => {
+                let p = veiled(&mut self.prev_buf, p, &self.effects, dims, m.hold_ms);
+                let (from, to) = (m.prev_src, pose.scene.src);
                 screen_mix::blend_into(
                     &mut self.mix_buf,
-                    screen,
+                    cur,
                     p,
-                    self.sw,
-                    self.sh,
-                    m.prev_src,
-                    pose.scene.src,
+                    dims.0,
+                    dims.1,
+                    from,
+                    to,
                     m.alpha,
                 );
                 &self.mix_buf[..]
             }
-            _ => screen,
+            _ => cur,
         };
         self.compositor.composite_into(
             screen,

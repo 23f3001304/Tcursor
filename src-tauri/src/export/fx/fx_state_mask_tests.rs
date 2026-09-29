@@ -13,9 +13,7 @@ fn a_mask_survives_click_animations_being_switched_off() {
         mx: [40.0, 40.0],
         r: 0.0,
         feather_px: 1.0,
-        amount_px: 4.0,
         dim: 0.6,
-        kind: 3,
         alpha: 1.0,
     }];
     crate::export::fx::fx_state::render(

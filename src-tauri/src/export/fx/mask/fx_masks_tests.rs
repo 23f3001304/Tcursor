@@ -61,11 +61,11 @@ fn cam(scale: f32, cx: f32, cy: f32) -> Camera {
 
 #[test]
 fn masks_at_fades_each_region_independently() {
-    let mut a = mask(EffectKind::Blur, [0.1, 0.1, 0.2, 0.2]);
+    let mut a = mask(EffectKind::Highlight, [0.1, 0.1, 0.2, 0.2]);
     a.start_ms = 0;
     a.end_ms = 2000;
     a.fade_in_ms = 1000;
-    let mut b = mask(EffectKind::Pixelate, [0.5, 0.5, 0.2, 0.2]);
+    let mut b = mask(EffectKind::Highlight, [0.5, 0.5, 0.2, 0.2]);
     b.id = "m1".into();
     b.start_ms = 0;
     b.end_ms = 2000;
@@ -88,7 +88,6 @@ fn masks_at_fades_each_region_independently() {
         got[0].alpha
     );
     assert_eq!(got[1].alpha, 1.0, "the fast fade is already full");
-    assert_eq!((got[0].kind, got[1].kind), (1, 2));
 }
 
 #[test]
@@ -96,7 +95,7 @@ fn a_mask_on_a_hidden_screen_panel_draws_nothing() {
     let mut s = scene_screen();
     s.screen.alpha = 0.2;
     let got = masks_at(
-        &[mask(EffectKind::Blur, [0.1, 0.1, 0.2, 0.2])],
+        &[mask(EffectKind::Highlight, [0.1, 0.1, 0.2, 0.2])],
         &s,
         cam(1.0, 960.0, 540.0),
         SRC,
@@ -112,24 +111,35 @@ fn a_mask_on_a_hidden_screen_panel_draws_nothing() {
 }
 
 #[test]
-fn a_spotlight_region_and_a_rectless_mask_are_never_returned() {
-    let spot = mask(EffectKind::Spotlight, [0.1, 0.1, 0.2, 0.2]);
-    let mut bare = mask(EffectKind::Blur, [0.1, 0.1, 0.2, 0.2]);
+fn only_highlights_reach_the_effects_pass() {
+    let mut bare = mask(EffectKind::Highlight, [0.1, 0.1, 0.2, 0.2]);
     bare.rect = None;
-    let got = masks_at(
-        &[spot, bare],
-        &scene_screen(),
-        cam(1.0, 960.0, 540.0),
-        SRC,
-        1920,
-        1080,
-        5000,
-        0.6,
-    );
+    let others = [
+        mask(EffectKind::Spotlight, [0.1, 0.1, 0.2, 0.2]),
+        mask(EffectKind::Blur, [0.1, 0.1, 0.2, 0.2]),
+        mask(EffectKind::Pixelate, [0.1, 0.1, 0.2, 0.2]),
+        bare,
+    ];
+    let at = |effects: &[EffectRegion]| {
+        masks_at(
+            effects,
+            &scene_screen(),
+            cam(1.0, 960.0, 540.0),
+            SRC,
+            1920,
+            1080,
+            5000,
+            0.6,
+        )
+    };
     assert!(
-        got.is_empty(),
-        "a spotlight is not a mask, and a mask with no rect covers nothing"
+        at(&others).is_empty(),
+        "blur and pixelate are drawn into the recording, a spotlight is not a mask, \
+         and a highlight with no rect covers nothing"
     );
+    let mut all = others.to_vec();
+    all.push(mask(EffectKind::Highlight, [0.1, 0.1, 0.2, 0.2]));
+    assert_eq!(at(&all).len(), 1);
 }
 
 #[test]
@@ -142,7 +152,7 @@ fn a_rect_projected_off_the_panel_is_clipped_away() {
         h: 1080.0,
     };
     let got = masks_at(
-        &[mask(EffectKind::Blur, [0.02, 0.02, 0.05, 0.05])],
+        &[mask(EffectKind::Highlight, [0.02, 0.02, 0.05, 0.05])],
         &s,
         cam(1.0, 960.0, 540.0),
         SRC,
@@ -158,13 +168,9 @@ fn a_rect_projected_off_the_panel_is_clipped_away() {
 }
 
 #[test]
-fn defaults_come_from_the_kind_and_the_global_dim() {
+fn defaults_come_from_the_global_dim_and_the_mask_defaults() {
     let got = masks_at(
-        &[
-            mask(EffectKind::Blur, [0.1, 0.1, 0.2, 0.2]),
-            mask(EffectKind::Pixelate, [0.1, 0.1, 0.2, 0.2]),
-            mask(EffectKind::Highlight, [0.1, 0.1, 0.2, 0.2]),
-        ],
+        &[mask(EffectKind::Highlight, [0.1, 0.1, 0.2, 0.2])],
         &scene_screen(),
         cam(1.0, 960.0, 540.0),
         SRC,
@@ -173,17 +179,9 @@ fn defaults_come_from_the_kind_and_the_global_dim() {
         5000,
         0.62,
     );
-    assert_eq!(got.len(), 3);
+    assert_eq!(got.len(), 1);
     assert!(
-        (got[0].amount_px - 1080.0 * 0.020).abs() < 1e-3,
-        "blur takes DEFAULT_BLUR"
-    );
-    assert!(
-        (got[1].amount_px - 1080.0 * 0.018).abs() < 1e-3,
-        "pixelate takes DEFAULT_PIXEL"
-    );
-    assert!(
-        (got[2].dim - 0.62).abs() < 1e-6,
+        (got[0].dim - 0.62).abs() < 1e-6,
         "highlight takes the global spotlight dim"
     );
     assert!(

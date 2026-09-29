@@ -40,7 +40,7 @@ A display switch in flight at one instant.
 - `prev_src: RectF` - the rect the outgoing picture occupies in the held frame. *Why:* `screen_mix` resamples that rect into the NEW span's rect, so both pictures then ride one crop into the eased panel.
 - `alpha: f32` - the eased 0..1 weight of the NEW span's picture (0 at the switch instant, 1 when the transition ends). The same curve the panel rect eases on, so shape and content arrive together.
 - `prev_span: usize` - which span the held frame must be from. *Why:* a cut can skip the frame the caller was told to latch; comparing indices drops the dissolve instead of blending a stale picture.
-- `hold_ms: u32` - the output tick whose screen frame to blend FROM, so the exporter (which latches it as frames stream past) and the one-shot preview (which seek-decodes it) use the same picture.
+- `hold_ms: u32` - the output tick whose screen frame to blend FROM, so the exporter (which latches it as frames stream past) and the one-shot preview (which seek-decodes it) use the same picture. It is also the MOMENT that picture comes from: `composite_at` masks the held frame with the privacy masks live at `hold_ms`, not at the instant on display, so a frame held from inside a protected range stays protected while it dissolves out (`composite.md`).
 
 ## hold_tick
 

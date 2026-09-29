@@ -8,6 +8,8 @@ import { gradeCanvas } from "../../stage/grade/gradePass";
 import { drawOverlays } from "../../stage/fx/overlayDraw";
 import { drawMasks } from "../../stage/mask/maskDraw";
 import { maskDraws } from "../../stage/mask/maskPreview";
+import { privacyAt } from "../../stage/mask/privacy";
+import { applyPrivacy, newPrivacyCanvases, type PrivacyCanvases } from "../../stage/mask/privacyLayer";
 import { layoutAt } from "../../timeline/model/layoutTrack";
 import { newTilt, tiltFromCam, type TiltState } from "../../stage/cursor/cursorTilt";
 import { exactKey } from "./useExactFrame";
@@ -21,6 +23,7 @@ export interface FrameScratch {
   fxWantRef: RefObject<string>;
   offscreenRef: RefObject<HTMLCanvasElement | null>;
   layerRef: RefObject<HTMLCanvasElement | null>;
+  privacyRef: RefObject<PrivacyCanvases | null>;
   tiltRef: RefObject<TiltState>;
 }
 
@@ -33,6 +36,7 @@ export function newFrameScratch(): FrameScratch {
     fxWantRef: { current: "" },
     offscreenRef: { current: null },
     layerRef: { current: null },
+    privacyRef: { current: null },
     tiltRef: { current: newTilt() },
   };
 }
@@ -91,12 +95,15 @@ export function drawCompositeFrame(
     if (!s.layerRef.current) s.layerRef.current = document.createElement("canvas");
     const cm = clipMixAt(r.dissolvesRef.current, tOut, r.motionEasingRef.current);
     const b = r.screenBRef.current;
-    const mix = cm && b ? { video: b, alpha: cm.alpha } : null;
+    const fx = r.effectsRef.current;
+    const pc = (s.privacyRef.current ??= newPrivacyCanvases());
+    const latched = cm && b ? applyPrivacy(b, privacyAt(fx, cm.prevOutMs), pc.workMix, pc) : null;
+    const mix = cm && latched ? { video: latched, alpha: cm.alpha } : null;
     const geom = drawPreview(
       ctx,
       c.width,
       c.height,
-      sv,
+      applyPrivacy(sv, privacyAt(fx, tOut), pc.work, pc),
       r.webcamRef.current,
       cam,
       frameLayout,

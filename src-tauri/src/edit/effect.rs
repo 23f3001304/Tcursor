@@ -5,6 +5,7 @@ pub const DEFAULT_BLUR: f32 = 0.020;
 pub const DEFAULT_PIXEL: f32 = 0.018;
 pub const DEFAULT_MASK_ROUNDNESS: f32 = 0.06;
 pub const DEFAULT_MASK_FEATHER: f32 = 0.010;
+pub const STRENGTH_RANGE: (f32, f32) = (0.002, 0.120);
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]

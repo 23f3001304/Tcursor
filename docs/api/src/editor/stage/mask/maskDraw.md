@@ -1,6 +1,8 @@
 # src/editor/stage/mask/maskDraw.ts
 
-Paints the masks `maskPreview::maskDraws` projected onto the stage's own 2D canvas, in the seam between the panels and the cursor sprite. The export's equivalents are `fx_mask.wgsl` on the GPU and `maskdraw.rs` on the CPU; this is a third implementation because a 2D canvas has neither, and it reaches the same look through canvas primitives instead.
+Paints the Highlight masks `maskPreview::maskDraws` projected onto the stage's own 2D canvas, in the seam between the panels and the cursor sprite. It draws nothing else: Blur and Pixelate are applied to the screen frame before it is composited (`privacyLayer.ts`), so by the time this runs they are already in the picture. The export's equivalents are `fx_mask.wgsl` on the GPU and `maskdraw.rs` on the CPU; this is a third implementation because a 2D canvas has neither, and it reaches the look through a canvas fill instead.
+
+This file used to draw all three kinds, with a blur that re-read the stage canvas through `ctx.filter` and a pixelate that resampled it. That blurred the webcam bubble along with the recording and fixed its strength in canvas pixels, so both moved into `privacyLayer.ts`, which works on the recording itself like the export does.
 
 ## drawMasks
 
@@ -8,24 +10,24 @@ Paints the masks `maskPreview::maskDraws` projected onto the stage's own 2D canv
 export function drawMasks(ctx: CanvasRenderingContext2D, c: HTMLCanvasElement, masks: MaskPx[]): void
 ```
 
-Draws each mask in order, skipping any at alpha 0. `c` is the canvas `ctx` belongs to, passed explicitly because blur and pixelate both re-read the canvas they are drawing onto.
+Draws each highlight in order, skipping any at alpha 0 and any mask whose `kind` is not 3 (Highlight). `maskDraws` still returns Blur and Pixelate masks, because the stage's drag box (`useMaskDrag`) places itself from it for a selected mask of any kind, so this is where they are left out of the drawing. `c` is the canvas `ctx` belongs to, passed explicitly for its size, which the highlight's fill covers.
 
-### The three kinds
+### The highlight
 
-- **Blur** clips to the rounded rect, sets `ctx.filter = blur(sigma)` with the sigma from `blurSigmaFor`, and draws the canvas back onto itself. The self-draw is what makes it a blur OF the picture rather than a blurred copy of something else.
-- **Pixelate** downsamples the rect into an offscreen canvas of `ceil(size / cell)` pixels with smoothing ON, then draws it back up with `imageSmoothingEnabled = false` so the cells come back as hard squares. Sampling down with smoothing is what averages each cell; drawing up without it is what keeps the cell edges crisp.
-- **Highlight** opens a path with `ctx.rect` over the whole canvas, lets `roundRect` add the mask rect as a second subpath, and fills with `evenodd` so only the OUTSIDE is darkened. `roundRect` calls `ctx.beginPath()` itself, which is why the full-canvas rect is added first and the hole second.
+The one kind drawn here. It traces the mask's rounded rect through `roundRect` FIRST, then adds a rect over the whole canvas with `ctx.rect` to the same path, and fills with the `evenodd` rule at `rgba(0, 0, 0, dim * alpha)`. The rounded rect is then a hole in the full-canvas rect, so only the OUTSIDE is darkened. A black fill at alpha `a` multiplies what is under it by `1 - a`, the same `1 - dim * alpha` the export multiplies by outside a highlight.
+
+*Why the order matters:* `roundRect` (`previewDraw.ts`) begins with `ctx.beginPath()`, which empties the current path, so anything added before it is discarded. The full-canvas rect used to be added first, which left only the rounded rect in the path and darkened the INSIDE of the highlight instead of the outside, the inverse of the export. It went unseen while the playhead was parked, because `useExactFrame` then stamps the export's own frame over the canvas. With the order as it is now, a flat 200 canvas and a highlight of `dim` 0.6 come out 200 inside and 80 outside (checked in headless Chromium on the two functions copied verbatim, and in Edge when the order was fixed).
 
 ### The stated approximations
 
-Two, both named on `maskPreview.md` beside the third (the corner rounding):
+Two, both differences of the drawing from `maskdraw.rs`:
 
-1. **No feather.** `clipTo` is a hard clip; a 2D clip path has no soft edge and `ctx.filter` applied to one is not portable across browsers. The mask's `featherPx` is carried but not drawn, so a soft-edged mask reads as hard-edged on the live stage.
-2. **A CSS Gaussian, not three box passes.** Matched through `blurSigmaFor`, so the two are the same strength even though they are not the same kernel.
+1. **No feather.** The rect is a hard-edged path. `MaskPx.featherPx` is carried but not drawn, so a soft-edged highlight reads as hard-edged on the live stage.
+2. **The fade's inside.** In the export the highlight's coverage carries `alpha`, so part way through a fade the rect's own inside is dimmed slightly too, by `dim * alpha * (1 - alpha)` (`maskdraw.md`). The preview's fill has no such term.
 
-**The paused exact frame is the truth.** `useExactFrame` stamps the real rendered frame over the canvas when the playhead is parked, so the feather, the exact kernel and the true stacking are all visible there. That has been the standing visual gate since 2026-09-14, and it is why these approximations are acceptable on the live scrub.
+**The paused exact frame is the truth.** `useExactFrame` stamps the real rendered frame over the canvas when the playhead is parked, so the feather and the export's exact fade are visible there. That has been the standing visual gate since 2026-09-14, and it is why these approximations are acceptable on the live scrub.
 
-**One difference from the export that is NOT an approximation:** here every mask reads the running canvas, where `maskdraw::draw_masks` snapshots the frame once and both paths sample that. Two OVERLAPPING masks therefore compose differently on the live stage than in the export. Non-overlapping masks, which is every ordinary use, are identical.
+Overlapping highlights compose the same way on both sides: each is a multiply of whatever is already there, so two stack. The difference this page used to describe, where overlapping BLURS read a running canvas in the preview and a one-time snapshot in the export, went with the blurs.
 
 ### Used by
 

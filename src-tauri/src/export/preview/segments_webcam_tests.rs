@@ -1,4 +1,5 @@
 use super::*;
+use crate::export::pipeline::ffio::probe_duration;
 use crate::session::sync::Segment;
 
 fn part(file: &str, start_ms: u64, dur_ms: u64, w: u32, h: u32) -> Part {

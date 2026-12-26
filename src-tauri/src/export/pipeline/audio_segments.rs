@@ -30,8 +30,23 @@ pub fn atempo_chain(factor: f64) -> String {
     parts.join(",")
 }
 
+fn secs(v: f64) -> String {
+    let s = format!("{v:.6}");
+    let kept = s.trim_end_matches('0').len().max(s.len() - 3);
+    s[..kept].to_string()
+}
+
+fn out_len(s: &AudioSeg) -> f64 {
+    ((s.end_s - s.start_s) / s.factor).max(0.0)
+}
+
+fn exact_len(s: &AudioSeg) -> String {
+    let out = secs(out_len(s));
+    format!(",apad=whole_dur={out},atrim=end={out}")
+}
+
 fn ramp(s: &AudioSeg) -> String {
-    let out = ((s.end_s - s.start_s) / s.factor).max(0.0);
+    let out = out_len(s);
     let d = RAMP_S.min(out / 2.0);
     if d <= 0.0 {
         return String::new();
@@ -42,17 +57,22 @@ fn ramp(s: &AudioSeg) -> String {
     )
 }
 
-fn one(input: &str, s: &AudioSeg, output: &str, ramped: bool) -> String {
+fn one(input: &str, s: &AudioSeg, output: &str, joined: bool) -> String {
     let tempo = atempo_chain(s.factor);
     let tempo = if tempo.is_empty() {
         String::new()
     } else {
         format!(",{tempo}")
     };
-    let fade = if ramped { ramp(s) } else { String::new() };
+    let join = if joined {
+        exact_len(s) + &ramp(s)
+    } else {
+        String::new()
+    };
     format!(
-        "{input}atrim=start={:.3}:end={:.3},asetpts=PTS-STARTPTS{tempo}{fade}{output}",
-        s.start_s, s.end_s
+        "{input}atrim=start={}:end={},asetpts=PTS-STARTPTS{tempo}{join}{output}",
+        secs(s.start_s),
+        secs(s.end_s)
     )
 }
 
@@ -82,16 +102,27 @@ pub fn segment_chain(input: &str, segs: &[AudioSeg], output: &str) -> Option<Str
 }
 
 pub fn audio_segs(map: &TimeMap, out_fps: u64, trim_in_q_ms: u64) -> Vec<AudioSeg> {
-    map.segments()
-        .iter()
-        .enumerate()
-        .filter(|(i, _)| map.frame_bounds(*i, out_fps).is_some())
-        .map(|(_, s)| AudioSeg {
-            start_s: ((s.clip_start as f64 - trim_in_q_ms as f64) / 1000.0).max(0.0),
-            end_s: (s.clip_end as f64 - trim_in_q_ms as f64) / 1000.0,
+    let fps = out_fps as f64;
+    let origin = (trim_in_q_ms * out_fps + 500) / 1000;
+    let mut segs: Vec<AudioSeg> = Vec::new();
+    let mut last_clip_end = 0.0;
+    for (i, s) in map.segments().iter().enumerate() {
+        let Some((k_start, k_end)) = map.frame_bounds(i, out_fps) else {
+            continue;
+        };
+        let frames = ((k_end - k_start) as f64 / s.factor).floor() + 1.0;
+        let start_s = k_start.saturating_sub(origin) as f64 / fps;
+        segs.push(AudioSeg {
+            start_s,
+            end_s: start_s + frames * s.factor / fps,
             factor: s.factor,
-        })
-        .collect()
+        });
+        last_clip_end = (s.clip_end as f64 - trim_in_q_ms as f64) / 1000.0;
+    }
+    if let Some(last) = segs.last_mut() {
+        last.end_s = last.end_s.min(last_clip_end).max(last.start_s);
+    }
+    segs
 }
 
 pub fn audio_origin_q(plan: &[u64], out_fps: u64) -> u64 {

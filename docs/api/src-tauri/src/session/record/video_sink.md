@@ -1,10 +1,26 @@
 # src-tauri/src/session/record/video_sink.rs
 
-One type: the value a stopped capture leaves behind.
+The value a stopped capture leaves behind, and the list of picture times a running one fills.
 
 `VideoStopped` lives here rather than in `platform/windows/` because it names no OS type and it is what `ports::capture::VideoSink::stop` returns - a port that imported its own return type from a platform adapter would point the dependency the wrong way. The pipeline itself (the `VideoSink` enum, `VideoStart`, `start_video`) is `platform/windows/capture/mod.rs`, and `start_ffmpeg` is `platform/windows/capture/legacy/mod.rs`.
 
 Batch C1 left a `#[cfg(windows)] pub use` here so `recorder.rs`, `recorder_stop.rs` and `switch_display.rs` could keep naming the Windows types while the adapters moved. Batch D deleted it: all three now hold `Box<dyn ports::capture::VideoSink>` and never name a platform type.
+
+## FrameTimes
+
+```rust
+pub type FrameTimes = Arc<Mutex<Vec<u64>>>;
+```
+
+The recording time of every picture so far. Both recorders push into it, and a running take is saved from it.
+
+## copied
+
+```rust
+pub fn copied(times: &FrameTimes) -> Vec<u64>
+```
+
+The times so far.
 
 ## VideoStopped
 

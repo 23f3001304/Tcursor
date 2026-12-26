@@ -51,9 +51,8 @@ Returns the screen panel rectangle `(x, y, w, h)` in output pixels: the screen a
 
 ### Used by
 
-- `src-tauri/src/export/gpu/compositor.rs` - `CpuCompositor::composite_into` uses the crop rect derived from this.
+- `src-tauri/src/export/render/fx_step.rs` - `inset_w`, the cursor size reference.
 - `src-tauri/src/export/scene/mod.rs` - `resolve` computes the screen panel rect via this function.
-- `src-tauri/src/export/gpu/gpu_uniforms.rs` - called indirectly through `scene`.
 
 ## corner_radius
 
@@ -115,7 +114,7 @@ The whole recorded canvas as a source rect: `(0, 0, sw, sh)`. The `Scene.src` of
 
 - `src-tauri/src/export/scene/mod.rs` - `resolve` sets `Scene.src` from it.
 - `src-tauri/src/export/render/spans.rs` - span 0 of every take.
-- `src-tauri/src/export/gpu/compositor.rs` - the CPU fast-path's "is this the whole canvas" test.
+- `src-tauri/src/export/gpu/cpu/mod.rs` - the CPU fast path's "is this the whole canvas" test.
 
 ## to_panel
 
@@ -154,7 +153,7 @@ Maps a CANVAS pixel into any panel rect (output pixels) THROUGH the source sub-r
 pub fn crop(cam: Camera, ow: u32, oh: u32) -> (f32, f32, f32, f32)
 ```
 
-Returns `(cx0, cy0, cw, ch)` - the crop rectangle in output pixels that the compositor resizes to fill the full frame, simulating the camera zoom.
+Returns `(cx0, cy0, cw, ch)` - the crop rectangle in output pixels that the engine resizes to fill the full frame, simulating the camera zoom.
 
 ### Inputs
 
@@ -167,11 +166,11 @@ Returns `(cx0, cy0, cw, ch)` - the crop rectangle in output pixels that the comp
 
 ### Behaviors worth knowing
 
-- Shared by `CpuCompositor` and the FX overlay so click effects land at the same position as the zoomed image.
+- Shared by the CPU engine and the FX overlay so click effects land at the same position as the zoomed image.
 
 ### Used by
 
-- `src-tauri/src/export/gpu/compositor.rs` - `CpuCompositor::composite_into` passes to `resize_crop`.
+- `src-tauri/src/export/gpu/cpu/mod.rs` - `CpuEngine::render` passes it to `resize_crop`.
 - `src-tauri/src/export/coordmap.rs` - `project` calls this to compute the zoom transform.
 
 ## project
@@ -180,12 +179,12 @@ Returns `(cx0, cy0, cw, ch)` - the crop rectangle in output pixels that the comp
 pub fn project(bx: f32, by: f32, cam: Camera, ow: u32, oh: u32) -> (f32, f32)
 ```
 
-Projects a point `(bx, by)` in base output pixels (pre-zoom) to its on-screen position after the camera zoom, matching the crop-and-resize the compositor applies.
+Projects a point `(bx, by)` in base output pixels (pre-zoom) to its on-screen position after the camera zoom, matching the crop-and-resize the engine applies.
 
 ### Inputs
 
 - `bx: f32, by: f32` - position in output pixels before zoom. *Why:* FX overlays and cursor drawers compute their positions in base space; `project` maps them to the correct post-zoom screen position.
-- `cam: Camera` - zoom parameters. *Why:* the same `crop` call used by the compositor must be applied here.
+- `cam: Camera` - zoom parameters. *Why:* the same `crop` call used by the engine must be applied here.
 - `ow: u32, oh: u32` - output dimensions. *Why:* needed for both `crop` and the final scale-to-output step.
 
 ### Returns

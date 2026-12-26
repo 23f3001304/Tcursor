@@ -27,7 +27,7 @@ fn cursor_target_defaults_to_screen_center() {
         ..Default::default()
     };
     let r = regions_from_doc(&doc, 1920, 1080);
-    assert_eq!(r[0].anchor, FramePoint { x: 960, y: 540 });
+    assert_eq!(r[0].anchor, FramePoint { x: 960.0, y: 540.0 });
     assert!(
         r[0].follow_cursor,
         "a Cursor target must mark the region as live-cursor-aimed"
@@ -70,13 +70,13 @@ fn fixed_target_fractions_scale_to_screen_pixels() {
         ..Default::default()
     };
     let frac = regions_from_doc(&doc_of(ZoomTarget::Fixed { x: 0.25, y: 0.75 }), 1920, 1080);
-    assert_eq!(frac[0].anchor, FramePoint { x: 480, y: 810 });
+    assert_eq!(frac[0].anchor, FramePoint { x: 480.0, y: 810.0 });
     let px = regions_from_doc(
         &doc_of(ZoomTarget::Fixed { x: 1300.0, y: 40.0 }),
         1920,
         1080,
     );
-    assert_eq!(px[0].anchor, FramePoint { x: 1300, y: 40 });
+    assert_eq!(px[0].anchor, FramePoint { x: 1300.0, y: 40.0 });
 }
 
 #[test]

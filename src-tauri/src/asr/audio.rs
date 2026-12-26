@@ -50,15 +50,11 @@ pub fn shift_words(words: Vec<CaptionWord>, shift_ms: i64) -> Vec<CaptionWord> {
 }
 
 pub fn source_shift_ms(paths: &ProjectPaths, src: AsrSource) -> i64 {
-    let Ok(log) = crate::events::model::EventLog::load(&paths.events()) else {
-        return 0;
-    };
-    let tl = crate::export::pipeline::timeline::build_timeline(paths, &log, 60);
-    let track_ms = match src {
-        AsrSource::Mic => tl.mic_ms,
-        AsrSource::System => tl.system_ms,
-    };
-    crate::export::pipeline::audio_shift_ms(track_ms, tl.frames.first().copied().unwrap_or(0), 0)
+    let (mic, system) = crate::export::preview::thumbs::preview_audio_shifts(paths);
+    match src {
+        AsrSource::Mic => mic,
+        AsrSource::System => system,
+    }
 }
 
 pub fn decode_16k_mono(wav: &Path) -> Result<Vec<f32>, String> {

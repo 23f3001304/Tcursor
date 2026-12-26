@@ -137,6 +137,7 @@ fn full_house() -> EditDoc {
         in_ms: 300,
         out_ms: 500,
         easing: "smooth".into(),
+        layer: 0,
     });
     d.texts.push(TextItem {
         id: "t1".into(),
@@ -154,6 +155,7 @@ fn full_house() -> EditDoc {
         in_ms: 420,
         out_ms: 420,
         easing: "smooth".into(),
+        layer: 0,
     });
     d.clips.push(Clip {
         id: "cl1".into(),

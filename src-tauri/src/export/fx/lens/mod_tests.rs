@@ -1,6 +1,6 @@
 use super::*;
 use crate::events::model::{Button, EventKind, MouseEvent};
-use crate::export::cursor::cursordraw::CursorSprite;
+use crate::export::cursor::sprite::CursorSprite;
 
 fn ev(t: u32, kind: EventKind, x: i32, y: i32, b: Option<Button>) -> MouseEvent {
     MouseEvent {
@@ -211,13 +211,13 @@ fn a_held_selection_stretches_the_pill_toward_the_anchor() {
 
 #[test]
 fn a_mask_is_the_sprites_alpha_keyed_by_pack_and_kind() {
-    let spr = CursorSprite {
-        bgra: vec![9, 9, 9, 250, 1, 2, 3, 38, 0, 0, 0, 0],
-        w: 3,
-        h: 1,
-        hot: (0.5, 0.5),
-        canvas_h: 3,
-    };
+    let spr = CursorSprite::new(
+        vec![9, 9, 9, 250, 1, 2, 3, 38, 0, 0, 0, 0],
+        3,
+        1,
+        (0.5, 0.5),
+        3,
+    );
     let m = mask_of("crystal", CursorType::Arrow, &spr);
     assert_eq!((m.w, m.h), (3, 1));
     assert_eq!(m.a[0], 255, "the rim is inside");

@@ -1,19 +1,24 @@
+use super::encoder::Encoder;
 use super::fit::FrameFit;
+use super::hold::Held;
+use super::pool::{Picture, Pool};
 use super::restart::EncoderSeed;
+use super::size::SizeWatch;
+use super::watch::SendWatch;
 use crate::domain::time::Clock;
-use crate::session::record::pause_clock::PauseClock;
+use crate::ports::capture::OnSize;
+use crate::session::record::pause_clock::{FrameTick, PauseClock};
 use crate::session::record::pause_totals::PauseTotals;
 use crate::session::record::{Notify, CAPTURE_CLOSED};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
+use wgc_windows::core::Interface;
+use wgc_windows::Win32::Graphics::Direct3D11::ID3D11Multithread;
 use windows_capture::capture::{Context, GraphicsCaptureApiHandler};
-use windows_capture::encoder::VideoEncoder;
 use windows_capture::frame::Frame;
 use windows_capture::graphics_capture_api::InternalCaptureControl;
 
-pub type FrameTimes = Arc<Mutex<Vec<u64>>>;
-
-pub type SizeHook = Option<Box<dyn FnOnce(u32, u32) + Send>>;
+pub use crate::session::record::video_sink::FrameTimes;
 
 #[derive(Clone)]
 pub struct EncoderSpec {
@@ -28,25 +33,31 @@ pub struct CapFlags {
     pub paused: Arc<AtomicBool>,
     pub totals: Arc<PauseTotals>,
     pub ended: Notify,
+    pub watch: Arc<SendWatch>,
     pub(super) seed: Option<EncoderSeed>,
-    pub(super) on_size: SizeHook,
+    pub(super) on_size: Option<OnSize>,
 }
 
 pub struct Cap {
-    pub encoder: Option<VideoEncoder>,
-    clock: Arc<dyn Clock>,
+    pub encoder: Option<Encoder>,
+    pub(super) clock: Arc<dyn Clock>,
     frame_ts: FrameTimes,
-    paused: Arc<AtomicBool>,
+    pub(super) paused: Arc<AtomicBool>,
     pub(super) pause_clock: PauseClock,
     pub(super) totals: Arc<PauseTotals>,
-    ended: Notify,
+    pub(super) ended: Notify,
+    pub(super) watch: Arc<SendWatch>,
     pub(super) handed_over: bool,
-    gfx: Context<()>,
-    scratch: Vec<u8>,
+    pub(super) done: bool,
+    pub(super) failure: Option<String>,
+    pub(super) held: Option<Held>,
+    pub(super) gfx: Context<()>,
+    pool: Option<Pool>,
     pub(super) enc: EncoderSpec,
     pub(super) enc_dims: (u32, u32),
     fit: FrameFit,
-    on_size: SizeHook,
+    sizes: SizeWatch,
+    on_size: Option<OnSize>,
 }
 
 fn record_if_encoded(
@@ -75,6 +86,13 @@ impl GraphicsCaptureApiHandler for Cap {
             device,
             device_context,
         } = ctx;
+        // INVARIANT: the encoder reads our pictures through this device from its own thread, and
+        // Direct3D crashes or hands it black ones unless the device is told to expect that.
+        let _ = unsafe {
+            device
+                .cast::<ID3D11Multithread>()?
+                .SetMultithreadProtected(true)
+        };
         let (encoder, enc_dims, pause_clock) = match flags.seed {
             Some(s) => (Some(s.encoder), s.dims, s.pause_clock),
             None => (None, (0, 0), PauseClock::new(flags.totals.clone())),
@@ -89,14 +107,19 @@ impl GraphicsCaptureApiHandler for Cap {
             pause_clock,
             totals: flags.totals,
             ended: flags.ended,
+            watch: flags.watch,
             handed_over: false,
+            done: false,
+            failure: None,
+            held: None,
             gfx: Context {
                 flags: (),
                 device,
                 device_context,
             },
-            scratch: Vec::new(),
+            pool: None,
             fit: FrameFit::new(),
+            sizes: SizeWatch::default(),
             on_size: flags.on_size,
         })
     }
@@ -106,88 +129,66 @@ impl GraphicsCaptureApiHandler for Cap {
         frame: &mut Frame,
         _ctl: InternalCaptureControl,
     ) -> Result<(), Self::Error> {
-        if let Some(f) = self.on_size.take() {
-            f(frame.width(), frame.height());
+        if self.done {
+            return Ok(());
         }
-        if self.encoder.is_none() {
-            self.enc_dims = ((frame.width() & !1).max(2), (frame.height() & !1).max(2));
-            self.encoder = Some(super::record::encoder(
-                self.enc_dims.0,
-                self.enc_dims.1,
-                self.enc.fps,
-                &self.enc.path,
-            )?);
+        let sent = self.encode(frame);
+        if let Err(e) = &sent {
+            self.fail(e);
         }
+        sent
+    }
 
+    fn on_closed(&mut self) -> Result<(), Self::Error> {
+        if self.handed_over {
+            return Ok(());
+        }
+        let failure = self.close();
+        (self.ended)(CAPTURE_CLOSED);
+        failure.map_or(Ok(()), |e| Err(anyhow::anyhow!(e)))
+    }
+}
+
+impl Cap {
+    fn encode(&mut self, frame: &mut Frame) -> anyhow::Result<()> {
+        let size = (frame.width(), frame.height());
+        if self.enc_dims == (0, 0) {
+            self.enc_dims = ((size.0 & !1).max(2), (size.1 & !1).max(2));
+        }
         let now = self.clock.now_ms();
         let paused = self.paused.load(Ordering::SeqCst);
         let Some(tick) = self.pause_clock.tick(now, paused) else {
             return Ok(());
         };
-
-        let Self {
-            encoder,
-            gfx,
-            scratch,
-            frame_ts,
-            fit,
-            enc_dims,
-            ..
-        } = self;
-        let Some(enc) = encoder.as_mut() else {
+        self.sizes.saw(size, tick.sync_ms);
+        let dims = self.enc_dims;
+        let device = &self.gfx.device;
+        let pool = self.pool.get_or_insert_with(|| Pool::new(device, dims));
+        let picture = pool.take()?;
+        if !self.fit.draw(&self.gfx, frame, dims, picture.canvas()) {
+            eprintln!("[capture] no fit for a {size:?} frame into {dims:?}");
             return Ok(());
-        };
-        let dims = *enc_dims;
-        let fitted = if (frame.width(), frame.height()) == dims {
-            None
-        } else {
-            match fit.fit(gfx, frame, dims) {
-                Some(pair) => Some(pair),
-                None => {
-                    eprintln!(
-                        "[capture] no fit for a {}x{} frame into {}x{}",
-                        frame.width(),
-                        frame.height(),
-                        dims.0,
-                        dims.1
-                    );
-                    return Ok(());
-                }
-            }
-        };
-        let mut ts = frame.timestamp();
-        ts.Duration = tick.pts_100ns;
-        let (surface, texture) = fitted.unwrap_or_else(|| unsafe {
-            (
-                frame.as_raw_surface().clone(),
-                frame.as_raw_texture().clone(),
-            )
-        });
-        let mut rebased = Frame::new(
-            &gfx.device,
-            surface,
-            texture,
-            ts,
-            &gfx.device_context,
-            scratch,
-            dims.0,
-            dims.1,
-            frame.color_format(),
-            None,
-        );
-        record_if_encoded(
-            frame_ts,
-            tick.sync_ms,
-            enc.send_frame(&mut rebased).map_err(Into::into),
-        )
+        }
+        self.send(Arc::new(picture), tick)
     }
 
-    fn on_closed(&mut self) -> Result<(), Self::Error> {
-        let finished = self.encoder.take().map_or(Ok(()), |e| e.finish());
-        if !self.handed_over {
-            (self.ended)(CAPTURE_CLOSED);
+    pub(super) fn send(&mut self, picture: Arc<Picture>, tick: FrameTick) -> anyhow::Result<()> {
+        let sent = match &mut self.encoder {
+            Some(e) => {
+                let _sending = self.watch.sending();
+                e.send(picture.clone(), tick.pts_100ns)
+            }
+            None => Encoder::open(&self.enc, self.enc_dims, &picture, &self.watch)
+                .map(|e| self.encoder = Some(e)),
+        };
+        let sent_ms = tick.sync_ms;
+        self.held = Some(Held { picture, sent_ms });
+        if let Some((at, (w, h))) = self.sizes.settled(sent_ms) {
+            if let Some(tell) = &mut self.on_size {
+                tell(at, w, h);
+            }
         }
-        Ok(finished?)
+        record_if_encoded(&self.frame_ts, sent_ms, sent)
     }
 }
 

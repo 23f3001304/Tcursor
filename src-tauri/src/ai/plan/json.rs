@@ -1,4 +1,4 @@
-pub fn extract_json(raw: &str) -> Option<&str> {
+pub fn extract_json(raw: &str) -> Option<String> {
     let s = if let Some(fence) = raw.find("```") {
         let after = &raw[fence..];
         let body_start = after.find('\n').map(|i| i + 1).unwrap_or(after.len());
@@ -13,7 +13,7 @@ pub fn extract_json(raw: &str) -> Option<&str> {
     };
     let start = s.find('{')?;
     let mut depth = 0i32;
-    let mut end = start;
+    let (mut end, mut last_item) = (start, None);
     let mut in_string = false;
     let mut escaped = false;
     for (i, c) in s[start..].char_indices() {
@@ -32,18 +32,22 @@ pub fn extract_json(raw: &str) -> Option<&str> {
             '{' => depth += 1,
             '}' => {
                 depth -= 1;
-                if depth == 0 {
-                    end = start + i;
-                    break;
+                match depth {
+                    0 => {
+                        end = start + i;
+                        break;
+                    }
+                    1 => last_item = Some(start + i),
+                    _ => {}
                 }
             }
             _ => {}
         }
     }
     if depth != 0 {
-        return None;
+        return last_item.map(|i| format!("{}]}}", &s[start..=i]));
     }
-    Some(&s[start..=end])
+    Some(s[start..=end].to_string())
 }
 
 #[cfg(test)]
@@ -53,25 +57,25 @@ mod tests {
     #[test]
     fn fenced_json_loses_its_fence() {
         let raw = "```json\n{\"edits\":[]}\n```";
-        assert_eq!(extract_json(raw), Some("{\"edits\":[]}"));
+        assert_eq!(extract_json(raw).as_deref(), Some("{\"edits\":[]}"));
     }
 
     #[test]
     fn brace_inside_a_string_value_does_not_truncate_the_object() {
         let raw = r#"{"note":"skipping the idle stretch} at the start","edits":[]}"#;
-        assert_eq!(extract_json(raw), Some(raw));
+        assert_eq!(extract_json(raw).as_deref(), Some(raw));
     }
 
     #[test]
     fn unmatched_brace_inside_a_string_does_not_imbalance_depth() {
         let raw = r#"{"note":"a { without a match","edits":[]}"#;
-        assert_eq!(extract_json(raw), Some(raw));
+        assert_eq!(extract_json(raw).as_deref(), Some(raw));
     }
 
     #[test]
     fn escaped_quote_inside_a_string_does_not_end_the_string_early() {
         let raw = r#"{"note":"a \" quote } inside","edits":[]}"#;
-        assert_eq!(extract_json(raw), Some(raw));
+        assert_eq!(extract_json(raw).as_deref(), Some(raw));
     }
 
     #[test]
@@ -82,6 +86,15 @@ mod tests {
             extract_json("{\"edits\":["),
             None,
             "an unclosed object is not a plan"
+        );
+    }
+
+    #[test]
+    fn an_answer_that_ran_out_of_room_keeps_every_item_it_finished() {
+        let raw = r#"{"edits":[{"kind":"cut","from":1,"to":3},{"kind":"cut","from":9,"to":"#;
+        assert_eq!(
+            extract_json(raw).as_deref(),
+            Some(r#"{"edits":[{"kind":"cut","from":1,"to":3}]}"#)
         );
     }
 }

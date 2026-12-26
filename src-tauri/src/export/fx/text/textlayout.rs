@@ -13,6 +13,7 @@ pub const MARGIN: f32 = 0.060;
 pub const RULE_W: f32 = 0.006;
 pub const SLIDE_FRAC: f32 = 0.040;
 pub const POP_FROM: f32 = 0.86;
+pub const MAX_W: f32 = 0.88;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct LaidText {
@@ -111,13 +112,16 @@ pub fn lay_one(item: &TextItem, accent: [u8; 3], ow: u32, oh: u32, t_ms: u32) ->
     } else {
         1.0
     };
-    let font_px = (oh * item.size.frac()).max(8.0) * scale;
-    let sub_px = font_px * SUB_RATIO;
     let main_chars = main.chars().count();
     let sub_chars = sub.as_ref().map(|s| s.chars().count()).unwrap_or(0);
+    let rule_w = if st.rule { oh * RULE_W } else { 0.0 };
+    let ems = (main_chars as f32).max(sub_chars as f32 * SUB_RATIO) * ADV
+        + if st.plate { 2.0 * PAD_X } else { 0.0 };
+    let widest = (ow * MAX_W - rule_w * 2.0) / ems;
+    let font_px = (oh * item.size.frac()).max(8.0).min(widest) * scale;
+    let sub_px = font_px * SUB_RATIO;
     let text_w = (main_chars as f32 * font_px * ADV).max(sub_chars as f32 * sub_px * ADV);
     let pad_x = if st.plate { 2.0 * font_px * PAD_X } else { 0.0 };
-    let rule_w = if st.rule { oh * RULE_W } else { 0.0 };
     let block_w = text_w + pad_x + rule_w * 2.0;
     let block_h = font_px * LINE_H
         + sub.as_ref().map(|_| sub_px * LINE_H).unwrap_or(0.0)

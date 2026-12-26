@@ -289,7 +289,7 @@ fn a_fine_font_percent_overrides_the_size_rung_and_is_clamped() {
     near(fine(0.0), 41.04, "0 keeps the M rung");
     near(fine(5.0), 54.0, "5% of 1080");
     near(fine(0.5), 1080.0 * 0.015, "clamped up to 1.5%");
-    near(fine(40.0), 1080.0 * 0.08, "clamped down to 8%");
+    near(fine(40.0), 80.0, "clamped down to what a full line fits");
 }
 
 #[test]

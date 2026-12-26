@@ -109,8 +109,10 @@ fn the_paused_dissolve_decodes_the_latched_frame_and_hands_it_to_composite_at() 
         at(d, "latched_ms(") < at(d, "decode_screen("),
         "latched_frame must find the latched instant, then decode it"
     );
-    let body = &src[d..d + at(d, "
-}")];
+    let body = &src[d..d + at(
+        d, "
+}",
+    )];
     assert!(
         !body.contains("clip_of("),
         "B4-R16: clip_of(prev_out_ms) lands on the frame AFTER the export's latch"

@@ -70,7 +70,7 @@ Injectable time source. `Send + Sync` so it can be shared across threads via `Ar
 ### Used by
 
 - `audio/cpal_mic.rs` - `CpalMic::open` accepts `Arc<dyn Clock>`; used in the callback to stamp `started` with `capture_ms(clock.now_ms(), info)`.
-- `capture/windows_capture.rs` - `WgcFrameSource::for_primary_display` accepts `Arc<dyn Clock>`; used in the WGC callback to stamp each `Frame.ts`.
+- `platform/windows/capture/legacy/wgc_source.rs` - `WgcFrameSource::for_target` accepts `Arc<dyn Clock>`; used in the WGC callback to stamp each `Frame.ts`.
 - `session/recorder.rs` - constructs a `SystemClock` and distributes it to capture and mic.
 
 ## SystemClock

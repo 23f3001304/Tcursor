@@ -13,19 +13,19 @@ Where a smart zoom starting at `start_ms` ends, given ASCENDING keystroke times 
 ## typing_on_doc_clock
 
 ```rust
-pub fn typing_on_doc_clock(paths: &ProjectPaths, doc: &EditDoc) -> Vec<u32>
+pub fn typing_on_doc_clock(paths: &ProjectPaths) -> Vec<u32>
 ```
 
-The recording's keystrokes on the doc's clock, sorted: `typing.json` (event time) shifted onto the clip clock the way the seed shifts every region (`seed::output_shift`), then through the doc's own cuts and speed spans (`TimeMap::build(trim, cuts, speed, clip_ms)` then `out_of`) onto the output clock every zoom is on.
+The recording's keystrokes on the doc's clock, sorted: `typing.json` (event time) shifted the way the seed shifts every region (`seed::output_shift`). Cuts and speed spans play no part, because a zoom in the document is stored before they are applied; `remap_doc` moves it past them when it is drawn. Until 2026-12-26 the keys were sent through the cuts too, so in a project with a cut a smart zoom looked for typing in the wrong place (`commands_refit_tests.rs`).
 
 ## refit
 
 ```rust
-pub fn refit(doc: &mut EditDoc, id: &str, paths: &ProjectPaths)
+pub fn refit<'k>(doc: &mut EditDoc, id: &str, keys: impl FnOnce() -> &'k Vec<u32>)
 ```
 
-Refit zoom `id`'s end to the typing after its start if it is a smart-typing zoom and the recording has typing there; otherwise the zoom is left exactly as the op set it. The cap is `region::dur_bound(doc)`, or `clip_ms` when the doc has no bound yet.
+Refit zoom `id`'s end to the typing after its start if it is a smart-typing zoom and the recording has typing there; otherwise the zoom is left exactly as the op set it. The cap is `region::dur_bound(doc)`, or `clip_ms` when the doc has no bound yet. `keys` gives the output of `typing_on_doc_clock` and is only called for a smart zoom, so an ordinary edit never reads `typing.json` and a batch reads it once.
 
 ### Used by
 
-- `src-tauri/src/edit/commands.rs` (`apply_edit_op`) - after `api::apply`, for an `UpdateZoom` whose `start_ms` is `Some` or whose `smart_typing` is `Some(true)`.
+- `src-tauri/src/edit/commands.rs` (`apply_and_refit`) - after `api::apply`, for an `UpdateZoom` whose `start_ms` is `Some` or whose `smart_typing` is `Some(true)`.

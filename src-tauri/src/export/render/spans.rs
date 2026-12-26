@@ -34,31 +34,43 @@ pub fn spans_of(
     map: &TimeMap,
 ) -> Vec<SourceSpan> {
     let full = crate::export::coordmap::full_src(canvas.0, canvas.1);
-    let mut out = vec![SourceSpan {
-        start_ms: 0,
-        src: full,
-    }];
+    let mut shown: Vec<(u32, RectF)> = vec![(0, full)];
     for s in switches {
         let at = frames
             .get(frames.partition_point(|&f| f < s.at_ms))
             .copied()
             .unwrap_or(s.at_ms);
         let clip = at.saturating_sub(video_start).min(u64::from(u32::MAX)) as u32;
-        let start_ms = map.out_of(clip);
         let src = if s.w == 0 || s.h == 0 {
             full
         } else {
             fitted_rect((s.w, s.h), canvas)
         };
-        match out.last_mut() {
-            Some(p) if p.start_ms >= start_ms => {
-                *p = SourceSpan {
-                    start_ms: p.start_ms,
-                    src,
-                }
-            }
-            _ => out.push(SourceSpan { start_ms, src }),
+        match shown.last_mut() {
+            Some(last) if last.0 >= clip => last.1 = src,
+            _ => shown.push((clip, src)),
         }
+    }
+    let mut out: Vec<SourceSpan> = Vec::new();
+    let mut last = None;
+    for seg in map.segments() {
+        for (i, &(from, src)) in shown.iter().enumerate() {
+            let until = shown.get(i + 1).map_or(u32::MAX, |n| n.0);
+            let clip = from.max(seg.clip_start);
+            if clip >= until.min(seg.clip_end) || last == Some(i) {
+                continue;
+            }
+            let start = seg.out_start + f64::from(clip - seg.clip_start) / seg.factor;
+            let start_ms = start.round() as u32;
+            out.push(SourceSpan { start_ms, src });
+            last = Some(i);
+        }
+    }
+    if out.is_empty() {
+        out.push(SourceSpan {
+            start_ms: 0,
+            src: full,
+        });
     }
     out
 }

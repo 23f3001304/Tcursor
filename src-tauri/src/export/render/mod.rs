@@ -1,14 +1,15 @@
-use crate::actions::model::{ActionEvent, LayoutId};
+use crate::actions::model::ActionEvent;
 use crate::events::model::EventLog;
 use crate::export::camera::{moves::CameraMoveTrack, CameraSim};
+use crate::export::color::Matrix;
 use crate::export::cursor::Cursor;
-use crate::export::fx::fx_state::{self, FxRenderer};
-use crate::export::gpu::compositor::{select_compositor, Compositor};
-use crate::export::pipeline::ffio::probe_dims;
+use crate::export::fx::fx_state;
+use crate::export::gpu::frame::{select_engine, FrameEngine};
+use crate::export::gpu::layer::Layer;
+use crate::export::pipeline::probe::probe_video;
 use crate::export::pipeline::timeline::build_timeline;
 use crate::export::render::bg::build_bg;
 use crate::export::render::render_edit::EditState;
-use crate::export::scene::background;
 use crate::export::{
     settings::Resolution,
     types::{Layout, ZoomConfig, ZoomRegion},
@@ -18,6 +19,7 @@ use crate::session::paths::ProjectPaths;
 use crate::settings::model::Settings;
 use anyhow::{Context, Result};
 mod meta;
+pub use composite::Shot;
 pub use meta::{FramePose, RenderMeta};
 
 pub const OUT_FPS: u64 = 60;
@@ -29,16 +31,19 @@ pub struct FrameRenderer {
     cfg: ZoomConfig,
     layout: Layout,
     track: spans::SpanTrack,
-    mix_buf: Vec<u8>,
-    mask_buf: Vec<u8>,
-    prev_buf: Vec<u8>,
-    clip_buf: Vec<u8>,
+    veils: [Vec<u8>; 3],
     cam_moves: CameraMoveTrack,
     regions: Vec<ZoomRegion>,
     frame_regions: Vec<ZoomRegion>,
     bg: Vec<u8>,
-    compositor: Box<dyn Compositor>,
-    fx: Box<dyn FxRenderer>,
+    bg_rev: u64,
+    engine: Box<dyn FrameEngine>,
+    words: words::Words,
+    words_layer: Layer,
+    pointer: crate::export::cursor::stamp::Canvas,
+    pointer_layer: Layer,
+    matrix: Matrix,
+    webcam: (u32, u32, Matrix),
     sim: CameraSim,
     spot_sim: fx_state::SpotlightSim,
     cursor: Cursor,
@@ -70,8 +75,8 @@ impl FrameRenderer {
         system: &dyn SystemPort,
     ) -> Result<(Self, RenderMeta)> {
         let log = EventLog::load(&paths.events()).context("load events.json")?;
-        let (sw, sh) = probe_dims(&paths.video())?;
-        let (sw, sh, screen_crop) = meta::even_screen(sw, sh);
+        let video = probe_video(&paths.video())?;
+        let (sw, sh, screen_crop) = meta::even_screen(video.w, video.h);
         let seed = crate::edit::seed::load_or_seed(paths);
         let mut layout = layout;
         layout.resolve(seed.aspect, resolution, sw, sh, preview_cap);
@@ -94,52 +99,37 @@ impl FrameRenderer {
         );
         let screen_bytes = (sw as usize * sh as usize) * 3 / 2;
         let has_webcam = paths.webcam().exists();
-        let panels: Vec<_> = [
-            LayoutId::Screen,
-            LayoutId::Camera,
-            LayoutId::Presenter,
-            LayoutId::ScreenOnly,
-            LayoutId::CameraOnly,
-        ]
-        .iter()
-        .map(|&id| {
-            crate::settings::appearance::overlay_for(
-                es.settings.appearance.for_id(id),
-                layout.out_w,
-                layout.out_h,
-                true,
-            )
-        })
-        .collect();
-        let wc_src = has_webcam
-            .then(|| probe_dims(&paths.webcam()).ok())
-            .flatten();
-        let (webcam_w, webcam_h) = meta::webcam_box(&panels, wc_src, 1440);
-        let bg = build_bg(paths, &es.settings.background, layout.out_w, layout.out_h);
-        let compositor = select_compositor(&layout);
-        compositor.set_bg_dynamic(
-            background::video_source(&es.settings.background, &paths.folder).is_some(),
-        );
-        let fx = fx_state::select_fx(layout.out_w, layout.out_h);
-        let (sim, spot_sim) = (
-            CameraSim::new(layout.out_w, layout.out_h),
-            fx_state::SpotlightSim::new(),
-        );
+        let probe_webcam = || {
+            has_webcam
+                .then(|| probe_video(&paths.webcam()).ok())
+                .flatten()
+                .map(|v| meta::webcam_size(&v))
+                .unwrap_or((2, 2, Matrix::default()))
+        };
         let events_ms = tl.events_ms;
         let audio_offset_ms = es.settings.audio_offset_ms;
         let (out_w, out_h) = (layout.out_w, layout.out_h);
         let dark =
             crate::settings::theme::resolve_dark(es.settings.ui.theme, system.os_prefers_dark());
-        let cursor_track = crate::events::track::cursortype::CursorTrack::load(&paths.cursor());
         let os_cur = crate::settings::store::os_cursor_in_video(paths);
-        let cprep = crate::export::cursor::cursorset::prep(
-            &es.settings.cursor,
-            &log.events,
-            cursor_track,
-            dark,
-            os_cur,
+        let load_cursors = || {
+            let track = crate::events::track::cursortype::CursorTrack::load(&paths.cursor());
+            let style = &es.settings.cursor;
+            (
+                crate::export::cursor::cursorset::prep(style, &log.events, track, dark, os_cur),
+                crate::export::cursor::captured::CapturedCursors::load(paths),
+            )
+        };
+        let ((bg, webcam), (engine, (cprep, captured))) = rayon::join(
+            || {
+                rayon::join(
+                    || build_bg(paths, &es.settings.background, out_w, out_h),
+                    probe_webcam,
+                )
+            },
+            || rayon::join(|| select_engine(out_w, out_h), load_cursors),
         );
-        let captured = crate::export::cursor::captured::CapturedCursors::load(paths);
+        let (sim, spot_sim) = (CameraSim::new(out_w, out_h), fx_state::SpotlightSim::new());
         let mut cursor = Cursor::new(
             log.events,
             log.screen,
@@ -157,8 +147,8 @@ impl FrameRenderer {
             sh,
             screen_bytes,
             screen_crop,
-            webcam_w,
-            webcam_h,
+            webcam_w: webcam.0,
+            webcam_h: webcam.1,
             audio_offset_ms,
             trim: seed.trim,
             mic_volume: es.settings.audio_mic_volume,
@@ -170,16 +160,19 @@ impl FrameRenderer {
                 cfg: es.cfg,
                 layout,
                 track: es.track,
-                mix_buf: Vec::new(),
-                mask_buf: Vec::new(),
-                prev_buf: Vec::new(),
-                clip_buf: Vec::new(),
+                veils: Default::default(),
                 cam_moves: es.cam_moves,
                 regions: es.regions,
                 frame_regions: Vec::new(),
                 bg,
-                compositor,
-                fx,
+                bg_rev: 0,
+                engine,
+                words: Default::default(),
+                words_layer: Layer::new(out_w, out_h),
+                pointer: Default::default(),
+                pointer_layer: Layer::new(out_w, out_h),
+                matrix: video.matrix,
+                webcam,
                 sim,
                 spot_sim,
                 cursor,
@@ -209,6 +202,7 @@ mod accessors;
 mod composite;
 mod fx_step;
 mod step;
+mod words;
 
 pub mod bg;
 pub mod clipmix;

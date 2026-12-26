@@ -27,7 +27,7 @@ Timing metadata for one recording, persisted as `sync.json` in the project folde
 - `system_ms: Option<u64>` - capture clock value when `SystemAudio::loopback` succeeded. `None` when system audio was off or failed. *Why at open, not first sample:* the loopback callback does not expose per-sample timing; the open time is the best available approximation.
 
 - `mic_segments: Vec<Segment>` / `webcam_segments: Vec<Segment>` - mid-take source switching (2026-09-14): the EXTRA segments a take produced after a mic or camera switch (`mic_2.wav`..., `webcam_2.webm`...), each with where it starts on the recording clock. The first segment is never listed - `mic.wav` at `mic_ms`, `webcam.webm` at its own start - so an ordinary take has empty lists. `preprocess::essential` merges them into the single files everything downstream reads.
-- `display_switches: Vec<DisplaySwitch>` - each switch's instant and the pixel size its capture delivered. The capture keeps feeding the same encoder canvas (every later frame fitted into it) and mouse coordinates are remapped at capture time, so the file is one stream; `export::render::spans` reads these to crop the fitted picture back out of the canvas, opening each span on the first `frames` entry after the instant.
+- `display_switches: Vec<DisplaySwitch>` - each switch's instant and the pixel size its capture delivered. A recorded window resized mid-take is logged here too, as a switch to the same target. The capture keeps feeding the same encoder canvas (every later frame fitted into it) and mouse coordinates are mapped at capture time, so the file is one stream; `export::render::spans` reads these to crop the fitted picture back out of the canvas, opening each span on the first `frames` entry after the instant.
 
 `mic_ms`, `system_ms` and the three lists all carry `#[serde(default)]` so older `sync.json` files without these fields deserialize without error (`an_older_log_without_segments_still_loads`).
 
@@ -50,7 +50,7 @@ pub struct DisplaySwitch {
 }
 ```
 
-A mid-take display (or window) switch: when, on the recording clock, to which `list_displays` target, and at what pixel size. `w`/`h` are the size of the frames the switched-to capture delivered - recorded first from the target's rectangle by `switch_display`, then corrected to its first frame's real size (`SegmentLog::set_display_size`, through `gpu_frames::SizeHook`), because `export::render::spans` rebuilds `frame_fit::letterbox((w, h), canvas)` from them to crop the fitted picture to the pixel.
+A mid-take display (or window) switch, or a resize of the recorded window: when, on the recording clock, to which `list_displays` target, and at what pixel size. `w`/`h` are the size of the frames the switched-to capture delivered - recorded first from the target's rectangle by `switch_display`, then corrected to its first frame's real size (`SegmentLog::set_display_size`, through `segments::log_sizes`), because `export::render::spans` rebuilds `frame_fit::letterbox((w, h), canvas)` from them to crop the fitted picture to the pixel.
 
 ### Used by
 
@@ -65,7 +65,8 @@ A mid-take display (or window) switch: when, on the recording clock, to which `l
 
 ### Used by
 
-- `src-tauri/src/session/record/switch_display.rs` - appends one per switch, filling `w`/`h` from `VideoSink::switch`'s returned size.
+- `src-tauri/src/session/record/switch_display.rs` - appends one per switch, with `w`/`h` from the target's bounds until `log_sizes` corrects them.
+- `src-tauri/src/session/record/segments.rs` - `log_sizes` appends one when the recorded window is resized.
 - `src-tauri/src/export/render/spans.rs` - `spans_of` turns the list into the take's source-span table.
 
 ## SyncLog::save

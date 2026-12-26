@@ -108,19 +108,19 @@ Opens a native file-picker filtered to `*.tcursor`, resolves the picked file to 
 
 ```rust
 #[tauri::command]
-pub fn list_recent_projects() -> Vec<RecentProject>
+pub async fn list_recent_projects() -> Result<Vec<Recent>, String>
 ```
 
-The small "recently opened" list (most-recent-first), for a future recents UI.
+The recently opened projects, newest first, with a length and a poster picture each.
 
 ### Returns
 
-`recents::list()` directly.
+`recents::shown()`, run in `spawn_blocking` because it reads each project and may run ffmpeg for a poster.
 
 ### Used by
 
 - `src-tauri/src/lib.rs` - registered in `invoke_handler!`.
-- `src/lib/ipc.ts` (`listRecentProjects`) - the TS wrapper (not yet rendered by any component).
+- `src/shared/ipc` (`listRecentProjects`) - the TS wrapper.
 
 ## get_launch_project
 

@@ -120,6 +120,9 @@ impl crate::export::types::Layout {
                 self.out_h = short & !1;
                 self.out_w = (((short as u64) * (w as u64) / (h as u64)) as u32) & !1;
             }
+            let s = short as f32 / w.min(h) as f32;
+            self.pad_px = (self.pad_px as f32 * s).round() as u32;
+            self.screen_radius_px *= s;
         }
     }
 }

@@ -145,7 +145,7 @@ impl LayoutTrack {
                 }
             })
             .collect();
-        segs.sort_by_key(|s| s.start_ms);
+        segs.sort_by_key(|s| (s.start_ms, std::cmp::Reverse(s.end_ms)));
         Self {
             segs,
             base: scene_for(LayoutId::Screen),
@@ -161,50 +161,40 @@ impl LayoutTrack {
             .last()
     }
 
-    fn raw_scene(&self, t: u32) -> Scene {
-        self.active_idx(t)
-            .map(|i| self.segs[i].scene)
-            .unwrap_or(self.base)
+    fn enters(&self, i: usize) -> bool {
+        let s = &self.segs[i];
+        s.transition_ms > 0 && s.start_ms > 0 && self.active_idx(s.start_ms) == Some(i)
     }
 
-    fn successor(&self, end_ms: u32) -> (Scene, bool) {
-        match self.active_idx(end_ms) {
-            None => (self.base, false),
-            Some(j) => {
-                let s = &self.segs[j];
-                (
-                    s.scene,
-                    s.transition_ms > 0 && end_ms.saturating_sub(s.start_ms) < s.transition_ms,
-                )
-            }
-        }
+    fn exits(&self, i: usize) -> bool {
+        let s = &self.segs[i];
+        let handed_over = self
+            .active_idx(s.end_ms)
+            .is_some_and(|j| self.segs[j].start_ms == s.end_ms && self.enters(j));
+        s.transition_out_ms > 0
+            && !handed_over
+            && self.active_idx(s.end_ms.saturating_sub(1)) == Some(i)
     }
 
+    // INVARIANT: both blends run from or to the scene ON SCREEN at the other end, never a
+    // segment's settled one, so a segment on top of one that is itself moving cannot jump.
+    // `enters` and `exits` are also what keep this recursion finite.
     pub fn scene_at(&self, t_ms: u32) -> Scene {
-        match self.active_idx(t_ms) {
-            None => self.base,
-            Some(i) => {
-                let s = &self.segs[i];
-                let elapsed = t_ms.saturating_sub(s.start_ms);
-                if s.transition_ms > 0 && elapsed < s.transition_ms {
-                    let from = self.raw_scene(s.start_ms.saturating_sub(1));
-                    let f = ease(s.easing, elapsed as f32 / s.transition_ms as f32);
-                    return Scene::lerp(&from, &s.scene, f);
-                }
-                let exit_from = s.end_ms.saturating_sub(s.transition_out_ms);
-                if s.transition_out_ms > 0 && t_ms >= exit_from {
-                    let (to, next_entry_wins) = self.successor(s.end_ms);
-                    if !next_entry_wins {
-                        let f = ease(
-                            s.easing_out,
-                            (t_ms - exit_from) as f32 / s.transition_out_ms as f32,
-                        );
-                        return Scene::lerp(&s.scene, &to, f);
-                    }
-                }
-                s.scene
-            }
+        let Some(i) = self.active_idx(t_ms) else {
+            return self.base;
+        };
+        let s = &self.segs[i];
+        let elapsed = t_ms - s.start_ms;
+        if elapsed < s.transition_ms && self.enters(i) {
+            let f = ease(s.easing, elapsed as f32 / s.transition_ms as f32);
+            return Scene::lerp(&self.scene_at(s.start_ms - 1), &s.scene, f);
         }
+        let exit_from = s.end_ms.saturating_sub(s.transition_out_ms);
+        if t_ms >= exit_from && self.exits(i) {
+            let p = (t_ms - exit_from) as f32 / s.transition_out_ms as f32;
+            return Scene::lerp(&s.scene, &self.scene_at(s.end_ms), ease(s.easing_out, p));
+        }
+        s.scene
     }
 }
 
@@ -219,6 +209,9 @@ pub fn anchor_frame(raw: &[ZoomRegion], scene: &Scene, out: &mut Vec<ZoomRegion>
 #[cfg(test)]
 #[path = "layout_fit_tests.rs"]
 mod fit_tests;
+#[cfg(test)]
+#[path = "layout_overlap_tests.rs"]
+mod overlap_tests;
 #[cfg(test)]
 #[path = "layout_tests.rs"]
 mod tests;

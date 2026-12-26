@@ -82,6 +82,12 @@ pub struct TextItem {
     pub out_ms: u32,
     #[serde(default = "default_text_easing")]
     pub easing: String,
+    #[serde(default, skip_serializing_if = "is_first_row")]
+    pub layer: u32,
+}
+
+fn is_first_row(layer: &u32) -> bool {
+    *layer == 0
 }
 
 pub fn default_text_style() -> String {

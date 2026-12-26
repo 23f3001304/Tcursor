@@ -4,7 +4,7 @@ The take's SOURCE SPANS: which part of the recorded canvas the screen panel show
 
 A mid-take display switch (`session::record::switch_display`) keeps ONE encoder canvas - the first display's size - and fits every later frame into it (`session::record::frame_fit::letterbox`), so `video.mp4` carries baked black bars from the switch onwards. This module undoes that at render time. The take becomes a list of spans, each `[start_ms (output clock), src_rect (source px)]`, and the screen panel shows exactly `src`: the whole canvas before the first switch, the fitted rect of the switched-to display after it. The panel therefore takes each span's own aspect - a 16:10 display gets a 16:10 panel with the project background beside it, corners and shadow intact - which is why every span gets its own `LayoutTrack`: `scene::resolve` shapes the screen panel from the source size it is handed.
 
-The switch itself eases rather than cutting: over `SWITCH_MS` the panel blends from the old span's resolved scene to the new one's through `Scene::lerp` - the very machinery a layout transition runs on, not a second animator - while the two PICTURES cross-dissolve (`SpanMix`, applied by `render::screen_mix` on the decoded nv12 frame before the compositor ever sees it).
+The switch itself eases rather than cutting: over `SWITCH_MS` the panel blends from the old span's resolved scene to the new one's through `Scene::lerp` - the very machinery a layout transition runs on, not a second animator - while the two PICTURES cross-dissolve (`SpanMix`, applied by the frame engine on the decoded nv12 pictures).
 
 A take with no switch is exactly one full-canvas span: every consumer degenerates to its pre-span behavior, which is what makes such a take render byte-identically to before.
 
@@ -40,7 +40,7 @@ A display switch in flight at one instant.
 - `prev_src: RectF` - the rect the outgoing picture occupies in the held frame. *Why:* `screen_mix` resamples that rect into the NEW span's rect, so both pictures then ride one crop into the eased panel.
 - `alpha: f32` - the eased 0..1 weight of the NEW span's picture (0 at the switch instant, 1 when the transition ends). The same curve the panel rect eases on, so shape and content arrive together.
 - `prev_span: usize` - which span the held frame must be from. *Why:* a cut can skip the frame the caller was told to latch; comparing indices drops the dissolve instead of blending a stale picture.
-- `hold_ms: u32` - the output tick whose screen frame to blend FROM, so the exporter (which latches it as frames stream past) and the one-shot preview (which seek-decodes it) use the same picture. It is also the MOMENT that picture comes from: `composite_at` masks the held frame with the privacy masks live at `hold_ms`, not at the instant on display, so a frame held from inside a protected range stays protected while it dissolves out (`composite.md`).
+- `hold_ms: u32` - the output tick whose screen frame to blend FROM, so the exporter (which latches it as frames stream past) and the one-shot preview (which seek-decodes it) use the same picture. It is also the MOMENT that picture comes from: `render_at` masks the held frame with the privacy masks live at `hold_ms`, not at the instant on display, so a frame held from inside a protected range stays protected while it dissolves out (`composite.md`).
 
 ## hold_tick
 
@@ -62,9 +62,9 @@ The span table for a take. `switches` are `sync.json`'s entries and `frames` its
 
 - No switches: exactly one full-canvas span. The pin every existing recording rests on.
 - A span opens on the first `frames` entry at or after the switch stamp, not on the stamp itself: `switch_display` stamps BEFORE the restart, and the replacement capture's first frame lands 50 to 300 ms later. Opened at the stamp, the span would crop and dissolve the OLD display's held frame through the restart gap and the picture would pop to the new one mid-fade (`a_span_opens_on_the_first_frame_after_the_stamp`). No frame after the stamp (a switch right before Stop): the stamp stands.
-- Each instant then goes recording clock -> clip clock (`- video_start`) -> output clock (`map.out_of`), exactly like every other recorded region.
+- Each instant goes recording clock -> clip clock (`- video_start`), and the table is then built by walking the map's segments in OUTPUT order: every segment opens on the display its own footage was recorded from. Mapping each switch once through `map.out_of` was only right while clips stood in source order; after a reorder the footage of one display was cropped to the other's shape (`reordered_clips_carry_their_own_display_with_them`).
 - A switch whose geometry was never recorded (`w`/`h` 0 - a log written before `DisplaySwitch` carried them) spans the FULL canvas, so an older project keeps rendering the way it always did rather than cropping to a guess.
-- Two switches landing on the same output instant (the same millisecond, or both inside one cut, where `out_of` collapses a range onto a point) leave ONE span carrying the later one's rect - never a zero-length span the transition would divide by. A switch at output 0 replaces span 0's rect instead of adding a span at 0.
+- Two switches landing on the same output instant (the same millisecond, or both inside one cut) leave ONE span carrying the later one's rect - never a zero-length span the transition would divide by. A switch at output 0 replaces span 0's rect instead of adding a span at 0.
 
 ## spans_for
 

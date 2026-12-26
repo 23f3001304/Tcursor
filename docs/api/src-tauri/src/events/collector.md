@@ -72,6 +72,14 @@ Accepts or discards one incoming OS mouse event based on the configured filters,
 - `throttles_moves_but_keeps_clicks` - with `move_min_interval_ms=10`: a move at t=0 is kept; one at t=3 is dropped (3 < 10); one at t=12 is kept (12 >= 10); a `Down` at t=13 is kept regardless; an `Up` at t=14 is kept.
 - `drops_duplicate_move_coords` - two consecutive moves to (5,5) with `interval=0` keep only the first; a later move to (6,5) is kept.
 
+## EventCollector::so_far
+
+```rust
+pub fn so_far(&self) -> Vec<MouseEvent>
+```
+
+A copy of the accepted events, for saving a take that goes on.
+
 ## EventCollector::take
 
 ```rust

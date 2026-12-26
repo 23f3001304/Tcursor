@@ -50,7 +50,7 @@ The untransformed pose - what a v1 pack, and every non-busy cursor, always draws
 pub fn is_identity(&self) -> bool
 ```
 
-Whether this pose needs the transformed blit at all. `cursordraw::draw_cursor_posed` branches on it: the identity takes the existing nearest-neighbour `blit`, bit-for-bit as before pack v2 existed (pinned by `cursordraw_tests::a_still_pose_keeps_the_nearest_neighbour_blit_and_never_interpolates`), and only a real rotation or scale reaches `cursorxform`.
+True when the pose neither rotates nor scales. `cursordraw::draw_cursor` applies `angle_deg` and `scale` to the stamp either way, so this is a query, not a branch in the draw.
 
 ## busy_pose
 

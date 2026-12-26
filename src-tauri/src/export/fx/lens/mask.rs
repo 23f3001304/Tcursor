@@ -1,5 +1,5 @@
 use crate::events::track::cursortype::CursorType;
-use crate::export::cursor::cursordraw::CursorSprite;
+use crate::export::cursor::sprite::CursorSprite;
 use crate::export::fx::click::clickfx;
 
 #[derive(Clone, Debug, PartialEq)]

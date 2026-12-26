@@ -188,3 +188,36 @@ fn the_four_ops_parse_from_their_wire_shapes() {
     ));
     assert!(matches!(ops[3], EditOp::RemoveClip { .. }));
 }
+
+#[test]
+fn the_only_clip_keeps_its_length_when_it_is_shrunk_to_nothing() {
+    let mut d = doc();
+    apply_clip(&mut d, EditOp::SplitAt { at_ms: 4000 });
+    let first = ids(&d)[0].clone();
+    d.clips.truncate(1);
+    let before = ranges(&d);
+    apply_clip(&mut d, upd(&first, r#","src_in_ms":500,"src_out_ms":500"#));
+    assert_eq!(ranges(&d), before);
+}
+
+#[test]
+fn trimming_a_split_video_shortens_its_clips_and_drops_those_outside() {
+    let mut d = doc();
+    apply_clip(&mut d, EditOp::SplitAt { at_ms: 3000 });
+    apply_clip(&mut d, EditOp::SplitAt { at_ms: 6000 });
+    let trim_to = |d: &mut EditDoc, in_ms, out_ms| trim(d, Trim { in_ms, out_ms });
+    trim_to(&mut d, 4000, 7000);
+    let spans = |d: &EditDoc| -> Vec<(u32, u32)> {
+        d.clips
+            .iter()
+            .map(|c| (c.src_in_ms, c.src_out_ms))
+            .collect()
+    };
+    assert_eq!(spans(&d), [(4000, 6000), (6000, 7000)]);
+    trim_to(&mut d, 0, 400);
+    assert_eq!(
+        spans(&d),
+        [(4000, 6000), (6000, 7000)],
+        "never leaves an empty video"
+    );
+}

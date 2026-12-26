@@ -202,18 +202,40 @@ impl EditDoc {
         }
     }
     pub fn load(path: &std::path::Path) -> Option<EditDoc> {
-        let bytes = std::fs::read(path).ok()?;
+        EditDoc::read(path).ok().flatten()
+    }
+    // INVARIANT: only a missing or corrupt file is `Ok(None)`. A file that exists and cannot be
+    // read is an error: treating it as "no edits yet" would save a default over the user's work.
+    pub fn read(path: &std::path::Path) -> std::io::Result<Option<EditDoc>> {
+        let Some(bytes) = read_when_free(path)? else {
+            return Ok(None);
+        };
         match serde_json::from_slice::<EditDoc>(&bytes) {
             Ok(mut doc) => {
                 doc.assign_missing_ids();
-                Some(doc)
+                crate::edit::ops::ids::separate_caption_ids(&mut doc);
+                Ok(Some(doc))
             }
             Err(e) => {
                 crate::process::proc::preserve_corrupt(path, &e);
-                None
+                Ok(None)
             }
         }
     }
+}
+
+const BUSY_TRIES: u32 = 10;
+const BUSY_WAIT: std::time::Duration = std::time::Duration::from_millis(20);
+
+fn read_when_free(path: &std::path::Path) -> std::io::Result<Option<Vec<u8>>> {
+    for _ in 0..BUSY_TRIES {
+        match std::fs::read(path) {
+            Ok(bytes) => return Ok(Some(bytes)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(_) => std::thread::sleep(BUSY_WAIT),
+        }
+    }
+    std::fs::read(path).map(Some)
 }
 
 #[cfg(test)]

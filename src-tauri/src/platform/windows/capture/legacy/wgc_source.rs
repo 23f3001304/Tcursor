@@ -17,7 +17,7 @@ use windows_capture::settings::{
 };
 use windows_capture::window::Window;
 
-use super::super::target::capture_window_size;
+use super::super::target::monitor_at;
 
 type Flags = (SyncSender<Frame>, Arc<dyn Clock>, Arc<AtomicU64>);
 
@@ -117,19 +117,12 @@ fn launch<T: TryIntoCaptureItemWithType + Send + 'static>(
 }
 
 impl WgcFrameSource {
-    pub fn for_primary_display(
-        clock: Arc<dyn Clock>,
-        fps: u32,
-        with_cursor: bool,
-    ) -> anyhow::Result<Self> {
-        Self::for_target(clock, fps, with_cursor, None)
-    }
-
     pub fn for_target(
         clock: Arc<dyn Clock>,
         fps: u32,
         with_cursor: bool,
         target_id: Option<&str>,
+        dims: (u32, u32),
     ) -> anyhow::Result<Self> {
         let (tx, rx) = sync_channel(8);
         let drops = Arc::new(AtomicU64::new(0));
@@ -143,26 +136,16 @@ impl WgcFrameSource {
             1_000_000 / fps.max(1) as u64,
         ));
 
-        let (dims, halt, stopper) = match TargetId::from_arg(target_id) {
+        let (halt, stopper) = match TargetId::from_arg(target_id) {
             TargetId::Window(handle) => {
-                let hwnd = windows::Win32::Foundation::HWND(handle as usize as *mut _);
-                let dims = capture_window_size(hwnd);
-                let win = Window::from_raw_hwnd(hwnd.0 as *mut _);
-                let (halt, stopper) = launch(win, cursor, interval, flags)?;
-                (dims, halt, stopper)
+                let win = Window::from_raw_hwnd(handle as usize as *mut _);
+                launch(win, cursor, interval, flags)?
             }
-            TargetId::Display(index) => match Monitor::from_index(index) {
-                Ok(monitor) => {
-                    let dims = (
-                        monitor.width().unwrap_or(1920),
-                        monitor.height().unwrap_or(1080),
-                    );
-                    let (halt, stopper) = launch(monitor, cursor, interval, flags)?;
-                    (dims, halt, stopper)
-                }
-                Err(_) => primary(cursor, interval, flags)?,
+            TargetId::Display(index) => match monitor_at(index) {
+                Some(monitor) => launch(monitor, cursor, interval, flags)?,
+                None => launch(Monitor::primary()?, cursor, interval, flags)?,
             },
-            TargetId::Primary => primary(cursor, interval, flags)?,
+            TargetId::Primary => launch(Monitor::primary()?, cursor, interval, flags)?,
         };
 
         Ok(Self {
@@ -183,17 +166,6 @@ impl WgcFrameSource {
     }
 }
 
-fn primary(
-    cursor: CursorCaptureSettings,
-    interval: MinimumUpdateIntervalSettings,
-    flags: Flags,
-) -> anyhow::Result<((u32, u32), Arc<AtomicBool>, Box<dyn FnOnce() + Send>)> {
-    let monitor = Monitor::primary()?;
-    let dims = (monitor.width()?, monitor.height()?);
-    let (halt, stopper) = launch(monitor, cursor, interval, flags)?;
-    Ok((dims, halt, stopper))
-}
-
 impl FrameSource for WgcFrameSource {
     fn dimensions(&self) -> (u32, u32) {
         self.dims
@@ -201,14 +173,6 @@ impl FrameSource for WgcFrameSource {
 
     fn next_frame(&mut self) -> Option<Frame> {
         self.rx.recv().ok()
-    }
-
-    fn drain_latest(&mut self) -> Option<Frame> {
-        let mut last = None;
-        while let Ok(f) = self.rx.try_recv() {
-            last = Some(f);
-        }
-        last
     }
 }
 

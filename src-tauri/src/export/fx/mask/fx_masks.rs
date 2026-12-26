@@ -89,11 +89,11 @@ fn project_rect(
         (rect[0] + rect[2], rect[1] + rect[3]),
     ] {
         let p = FramePoint {
-            x: (src_full.x + fx * src_full.w).round() as i32,
-            y: (src_full.y + fy * src_full.h).round() as i32,
+            x: src_full.x + fx * src_full.w,
+            y: src_full.y + fy * src_full.h,
         };
         let b = to_panel(p, scene.src, scene.screen.rect);
-        let (x, y) = project(b.x as f32, b.y as f32, cam, ow, oh);
+        let (x, y) = project(b.x, b.y, cam, ow, oh);
         mn = [mn[0].min(x), mn[1].min(y)];
         mx = [mx[0].max(x), mx[1].max(y)];
     }

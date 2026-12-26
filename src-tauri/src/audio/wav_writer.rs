@@ -15,9 +15,24 @@ impl WavWriter {
         Ok(Self { inner })
     }
     pub fn write(&mut self, samples: &[i16]) {
+        let _ = self.append(samples);
+    }
+    pub fn append(&mut self, samples: &[i16]) -> std::io::Result<()> {
         for &s in samples {
-            let _ = self.inner.write_sample(s);
+            self.inner.write_sample(s).map_err(std::io::Error::other)?;
         }
+        Ok(())
+    }
+    pub fn write_silence(&mut self, samples: u64) -> std::io::Result<()> {
+        for _ in 0..samples {
+            self.inner
+                .write_sample(0i16)
+                .map_err(std::io::Error::other)?;
+        }
+        Ok(())
+    }
+    pub fn flush(&mut self) -> std::io::Result<()> {
+        self.inner.flush().map_err(std::io::Error::other)
     }
     pub fn finalize(self) -> std::io::Result<()> {
         self.inner
@@ -34,7 +49,7 @@ mod tests {
         let path = std::env::temp_dir().join("m1_wav_test.wav");
         let _ = std::fs::remove_file(&path);
         let mut w = WavWriter::create(path.to_str().unwrap(), 48000, 1).unwrap();
-        w.write(&[0, 100, -100, 32767, -32768]);
+        w.append(&[0, 100, -100, 32767, -32768]).unwrap();
         w.finalize().unwrap();
 
         let reader = hound::WavReader::open(&path).unwrap();

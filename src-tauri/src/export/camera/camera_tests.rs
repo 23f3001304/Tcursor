@@ -10,7 +10,7 @@ fn region() -> ZoomRegion {
         zoom_in_ms: 300,
         zoom_out_ms: 300,
         target_scale: 2.0,
-        anchor: FramePoint { x: 400, y: 300 },
+        anchor: FramePoint { x: 400.0, y: 300.0 },
         easing: Easing::Smooth,
         easing_out: Easing::Smooth,
         layer: 0,
@@ -25,7 +25,7 @@ fn no_region_is_full_frame() {
     let c = s.step(
         0,
         STEP,
-        FramePoint { x: 400, y: 300 },
+        FramePoint { x: 400.0, y: 300.0 },
         &[],
         &ZoomConfig::default(),
     );
@@ -39,10 +39,10 @@ fn scale_is_one_at_region_end_and_after() {
     let cfg = ZoomConfig::default();
     let r = vec![region()];
     for t in (0..=2000).step_by(16) {
-        let _ = s.step(t, STEP, FramePoint { x: 400, y: 300 }, &r, &cfg);
+        let _ = s.step(t, STEP, FramePoint { x: 400.0, y: 300.0 }, &r, &cfg);
     }
     assert!(
-        (s.step(2000, STEP, FramePoint { x: 400, y: 300 }, &r, &cfg)
+        (s.step(2000, STEP, FramePoint { x: 400.0, y: 300.0 }, &r, &cfg)
             .scale
             - 1.0)
             .abs()
@@ -50,7 +50,7 @@ fn scale_is_one_at_region_end_and_after() {
         "scale must be exactly 1 at end_ms"
     );
     assert!(
-        (s.step(2100, STEP, FramePoint { x: 400, y: 300 }, &[], &cfg)
+        (s.step(2100, STEP, FramePoint { x: 400.0, y: 300.0 }, &[], &cfg)
             .scale
             - 1.0)
             .abs()
@@ -65,7 +65,7 @@ fn scale_reaches_target_during_hold() {
     let c = s.step(
         1000,
         STEP,
-        FramePoint { x: 400, y: 300 },
+        FramePoint { x: 400.0, y: 300.0 },
         &[region()],
         &ZoomConfig::default(),
     );
@@ -78,10 +78,10 @@ fn ramp_in_is_monotonic_and_bounded() {
     let cfg = ZoomConfig::default();
     let r = vec![region()];
     let a = s
-        .step(0, STEP, FramePoint { x: 400, y: 300 }, &r, &cfg)
+        .step(0, STEP, FramePoint { x: 400.0, y: 300.0 }, &r, &cfg)
         .scale;
     let b = s
-        .step(150, STEP, FramePoint { x: 400, y: 300 }, &r, &cfg)
+        .step(150, STEP, FramePoint { x: 400.0, y: 300.0 }, &r, &cfg)
         .scale;
     assert!(
         a < b && b < 2.0 && a >= 1.0,
@@ -99,10 +99,10 @@ fn durations_that_exceed_span_are_scaled_to_fit() {
         ..region()
     }];
     for t in (0..=400).step_by(16) {
-        let _ = s.step(t, STEP, FramePoint { x: 400, y: 300 }, &r, &cfg);
+        let _ = s.step(t, STEP, FramePoint { x: 400.0, y: 300.0 }, &r, &cfg);
     }
     assert!(
-        (s.step(400, STEP, FramePoint { x: 400, y: 300 }, &r, &cfg)
+        (s.step(400, STEP, FramePoint { x: 400.0, y: 300.0 }, &r, &cfg)
             .scale
             - 1.0)
             .abs()
@@ -117,13 +117,13 @@ fn newer_region_preempts_older_overlap() {
     let a = ZoomRegion {
         start_ms: 0,
         end_ms: 2000,
-        anchor: FramePoint { x: 100, y: 100 },
+        anchor: FramePoint { x: 100.0, y: 100.0 },
         ..region()
     };
     let b = ZoomRegion {
         start_ms: 1000,
         end_ms: 3000,
-        anchor: FramePoint { x: 700, y: 500 },
+        anchor: FramePoint { x: 700.0, y: 500.0 },
         ..region()
     };
     let r = vec![a, b];
@@ -133,7 +133,7 @@ fn newer_region_preempts_older_overlap() {
         scale: 1.0,
     };
     for t in (1000..1300).step_by(16) {
-        c = s.step(t, STEP, FramePoint { x: 700, y: 500 }, &r, &cfg);
+        c = s.step(t, STEP, FramePoint { x: 700.0, y: 500.0 }, &r, &cfg);
     }
     assert!(
         c.cx > 400.0,
@@ -147,7 +147,7 @@ fn center_clamps_inside_frame() {
     let mut s = CameraSim::new(800, 600);
     let cfg = ZoomConfig::default();
     let r = vec![ZoomRegion {
-        anchor: FramePoint { x: 0, y: 0 },
+        anchor: FramePoint { x: 0.0, y: 0.0 },
         ..region()
     }];
     let mut c = Camera {
@@ -156,7 +156,7 @@ fn center_clamps_inside_frame() {
         scale: 1.0,
     };
     for t in (0..1000).step_by(16) {
-        c = s.step(t, STEP, FramePoint { x: 0, y: 0 }, &r, &cfg);
+        c = s.step(t, STEP, FramePoint { x: 0.0, y: 0.0 }, &r, &cfg);
     }
     assert!(c.cx >= 200.0 - 1.0 && c.cy >= 150.0 - 1.0);
 }
@@ -167,14 +167,14 @@ fn highest_layer_wins_not_most_recent() {
     let cfg = ZoomConfig::default();
     let a = ZoomRegion {
         layer: 1,
-        anchor: FramePoint { x: 100, y: 100 },
+        anchor: FramePoint { x: 100.0, y: 100.0 },
         ..region()
     };
     let b = ZoomRegion {
         layer: 0,
         start_ms: 500,
         end_ms: 2500,
-        anchor: FramePoint { x: 700, y: 500 },
+        anchor: FramePoint { x: 700.0, y: 500.0 },
         ..region()
     };
     let r = vec![a, b];
@@ -184,7 +184,7 @@ fn highest_layer_wins_not_most_recent() {
         scale: 1.0,
     };
     for t in (500..800).step_by(16) {
-        c = s.step(t, STEP, FramePoint { x: 100, y: 100 }, &r, &cfg);
+        c = s.step(t, STEP, FramePoint { x: 100.0, y: 100.0 }, &r, &cfg);
     }
     assert!(
         c.cx < 400.0,
@@ -206,7 +206,7 @@ fn the_camera_never_zooms_out_past_full_frame() {
     let mut low = f32::MAX;
     for t in (0..=2600).step_by(16) {
         low = low.min(
-            s.step(t, STEP, FramePoint { x: 400, y: 300 }, &r, &cfg)
+            s.step(t, STEP, FramePoint { x: 400.0, y: 300.0 }, &r, &cfg)
                 .scale,
         );
     }

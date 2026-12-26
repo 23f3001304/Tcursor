@@ -20,13 +20,13 @@ A 24-bit sRGB color.
 ## FramePoint
 
 ```rust
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct FramePoint { pub x: i32, pub y: i32 }
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FramePoint { pub x: f32, pub y: f32 }
 ```
 
-An integer pixel coordinate in frame-local space (after subtracting monitor origin).
+A pixel position in frame-local space (after subtracting monitor origin), sub-pixel so cursor and anchor motion is not stepped.
 
-- `x: i32, y: i32` - signed because coordinates near the origin can temporarily go negative during clamped arithmetic. *Why signed:* mouse events captured near a multi-monitor seam can produce raw offsets that are briefly negative before clamping.
+- `x, y` - may be briefly negative near a multi-monitor seam.
 
 ### Used by
 
@@ -49,7 +49,7 @@ A floating-point axis-aligned rectangle in output pixels.
 ### Used by
 
 - `src-tauri/src/export/scene/mod.rs` - `Panel.rect` is a `RectF`.
-- `src-tauri/src/export/gpu/gpu_uniforms.rs` - `build_uniforms` normalizes `RectF` to UV.
+- `src-tauri/src/export/gpu/engine/uniforms.rs` - `Uniforms::of` normalizes `RectF` to UV.
 
 ## Camera
 
@@ -60,14 +60,14 @@ pub struct Camera { pub cx: f32, pub cy: f32, pub scale: f32 }
 
 The virtual camera state at one frame.
 
-- `cx: f32, cy: f32` - zoom center in output pixels (before zoom). *Why:* the compositors compute a crop rectangle centered here.
-- `scale: f32` - zoom multiplier (1.0 = no zoom). *Why:* the crop size is `out / scale`; the compositor resizes this crop back to full output.
+- `cx: f32, cy: f32` - zoom center in output pixels (before zoom). *Why:* the engines compute a crop rectangle centered here.
+- `scale: f32` - zoom multiplier (1.0 = no zoom). *Why:* the crop size is `out / scale`; the engine resizes this crop back to full output.
 
 ### Used by
 
 - `src-tauri/src/export/camera/mod.rs` - `CameraSim::step` returns a `Camera`.
-- `src-tauri/src/export/gpu/compositor.rs` - `Compositor::composite_into` receives `cam: Camera`.
-- `src-tauri/src/export/gpu/gpu_uniforms.rs` - `build_uniforms` derives `zoom_center` and `inv_scale` from it.
+- `src-tauri/src/export/gpu/cpu/mod.rs` - `CpuEngine::render` receives the `Camera` in `FrameIn`.
+- `src-tauri/src/export/gpu/engine/uniforms.rs` - `Uniforms::of` derives the zoom centre and inverse scale.
 - `src-tauri/src/export/coordmap.rs` - `crop` and `project` use `Camera` to compute the zoom transform.
 
 ## Easing
@@ -245,8 +245,7 @@ Output canvas and screen panel geometry.
 ### Used by
 
 - `src-tauri/src/export/coordmap.rs` - `inset_rect` and `corner_radius` derive the screen panel position from this.
-- `src-tauri/src/export/gpu/compositor.rs` - `Compositor::composite_into` takes `&Layout` for output sizing.
-- `src-tauri/src/export/gpu/gpu_uniforms.rs` - `build_uniforms` normalizes rects using `out_w/out_h`.
+- `src-tauri/src/export/render/mod.rs` - `FrameRenderer` sizes its engine and layers from `out_w/out_h`.
 - `src-tauri/src/export/pipeline/exporter.rs` - one `Layout::default()` per export (currently fixed at 4K).
 
 ## Layout::adapt_to_source

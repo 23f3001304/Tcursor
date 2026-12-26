@@ -16,7 +16,7 @@ Packs `FxState` into the `FxU` GPU uniform struct consumed by the FX shader, def
 
 ## fx_gpu
 
-GPU-backed `FxRenderer` that uploads the composited frame, runs the FX shader (the five `.wgsl` files concatenated into one module: highlight masks, the colour grade, video FX, spotlight, click effects and the cursor lens), and reads processed pixels back into the caller's buffer. Key items: `GpuFx` struct, `GpuFx::new(ow, oh) -> Option<GpuFx>`, `GpuFx::apply(out, ow, oh, state)`.
+GPU-backed `FxRenderer` that uploads the composited frame, runs the FX shader (the five `.wgsl` files concatenated into one module: highlight masks, the colour grade, video FX, spotlight, click effects and the cursor lens), and reads processed pixels back into the caller's buffer. Key items: `GpuFx` struct, `GpuFx::new(ow, oh) -> Option<GpuFx>`, `GpuFx::apply(out, ow, oh, state)`, `FxPass`.
 
 ## fx_gpu_pipeline
 
@@ -52,7 +52,7 @@ Thin typed adapter over `hold::hold_alpha` for the spotlight effect. Key items: 
 
 ## text
 
-The animated text overlay: the four looks (`text_style`), the shared pure layout whose numbers the preview reproduces exactly (`textlayout`) and the CPU glyph blit (`textdraw`). Alone among the Batch 2 features it is not per-pixel work, so it has no shader and does not ride the FX pass; it is drawn inside `FrameRenderer::fx_pass` after the effects and before the captions. See `text/mod.md`.
+The animated text overlay: the four looks (`text_style`), the shared pure layout whose numbers the preview reproduces exactly (`textlayout`) and the CPU glyph blit (`textdraw`). Alone among the Batch 2 features it is not per-pixel work, so it has no shader and does not ride the FX pass; it is drawn by `FrameRenderer::write_words` over the effects and under the captions. See `text/mod.md`.
 
 ## videodraw
 

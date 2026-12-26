@@ -83,12 +83,22 @@ pub fn layout_from_actions(actions: &[ActionEvent], dur_ms: u32) -> Vec<LayoutSe
 }
 
 pub fn load_or_seed(paths: &ProjectPaths) -> EditDoc {
-    let unlocked = EditDoc::load(&paths.edit());
-    if let Some(doc) = &unlocked {
-        if !needs_seed_write(doc) {
-            return unlocked.unwrap();
-        }
-    }
+    try_load_or_seed(paths).unwrap_or_else(|e| {
+        eprintln!("[EDIT] {e}");
+        build_default(paths)
+    })
+}
+
+pub(crate) fn read_edit(paths: &ProjectPaths) -> Result<Option<EditDoc>, String> {
+    EditDoc::read(&paths.edit())
+        .map_err(|e| format!("The edits of this recording cannot be read right now: {e}"))
+}
+
+pub(crate) fn try_load_or_seed(paths: &ProjectPaths) -> Result<EditDoc, String> {
+    let unlocked = match read_edit(paths)? {
+        Some(doc) if !needs_seed_write(&doc) => return Ok(doc),
+        other => other,
+    };
     let (precomputed_default, shift, true_dur) = derive_seed_inputs(paths, &unlocked);
     let lock = crate::edit::lock::doc_lock(paths);
     let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
@@ -100,8 +110,8 @@ pub(crate) fn load_or_seed_locked(
     precomputed_default: Option<EditDoc>,
     shift: i64,
     true_dur: u32,
-) -> EditDoc {
-    let (mut doc, fresh) = match EditDoc::load(&paths.edit()) {
+) -> Result<EditDoc, String> {
+    let (mut doc, fresh) = match read_edit(paths)? {
         Some(d) => (d, false),
         None => (
             precomputed_default.unwrap_or_else(|| crate::edit::seed::build_default(paths)),
@@ -112,7 +122,7 @@ pub(crate) fn load_or_seed_locked(
     if crate::edit::ops::effects::lift_always_on_spotlight(&mut doc) || fresh || migrated {
         let _ = doc.save(&paths.edit());
     }
-    doc
+    Ok(doc)
 }
 
 pub(crate) fn derive_seed_inputs(
@@ -159,6 +169,13 @@ pub fn actions_on_output_clock(actions: &[ActionEvent], shift: i64) -> Vec<Actio
         .collect()
 }
 
+pub(crate) fn regions_on_output_clock(regions: &mut [ZoomRegion], shift: i64) {
+    for r in regions {
+        r.start_ms = (r.start_ms as i64 + shift).max(0) as u32;
+        r.end_ms = (r.end_ms as i64 + shift).max(0) as u32;
+    }
+}
+
 pub(crate) fn build_default(paths: &ProjectPaths) -> EditDoc {
     let settings = crate::settings::store::record_snapshot(paths);
     let cfg = settings.zoom.to_zoom_config();
@@ -174,25 +191,8 @@ pub(crate) fn build_default(paths: &ProjectPaths) -> EditDoc {
     let actions = crate::actions::model::ActionLog::load(&paths.actions())
         .map(|a| a.actions)
         .unwrap_or_default();
-    let typing = crate::events::track::typing::TypingLog::load(&paths.typing()).ms;
-
-    let mut raw = if settings.zoom.enabled {
-        crate::export::camera::autozoom::generate(
-            &log.events,
-            &log.screen,
-            &cfg,
-            &typing,
-            settings.zoom.smart_hold,
-        )
-    } else {
-        Vec::new()
-    };
-    raw.extend(crate::export::camera::manual::from_actions(
-        &actions,
-        &log.events,
-        &log.screen,
-        &cfg,
-    ));
+    let mut held =
+        crate::export::camera::manual::from_actions(&actions, &log.events, &log.screen, &cfg);
 
     let tl = crate::export::pipeline::timeline::build_timeline(paths, &log, 60);
     let video_start = tl.frames.first().copied().unwrap_or(0);
@@ -204,12 +204,9 @@ pub(crate) fn build_default(paths: &ProjectPaths) -> EditDoc {
         .max(video_start + 1)
         - video_start) as u32;
     let shift = tl.events_ms as i64 - video_start as i64;
-    for r in &mut raw {
-        r.start_ms = (r.start_ms as i64 + shift).max(0) as u32;
-        r.end_ms = (r.end_ms as i64 + shift).max(0) as u32;
-    }
+    regions_on_output_clock(&mut held, shift);
     let out_actions = actions_on_output_clock(&actions, shift);
-    EditDoc {
+    let mut doc = EditDoc {
         version: DOC_VERSION,
         trim: Trim {
             in_ms: 0,
@@ -217,7 +214,7 @@ pub(crate) fn build_default(paths: &ProjectPaths) -> EditDoc {
         },
         clip_ms: dur_ms,
         cuts: vec![],
-        zooms: zooms_from_regions(&raw),
+        zooms: zooms_from_regions(&held),
         speed: vec![],
         layout: layout_from_actions(&out_actions, dur_ms),
         effects: spotlight_effects(&out_actions, dur_ms),
@@ -227,7 +224,12 @@ pub(crate) fn build_default(paths: &ProjectPaths) -> EditDoc {
         captions: vec![],
         texts: vec![],
         clips: vec![],
+    };
+    if doc.settings.zoom.auto_apply {
+        let zooms = crate::edit::auto_zooms::click_zooms(paths, &doc);
+        doc.zooms.extend(zooms);
     }
+    doc
 }
 
 fn spotlight_effects(actions: &[ActionEvent], dur: u32) -> Vec<EffectRegion> {
@@ -266,3 +268,7 @@ mod tests;
 #[cfg(test)]
 #[path = "seed_lock_tests.rs"]
 mod seed_lock_tests;
+
+#[cfg(all(test, windows))]
+#[path = "seed_unreadable_tests.rs"]
+mod unreadable_tests;

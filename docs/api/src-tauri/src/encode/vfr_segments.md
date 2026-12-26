@@ -78,13 +78,37 @@ pub struct VfrSegments {
 - `parts: Vec<Part>` - every part in order. `len() < 2` at `finish` is the "never paused" fast path.
 - `width / height` - remembered so each new part spawns an identically-configured ffmpeg, which is what makes the parts concat-copyable.
 
+## even
+
+```rust
+fn even(f: &Frame) -> (u32, u32)
+```
+
+A frame's size rounded down to even, since H.264 4:2:0 has no odd sizes.
+
+## placed
+
+```rust
+fn placed(f: &Frame, width: u32, height: u32) -> Frame
+```
+
+`f` copied onto a black `width` x `height` canvas from the top left, cropped where it is larger. *Why not scaled:* every pixel stays at the position the mouse samples were measured at, so the cursor still lands on it. Test: `a_placed_frame_keeps_every_pixel_where_it_was`.
+
+## VfrSegments::reopen
+
+```rust
+fn reopen(&mut self, (width, height): (u32, u32)) -> io::Result<()>
+```
+
+Closes the current part's encoder and starts it again, on the same file, at another size. Only called while that part is empty.
+
 ## VfrSegments::new
 
 ```rust
 pub fn new(out_path: &str, width: u32, height: u32) -> io::Result<Self>
 ```
 
-Opens part 0 directly on `out_path`.
+Opens part 0 directly on `out_path`. The size is an estimate; see `push`. Opening the encoder here rather than at the first frame keeps a missing or broken ffmpeg an error at Record.
 
 ## VfrSegments::close_current
 
@@ -96,13 +120,33 @@ Finalizes the part in progress (closing ffmpeg's stdin and waiting for it to wri
 
 If that part never received a frame, it is popped and its file deleted, and the finalize result is discarded: ffmpeg exits non-zero when its input carried no frames at all, and that is not a recording failure - it is a span the user paused straight back out of. It also must not reach the concat list, where it has no `first_ms` to build a `duration` from and would be a zero-frame MP4 for the demuxer to chew on.
 
-## VfrSegments::join_parts
+## join_parts
 
 ```rust
-fn join_parts(&self) -> io::Result<()>
+fn join_parts(out: &Path, parts: &[Part]) -> io::Result<()>
 ```
 
 `-c copy` remux of the parts over `out`, via `ffmpeg -f concat -safe 0 -i <list> -c copy`. Written to a sibling (`video.joined.mp4`) and renamed over `out` only on success, so a failed join leaves `video.mp4` as the valid - if short - first part plus every other part still on disk. On failure the half-written `video.joined.mp4` is removed (it is not salvage; the parts are). The list file is removed either way; the extra parts are removed only after a successful rename.
+
+## pictures
+
+```rust
+fn pictures(video: &Path) -> Option<usize>
+```
+
+Counts the pictures by reading the file. *Why not `probe_frame_count`:* a video that was cut off says how many pictures its first piece has, not how many there are. `None` when there are none.
+
+## join_left
+
+```rust
+pub fn join_left(out: &Path, frames: &[u64]) -> io::Result<()>
+```
+
+Makes one ordinary file of what a take that was cut off left behind: `out` and its `partN` files, each cut back to its last whole piece. `frames` are the times of all pictures of the take; the time of a part's first picture is found by counting the pictures before it. A part that cannot be read is left where it is. A single file is written anew as well, because an unfinished one names the wrong number of pictures.
+
+### Used by
+
+- `src-tauri/src/session/project/recover.rs`
 
 ## VfrSegments::push
 
@@ -110,7 +154,18 @@ fn join_parts(&self) -> io::Result<()>
 fn push(&mut self, f: &Frame) -> io::Result<bool>
 ```
 
-Writes to the current part and, on the first frame actually written, records that part's `first_ms` from `f.ts`. `f.ts` is the RECORDING clock, not the raw capture clock - `RecordingSession::pump_once` rebases it before pushing - which is what makes those timestamps the right basis for the concat offsets. Reports `Ok(false)` (the sink's "skipped, do not count or timestamp it" signal) if there is no open part.
+Writes to the current part and, on the first frame actually written, records that part's `first_ms` from `f.ts`. `f.ts` is the RECORDING clock, not the raw capture clock - `RecordingSession::encode` rebases it before pushing - which is what makes those timestamps the right basis for the concat offsets.
+
+The very first frame of the take decides the size of the file: if it differs from what `new` was told, the still empty encoder is reopened at the frame's size (`reopen`). Any later frame of another size goes through `placed`. *Why:* a window's estimated size includes borders the captured picture does not have, so every single frame of a window take used to mismatch and be skipped, and the take ended with no video; a window resized later froze the picture for the rest of the take.
+
+`Err(NotConnected)` if there is no open part, which is what a failed `split` leaves behind. It used to be `Ok(false)`, "skipped on purpose", so everything after a pause could be lost without a word.
+
+### Behaviors
+
+- `a_window_smaller_than_its_estimated_size_is_still_recorded`
+- `a_window_resized_during_the_take_keeps_recording`
+- `a_recorder_that_lost_its_encoder_says_so`
+- `the_joined_recording_is_bt709_and_says_so`: the stream copy in `join_parts` keeps the colour tags of the parts.
 
 ## VfrSegments::split
 

@@ -4,7 +4,7 @@
 
 *Why `#[cfg(test)]` and not a normal module.* Nothing in a shipping build should be able to reach a platform that cannot record. Gating it also keeps `TakeHooks::silent` and the mock structs out of the release binary without a `dead_code` allow.
 
-*What is deliberately NOT mocked.* The filesystem. `start_take` really creates the project folder, `save_inputs` really writes `events.json` and `save_session_files` really writes `sync.json` and `project.tcursor` - the cycle test points `TakeSpec::base` at a temp directory and checks the files exist. Faking the disk too would leave the test asserting only that the mock was called.
+*What is deliberately NOT mocked.* The filesystem. `start_take` really creates the project folder, `Inputs::save` really writes `events.json` and `save_sync` really writes `sync.json` and `project.tcursor` - the cycle test points `TakeSpec::base` at a temp directory and checks the files exist. Faking the disk too would leave the test asserting only that the mock was called.
 
 ## Calls
 
@@ -44,7 +44,7 @@ Appends one call name, poison-tolerant in the same `unwrap_or_else(|e| e.into_in
 pub struct MockCapture(Calls);
 ```
 
-`CapturePort`: one display target, `GEOMETRY` for any target's bounds, and a `MockSink` from `start`. `start` logs `start:<target>`, which is what pins that `TakeSpec::target_id: None` reaches the port as `TargetId::Primary`.
+`CapturePort`: one display target, `GEOMETRY` for any target's bounds, and a `MockSink` from `start`, and no picture from `picture`. `start` logs `start:<target>`, which is what pins that `TakeSpec::target_id: None` reaches the port as `TargetId::Primary`.
 
 ## MockSink
 
@@ -52,7 +52,7 @@ pub struct MockCapture(Calls);
 pub struct MockSink(Calls);
 ```
 
-`VideoSink`: `switch` logs the target and CALLS the first-frame hook with `GEOMETRY`, so a test of `switch_display` sees the switch record corrected the way a real capture corrects it. `stop` logs and returns two frames with timestamps, which is enough for `sync.json` to be written and for `RecordingResult::frames` to be checked.
+`VideoSink`: `switch` logs the target and calls the request's `on_size` hook with `GEOMETRY`, so a test of `switch_display` sees the switch record corrected the way a real capture corrects it. `stop` logs and returns two frames with timestamps, which is enough for `sync.json` to be written and for `RecordingResult::frames` to be checked.
 
 ## MockInput
 
@@ -68,7 +68,7 @@ pub struct MockInput(Calls);
 pub struct MockPointer;
 ```
 
-`PointerPort`: `set_remap` is a no-op, `stop` returns no events. An empty track is a legitimate answer, not a failure - `save_inputs` writes an `events.json` with zero events, which is exactly what a take with no mouse movement produces.
+`PointerPort`: `follow` is a no-op, `so_far` returns one move (`MOVE`) and `stop` no events. An empty track is a legitimate answer, not a failure - `Inputs::save` writes an `events.json` with zero events, which is exactly what a take with no mouse movement produces.
 
 ## MockHotkeys
 

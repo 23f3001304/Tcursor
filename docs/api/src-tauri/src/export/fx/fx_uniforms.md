@@ -23,7 +23,7 @@ pub const MAX_MASKS: usize = 8;
 
 How many masks one frame can carry on the GPU. Only Highlight masks reach the effects pass (Blur and Pixelate are applied to the recording before compositing, see `mask/privacy.md`), so in practice this is how many highlights. The `mask` block is `3 * MAX_MASKS` vec4, and `fx_mask.wgsl`'s `mask_fx` loops over exactly this many slots, so the two must match: the WGSL side spells it as the literal `8` in its loop bound and `24` in the `fx.wgsl` struct, and `the_mask_block_is_three_vec4_per_mask_and_the_grade_block_still_trails_it` pins this constant to 8 so a change here fails the test rather than reading past the array on one side only.
 
-*What happens to a ninth mask:* `fx_state::render` splits the list, keeps the first eight for the uniform and paints the rest through `maskdraw::draw_masks` on the CPU before the renderer runs. So the cap degrades rather than dropping anything, and the spilled masks sit UNDER the kept ones.
+*What happens to a ninth mask:* `fx_state::passes` splits the list, keeps the first eight for the uniform and paints the rest through `maskdraw::draw_masks` on the CPU before the renderer runs. So the cap degrades rather than dropping anything, and the spilled masks sit UNDER the kept ones.
 
 ### Used by
 
@@ -71,7 +71,7 @@ The shader uniform block. All fields are `[f32; 4]` (vec4) for std140 alignment.
 
 ### Used by
 
-- `src-tauri/src/export/fx/fx_gpu.rs` - `GpuFx::apply` uploads `FxU` as a wgpu `UNIFORM` buffer at binding 2.
+- `src-tauri/src/export/fx/fx_gpu.rs` - `FxPass::encode` uploads `FxU` as a wgpu `UNIFORM` buffer at binding 2.
 - `src-tauri/src/export/fx/fx.wgsl` - declares the mirrored WGSL `struct FxU` with the identical field layout; `d.z`/`d.w`/`cam` drive the `camcov` un-dim mix immediately after the spotlight block.
 
 ### FxU::lens_a
@@ -219,7 +219,7 @@ Lays the first `MAX_MASKS` highlights into the uniform's `mask` block, three vec
 
 *Why the flag is a plain 1 and the third component a spare zero:* the second vec4 used to carry the mask's blur radius or cell size in `z` and its kind id in `w` (1 Blur, 2 Pixelate, 3 Highlight; 0 empty). Blur and Pixelate left the effects pass, so a slot is always a highlight and only "used or not" is left to say. The two components stay where they were so the uniform's layout, which the shader and this file must agree on by position alone, does not change.
 
-More than `MAX_MASKS` masks are not an error here: the extra ones are simply not packed, because `fx_state::render` has already split them off and painted them on the CPU.
+More than `MAX_MASKS` masks are not an error here: the extra ones are simply not packed, because `fx_state::passes` has already split them into further passes.
 
 **Why the layout is pinned by tests and by nothing else.** The FX bind group declares `min_binding_size: None` (`fx_gpu_pipeline.rs`), so the only thing that crosses the Rust-to-WGSL seam is the buffer's SIZE. Swap two vec4s on one side only, or reorder the three fields inside a slot, and every GPU test still passes while `mask_fx` reads the radius as a coordinate. The `offset_of!` assertions on `FxU` and the index-by-index assertions on this function's output are the whole guard, which is why `fx_mask.wgsl` is edited in the same commit as this file.
 

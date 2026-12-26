@@ -3,11 +3,10 @@ use crate::edit::model::EffectRegion;
 use crate::events::model::{MouseEvent, ScreenInfo};
 use crate::export::coordmap::{project, to_frame, to_panel};
 use crate::export::fx::click::clickfx::hits_at;
+use crate::export::fx::fx_masks::HIDDEN_PANEL_ALPHA;
 use crate::export::scene::Scene;
 use crate::export::types::{Camera, FramePoint};
-use crate::settings::model::{
-    ClickFxSettings, ClickFxStyle, HotkeySettings, SpotlightMode, VideoFxMode,
-};
+use crate::settings::model::{ClickFxSettings, ClickFxStyle, SpotlightMode, VideoFxMode};
 
 pub use crate::export::fx::spot::spotlight_sim::SpotlightSim;
 
@@ -92,7 +91,7 @@ pub fn fx_state_at(
 ) -> Option<FxState> {
     let s_alpha = spot_sim.resolve(effects, region_t, fx.spotlight);
     let spot = if s_alpha > 0.0 {
-        let (cx, cy) = project(cur.x as f32, cur.y as f32, cam, ow, oh);
+        let (cx, cy) = project(cur.x, cur.y, cam, ow, oh);
         let (mode, dim, radius, feather) = spot_sim.style(effects, fx);
         let sfrac = (scene.screen.rect.h / oh.max(1) as f32).max(0.0);
         let cr = scene.camera.rect;
@@ -124,11 +123,12 @@ pub fn fx_state_at(
     };
 
     let mut hits = Vec::new();
-    if !matches!(fx.style, ClickFxStyle::None) {
+    let screen_shown = scene.screen.alpha >= HIDDEN_PANEL_ALPHA;
+    if screen_shown && !matches!(fx.style, ClickFxStyle::None) {
         for h in hits_at(events, ev_t, LIFE_MS) {
             let p = to_frame(screen, h.sx, h.sy);
             let b = to_panel(p, scene.src, scene.screen.rect);
-            let (x, y) = project(b.x as f32, b.y as f32, cam, ow, oh);
+            let (x, y) = project(b.x, b.y, cam, ow, oh);
             hits.push(FxHit {
                 x,
                 y,
@@ -181,66 +181,38 @@ pub fn select_fx(ow: u32, oh: u32) -> Box<dyn FxRenderer> {
     Box::new(crate::export::fx::fxdraw::CpuFx)
 }
 
-#[allow(clippy::too_many_arguments)]
-pub fn render(
-    r: &dyn FxRenderer,
-    out: &mut [u8],
-    ow: u32,
-    oh: u32,
+// The GPU passes one frame needs, in order: a pass per eight highlights too many for the last one,
+// then everything else together. Empty when the frame has nothing on it.
+pub fn passes(
+    built: Option<FxState>,
     fx: &ClickFxSettings,
-    events: &[MouseEvent],
-    actions: &[ActionEvent],
-    effects: &[EffectRegion],
-    scene: &Scene,
-    cam: Camera,
-    cur: FramePoint,
-    screen: &ScreenInfo,
-    has_webcam: bool,
-    region_t: u32,
-    ev_t: u32,
-    keys: &HotkeySettings,
-    spot_sim: &mut SpotlightSim,
     lens: Option<crate::export::fx::lens::Lenses>,
     masks: Vec<crate::export::fx::fx_masks::MaskDraw>,
     grade: Option<crate::export::grade::GradeParams>,
-) {
-    let built = fx
-        .enabled
-        .then(|| {
-            fx_state_at(
-                fx, events, actions, effects, scene, cam, cur, screen, has_webcam, ow, oh,
-                region_t, ev_t, spot_sim,
-            )
+) -> Vec<FxState> {
+    use crate::export::fx::fx_uniforms::MAX_MASKS;
+    let plain = FxState {
+        color: fx.color,
+        intensity: fx.intensity,
+        ..Default::default()
+    };
+    let (keep, over) = masks.split_at(masks.len().min(MAX_MASKS));
+    let mut out: Vec<FxState> = over
+        .chunks(MAX_MASKS)
+        .map(|c| FxState {
+            masks: c.to_vec(),
+            ..plain.clone()
         })
-        .flatten();
-    let spill = masks
-        .len()
-        .saturating_sub(crate::export::fx::fx_uniforms::MAX_MASKS);
-    let (keep, over) = masks.split_at(masks.len() - spill);
-    if !over.is_empty() {
-        crate::export::fx::maskdraw::draw_masks(out, ow, oh, over);
+        .collect();
+    if built.is_some() || lens.is_some() || !keep.is_empty() || grade.is_some() {
+        out.push(FxState {
+            lens,
+            grade,
+            masks: keep.to_vec(),
+            ..built.unwrap_or(plain)
+        });
     }
-    let masks = keep.to_vec();
-    let extra = lens.is_some() || !masks.is_empty() || grade.is_some();
-    let mut state = built.or_else(|| {
-        extra.then(|| FxState {
-            color: fx.color,
-            intensity: fx.intensity,
-            ..Default::default()
-        })
-    });
-    if let Some(s) = state.as_mut() {
-        s.lens = lens;
-        s.masks = masks;
-        s.grade = grade;
-    }
-    if let Some(state) = state {
-        r.apply(out, ow, oh, &state);
-    }
-    if !fx.enabled {
-        return;
-    }
-    crate::export::fx::click::hotkeycap::overlay(out, ow, oh, actions, keys, ev_t, fx.captions);
+    out
 }
 
 #[cfg(test)]

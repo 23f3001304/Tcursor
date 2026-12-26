@@ -246,7 +246,7 @@ fn anchor_frame_follows_the_panel_frame_by_frame() {
         zoom_in_ms: 350,
         zoom_out_ms: 450,
         target_scale: 2.0,
-        anchor: FramePoint { x: 960, y: 540 },
+        anchor: FramePoint { x: 960.0, y: 540.0 },
         easing: Easing::Smooth,
         easing_out: Easing::Smooth,
         layer: 0,
@@ -266,7 +266,7 @@ fn anchor_frame_follows_the_panel_frame_by_frame() {
     );
     assert_eq!(
         out[0].anchor,
-        FramePoint { x: 960, y: 540 },
+        FramePoint { x: 960.0, y: 540.0 },
         "a full-frame panel is the identity"
     );
     anchor_frame(
@@ -282,12 +282,32 @@ fn anchor_frame_follows_the_panel_frame_by_frame() {
     assert_eq!(out.len(), 1, "the buffer is refilled, not appended to");
     assert_eq!(
         out[0].anchor,
-        FramePoint { x: 580, y: 320 },
+        FramePoint { x: 580.0, y: 320.0 },
         "the same aim, at the centre of the half-size panel"
     );
     assert_eq!(
         raw[0].anchor,
-        FramePoint { x: 960, y: 540 },
+        FramePoint { x: 960.0, y: 540.0 },
         "the raw anchor is never touched"
     );
+}
+
+#[test]
+fn a_shorter_layout_shows_on_top_of_a_longer_one_and_the_long_one_carries_on() {
+    let app = AppearanceSettings::default();
+    let long = seg("l0", 0, 10_000, "camera", 0);
+    for start in [0, 4000] {
+        let short = seg("l1", start, start + 2000, "presenter", 0);
+        for segs in [[long.clone(), short.clone()], [short.clone(), long.clone()]] {
+            let track = LayoutTrack::from_segs(&segs, &app, 3840, 2160, 1920, 1080);
+            assert_eq!(
+                track.scene_at(start + 1000),
+                scene_of(&app, LayoutId::Presenter)
+            );
+            assert_eq!(
+                track.scene_at(start + 2500),
+                scene_of(&app, LayoutId::Camera)
+            );
+        }
+    }
 }

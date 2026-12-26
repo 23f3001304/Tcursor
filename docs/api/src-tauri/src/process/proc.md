@@ -92,7 +92,7 @@ Moves an unparseable file aside to `corrupt_sibling(path)` (clearing any stale `
 pub fn generate_once<F: FnOnce() -> Result<(), String>>(out: &Path, gen: F) -> Result<(), String>
 ```
 
-Serializes and de-duplicates editor-media generation across concurrent callers. Runs `gen` under one process-global `Mutex`, and skips it entirely when `out` already exists.
+Serializes and de-duplicates editor-media generation across concurrent callers. Runs `gen` under a `Mutex` that belongs to `out`, and skips it entirely when `out` already exists.
 
 ### Inputs
 
@@ -105,7 +105,13 @@ Serializes and de-duplicates editor-media generation across concurrent callers. 
 
 ### Why
 
-Right after recording stops, the HUD's `preprocess_project` pass and (for a legacy/un-preprocessed project, or a non-default proxy quality) the editor's own lazy `ensure_*` can both fire for the same proxy/thumbnails/waveforms/preview-audio. Without this they'd launch a storm of concurrent ffmpeg passes over the same 4K source - each ffmpeg itself multi-threaded - oversubscribing every core exactly when the editor opens (the "editor lags while the preview loads" symptom `preprocess_project` exists to eliminate for the common case). The global lock caps it at one pass at a time; the existence check means the second caller for a file reuses the first's result instead of transcoding again. `gen` stays idempotent (it still writes via `tmp_sibling` + atomic rename).
+Right after a recording stops, the HUD's `preprocess_project` pass and the editor's own lazy `ensure_*` calls can ask for the same preview copy, filmstrip, waveform or sound. The second caller waits for the first and takes its file instead of making it again. `gen` stays idempotent (it still writes via `tmp_sibling` + atomic rename).
+
+The lock is one per file. It used to be one for the whole app, which made a poster or a waveform that takes a tenth of a second wait for a preview copy that takes a minute. Every pass runs below normal priority (`ffcmd_bg`), so the few that now overlap do not slow the editor down.
+
+### Behaviours
+
+- `one_slow_file_does_not_hold_up_another`.
 
 ### Used by
 

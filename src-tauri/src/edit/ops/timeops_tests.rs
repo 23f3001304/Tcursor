@@ -139,7 +139,7 @@ fn speed_spans_never_overlap_and_the_factor_is_clamped() {
         .iter()
         .map(|s| (s.start_ms, s.end_ms, s.factor))
         .collect();
-    assert_eq!(got, vec![(1000, 3000, 8.0), (3000, 4000, 0.25)]);
+    assert_eq!(got, vec![(1000, 2000, 8.0), (2000, 4000, 0.25)]);
     apply(
         &mut d,
         EditOp::UpdateSpeed {
@@ -157,7 +157,7 @@ fn speed_spans_never_overlap_and_the_factor_is_clamped() {
     assert_eq!(
         got,
         vec![(1000, 3500, 2.0), (3500, 4000, 0.25)],
-        "the updated span pushes its successor's start"
+        "the updated span takes the part of its neighbour it covers"
     );
     apply(&mut d, EditOp::RemoveSpeed { id: "s1".into() });
     assert_eq!(d.speed.len(), 1);

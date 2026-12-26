@@ -122,4 +122,16 @@ Written even when NOTHING was captured, on purpose: the file's presence is the r
 
 ### Used by
 
-- `src-tauri/src/session/record/recorder_threads.rs` - `save_inputs` calls it at stop, best-effort (a failure is logged, never fails the stop; the project then simply falls back to the plain arrow for System, exactly like a pre-layer recording)
+- `src-tauri/src/session/record/keep/files.rs` - `Inputs::save`, best-effort (a failure is logged, never fails the stop; the project then simply falls back to the plain arrow for System, exactly like a pre-layer recording)
+
+## CursorLayerBuilder::save_from
+
+```rust
+pub fn save_from(&self, paths: &ProjectPaths, saved: usize) -> std::io::Result<usize>
+```
+
+What `save` does, but leaves out the first `saved` pictures, which are on the disk already. Returns how many are there now. A running take is saved every two seconds, and its pictures never change once they were taken.
+
+### Behaviors
+
+- `saving_again_writes_only_the_new_pictures`

@@ -4,11 +4,18 @@ use crate::edit::ops::motion;
 use crate::edit::ops::region::{
     clamp_order, dur_bound, valid_cam_shape, valid_easing, valid_layout, CAM_KF_SNAP_MS,
 };
+use crate::edit::ops::settle::Before;
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "snake_case", tag = "op")]
 pub enum EditOp {
+    Batch {
+        ops: Vec<EditOp>,
+    },
+    Duplicate {
+        items: Vec<crate::edit::ops::duplicate::CopyAt>,
+    },
     AddZoom {
         at_ms: u32,
         dur_ms: u32,
@@ -17,6 +24,9 @@ pub enum EditOp {
         at_ms: u32,
         dur_ms: u32,
         scale: f32,
+    },
+    AddZooms {
+        zooms: Vec<crate::edit::model::Zoom>,
     },
     UpdateZoom {
         id: String,
@@ -118,6 +128,8 @@ pub enum EditOp {
         kind: crate::edit::model::EffectKind,
         start_ms: u32,
         end_ms: u32,
+        #[serde(default)]
+        layer: Option<u32>,
     },
     UpdateEffect {
         id: String,
@@ -170,6 +182,8 @@ pub enum EditOp {
         dur_ms: u32,
         #[serde(default)]
         kind: crate::edit::text::TextKind,
+        #[serde(default)]
+        layer: Option<u32>,
     },
     UpdateText {
         id: String,
@@ -192,6 +206,8 @@ pub enum EditOp {
         in_ms: Option<u32>,
         out_ms: Option<u32>,
         easing: Option<String>,
+        #[serde(default)]
+        layer: Option<u32>,
     },
     RemoveText {
         id: String,
@@ -213,6 +229,11 @@ pub enum EditOp {
         id: String,
     },
     ApplyMotionDefault,
+    AddCaption {
+        start_ms: u32,
+        end_ms: u32,
+        text: String,
+    },
     UpdateCaption {
         id: String,
         start_ms: Option<u32>,
@@ -242,11 +263,25 @@ fn clamp01(v: f32) -> f32 {
 pub const NEW_LAYOUT_TRANSITION_MS: u32 = 350;
 
 pub fn apply(doc: &mut EditDoc, op: EditOp) {
+    let before = Before::of(doc);
+    for op in crate::edit::ops::batch::flatten(op) {
+        apply_one(doc, op);
+    }
+    before.settle(doc);
+}
+
+pub(crate) fn apply_one(doc: &mut EditDoc, op: EditOp) {
     if crate::edit::ops::timeops::apply_time_op(doc, &op) {
         return;
     }
     match op {
-        EditOp::AddZoom { at_ms, dur_ms } => motion::add_zoom(doc, at_ms, dur_ms, 2.0),
+        EditOp::Batch { .. } => unreachable!("flattened by apply"),
+        EditOp::Duplicate { items } => crate::edit::ops::duplicate::duplicate(doc, &items),
+        EditOp::AddZooms { zooms } => motion::add_zooms(doc, zooms),
+        EditOp::AddZoom { at_ms, dur_ms } => {
+            let scale = doc.settings.zoom.target_scale;
+            motion::add_zoom(doc, at_ms, dur_ms, scale)
+        }
         EditOp::AddZoomFull {
             at_ms,
             dur_ms,
@@ -310,7 +345,7 @@ pub fn apply(doc: &mut EditDoc, op: EditOp) {
             }
         }
         EditOp::SetTrim { in_ms, out_ms } => {
-            doc.trim = Trim { in_ms, out_ms };
+            crate::edit::ops::clipops::trim(doc, Trim { in_ms, out_ms });
         }
         EditOp::SetAspect { aspect } => {
             doc.aspect = aspect;
@@ -483,7 +518,8 @@ pub fn apply(doc: &mut EditDoc, op: EditOp) {
         | EditOp::UpdateClip { .. }
         | EditOp::RemoveClip { .. }) => crate::edit::ops::clipops::apply_clip(doc, op),
         EditOp::ApplyMotionDefault => motion::apply_default(doc),
-        op @ (EditOp::UpdateCaption { .. }
+        op @ (EditOp::AddCaption { .. }
+        | EditOp::UpdateCaption { .. }
         | EditOp::RemoveCaption { .. }
         | EditOp::MergeCaptions { .. }
         | EditOp::SplitCaption { .. }

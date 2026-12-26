@@ -205,3 +205,19 @@ fn scene_at_matches_frame_at() {
         assert_eq!(t.scene_at(ms), t.frame_at(ms, 60).0, "at {ms}");
     }
 }
+
+#[test]
+fn reordered_clips_carry_their_own_display_with_them() {
+    use crate::edit::clip::Clip;
+    let clip = |a, b| Clip {
+        id: format!("c{a}"),
+        src_in_ms: a,
+        src_out_ms: b,
+        transition_in_ms: 0,
+    };
+    let clips = [clip(4000, 6000), clip(0, 2000), clip(2000, 4000)];
+    let map = TimeMap::build(&Trim::default(), &[], &[], &clips, 6000);
+    let s = spans_of(&[sw(3000, 1280, 800)], &[], CANVAS, 0, &map);
+    let got: Vec<(u32, f32)> = s.iter().map(|s| (s.start_ms, s.src.w)).collect();
+    assert_eq!(got, vec![(0, 1728.0), (2000, 1920.0), (5000, 1728.0)]);
+}

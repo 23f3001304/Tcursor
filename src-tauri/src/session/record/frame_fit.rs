@@ -1,4 +1,11 @@
+pub fn only_trims(src: (u32, u32), dst: (u32, u32)) -> bool {
+    src != dst && (src.0 & !1, src.1 & !1) == dst
+}
+
 pub fn letterbox(src: (u32, u32), dst: (u32, u32)) -> (i32, i32, i32, i32) {
+    if only_trims(src, dst) {
+        return (0, 0, dst.0 as i32, dst.1 as i32);
+    }
     let (sw, sh) = (u64::from(src.0.max(1)), u64::from(src.1.max(1)));
     let (dw, dh) = (u64::from(dst.0.max(1)), u64::from(dst.1.max(1)));
     let (w, h) = if sw * dh >= dw * sh {
@@ -46,6 +53,12 @@ mod tests {
     #[test]
     fn the_bookmarks_bar_case_keeps_the_full_width() {
         assert_eq!(letterbox((1600, 870), (1600, 900)), (0, 15, 1600, 885));
+    }
+
+    #[test]
+    fn a_frame_one_pixel_over_an_even_canvas_is_not_shrunk() {
+        assert_eq!(letterbox((1920, 1079), (1920, 1078)), (0, 0, 1920, 1078));
+        assert_eq!(letterbox((1697, 955), (1696, 954)), (0, 0, 1696, 954));
     }
 
     #[test]

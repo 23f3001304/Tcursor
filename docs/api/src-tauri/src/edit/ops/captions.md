@@ -1,6 +1,6 @@
 # src-tauri/src/edit/ops/captions.rs
 
-The caption track's edit ops, split out of `api.rs` the way `effects.rs` and `timeops.rs` are (M5 T4). `api::apply` routes all six caption variants here in one delegating arm.
+The caption track's edit ops, split out of `api.rs` the way `effects.rs` and `timeops.rs` are (M5 T4). `api::apply` routes all seven caption variants here in one delegating arm.
 
 The track is an ordinary region list: it clamps through `region::{clamp_order, dur_bound}` like every other lane, and every mutating arm ends with a `sort_by_key(|c| c.start_ms)`, so the timeline lane, the renderer and the "merge with the next one" op can all assume time order without sorting what they were handed. Times are OUTPUT-clock ms, the doc's one-clock contract (`edit::model::EditDoc`).
 
@@ -42,6 +42,22 @@ pub fn merge_captions(a: &Caption, b: &Caption) -> Caption
 
 Joins two captions: `a`'s id, the outer span, the two texts joined by one space (an empty side contributes nothing rather than a leading or trailing space), and the two word lists concatenated so the merged line keeps its word-by-word highlight.
 
+## free_span
+
+```rust
+pub fn free_span(caps: &[Caption], start_ms: u32, end_ms: u32) -> Option<(u32, u32)>
+```
+
+The first stretch of at least `MIN_CAPTION_MS` between `start_ms` and `end_ms` with no caption in it, or `None`. It is trimmed at the captions on both sides, so a new line never sits on top of another one.
+
+## carry_words
+
+```rust
+fn carry_words(c: &mut Caption, was: (u32, u32))
+```
+
+Moves the word times with a caption that was moved as a whole. A caption whose length changed had an edge dragged, and its words stay where they were spoken.
+
 ## apply_caption
 
 ```rust
@@ -50,13 +66,14 @@ pub fn apply_caption(doc: &mut EditDoc, op: EditOp)
 
 Applies one caption op, then re-sorts the track:
 
-- `UpdateCaption { id, start_ms?, end_ms?, text? }` patches only the fields it carries (the convention every update op follows), clamps each to `dur_bound(doc)`, runs `region::clamp_order` and then the `MIN_CAPTION_MS` floor above. An edited `text` keeps `words` ONLY when it still equals those words joined by single spaces; anything else clears them, because a highlight driven by stale timings lights the WRONG word, which reads as a bug where no highlight at all reads as a caption that simply has none.
+- `AddCaption { start_ms, end_ms, text }` adds a line with no word timings and a fresh id, inside `free_span` of the asked range. A request shorter than `MIN_CAPTION_MS` is treated as that long. With less than `MIN_CAPTION_MS` free it goes where it was asked for and its neighbours stop at its edges (`settle.md`); only when they have no time to give is nothing added. It switches `settings.captions.enabled` on, so the new line is seen.
+- `UpdateCaption { id, start_ms?, end_ms?, text? }` patches only the fields it carries (the convention every update op follows), clamps each to `dur_bound(doc)`, runs `region::clamp_order` and then the `MIN_CAPTION_MS` floor above. An edited `text` keeps `words` ONLY when it still equals those words joined by single spaces; anything else clears them, because a highlight driven by stale timings lights the WRONG word, which reads as a bug where no highlight at all reads as a caption that simply has none. A caption moved as a whole (same length, new place) takes its word times along (`carry_words`).
 - `RemoveCaption { id }` / `ClearCaptions` drop one caption / the whole track.
-- `SetCaptions { captions }` replaces the track outright. What `asr::commands::transcribe_project` writes (plan ADDED-8: the backend writes the doc itself and the frontend re-fetches, so no caption array ever crosses IPC in the other direction).
+- `SetCaptions { captions }` replaces the track outright. What `asr::commands::transcribe_project` writes (plan ADDED-8: the backend writes the doc itself and the frontend re-fetches, so no caption array ever crosses IPC in the other direction). Ids that collide are renamed (`ids::separate_caption_ids`), overlaps are removed (`settle::separate`), and a track that is not empty switches `settings.captions.enabled` on.
 - `MergeCaptions { id }` joins the caption with the one after it in time order; a no-op on the last caption, which has nothing to join.
 - `SplitCaption { id, at_ms }` replaces the caption with `split_caption`'s two halves in place.
 
-An unknown id, a merge at the end of the track and an illegal split all return WITHOUT the trailing sort, so a no-op op leaves the doc bit-identical rather than silently reordering equal-start captions. Any non-caption variant is unreachable by contract (`api::apply`'s match only routes these six here), the same shape `effects::apply_effect` uses.
+An unknown id, a merge at the end of the track and an illegal split all return WITHOUT the trailing sort, so a no-op op leaves the doc bit-identical rather than silently reordering equal-start captions. Any non-caption variant is unreachable by contract (`api::apply`'s match only routes these seven here), the same shape `effects::apply_effect` uses.
 
 ### Behaviors
 

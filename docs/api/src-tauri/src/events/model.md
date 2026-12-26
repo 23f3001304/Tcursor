@@ -92,6 +92,14 @@ Geometry of the captured screen (or monitor) at recording time.
 - `src-tauri/src/export/cursor/mod.rs` - normalizes mouse positions for cursor placement
 - `src-tauri/src/ai/backend/timeline.rs` - used to normalize coordinates for the AI director
 
+## ScreenInfo::holds
+
+```rust
+fn holds(&self, x: i32, y: i32) -> bool
+```
+
+Whether a desktop point is on the recorded picture. The left and top edges are in, the right and bottom edges are out.
+
 ## EventLog
 
 ```rust
@@ -116,6 +124,14 @@ Root of `events.json`: the full mouse recording for one session.
 - `src-tauri/src/edit/seed.rs` - loaded to build the initial `EditDoc`
 - `src-tauri/src/export/pipeline/exporter.rs` - the export pipeline's primary event input
 - `src-tauri/src/ai/commands.rs` / `src-tauri/src/ai/backend/timeline.rs` - loaded for AI timeline annotation
+
+## EventLog::without_clicks_elsewhere
+
+```rust
+fn without_clicks_elsewhere(mut self) -> Self
+```
+
+Turns every `Down` outside the picture into a `Move` with no button. The pointer still goes there, but auto-zoom and click effects do not react to a click on something that was not recorded. Test: `a_click_outside_the_recorded_picture_is_only_a_movement`.
 
 ## EventLog::save
 
@@ -147,7 +163,7 @@ Reads and deserializes `events.json`.
 
 ### Returns
 
-`Ok(EventLog)` on success; `Err(io::Error)` if the file is missing or the JSON is invalid.
+`Ok(EventLog)` on success, passed through `without_clicks_elsewhere`; `Err(io::Error)` if the file is missing or the JSON is invalid. It reads gzip or plain JSON.
 
 ### Behaviors
 

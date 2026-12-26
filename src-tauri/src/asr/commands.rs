@@ -191,8 +191,8 @@ fn run(folder: &str, app: &AppHandle) -> Result<u32, String> {
     let captions =
         crate::asr::group::group_words(&words, &crate::asr::group::GroupLimits::default());
     let count = captions.len() as u32;
-    crate::edit::commands::apply_edit_op(
-        folder.to_string(),
+    crate::edit::commands::apply_saved(
+        folder,
         crate::edit::ops::api::EditOp::SetCaptions { captions },
     )?;
     Ok(count)

@@ -28,7 +28,7 @@ Used twice: by `group_words` to decide whether one more word would need a third 
 pub fn group_words(words: &[CaptionWord], lim: &GroupLimits) -> Vec<Caption>
 ```
 
-Words into caption lines, in order, with ids `c0`, `c1`, ... A word opens a new caption when ANY of these holds:
+Words into caption lines, in order, with ids `cap0`, `cap1`, ... A word opens a new caption when ANY of these holds:
 
 1. the caption would run past `max_ms` measured from its own first word's start;
 2. the silence since the previous word's end exceeds `max_gap_ms`;

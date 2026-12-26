@@ -163,4 +163,4 @@ Serialises as lowercase (`"none"` / `"glass"`), mirrored by TS `CursorBackStyle`
 ### Used by
 
 - `src-tauri/src/export/fx/lens/build.rs` - `lenses_at` / `wants_lens`, the only readers.
-- `src/editor/panels/cursor/CursorPanel.tsx` and `src/hud/settings/SettingsCursor.tsx` - the two pickers.
+- `src/editor/panels/cursor/CursorPanel.tsx` and `src/hud/settings/tabs/CursorTab.tsx` - the two pickers.

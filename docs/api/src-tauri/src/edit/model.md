@@ -311,7 +311,7 @@ Cuts saved before they had ids get `c{n}` ones, `n` counting up from the highest
 pub fn load(path: &std::path::Path) -> Option<EditDoc>
 ```
 
-Reads and deserializes `edit.json` at `path`. A missing file and a corrupt (unparseable) file both return `None`, so the caller's reseed path (`load_or_seed`) runs either way - but they are NOT treated the same on disk: a read failure (no file) is left alone, while a parse failure delegates to `process::proc::preserve_corrupt(path, &e)`, which renames the bad file aside to `<path>.corrupt` (overwriting any older `.corrupt` from a previous crash) and `eprintln!`s the parse error, so a reseed never silently destroys the user's actual edit - the original bytes survive on disk for recovery. (`settings::store::load_from` shares this same helper for `config.json`, bug-sweep-2 M3.)
+`EditDoc::read` for a caller that only wants a document if there is one: every failure is `None`. Never write a document back after a `None` from here - an existing file that could not be read looks the same as a missing one. Use `read` for that.
 
 ### Inputs
 
@@ -332,3 +332,22 @@ Reads and deserializes `edit.json` at `path`. A missing file and a corrupt (unpa
 - `load_on_truncated_json_returns_none_and_preserves_original_bytes` - a parse failure returns `None` and the original bytes end up unmodified at `<path>.corrupt`.
 - `load_on_truncated_json_overwrites_an_older_corrupt_file` - a stale `.corrupt` sibling from an earlier crash does not block preserving the new one.
 
+## EditDoc::read
+
+```rust
+pub fn read(path: &std::path::Path) -> std::io::Result<Option<EditDoc>>
+```
+
+Reads and deserializes `edit.json`, then fills in missing cut ids (`assign_missing_ids`) and renames captions that share an id with another item (`ops::ids::separate_caption_ids`).
+
+- No file: `Ok(None)`.
+- A file that is not valid JSON: moved aside to `<path>.corrupt` by `process::proc::preserve_corrupt`, then `Ok(None)`, so the caller can seed a new one and the old bytes survive for recovery. (`settings::store::load_from` shares this helper for `config.json`.)
+- A file that exists but cannot be read (a virus scanner or a sync tool holds it, no permission): `read_when_free` tries again for about 200 ms, then the error is returned. *Why not `None`:* `None` means "no edits yet", and the caller would save a default over the user's work.
+
+## read_when_free
+
+```rust
+fn read_when_free(path: &std::path::Path) -> std::io::Result<Option<Vec<u8>>>
+```
+
+The file's bytes, trying up to 11 times 20 ms apart while something else holds it. `Ok(None)` when there is no file.

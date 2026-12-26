@@ -130,7 +130,7 @@ fn locked_reread_wins_over_a_write_that_lands_between_derive_and_lock() {
     );
     concurrent.save(&paths.edit()).unwrap();
 
-    let doc = load_or_seed_locked(&paths, precomputed_default, shift, true_dur);
+    let doc = load_or_seed_locked(&paths, precomputed_default, shift, true_dur).unwrap();
     assert_eq!(
         doc.zooms.len(),
         1,

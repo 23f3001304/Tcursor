@@ -13,3 +13,7 @@ Submodule (`project/recents.rs`). `RecentProject` (`folder`, `name`, `opened_uni
 ## commands
 
 Submodule (`project/commands.rs`). The Tauri command surface: `open_project` (native `*.tcursor` file dialog -> containing folder), `list_recent_projects`, `get_launch_project` (reads the cold-start `LaunchProject` managed state), plus the shared pure core `folder_from_manifest_path` and `launch_project_from_argv`. Full per-symbol docs in `project/commands.md`.
+
+## recover
+
+Submodule (`project/recover.rs`). `recover_takes`, the command that makes takes openable after a crash or a power cut, and `interrupted`, its core. Full per-symbol docs in `project/recover.md`.

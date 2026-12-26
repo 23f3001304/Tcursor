@@ -1,6 +1,6 @@
 # src-tauri/src/export/scene/background.rs
 
-Rasterizes the export background layer (a bundled wallpaper, a solid colour, a two- or three-stop linear gradient at any angle, or the user's own imported image/video) into a raw BGRA pixel buffer. This is the only file that touches `Background` at draw time; callers receive a flat buffer and never inspect which variant was used. `render` is pure and deterministic - identical inputs always produce identical output. `build` is the user-facing entry point: it turns the persisted `BackgroundSettings` (`settings::background`) into that same buffer, optionally softened by a one-time blur pass.
+Rasterizes the export background layer (a bundled wallpaper, a solid colour, a two- or three-stop linear gradient at any angle, or the user's own imported image/video) into a raw BGRA pixel buffer. This is the only file that touches `Background` at draw time; callers receive a flat buffer and never inspect which variant was used. `render` is pure and deterministic - identical inputs always produce identical output. `build` is the user-facing entry point: it turns the persisted `BackgroundSettings` (`settings::background`) into that same buffer, optionally softened by a one-time blur (`soften.md`).
 
 ## build
 
@@ -27,7 +27,7 @@ Builds the static background buffer `FrameRenderer` composites under the screen 
    - `Mesh` resolves `settings.mesh` through `settings::wallpapers::wallpaper_by_id`. A hit decodes that wallpaper with `ffio::decode_image_cover` (aspect preserved, overflow cropped). A miss - the empty id every pre-library doc carries, or an id this build does not know - decodes the legacy `mesh_jpg` with the stretching `ffio::decode_image`, falling back to `render(&Background::default(), w, h)` if even that fails (today's exact fallback behavior, unchanged). A wallpaper whose own decode fails ALSO falls back to the legacy image rather than to the flat default gradient: a broken ffmpeg should cost the user the wallpaper they picked, not their whole background.
    - `Solid`/`Gradient` build the matching `Background` variant from the settings' RGB fields (including `gradient_mid`) and call `render` directly - no subprocess.
    - `Image`/`Video` resolve `settings.asset` under `project_dir` and decode the file cover-fit (`ffio::decode_file_cover`, the path-input twin of the wallpaper decode, so an imported still is framed exactly like a bundled one). For a `Video` that is its FIRST frame: the moving picture is `pipeline::bg_pipe`'s job in the export and the TS preview's in the editor, and this frame is what the Rust preview commands show and what the export falls back to if the stream dies. A missing file, an unreadable one, or a failed decode falls back to `base()` - the user's chosen wallpaper, or the legacy mesh - and logs ONCE (`warn_asset`). A broken import must never cost the whole background, let alone fail an export.
-2. If `settings.blur > 0.0`, run the two-pass box blur (`blur`) over the buffer in place. Note this is a one-off pass over the STATIC buffer, so on a `Video` background it reaches the first frame only, never the streamed ones; `BackgroundPanel` therefore hides the Blur slider while `kind == Video` rather than leaving a control that visibly does nothing. Nothing here changes either way.
+2. If `settings.blur > 0.0`, run `soften` over the buffer with a radius of up to 3% of the short side. Note this is a one-off pass over the STATIC buffer, so on a `Video` background it reaches the first frame only, never the streamed ones; `BackgroundPanel` therefore hides the Blur slider while `kind == Video` rather than leaving a control that visibly does nothing. Nothing here changes either way.
 3. `apply_dim(&mut buf, settings.dim_clamped())` - last, so the dim sits over the blurred result the way a black overlay would.
 
 ### Behaviors
@@ -65,7 +65,7 @@ pub fn video_source(settings: &BackgroundSettings, project_dir: &Path) -> Option
 
 The file the export should open a decode STREAM on: a `Video` background whose asset really exists. `None` for an image (which needs no stream), for a wallpaper/colour (even one that still remembers an asset for later), and for a missing file.
 
-This is also what decides `Compositor::set_bg_dynamic`, so the "does the background move?" question has exactly one answer in the codebase.
+This decides whether the export opens a background stream; each frame it feeds bumps the renderer's `bg_rev`.
 
 ## apply_dim
 
@@ -95,13 +95,13 @@ Allocates a `w x h` BGRA buffer and fills it according to `bg`.
 
 ### Inputs
 
-- `bg: &Background` - the background variant to rasterize. *Why:* the enum unifies all background types so the compositor calls a single entry point rather than dispatching per variant.
+- `bg: &Background` - the background variant to rasterize. *Why:* the enum unifies all background types so callers use a single entry point rather than dispatching per variant.
 - `w: u32` - output frame width in pixels. *Why:* determines buffer size and the per-row stride in `fill`.
 - `h: u32` - output frame height in pixels. *Why:* determines buffer size and the gradient projection axis extent.
 
 ### Returns
 
-`Vec<u8>` of length `w * h * 4`, BGRA byte order (B at offset 0), alpha channel fixed at 255. The exporter composites all other layers on top of this buffer and never reads its alpha channel.
+`Vec<u8>` of length `w * h * 4`, BGRA byte order (B at offset 0), alpha channel fixed at 255. The frame engine draws everything else over it.
 
 ### Implementation
 
@@ -109,7 +109,7 @@ Allocates a `w x h` BGRA buffer and fills it according to `bg`.
 2. Dispatch on `bg` variant:
    - `Solid(c)` - call `fill` with a closure returning the constant `c`. O(w*h), no conditionals inside the loop.
    - `Image(_)` - M2b stub: the image library is deferred to M4. Falls through to `fill` with a hard-coded dark colour `Rgb { r:24, g:24, b:30 }` so exports are never broken when this variant is selected.
-   - `Gradient { from, mid, to, angle_deg }` - convert `angle_deg` to radians; derive direction `(dx, dy)` = `(cos, sin)`; project all FOUR frame corners `(0, wf*dx, hf*dy, wf*dx+hf*dy)` (where `wf = w-1`, `hf = h-1`) onto that direction and take `pmin`/`pmax` across them; `range = (pmax - pmin).max(1e-6)`; compute `t = (((x*dx + y*dy) - pmin) / range).clamp(0, 1)`. With `mid: None` the pixel is `lerp(from, to, t)`, exactly as before. With `mid: Some(m)` the ramp is two half-length lerps meeting at `t = 0.5`: `lerp(from, m, t*2)` below it, `lerp(m, to, (t-0.5)*2)` above. *Why a midpoint rather than a positionable stop:* a stop position would be a fourth gradient field to persist, expose and validate for a control users do not ask for; splitting the ramp in half is what every preset in `GRADIENT_WALLPAPERS` wants. *Why normalize against the true corner range rather than `.abs()` of the projection:* `.abs()` mirror-folds any angle whose projection goes negative for part of the frame - including the DEFAULT 135deg - putting a crease of the `from` color along the fold line instead of a monotonic corner-to-corner ramp. Projecting all four corners (not just one) and using the actual `[pmin, pmax]` span is correct at every angle, including ones where the extremes aren't at `(0,0)`/`(w,h)`.
+   - `Gradient { from, mid, to, angle_deg }` - convert `angle_deg` to radians; derive direction `(dx, dy)` = `(cos, sin)`; project all FOUR frame corners `(0, wf*dx, hf*dy, wf*dx+hf*dy)` (where `wf = w-1`, `hf = h-1`) onto that direction and take `pmin`/`pmax` across them; `range = (pmax - pmin).max(1e-6)`; compute `t = (((x*dx + y*dy) - pmin) / range).clamp(0, 1)`. With `mid: None` the pixel is `lerp(from, to, t)`, exactly as before. With `mid: Some(m)` the ramp is two half-length lerps meeting at `t = 0.5`: `lerp(from, m, t*2)` below it, `lerp(m, to, (t-0.5)*2)` above. Each channel is computed as a float and rounded against `soften::grain`, so a slow ramp shows grain, not bands. *Why a midpoint rather than a positionable stop:* a stop position would be a fourth gradient field to persist, expose and validate for a control users do not ask for; splitting the ramp in half is what every preset in `GRADIENT_WALLPAPERS` wants. *Why normalize against the true corner range rather than `.abs()` of the projection:* `.abs()` mirror-folds any angle whose projection goes negative for part of the frame - including the DEFAULT 135deg - putting a crease of the `from` color along the fold line instead of a monotonic corner-to-corner ramp. Projecting all four corners (not just one) and using the actual `[pmin, pmax]` span is correct at every angle, including ones where the extremes aren't at `(0,0)`/`(w,h)`.
 3. Return `buf`.
 
 ### Behaviors

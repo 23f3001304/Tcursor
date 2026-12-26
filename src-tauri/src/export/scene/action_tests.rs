@@ -9,7 +9,7 @@ fn region(start: u32, end: u32, layer: u32, action: Option<CamZoomAction>) -> Zo
         zoom_in_ms: 300,
         zoom_out_ms: 300,
         target_scale: 2.0,
-        anchor: FramePoint { x: 0, y: 0 },
+        anchor: FramePoint { x: 0.0, y: 0.0 },
         easing: Easing::Smooth,
         easing_out: Easing::Smooth,
         layer,

@@ -1,8 +1,8 @@
 # src-tauri/src/platform/windows/capture/legacy/wgc_source.rs
 
-Bridges the Windows Graphics Capture (WGC) API's callback-based frame delivery into the pull-based `capture::frame_source::FrameSource` interface via an internal mpsc channel. The key properties are: WGC runs its callback on its own thread (WGC thread); the encoder thread pulls frames via `next_frame` or `drain_latest`; and row padding is stripped inside the callback so consumers receive tightly-packed BGRA rows. Shutdown requires two coordinated steps - set the halt handle and call the stopper - to avoid leaking the WGC thread.
+Bridges the Windows Graphics Capture (WGC) API's callback-based frame delivery into the pull-based `capture::frame_source::FrameSource` interface via an internal mpsc channel. The key properties are: WGC runs its callback on its own thread (WGC thread); the encoder thread pulls frames via `next_frame`; and row padding is stripped inside the callback so consumers receive tightly-packed BGRA rows. Shutdown requires two coordinated steps - set the halt handle and call the stopper - to avoid leaking the WGC thread.
 
-This is the legacy path's frame source only. The default GPU path never reads a frame back to the CPU at all; see `gpu/frames.rs`. It was `capture/windows_capture.rs` until Batch C1; `crate::capture::windows_capture` is still a working path, as a `#[cfg(windows)]` module re-export in `capture/mod.rs`, so `tests/manual_capture.rs` and anything else naming the old path keeps compiling until Batch D.
+This is the legacy path's frame source only. The default GPU path never reads a frame back to the CPU at all; see `gpu/frames.rs`.
 
 ## WgcFrameSource
 
@@ -18,8 +18,8 @@ pub struct WgcFrameSource {
 
 Implements `FrameSource` on top of a WGC capture session running on its own OS thread.
 
-- `rx: Receiver<Frame>` - *Pull end of the bounded (`sync_channel(8)`) mpsc channel. `next_frame` blocks on `recv()`; `drain_latest` drains with `try_recv`. When the WGC thread exits and drops the `SyncSender`, `recv()` returns `Err`, causing `next_frame` to return `None` and the encoder loop to exit.*
-- `dims: (u32, u32)` - *The capture target's nominal size, resolved once at construction and returned by `dimensions()` without waiting for a frame. An ESTIMATE: for a window it is the outer `GetWindowRect`, which includes the invisible DWM resize margins the capture surface does not have. The legacy encoder is sized from it anyway, which is why a mid-take size change ends this path's take (`DISPLAY_CHANGED`) rather than being fitted the way the GPU path fits it.*
+- `rx: Receiver<Frame>` - *Pull end of the bounded (`sync_channel(8)`) mpsc channel. `next_frame` blocks on `recv()`. When the WGC thread exits and drops the `SyncSender`, `recv()` returns `Err`, causing `next_frame` to return `None` and the encoder loop to exit.*
+- `dims: (u32, u32)` - *The size passed in by the caller and returned by `dimensions()` without waiting for a frame.*
 - `halt: Arc<AtomicBool>` - *WGC halt handle. Setting it to `true` signals the capture session to stop; does not directly unblock `next_frame`. The stopper must also be called to post `WM_QUIT` so the WGC thread's `GetMessageW` returns.*
 - `stopper: Option<Box<dyn FnOnce() + Send>>` - *One-shot callable that posts `WM_QUIT` to the WGC thread. Wrapped in `Option` so `take_stopper` can extract it without cloning. `None` after the stopper has been taken.*
 - `drops: Arc<AtomicU64>` - *Count of frames the WGC callback couldn't hand off because the bounded queue was full (the ffmpeg encoder fell behind). Shared with the callback's `Handler` via the WGC `Settings` flags; read once by `Drop::drop` to log the total.*
@@ -93,47 +93,37 @@ Starts one WGC capture of `item` and returns its two shutdown handles: the halt 
 
 Mirrors `gpu::record::launch`, deliberately: the two paths must open the same capture, and the only difference is what they do with the frames.
 
-## primary
-
-```rust
-fn primary(cursor: CursorCaptureSettings, interval: MinimumUpdateIntervalSettings, flags: Flags) -> anyhow::Result<((u32, u32), Arc<AtomicBool>, Box<dyn FnOnce() + Send>)>
-```
-
-`Monitor::primary()` plus `launch`. A named function rather than a fall-through tail because it is reached from two places: `TargetId::Primary`, and a `display:N` whose index no longer resolves to a monitor - which is what the hand-written parser this replaced did by falling out of its `if let` chain.
-
-## WgcFrameSource::for_primary_display
-
-```rust
-pub fn for_primary_display(clock: Arc<dyn Clock>, fps: u32, with_cursor: bool) -> anyhow::Result<Self>
-```
-
-`for_target(clock, fps, with_cursor, None)`. Kept as its own name for `tests/manual_capture.rs`, which records the primary display and has no target to name.
-
 ## WgcFrameSource::for_target
 
 ```rust
-pub fn for_target(clock: Arc<dyn Clock>, fps: u32, with_cursor: bool, target_id: Option<&str>) -> anyhow::Result<Self>
+pub fn for_target(
+    clock: Arc<dyn Clock>,
+    fps: u32,
+    with_cursor: bool,
+    target_id: Option<&str>,
+    dims: (u32, u32),
+) -> anyhow::Result<Self>
 ```
 
 Creates a WGC capture session on `target_id` and returns a `WgcFrameSource` ready to serve frames.
 
 ### Inputs
 
-- `clock: Arc<dyn Clock>` - Provides `now_ms()` inside the WGC callback. *Why injectable:* allows tests or alternate capture paths to control timestamp values without real hardware.
-- `fps: u32` - Target frame rate. *Why:* passed as `MinimumUpdateIntervalSettings::Custom(1_000_000 / fps.max(1) microseconds)` to WGC, matching the encoder's target rate so WGC does not deliver at the monitor's native refresh when that differs - a mismatch caused recordings to play at the wrong speed.
-- `with_cursor: bool` - *Selects `CursorCaptureSettings::WithCursor` or `WithoutCursor`. Always `false` in TCursor now (`recorder.rs`): the display is captured clean for every cursor style and the real OS cursor is recorded as its own layer (`events::track::cursorlayer`), which the export composites for "System" and the synthetic sprite stack replaces for "Enhanced". The parameter stays because the capture layer should not hardcode a product decision.*
-- `target_id: Option<&str>` - Read once through `ports::capture::TargetId::from_arg`, never parsed by hand. `window:0x<hex>` captures that HWND at `target::capture_window_size`; `display:N` captures that monitor; `None`, `"primary"` and anything unparseable capture the primary display, which is exactly what the four hand-written parsers did by falling through.
+- `clock: Arc<dyn Clock>` - Provides `now_ms()` inside the WGC callback.
+- `fps: u32` - Target frame rate, passed to WGC as `MinimumUpdateIntervalSettings::Custom`, so WGC does not deliver at the monitor's refresh rate when the encoder's differs, which made recordings play at the wrong speed.
+- `with_cursor: bool` - `WithCursor` or `WithoutCursor`. The recorder always passes `false`, because the OS cursor is recorded as its own layer (`events::track::cursorlayer`).
+- `target_id: Option<&str>` - Read through `ports::capture::TargetId::from_arg`. `window:0x<hex>` captures that HWND; `display:N` captures that monitor, falling back to the primary if it is gone; anything else captures the primary display.
+- `dims: (u32, u32)` - What `dimensions()` will report.
 
 ### Implementation
 
-1. Create a bounded mpsc `(tx, rx) = sync_channel(8)` and a fresh `drops`. *Why bounded:* an unbounded channel let memory grow without limit whenever the ffmpeg encoder fell behind; capacity 8 caps that growth and forces an explicit drop-and-count decision instead.
-2. Resolve the cursor and update-interval settings from `with_cursor` and `fps`.
-3. Match the `TargetId` to a capture item, take its nominal size, and `launch` it - or `primary` when there is no item.
-4. Return `WgcFrameSource { rx, dims, halt, stopper: Some(stopper), drops }`.
+1. Create a bounded mpsc `sync_channel(8)` and a fresh `drops`. *Why bounded:* an unbounded channel let memory grow without limit whenever the ffmpeg encoder fell behind.
+2. Resolve the cursor and update-interval settings.
+3. Match the `TargetId` to a capture item and `launch` it.
 
 ### Returns
 
-`anyhow::Result<Self>` - fails if `Monitor::primary()`, dimension queries, `Settings` construction, or `start_free_threaded` fail.
+`anyhow::Result<Self>` - fails if `Monitor::primary()`, `Settings` construction, or `start_free_threaded` fail.
 
 ## WgcFrameSource::halt_handle
 
@@ -165,7 +155,7 @@ Extracts the one-shot stop callable, leaving `None` in its place. Returns `None`
 fn dimensions(&self) -> (u32, u32)
 ```
 
-Returns the `(width, height)` of the capture target resolved at construction. Constant for the lifetime of the source, which is what makes a mid-take size change fatal on this path.
+Returns the `(width, height)` given at construction. Constant for the lifetime of the source, which is what makes a mid-take size change fatal on this path.
 
 ## WgcFrameSource::next_frame
 
@@ -174,14 +164,6 @@ fn next_frame(&mut self) -> Option<Frame>
 ```
 
 Blocks on `self.rx.recv()` until a frame arrives or the WGC thread exits (channel closes). Returns `None` when the channel is closed, signaling the encoder loop to terminate.
-
-## WgcFrameSource::drain_latest
-
-```rust
-fn drain_latest(&mut self) -> Option<Frame>
-```
-
-Non-blocking. Drains all pending frames from the channel using `try_recv`, discarding all but the last, and returns that last frame. Returns `None` if no frame was buffered. Used by fixed-rate pacing to avoid processing a growing backlog.
 
 ## WgcFrameSource::drop
 

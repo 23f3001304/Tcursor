@@ -23,7 +23,6 @@ Abstraction over any consumer of captured frames.
 - `encode/ffmpeg_encoder.rs` - `FfmpegFrameSink` implements `FrameSink`; `push` writes BGRA bytes to ffmpeg's stdin; `finish` closes stdin and waits for the child process.
 - `encode/vfr_segments.rs` - `VfrSegments` implements `FrameSink` over a sequence of `FfmpegFrameSink` parts, and is the only implementor that overrides `split`.
 - `session/recording_session.rs` - stores `Box<dyn FrameSink>` and calls `push` per frame, `finish` on stop.
-- `session/pacing.rs` - receives `&mut dyn FrameSink` and calls `push` in both event-driven and fixed-rate modes.
 - `export/exporter.rs` - creates a `FfmpegFrameSink::new_hq` and passes it as `dyn FrameSink` to the offline re-encode loop.
 
 ## FakeFrameSink
@@ -43,7 +42,6 @@ Test double. Records the `(width, height)` of every frame passed to `push` in or
 
 - `encode/frame_sink.rs` (tests) - `fake_sink_records_pushes_and_finish`.
 - `session/recording_session.rs` (tests) - all recording-session unit tests inject a `FakeFrameSink` to capture which frames were delivered.
-- `session/pacing.rs` (tests) - pacing tests verify frame counts via `FakeFrameSink.pushed.len()`.
 
 ### Behaviors
 

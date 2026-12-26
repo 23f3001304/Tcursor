@@ -1,6 +1,6 @@
 use crate::events::track::cursorlayer::CursorLayer;
 use crate::events::track::cursortype::{CursorTrack, CursorType};
-use crate::export::cursor::draw::cursordraw::decode_sprite;
+use crate::export::cursor::draw::sprite::decode_sprite;
 use crate::export::cursor::pack;
 use crate::export::preview::{base64_encode, png_encode, with_warm_app};
 use crate::session::paths::ProjectPaths;
@@ -62,7 +62,7 @@ fn sprite_dto(
 ) -> Option<CursorSpriteDto> {
     let mut spr = decode_sprite(png, hot)?;
     if dark {
-        invert_rgb(&mut spr.bgra);
+        spr.invert();
     }
     let bytes = png_encode(&spr.bgra, spr.w, spr.h).ok()?;
     Some(CursorSpriteDto {
@@ -169,25 +169,10 @@ fn output_offset(paths: &ProjectPaths) -> i64 {
     }
 }
 
-fn invert_rgb(bgra: &mut [u8]) {
-    for px in bgra.chunks_exact_mut(4) {
-        px[0] = 255 - px[0];
-        px[1] = 255 - px[1];
-        px[2] = 255 - px[2];
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::session::sync::SyncLog;
-
-    #[test]
-    fn invert_flips_rgb_keeps_alpha() {
-        let mut px = vec![10u8, 20, 30, 255];
-        invert_rgb(&mut px);
-        assert_eq!(px, vec![245, 235, 225, 255]);
-    }
 
     #[test]
     fn the_layer_track_is_shifted_onto_the_output_clock() {

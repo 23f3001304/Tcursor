@@ -59,6 +59,26 @@ impl CameraMoveTrack {
         ))
     }
 
+    pub fn hold(&self, t_ms: u32) -> f32 {
+        let (Some((entry, exit)), Some(first), Some(last)) =
+            (self.span(), self.kfs.first(), self.kfs.last())
+        else {
+            return 0.0;
+        };
+        let p = if t_ms < entry || t_ms > exit {
+            0.0
+        } else if t_ms < first.t_ms {
+            ease(
+                first.easing,
+                (t_ms - entry) as f32 / (first.t_ms - entry) as f32,
+            )
+        } else {
+            let gone = t_ms.saturating_sub(last.t_ms) as f32 / KF_BLEND_MS as f32;
+            1.0 - ease(last.easing, gone)
+        };
+        p.clamp(0.0, 1.0)
+    }
+
     pub fn sample(&self, t_ms: u32, live: Option<CamPose>) -> Option<CamPose> {
         let (entry, exit) = self.span()?;
         let (first, last) = (self.kfs.first()?, self.kfs.last()?);

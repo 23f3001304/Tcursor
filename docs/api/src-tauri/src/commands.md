@@ -16,7 +16,7 @@ pub struct DisplayInfo {
 Serializable descriptor for one capture target, returned by `list_displays`.
 
 - `id: String` - the target's wire id, the string form of `ports::capture::TargetId` (`display:N` or `window:0x...`), which `start_recording`, `get_target_bounds` and `switch_display` parse back through `TargetId::from_arg`; an unparseable id resolves to the primary display, so the HUD can never pick a target the recorder cannot open.
-- `label: String` - human-readable name shown in the frontend device picker. For a display the size and primary flag ride on the end as `(WxH, Primary)`, `(Primary)` or `(WxH)`; the HUD's `parseTarget` splits them back out (the map in `TargetSheet` draws each monitor to scale from the size).
+- `label: String` - human-readable name shown in the frontend device picker. For a display the size and primary flag ride on the end as `(WxH, Primary)`, `(Primary)` or `(WxH)`; the HUD's `parseTarget` splits them back out.
 - `kind: String` - `"display"` or `"window"`, the `TargetKind` the picker groups by.
 
 ### Used by
@@ -64,6 +64,31 @@ There is no `#[cfg]` left in this command and no non-Windows fallback list: Batc
 
 *Why the command and not `Win32Capture::list_targets` owns the `DisplayInfo` conversion:* the port speaks `CaptureTarget`, the frontend speaks `DisplayInfo`, and the conversion belongs at the Tauri boundary. Before Batch C1 it ran the other way - the adapter re-parsed the id string the command had just formatted - which is exactly the round trip a typed `TargetId` is meant to delete.
 
+## target_thumbnail
+
+```rust
+#[tauri::command]
+pub async fn target_thumbnail(id: String, max_w: u32, platform: tauri::State<'_, Arc<Platform>>) -> Result<Option<String>, String>
+```
+
+One still of a capture target for the picker, as a JPEG data URL (quality 82). `id` is the wire id from `list_displays`; `max_w` is the widest picture wanted. `Ok(None)` when the adapter has no picture (`CapturePort::picture`) or it cannot be encoded. The grab runs in `spawn_blocking`, since it can wait on another program's window.
+
+## jpeg_url
+
+```rust
+fn jpeg_url(p: &TargetPicture) -> Option<String>
+```
+
+The data URL of a BGRA picture; `None` when a side does not fit in `u16` or the encoder fails.
+
+## default_first
+
+```rust
+fn default_first(names: Vec<String>, default: Option<String>) -> Vec<AudioInfo>
+```
+
+The devices with the system's default microphone first, the rest in their original order.
+
 ## list_audio_inputs
 
 ```rust
@@ -79,13 +104,13 @@ None.
 
 ### Returns
 
-A `Vec<AudioInfo>` of all cpal input devices on the default host, or an empty vec if cpal cannot enumerate them.
+A `Vec<AudioInfo>` of all cpal input devices on the default host, the default device first, or an empty vec if cpal cannot enumerate them. *Why the order matters:* until the user picks one, the HUD records from the first entry, and enumeration order is arbitrary. On a computer with a virtual microphone installed that entry was the virtual one, which gives pure silence while its app is closed.
 
 ### Implementation
 
 1. Obtain `cpal::default_host()`.
-2. Call `host.input_devices()`. On error, return `unwrap_or_default()` (empty vec). *Why not propagate the error:* a missing cpal host is non-fatal; the frontend falls back to showing no mic options.
-3. For each device, call `d.name().ok()?` - silently skip devices with unparseable names. Construct `AudioInfo { id: name.clone(), label: name }`.
+2. Collect the names from `host.input_devices()`, skipping devices whose name cannot be read; an enumeration error gives an empty list. *Why not propagate the error:* a missing cpal host is non-fatal; the frontend falls back to showing no mic options.
+3. Order them with `default_first` and the default input device's name; `id` and `label` are both the name.
 
 ## append_webcam
 
@@ -128,12 +153,12 @@ Kicks off the async export pipeline for a completed recording.
 
 ### Returns
 
-`Ok(())` immediately - the export runs in the background. `run_export` emits events for progress and completion.
+`run_export`'s result: `Ok(())` once the export has started, `Err` when another export is already running. Progress and completion arrive as events.
 
 ### Implementation
 
-1. Call `crate::export::pipeline::run::run_export(app, folder, settings)`. *Why not await:* export is long-running (seconds to minutes); `run_export` spawns its own task and emits events asynchronously.
-2. Return `Ok(())`.
+1. Call `crate::export::pipeline::run::run_export(app, folder, settings)`. *Why not await:* export is long-running (seconds to minutes); `run_export` spawns its own thread and emits events asynchronously.
+2. Return its result.
 
 ## get_settings
 

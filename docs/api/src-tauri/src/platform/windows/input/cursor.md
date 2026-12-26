@@ -10,8 +10,9 @@ This is the `CursorShapePort` implementation for Windows (the trait impl itself 
 
 ```rust
 pub struct Win32CursorShapes {
-    thread: Option<JoinHandle<CursorSamples>>,
+    thread: Option<JoinHandle<()>>,
     stop: Arc<AtomicBool>,
+    heard: Arc<Mutex<CursorSamples>>,
 }
 ```
 
@@ -19,6 +20,7 @@ RAII handle for the polling thread. Dropping without calling `stop` is safe - th
 
 - `thread` - *join handle for the polling thread; `Option` so `stop` and `Drop` can both `take` it without a double-join.*
 - `stop` - *shared flag; the polling loop checks it on every iteration (~16 ms) so shutdown latency is at most one poll interval.*
+- `heard` - what the thread collected so far, shared so that a running take can be saved.
 
 ### Used by
 
@@ -53,6 +55,14 @@ Spawns the polling thread and returns a handle to it. Returns immediately; polli
    - **Bitmap layer** (`track_shape`). A handle not seen before is captured once via `bitmap::capture` and added to the `CursorLayerBuilder`; the handle -> id map also remembers FAILURES (as `None`) so an uncapturable cursor is not retried 60 times a second, and the cap (`is_full`) is checked before any GDI work. When the resolved id differs from the last one, `(t, id)` is appended. A poll whose handle has no bitmap leaves the previous id in force, exactly as an unrecognized handle leaves the previous type in force. There is no `Arrow`-style fallback here on purpose: a custom app cursor is precisely the case the type track cannot describe, and the one the captured layer gets right.
 4. The whole file is Windows-only by its place in the tree: `platform/mod.rs` gates `pub mod windows;`, so the thread body has no `#[cfg]` arms of its own.
 
+## Win32CursorShapes::so_far
+
+```rust
+pub fn so_far(&self) -> CursorSamples
+```
+
+A copy of the shapes and the pictures so far.
+
 ## Win32CursorShapes::stop
 
 ```rust
@@ -76,4 +86,4 @@ Signals the polling thread to exit, joins it, and returns the collected shape-ch
 
 ### The position goes to the mouse track too (2026-09-15)
 
-Every successful `GetCursorInfo` poll hands its `ptScreenPos` to `pointer::push_polled_move` before it stamps the shape. The `WH_MOUSE_LL` hook in `pointer.rs` never sees motion that bypasses the input stack (a `SetCursorPos` warp from automation, remote desktop, an eye tracker, some pen and VM drivers), and a take made that way used to hold its clicks and not one move. The poll is what makes the position track follow the cursor however it got where it is; `EventCollector` drops the sample when the hook already delivered the same point, so a real mouse costs nothing. See `pointer.md`.
+Every successful `GetCursorInfo` poll hands its `ptScreenPos` and the poll count to `pointer::push_polled_move` before it stamps the shape. The count paces how often the recorded display's rectangle is asked. The `WH_MOUSE_LL` hook in `pointer.rs` never sees motion that bypasses the input stack (a `SetCursorPos` warp from automation, remote desktop, an eye tracker, some pen and VM drivers), and a take made that way used to hold its clicks and not one move. The poll is what makes the position track follow the cursor however it got where it is; `EventCollector` drops the sample when the hook already delivered the same point, so a real mouse costs nothing. See `pointer.md`.

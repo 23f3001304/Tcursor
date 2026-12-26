@@ -39,9 +39,10 @@ fn decode_args(
     }
     args.push("-i".into());
     args.push(video.to_string_lossy().into_owned());
-    if rate > 0.0 && !input_rate {
+    let paced = seek_ms.is_some() && !input_rate;
+    if rate > 0.0 && !input_rate && !paced {
         args.push("-r".into());
-        args.push(r);
+        args.push(r.clone());
     }
     args.push("-sws_flags".into());
     args.push("fast_bilinear".into());
@@ -55,6 +56,11 @@ fn decode_args(
         vf.push(format!(
             "scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}"
         ));
+    }
+    // INVARIANT: picture n of a seek is the one at `seek + n / rate`. With "-r" the wait between the
+    // seek and the first picture after it is dropped, and everything that follows is early.
+    if rate > 0.0 && paced {
+        vf.push(format!("fps=fps={r}:start_time=0"));
     }
     if !vf.is_empty() {
         args.push("-vf".into());

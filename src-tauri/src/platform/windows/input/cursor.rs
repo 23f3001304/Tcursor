@@ -7,7 +7,7 @@ use crate::session::record::pause_totals::PauseTotals;
 use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering::Relaxed;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -64,20 +64,24 @@ fn track_shape(
     }
 }
 
-fn run(stop: Arc<AtomicBool>, ledger: Arc<PauseTotals>) -> CursorSamples {
+fn run(stop: Arc<AtomicBool>, ledger: Arc<PauseTotals>, heard: &Mutex<CursorSamples>) {
     let base = Instant::now();
     let table = classify_table();
-    let mut samples: Vec<(u32, CursorType)> = Vec::new();
     let mut last = CursorType::Arrow;
-    let (mut layer, mut seen, mut last_id) = (CursorLayerBuilder::default(), HashMap::new(), None);
-    while !stop.load(Relaxed) {
+    let (mut seen, mut last_id) = (HashMap::new(), None);
+    for nth in 0u32.. {
+        if stop.load(Relaxed) {
+            break;
+        }
         let mut info = CURSORINFO {
             cbSize: std::mem::size_of::<CURSORINFO>() as u32,
             ..Default::default()
         };
         if unsafe { GetCursorInfo(&mut info) }.is_ok() {
-            push_polled_move(info.ptScreenPos.x, info.ptScreenPos.y);
+            push_polled_move(info.ptScreenPos.x, info.ptScreenPos.y, nth);
             let t = ledger.stamp(base.elapsed().as_millis() as u64);
+            let mut heard = heard.lock().unwrap_or_else(|e| e.into_inner());
+            let (samples, layer) = &mut *heard;
             if let Some(&(_, ty)) = table.iter().find(|&&(h, _)| h == info.hCursor) {
                 if samples.last().map(|s| s.1) != Some(ty) {
                     samples.push((t, ty));
@@ -86,35 +90,44 @@ fn run(stop: Arc<AtomicBool>, ledger: Arc<PauseTotals>) -> CursorSamples {
             } else if samples.is_empty() {
                 samples.push((t, last));
             }
-            track_shape(&mut layer, &mut seen, &mut last_id, info.hCursor, t);
+            track_shape(layer, &mut seen, &mut last_id, info.hCursor, t);
         }
         std::thread::sleep(Duration::from_millis(16));
     }
-    (samples, layer)
 }
 
 pub struct Win32CursorShapes {
-    thread: Option<JoinHandle<CursorSamples>>,
+    thread: Option<JoinHandle<()>>,
     stop: Arc<AtomicBool>,
+    heard: Arc<Mutex<CursorSamples>>,
 }
 
 impl Win32CursorShapes {
     pub fn start(ledger: Arc<PauseTotals>) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
-        let thread_stop = stop.clone();
+        let heard = Arc::new(Mutex::new(CursorSamples::default()));
+        let (thread_stop, thread_heard) = (stop.clone(), heard.clone());
         let thread = std::thread::Builder::new()
             .name("cursor-type".into())
-            .spawn(move || run(thread_stop, ledger))
+            .spawn(move || run(thread_stop, ledger, &thread_heard))
             .ok();
-        Self { thread, stop }
+        Self {
+            thread,
+            stop,
+            heard,
+        }
+    }
+
+    pub fn so_far(&self) -> CursorSamples {
+        self.heard.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     pub fn stop(mut self) -> CursorSamples {
         self.stop.store(true, Relaxed);
-        self.thread
-            .take()
-            .map(|t| t.join().unwrap_or_default())
-            .unwrap_or_default()
+        if let Some(t) = self.thread.take() {
+            let _ = t.join();
+        }
+        std::mem::take(&mut *self.heard.lock().unwrap_or_else(|e| e.into_inner()))
     }
 }
 

@@ -1,40 +1,45 @@
 # src-tauri/src/export/fx/caption/captiondraw.rs
 
-The spoken-caption blit: a scrim pill, a centred glyph run, and a highlight on the word being spoken. Every number it positions against comes from `captionlayout`, which the preview mirrors, so this file only decides how the pixels land - never where the caption sits, and never how far into an animation the caption is.
+The spoken-caption blit: a scrim pill, a centred glyph run, and a highlight on the word being spoken. `render/words.rs` asks `shown_at` for the look of one instant and calls `draw` only when the words layer is repainted. Every number it positions against comes from `captionlayout`, which the preview mirrors, so this file only decides how the pixels land - never where the caption sits, and never how far into an animation the caption is.
 
-It is a CPU `ab_glyph` blit, and it draws with the tree's one embedded face and its one BGRA blend, `export/fx/glyph.rs`'s `font()` and `put` (which `hotkeycap.rs` used to own and which moved out when a third overlay, the animated text items, needed them too). What it deliberately does NOT share is `glyph::draw_run`: the word reveal and the spoken-word highlight give individual glyphs different colours and different alphas inside one line, and a single-colour single-alpha run cannot express that, so `draw_line` keeps its own loop over `put`. It is called from `FrameRenderer::composite_at` directly rather than through `fx_state::render`, because that function already carries eighteen arguments and a `#[allow(clippy::too_many_arguments)]`. Since every output format composites through `composite_at`, GIF export keeps captions for free.
+It is a CPU `ab_glyph` blit, and it draws with the tree's one embedded face and its one BGRA blend, `export/fx/glyph.rs`'s `font()` and `put` (which `hotkeycap.rs` used to own and which moved out when a third overlay, the animated text items, needed them too). What it deliberately does NOT share is `glyph::draw_run`: the word reveal and the spoken-word highlight give individual glyphs different colours and different alphas inside one line, and a single-colour single-alpha run cannot express that, so `draw_line` keeps its own loop over `put`. It is drawn by `FrameRenderer::write_words` into the words layer, so every output format gets captions.
 
-Ordering: after the FX pass, before the cursor. A caption sits over the picture and its effects, but never over the pointer.
+Ordering: after the FX passes, before the cursor, and the last thing painted into the words layer. A caption sits over the picture and its effects, but never over the pointer.
 
-## overlay
+## Shown
 
 ```rust
-pub fn overlay(out: &mut [u8], ow: u32, oh: u32, caps: &[Caption], style: &CaptionStyle,
-               accent: [u8; 3], t_ms: u32)
+#[derive(PartialEq)]
+pub struct Shown { /* laid, pill, text, lit, hi, cut */ }
 ```
 
-Draw the caption covering `t_ms` onto the composited BGRA frame.
+The caption as it looks at one instant: its layout, the pill colour and alpha, the two text colours, the lit word's character range and the reveal cut. Two equal values draw the same pixels, which is how the words layer knows nothing changed.
+
+## shown_at
+
+```rust
+pub fn shown_at(caps: &[Caption], style: &CaptionStyle, accent: [u8; 3], (ow, oh): (u32, u32), t_ms: u32) -> Option<Shown>
+```
 
 ### Inputs
 
-- `out: &mut [u8]` - the composited BGRA frame. *Why mutable:* the caption is blended in place over the full composite.
-- `ow: u32`, `oh: u32` - output frame dimensions, forwarded to `captionlayout::layout`.
-- `caps: &[Caption]` - the caption track on the OUTPUT clock (`FrameRenderer::captions`, refreshed by `reload_edit`).
-- `style: &CaptionStyle` - `Settings::captions`: enabled, position, size, pill on/off, highlight on/off, and the whole M5 look - `text_color`, `highlight_color`, `pill_color`, `pill_alpha`. *Why the doc settings and not a render-time flag:* the Captions panel edits these and the export must read exactly what the preview drew.
-- `accent: [u8; 3]` - `Settings::ui::accent`, RGB, used ONLY when `style.highlight_color` is `None`. *Why passed in rather than read here:* there is exactly one accent in the doc and the renderer owns reading it (ADDED-4), so this function stays free of settings lookups. *Why still passed once the style can carry its own colour:* `None` is the default and means "follow the interface accent", so a project that never picked a caption colour re-themes with the app.
-- `t_ms: u32` - the instant on the output clock (`FramePose::out_t`).
+- `caps` - the caption track on the output clock.
+- `style` - `Settings::captions`.
+- `accent` - `Settings::ui::accent`, used for the lit word only when `style.highlight_color` is `None`.
+- `(ow, oh)` - output size, for `captionlayout::layout`.
+- `t_ms` - output time.
 
 ### Returns
 
-`()`. A no-op when `style.enabled` is false, when `caption_at` finds nothing, when the animation has not started, when the caption's text is blank, or when the embedded font fails to parse.
+`None` when captions are off, no caption covers `t_ms`, or the layout has no lines or zero alpha.
 
-### Implementation
+## draw
 
-1. Early-out on `!style.enabled`, then on `caption_at(caps, t_ms)` being `None`.
-2. `layout` the caption; early-out on `alpha <= 0` or no lines.
-3. When `style.pill`, fill the rounded pill through `scrim` in `style.pill_color` at `alpha * pill_alpha / 100` (62 reproduces the old hard-coded `SCRIM`).
-4. Build the `Pen`: the two colours (`highlight_color.unwrap_or(accent)` for the lit word), the lit word's half-open CHARACTER range (`word_span`), the reveal cut (`cut_at`) and `word_alpha`. Ranges are character offsets, so both the highlight and the reveal survive a wrap onto the second line.
-5. Draw each line through `draw_line`, advancing the running character base by `line.chars().count() + 1` - the `+ 1` being the space `wrap_lines` swallowed at the break.
+```rust
+pub fn draw(out: &mut [u8], ow: u32, oh: u32, s: &Shown)
+```
+
+Paints the pill (alpha times `pill_alpha / 100`) and then each line with `draw_line`, advancing the character base by the line length plus one for the space `wrap_lines` swallowed. `out` is the transparent words layer. Does nothing if the font does not load.
 
 ### Behaviors
 
@@ -50,9 +55,9 @@ Draw the caption covering `t_ms` onto the composited BGRA frame.
 
 ### Used by
 
-- `src-tauri/src/export/render/mod.rs` - `FrameRenderer::composite_at`, one call, after `fx_state::render` and before the cursor draw.
+- `src-tauri/src/export/render/words.rs` - `FrameRenderer::write_words`.
 
-### Private helpers (all called only by `overlay`)
+### Private helpers
 
 #### Pen
 
@@ -68,7 +73,7 @@ Draw the caption covering `t_ms` onto the composited BGRA frame.
 
 `fn scrim(out: &mut [u8], ow: u32, oh: u32, r: [f32; 4], a: f32, col: [u8; 3])` - fills the rounded pill with `col` at `a`, coverage-antialiased at the corners by one signed-distance expression that covers all four (distance outside the corner-inset box, zero anywhere in the straight part).
 
-It also raises each covered pixel's ALPHA byte. This is deliberate and worth stating: the frame is opaque BGRA and that byte is otherwise unread, while the default black pill over an already-black pixel moves no colour byte at all - so the alpha byte is what records that a scrim was laid down there. It is what the pill-on/pill-off and pill-never-jumps tests read, and it is the safe value for a muxer that does look at alpha.
+The alpha byte is written too (`glyph::put`), because the layer is composited over the frame by its alpha.
 
 #### draw_line
 

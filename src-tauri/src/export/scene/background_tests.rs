@@ -52,10 +52,9 @@ fn gradient_at_135deg_is_a_true_monotonic_ramp_not_mirror_folded() {
         center < bottom_left,
         "center ({center}) must be darker than bottom-left ({bottom_left})"
     );
-    assert_eq!(
-        px(0, 0),
-        px(99, 99),
-        "the off-axis corners must be equal (both at t=0.5)"
+    assert!(
+        px(0, 0).abs_diff(px(99, 99)) <= 1,
+        "the off-axis corners must be equal but for the grain (both at t=0.5)"
     );
 }
 

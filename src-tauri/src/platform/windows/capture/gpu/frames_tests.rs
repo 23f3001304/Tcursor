@@ -1,7 +1,7 @@
 use super::*;
 
 fn times() -> FrameTimes {
-    Arc::new(Mutex::new(Vec::new()))
+    FrameTimes::default()
 }
 
 #[test]

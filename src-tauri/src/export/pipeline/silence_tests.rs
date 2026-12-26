@@ -42,3 +42,15 @@ fn padding_shrinks_each_side_and_short_leftovers_are_dropped() {
         "an open end is the trim-out"
     );
 }
+
+#[test]
+fn a_moved_voice_moves_its_silences_and_leaves_the_computer_sound() {
+    let tl = Timeline {
+        frames: vec![1000, 1016],
+        events_ms: 1000,
+        mic_ms: Some(1200),
+        system_ms: Some(1100),
+    };
+    assert_eq!(shifts(&tl, 1000, 0), (200, 100));
+    assert_eq!(shifts(&tl, 1000, -150), (50, 100));
+}

@@ -1,4 +1,5 @@
 use crate::export::pipeline::audio_shift_ms;
+use crate::export::pipeline::timeline::Timeline;
 use crate::export::render::RenderMeta;
 use crate::process::proc::ffcmd;
 use crate::session::paths::ProjectPaths;
@@ -103,17 +104,22 @@ fn track_silences(track: &Path, shift_ms: i64) -> Result<Vec<(u32, u32)>> {
     ))
 }
 
+fn shifts(tl: &Timeline, video_start: u64, voice_ms: i32) -> (i64, i64) {
+    let shift = |t| audio_shift_ms(t, video_start, 0);
+    (shift(tl.mic_ms) + voice_ms as i64, shift(tl.system_ms))
+}
+
 pub fn detect(paths: &ProjectPaths, meta: &RenderMeta) -> Result<Vec<(u32, u32)>> {
-    let shift = |t: Option<u64>| audio_shift_ms(t, meta.video_start, 0);
+    let (mic_shift, sys_shift) = shifts(&meta.tl, meta.video_start, meta.audio_offset_ms);
     let mic = paths
         .mic()
         .exists()
-        .then(|| track_silences(&paths.mic(), shift(meta.tl.mic_ms)))
+        .then(|| track_silences(&paths.mic(), mic_shift))
         .transpose()?;
     let sys = paths
         .system()
         .exists()
-        .then(|| track_silences(&paths.system(), shift(meta.tl.system_ms)))
+        .then(|| track_silences(&paths.system(), sys_shift))
         .transpose()?;
     let spans = match (mic, sys) {
         (Some(m), Some(s)) => intersect(&m, &s),

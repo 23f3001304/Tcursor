@@ -1,6 +1,6 @@
 # src-tauri/src/encode/ffmpeg_encoder.rs
 
-Implements `FrameSink` by piping raw BGRA frames to a child `ffmpeg` process. Recording (`new`/`new_vfr`) and high-quality export (`new_hq`) always encode H.264 MP4 with hardware-first encoder selection: a one-time probe at startup picks `h264_nvenc`, `h264_qsv`, `h264_amf`, or `h264_mf` (in that order) before falling back to software `libx264`. The probe result is cached in a `OnceLock` so every subsequent recording pays zero probe latency. Offline export (`new_medium`, `exporter::export`'s only caller) additionally supports WebM/VP9 and GIF via `encode::ffmpeg_args::export_args`, dispatching on the user's chosen `export::settings::Format`.
+Implements `FrameSink` by piping raw BGRA frames to a child `ffmpeg` process, always H.264 MP4, with a hardware encoder probed once and cached (`h264_nvenc`, `h264_qsv`, `h264_amf`, `h264_mf`, else `libx264`). The export has its own sink (`export_sink.md`), which shares the probe.
 
 ## FfmpegFrameSink
 
@@ -47,7 +47,67 @@ The frame-size guard `push` delegates to. A dimension mismatch would misalign ev
 ### Used by
 
 - `session/recorder.rs` - constructs `FfmpegFrameSink::new_vfr` for normal recording (and `new` for game mode) and boxes it as `dyn FrameSink` for the recording session.
-- `export/exporter.rs` - constructs `FfmpegFrameSink::new_hq` for the offline export path.
+
+## probe_encoder
+
+```rust
+fn probe_encoder(encoder: &str, (w, h): (u32, u32)) -> bool
+```
+
+Encodes one black frame of that size and reports success.
+
+## SMALL
+
+```rust
+const SMALL: (u32, u32) = (320, 240);
+```
+
+The size the encoders are probed at.
+
+## SAFE
+
+```rust
+const SAFE: (u32, u32) = (4096, 2304);
+```
+
+Every hardware encoder takes a picture up to this size.
+
+## h264_encoder_for
+
+```rust
+pub(crate) fn h264_encoder_for(size: (u32, u32)) -> &'static str
+```
+
+The encoder for an export of this size. Beyond `SAFE` the hardware encoder is tried at that size first, because some refuse it only when the export starts; a refusal gives `libx264`.
+
+## h264_encoder
+
+```rust
+pub(crate) fn h264_encoder() -> &'static str
+```
+
+The probed hardware encoder, cached for the process.
+
+## BT709
+
+```rust
+const BT709: [&str; 10]
+```
+
+The output arguments that convert the BGRA input with the BT.709 matrix into limited range and tag the file as exactly that. *Why:* swscale's default matrix is BT.601, and an untagged HD file is read as BT.709 by most players, which shifts reds and greens. *Why `setparams` as well as the `-color_*` options:* for raw input ffmpeg 8 lets the frame's own (unknown) primaries and transfer override those options, so only tagging the frames makes them stick.
+
+## capture_args
+
+```rust
+fn capture_args(encoder: &str, size: (u32, u32), fps: f64, vfr: bool) -> Vec<String>
+```
+
+Everything `spawn` passes to ffmpeg except the output path: raw BGRA on stdin (stamped by the wall clock when `vfr`, by `fps` otherwise), `BT709`, the rate control for `encoder`, and `+hybrid_fragmented` with pieces of a second. *Why pieces:* the file can be read up to its last piece if the recording is cut off, and ffmpeg turns it into an ordinary MP4 when it ends. Pure, so it can be tested without a process.
+
+### Behaviors
+
+- `every_recording_is_converted_and_tagged_as_bt709`
+- `a_live_recording_is_stamped_by_the_clock_and_never_resampled`
 
 ## prewarm
 
@@ -73,7 +133,7 @@ Forces the hardware encoder probe to run on the calling thread so the result is 
 pub fn new(out_path: &str, width: u32, height: u32, fps: u32) -> std::io::Result<Self>
 ```
 
-Spawns ffmpeg for **game-mode** recording at a fixed CFR `fps` (`-framerate`). Normal recording uses `new_vfr` instead - a fixed rate is correct only when the source is paced to it (game mode's `run_paced`); for a free-running capture it would mislabel the timing and the file would play sped up.
+Spawns ffmpeg for **game-mode** recording at a fixed CFR `fps` (`-framerate`). Normal recording uses `new_vfr` instead - a fixed rate is correct only when the source is paced to it; for a free-running capture it would mislabel the timing and the file would play sped up.
 
 ### Inputs
 
@@ -104,53 +164,6 @@ Drops `-framerate` and instead passes `-use_wallclock_as_timestamps 1` on the ra
 ### Returns
 
 `std::io::Result<Self>` - same as `new`.
-
-## FfmpegFrameSink::new_hq
-
-```rust
-pub fn new_hq(out_path: &str, width: u32, height: u32, fps: f64) -> std::io::Result<Self>
-```
-
-Spawns ffmpeg for high-quality offline export.
-
-### Inputs
-
-- `out_path: &str`, `width: u32`, `height: u32` - Same roles as in `new`.
-- `fps: f64` - *`f64` instead of `u32` so the exporter can correct a mislabeled source frame rate (e.g. 29.97 vs 30) without precision loss. Formatted to 4 decimal places in the ffmpeg command.*
-
-### Returns
-
-`std::io::Result<Self>` - same as `new`.
-
-## FfmpegFrameSink::new_medium
-
-```rust
-pub fn new_medium(out_path: &str, width: u32, height: u32, fps: f64, format: Format, crf: u8) -> std::io::Result<Self>
-```
-
-Spawns ffmpeg for offline export (`exporter::export`'s only caller). Unlike `new`/`new_vfr`/`new_hq` (H.264-only, via the shared `spawn` helper below), this constructs its own ffmpeg args via `ffmpeg_args::export_args` so it can produce MP4/H.264, WebM/VP9, or GIF depending on `format`.
-
-### Inputs
-
-- `out_path: &str`, `width: u32`, `height: u32` - Same roles as in `new`.
-- `fps: f64` - Same role as in `new_hq`.
-- `format: Format` (`export::settings::Format`) - the export container/codec choice. *Why:* selects the whole ffmpeg arg shape (`ffmpeg_args::export_args`'s `match`), not just a flag - MP4/WebM/GIF need entirely different encoder + filter arguments.*
-- `crf: u8` - the user's quality slider (18..28, `settings::DEFAULT_CRF` = 24). *Why threaded here rather than baked into `export_args` alone:* kept as an explicit, independently-testable input so `new_medium` never hardcodes a quality value itself.*
-
-### Returns
-
-`std::io::Result<Self>` - fails if ffmpeg cannot be spawned.
-
-### Implementation
-
-1. Resolve the H.264 hardware encoder name via `h264_encoder()` ONLY when `format == Format::Mp4` (empty string otherwise, since `ffmpeg_args::export_args` ignores it for non-MP4 formats).
-2. Build the complete argument vector via `crate::encode::ffmpeg_args::export_args(format, encoder, width, height, fps, crf, out_path)` - pure, unit-tested without spawning ffmpeg (see `ffmpeg_args.rs`).
-3. Spawn `ffmpeg` with those args directly (bypassing the `hq`/`vfr`-flavored `spawn` helper, which stays H.264-only and is unchanged for `new`/`new_vfr`/`new_hq`).
-
-### Behaviors worth knowing
-
-- Default settings (`format: Mp4`, `crf: 24`) reproduce today's pre-`ExportSettings` export byte-for-byte at the argument level: see `ffmpeg_args::tests::mp4_libx264_default_crf_matches_todays_hardcoded_args` and `mp4_nvenc_default_crf_matches_todays_hardcoded_args`.
-- `h264_qsv`/`h264_amf`/`h264_mf` ignore `crf` entirely (fixed 12 Mbps bitrate, as before this feature) - only `libx264` and `h264_nvenc` have a real quality knob today.
 
 ## FfmpegFrameSink::push
 

@@ -46,7 +46,7 @@ Soft: `{ preset: "soft", easing: "smooth", easing_out: "smooth" }`.
 The spec's table gives Soft as `keys(0 0 0 0 0.333 0 b,1 1 -0.333 0 0 0 b)`, which matches smoothstep to within 1e-3 - and the spec itself says Soft *is* today's curve. Writing the WORD rather than that curve buys two things a 1e-3 match cannot:
 
 1. **Every existing region reads back as Soft.** Every zoom, layout segment and camera move in every project ever recorded carries `"smooth"`. If the default were the keys string, all of them would show as Custom in the new picker until rewritten, and "Apply to all regions" would become a mandatory migration rather than an optional sweep.
-2. **The shipped camera trajectory stays bit-identical.** `export::camera::jank_probe_tests::filter`'s fingerprint (`0x58da_34b7_41e9_0fd3`) pins the exact scale/centre path of the probe scene. A curve that agrees with smoothstep only to 1e-3 moves it.
+2. **The shipped camera trajectory stays bit-identical.** `export::camera::jank_probe_tests::filter`'s fingerprint (`0x0344_71a2_2d18_869f`) pins the exact scale/centre path of the probe scene. A curve that agrees with smoothstep only to 1e-3 moves it.
 
 The editor's `PRESETS` table mirrors this exactly (`src/editor/motion/presets.ts`: Soft is `"smooth"` on both ramps), and `presetOf` treats the bare word as Soft, so the two sides agree on what the default is called.
 

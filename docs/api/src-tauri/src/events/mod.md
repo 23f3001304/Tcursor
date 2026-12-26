@@ -6,9 +6,13 @@ MODULE OVERVIEW: The `events` module records every observable input event during
 
 Core data types and persistence helpers for the mouse-event log. Defines `Button`, `EventKind`, `MouseEvent`, `ScreenInfo`, and the top-level `EventLog` with `save`/`load`. Key items: `MouseEvent` (single timestamped event with kind and screen coordinates), `EventLog` (root of `events.json` with screen geometry and event slice), `EventLog::save`, `EventLog::load`.
 
+## follow
+
+Keeps the pointer on the same spot of the picture while the recorded window moves or is resized, or after a switch to another display. Key items: `Source`, `Follow`.
+
 ## remap
 
-The coordinate mapping a mid-take display switch installs on the mouse hook (2026-09-14). A take keeps ONE `ScreenInfo`, so when `session::record::switch_display` moves the capture to another monitor, every later sample is subtracted from that monitor's origin, scaled into the fit rectangle the encoder canvas gives it (`frame_fit::letterbox`) and shifted back into the take's own display's absolute coordinates - integer throughout, and clamped to the canvas. Key items: `Remap`, `Remap::for_switch`, `Remap::apply`.
+The coordinate mapping `follow` applies: a point on the captured source to the point on the take's own canvas that shows the same pixel, fitted like the frames (`frame_fit::letterbox`). Integer throughout, and nothing is clamped. Key items: `Remap`, `Remap::for_switch`, `Remap::shifted`, `Remap::apply`.
 
 ## collector
 

@@ -74,6 +74,14 @@ The `(entry, exit)` output-time window the track OWNS: `(first.t_ms - KF_BLEND_M
 - `CameraMoveTrack::sample` itself (its first check).
 - `src/editor/timeline/lanes/CameraLane.tsx` draws the same window as its translucent span bar, but computes it TS-side (padding its own drag-adjusted keyframe times by `KF_BLEND_MS`) rather than round-tripping through IPC - so the bar tracks a diamond mid-drag, before anything is committed. The TS `camKfRange` is NOT this function's counterpart: it returns the UNPADDED `[first, last]` keyframe range.
 
+## CameraMoveTrack::hold
+
+```rust
+pub fn hold(&self, t_ms: u32) -> f32
+```
+
+How much of the frame the keyframes own, 0 to 1: 0 outside `span()`, easing up over the entry window with the first keyframe's curve, 1 between the keyframes, easing back down over the exit window with the last one's. `posed_camera` uses it to bring back the opacity of a webcam that a zoom had hidden; `sample` only carries position, size and shape.
+
 ## CameraMoveTrack::sample
 
 ```rust
@@ -85,7 +93,7 @@ Resolves the PiP pose at `t_ms`, or `None` when the keyframes do not own that fr
 ### Inputs
 
 - `t_ms: u32` - video timestamp in milliseconds (OUTPUT time - `t - video_start`, the clock every `EditDoc` region list lives on). *Why:* called once per output frame by the exporter, same cadence as `LayoutTrack::scene_at`.
-- `live: Option<CamPose>` - the LIVE layout-resolved PiP pose for THIS frame: `export::camera::static_cam_pose` of the resolved-but-not-yet-overridden `scene.camera.rect`. *Why per-frame, not a one-off static pose:* it is the pose the blends ease to and from, and it moves - a layout cross-fade running during the exit window means the blend must chase where the panel is actually going, not where it was when the exit started. `None` skips both blends (each snaps to the nearest end keyframe); the span rule itself never depends on it, so a caller without a live pose still gets the correct Some/None decision.
+- `live: Option<CamPose>` - the LIVE layout-resolved PiP pose for THIS frame: `export::camera::static_cam_pose` of the camera panel after the layout and the zoom's webcam action, before any keyframe (`scene::posed_camera`). *Why per-frame, not a one-off static pose:* it is the pose the blends ease to and from, and it moves - a layout cross-fade running during the exit window means the blend must chase where the panel is actually going, not where it was when the exit started. `None` skips both blends (each snaps to the nearest end keyframe); the span rule itself never depends on it, so a caller without a live pose still gets the correct Some/None decision.
 
 ### Returns
 

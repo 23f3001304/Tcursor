@@ -75,6 +75,7 @@ pub fn apply_text(doc: &mut EditDoc, op: EditOp) {
             at_ms,
             dur_ms,
             kind,
+            layer,
         } => {
             let (text, sub, size, pos, style, anim_in) = seed(kind);
             let id = next_text_id(doc);
@@ -94,6 +95,7 @@ pub fn apply_text(doc: &mut EditDoc, op: EditOp) {
                 in_ms: default_anim_ms(),
                 out_ms: default_anim_ms(),
                 easing: default_text_easing(),
+                layer: layer.unwrap_or(0),
             });
         }
         EditOp::UpdateText {
@@ -112,6 +114,7 @@ pub fn apply_text(doc: &mut EditDoc, op: EditOp) {
             in_ms,
             out_ms,
             easing,
+            layer,
         } => {
             let Some(t) = doc.texts.iter_mut().find(|t| t.id == id) else {
                 return;
@@ -158,6 +161,9 @@ pub fn apply_text(doc: &mut EditDoc, op: EditOp) {
             }
             if let Some(v) = easing {
                 t.easing = valid_easing(&v);
+            }
+            if let Some(v) = layer {
+                t.layer = v;
             }
         }
         EditOp::RemoveText { id } => doc.texts.retain(|t| t.id != id),

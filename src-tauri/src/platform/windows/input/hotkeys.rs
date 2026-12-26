@@ -88,6 +88,12 @@ impl Win32Hotkeys {
         }
     }
 
+    pub fn so_far(&self) -> (Vec<ActionEvent>, Vec<u32>) {
+        let actions = self.events.lock().unwrap_or_else(|e| e.into_inner());
+        let typing = self.typing.lock().unwrap_or_else(|e| e.into_inner());
+        (actions.clone(), typing.clone())
+    }
+
     pub fn stop(mut self) -> (Vec<ActionEvent>, Vec<u32>) {
         self.stop.store(true, Ordering::SeqCst);
         if let Some(t) = self.thread.take() {

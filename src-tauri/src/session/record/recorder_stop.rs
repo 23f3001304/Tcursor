@@ -1,10 +1,14 @@
 use serde::Serialize;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 use tauri::Manager;
 
 use crate::ports::capture::VideoSink;
+use crate::ports::input::{CursorShapePort, HotkeyPort, PointerPort};
+use crate::session::paths::ProjectPaths;
+use crate::session::project::recents;
+use crate::session::record::keep::files::{save_sync, sync_log, Inputs};
 use crate::session::record::recorder::Recorder;
-use crate::session::record::recorder_threads::{save_inputs, save_session_files};
 
 #[derive(Serialize)]
 pub struct RecordingResult {
@@ -45,6 +49,7 @@ pub fn stop_take(recorder: &Recorder, claimed: &dyn Fn()) -> Result<RecordingRes
     let _stopping = StoppingGuard(recorder);
     claimed();
 
+    running.paused_totals.pause(running.clock.now_ms());
     running.stop.store(true, Ordering::SeqCst);
     running.mic_stop.store(true, Ordering::SeqCst);
     if let Some(t) = running.mic_thread {
@@ -54,37 +59,37 @@ pub fn stop_take(recorder: &Recorder, claimed: &dyn Fn()) -> Result<RecordingRes
         let _ = t.join();
     }
 
-    let paths = crate::session::paths::ProjectPaths {
-        folder: std::path::PathBuf::from(&running.folder),
+    if let Some(k) = running.keeper {
+        k.stop();
+    }
+    let paths = ProjectPaths {
+        folder: PathBuf::from(&running.folder),
     };
-    save_inputs(
-        running.mouse,
-        running.keyboard,
-        running.cursor,
-        &running.events_path,
-        &running.actions_path,
-        &running.typing_path,
-        &running.cursor_path,
-        &paths,
-        running.screen,
-        running.started_unix_ms,
-    );
+    let events = PointerPort::stop(running.mouse);
+    let (actions, typing) = HotkeyPort::stop(running.keyboard);
+    let inputs = Inputs {
+        events,
+        actions,
+        typing,
+        cursor: CursorShapePort::stop(running.cursor),
+        screen: running.screen,
+        started_unix_ms: running.started_unix_ms,
+    };
+    inputs.save(&paths, 0);
 
     let stopped = VideoSink::stop(running.video);
-    let pick = |c: &AtomicU64| {
-        let v = c.load(Ordering::SeqCst);
-        (v > 0).then_some(v)
-    };
-    let segments = std::mem::take(&mut *running.segments.lock().unwrap_or_else(|e| e.into_inner()));
-    save_session_files(
-        &running.folder,
+    let sync = sync_log(
         stopped.frame_ts,
         running.events_ms,
-        pick(&running.mic_start),
-        pick(&running.system_start),
-        running.screen,
-        segments,
+        &running.mic_start,
+        &running.system_start,
+        &running.segments,
     );
+    save_sync(&paths, &sync, running.screen);
+    recents::touch(&running.folder);
+    if let Some(c) = running.claim {
+        c.release();
+    }
 
     match stopped.error {
         Some(e) => Err(e),

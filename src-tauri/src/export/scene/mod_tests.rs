@@ -213,3 +213,24 @@ fn empty_track_leaves_static_scene_camera_rect_unchanged() {
         "static overlay_for rect must be untouched"
     );
 }
+
+#[test]
+fn the_big_camera_stays_inside_a_tall_frame() {
+    use crate::settings::appearance::{layout_for, overlay_for, AppearanceSettings};
+    let app = AppearanceSettings::default();
+    for id in [LayoutId::Camera, LayoutId::CameraOnly] {
+        let at = |ow, oh| {
+            let ma = app.for_id(id);
+            let ov = overlay_for(ma, ow, oh, true);
+            resolve(id, &layout_for(ma, ow, oh), &ov, 1920, 1080)
+                .camera
+                .rect
+        };
+        for (ow, oh) in [(1080, 1920), (1080, 1080), (720, 1280)] {
+            let r = at(ow, oh);
+            assert!(r.x >= 0.0 && r.x + r.w <= ow as f32, "{ow}x{oh}: {r:?}");
+            assert_eq!(r.w, r.h);
+        }
+        assert_eq!(at(1920, 1080).w, 960.0, "a wide frame is unchanged");
+    }
+}

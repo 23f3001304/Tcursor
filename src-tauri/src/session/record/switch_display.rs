@@ -1,13 +1,13 @@
 use std::sync::Arc;
 use tauri::{AppHandle, State};
 
-use crate::events::remap::Remap;
+use crate::events::follow::Source;
 use crate::platform::Platform;
-use crate::ports::capture::{CaptureRequest, FirstFrameSize, TargetId};
+use crate::ports::capture::{CaptureRequest, TargetId};
 use crate::session::paths::ProjectPaths;
 use crate::session::record::emit::emitter;
 use crate::session::record::recorder::Recorder;
-use crate::session::record::segments::recording_ms;
+use crate::session::record::segments::{log_sizes, recording_ms};
 use crate::session::sync::DisplaySwitch;
 
 #[tauri::command]
@@ -24,6 +24,7 @@ pub fn switch_display(
     let paths = ProjectPaths {
         folder: std::path::PathBuf::from(&running.folder),
     };
+    let at_ms = recording_ms(running.clock.as_ref(), &running.paused_totals);
     let req = CaptureRequest {
         target,
         output: paths.video(),
@@ -35,8 +36,8 @@ pub fn switch_display(
         paused: running.paused.clone(),
         totals: running.paused_totals.clone(),
         ended: emitter(&app, "record-ended-early"),
+        on_size: Some(log_sizes(running.segments.clone(), target, Some(at_ms))),
     };
-    let at_ms = recording_ms(running.clock.as_ref(), &running.paused_totals);
     let g = platform.capture.bounds(&target);
     running
         .segments
@@ -49,13 +50,7 @@ pub fn switch_display(
             w: g.w,
             h: g.h,
         });
-    let log = running.segments.clone();
-    let on_size: FirstFrameSize = Some(Box::new(move |fw, fh| {
-        log.lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .set_display_size(at_ms, fw, fh);
-    }));
-    if let Err(e) = running.video.switch(req, on_size) {
+    if let Err(e) = running.video.switch(req) {
         running
             .segments
             .lock()
@@ -65,17 +60,11 @@ pub fn switch_display(
         return Err(e);
     }
 
-    let screen = running.screen;
-    let same = (g.origin_x, g.origin_y) == (screen.origin_x, screen.origin_y)
-        && (g.w, g.h) == (screen.w, screen.h);
-    let remap = (!same).then(|| {
-        Remap::for_switch(
-            (g.origin_x, g.origin_y),
-            (g.w, g.h),
-            (screen.origin_x, screen.origin_y),
-            (screen.w, screen.h),
-        )
+    running.mouse.follow(Source {
+        target,
+        at: platform.capture.bounds(&target),
+        canvas: running.screen,
+        scaled: true,
     });
-    running.mouse.set_remap(remap);
     Ok(())
 }

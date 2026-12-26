@@ -1,11 +1,12 @@
+use std::time::Duration;
 use windows::Win32::Foundation::{BOOL, HWND, LPARAM, RECT};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::Graphics::Gdi::{
     EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFOEXW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetWindowLongW, GetWindowRect, GetWindowTextLengthW, GetWindowTextW,
-    IsWindowVisible, GWL_EXSTYLE, WS_EX_TOOLWINDOW,
+    EnumWindows, GetWindowLongW, GetWindowRect, GetWindowTextLengthW, GetWindowTextW, IsIconic,
+    IsWindow, IsWindowVisible, ShowWindowAsync, GWL_EXSTYLE, SW_RESTORE, WS_EX_TOOLWINDOW,
 };
 use windows_capture::monitor::Monitor;
 
@@ -14,15 +15,8 @@ use crate::ports::capture::{CaptureGeometry, CaptureTarget, TargetId, TargetKind
 pub(super) fn get_target_bounds(target_id: Option<&str>) -> CaptureGeometry {
     match TargetId::from_arg(target_id) {
         TargetId::Window(handle) => {
-            if let Some(r) = visible_rect(HWND(handle as usize as *mut _)) {
-                let w = (r.right - r.left).max(100) as u32;
-                let h = (r.bottom - r.top).max(100) as u32;
-                return CaptureGeometry {
-                    w,
-                    h,
-                    origin_x: r.left,
-                    origin_y: r.top,
-                };
+            if let Some(b) = window_bounds(handle) {
+                return b;
             }
         }
         TargetId::Display(index) => {
@@ -48,6 +42,32 @@ fn primary_bounds() -> CaptureGeometry {
         h,
         origin_x: 0,
         origin_y: 0,
+    }
+}
+
+fn primary_first<T: Copy + PartialEq>(mut all: Vec<T>, primary: Option<T>) -> Vec<T> {
+    all.sort_by_key(|m| Some(*m) != primary);
+    all
+}
+
+fn monitors() -> Vec<Monitor> {
+    primary_first(
+        Monitor::enumerate().unwrap_or_default(),
+        Monitor::primary().ok(),
+    )
+}
+
+// INVARIANT: `display:N` is a position in `monitors()` and is only ever resolved here.
+// `Monitor::from_index` counts from ONE, so it would hand back the display before the one picked.
+pub(super) fn monitor_at(index: usize) -> Option<Monitor> {
+    monitors().into_iter().nth(index)
+}
+
+pub(super) fn exists(target_id: Option<&str>) -> bool {
+    match TargetId::from_arg(target_id) {
+        TargetId::Window(handle) => unsafe { IsWindow(HWND(handle as usize as *mut _)).as_bool() },
+        TargetId::Display(index) => monitor_at(index).is_some(),
+        TargetId::Primary => true,
     }
 }
 
@@ -87,9 +107,7 @@ unsafe extern "system" fn enum_mon_cb(
 // INVARIANT: a display is matched by GDI device name, never by enumeration index - the two
 // enumerations are in different orders, and indexing here would take another monitor's origin.
 fn display_bounds(index: usize) -> Option<CaptureGeometry> {
-    let dev = Monitor::from_index(index)
-        .ok()
-        .and_then(|m| m.device_name().ok())?;
+    let dev = monitor_at(index)?.device_name().ok()?;
     let mut ctx = MonCtx {
         want: dev.encode_utf16().collect(),
         bounds: None,
@@ -105,22 +123,54 @@ fn display_bounds(index: usize) -> Option<CaptureGeometry> {
     ctx.bounds
 }
 
-// INVARIANT: the pipelines size a window capture from the OUTER `GetWindowRect`, not from
-// `visible_rect` - WGC frames a window by that rectangle, and the two differ by the invisible
-// resize borders.
-pub(super) fn capture_window_size(hwnd: HWND) -> (u32, u32) {
-    let mut r = RECT::default();
-    if unsafe { GetWindowRect(hwnd, &mut r) }.is_ok() {
-        (
-            (r.right - r.left).max(100) as u32,
-            (r.bottom - r.top).max(100) as u32,
-        )
-    } else {
-        (1920, 1080)
+pub(super) fn window_bounds(handle: u64) -> Option<CaptureGeometry> {
+    let hwnd = HWND(handle as usize as *mut _);
+    if unsafe { !IsWindow(hwnd).as_bool() || IsIconic(hwnd).as_bool() } {
+        return None;
+    }
+    // INVARIANT: a captured window's picture starts and ends at `visible_rect`. The outer
+    // `GetWindowRect` also counts the invisible borders, which are not in the picture.
+    let r = visible_rect(hwnd)?;
+    Some(CaptureGeometry {
+        w: (r.right - r.left).max(2) as u32,
+        h: (r.bottom - r.top).max(2) as u32,
+        origin_x: r.left,
+        origin_y: r.top,
+    })
+}
+
+const DISPLAY_EVERY: u32 = 32;
+
+pub(in crate::platform::windows) fn live_bounds(
+    target: &TargetId,
+    nth: u32,
+) -> Option<CaptureGeometry> {
+    match target {
+        TargetId::Window(handle) => window_bounds(*handle),
+        _ if nth % DISPLAY_EVERY != 0 => None,
+        TargetId::Display(index) => display_bounds(*index),
+        TargetId::Primary => Some(primary_bounds()),
     }
 }
 
-fn visible_rect(hwnd: HWND) -> Option<RECT> {
+pub(super) fn unminimise(target_id: Option<&str>) {
+    let TargetId::Window(handle) = TargetId::from_arg(target_id) else {
+        return;
+    };
+    let hwnd = HWND(handle as usize as *mut _);
+    if unsafe { !IsIconic(hwnd).as_bool() } {
+        return;
+    }
+    let _ = unsafe { ShowWindowAsync(hwnd, SW_RESTORE) };
+    for _ in 0..40 {
+        if unsafe { !IsIconic(hwnd).as_bool() } {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(25));
+    }
+}
+
+pub(super) fn visible_rect(hwnd: HWND) -> Option<RECT> {
     let mut r = RECT::default();
     let dwm = unsafe {
         DwmGetWindowAttribute(
@@ -151,10 +201,7 @@ pub(super) fn list_targets() -> Vec<CaptureTarget> {
 }
 
 fn displays() -> Vec<CaptureTarget> {
-    let Ok(monitors) = Monitor::enumerate() else {
-        return Vec::new();
-    };
-    monitors
+    monitors()
         .iter()
         .enumerate()
         .map(|(i, m)| {

@@ -87,7 +87,10 @@ fn region(start: u32, end: u32, x: i32, y: i32) -> ZoomRegion {
         zoom_in_ms: 350,
         zoom_out_ms: 450,
         target_scale: 2.2,
-        anchor: FramePoint { x, y },
+        anchor: FramePoint {
+            x: x as f32,
+            y: y as f32,
+        },
         easing: Easing::Smooth,
         easing_out: Easing::Smooth,
         layer: 0,

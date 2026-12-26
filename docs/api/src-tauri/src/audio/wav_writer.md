@@ -1,6 +1,6 @@
 # src-tauri/src/audio/wav_writer.rs
 
-Thin wrapper around `hound::WavWriter` that fixes the encoding to 16-bit signed integer PCM and exposes the three operations the audio pipeline needs: create, write samples, and finalize. Hound errors are re-wrapped as `std::io::Error` so callers see a uniform error type. All I/O is buffered by hound's internal `BufWriter`; latency per sample write is negligible. Single-threaded - callers hold the writer behind `Arc<Mutex<Option<WavWriter>>>` to share it with audio callbacks.
+Thin wrapper around `hound::WavWriter` that fixes the encoding to 16-bit signed integer PCM and exposes what the audio pipeline needs: create, append samples or silence, and finalize. Hound errors are re-wrapped as `std::io::Error` so callers see a uniform error type. All I/O is buffered by hound's internal `BufWriter`; latency per sample write is negligible. Single-threaded - the owning `Track` sits behind `Arc<Mutex<Option<Track>>>` to share it with audio callbacks.
 
 ## WavWriter
 
@@ -14,8 +14,7 @@ Write-only handle to an open WAV file. The `inner` field is private; all interac
 
 ### Used by
 
-- `audio/cpal_mic.rs` - creates a `WavWriter` in `CpalMic::open`; writes samples from the CPAL callback via `Arc<Mutex<Option<WavWriter>>>`; finalizes via `CpalMicHandle::stop`.
-- `audio/system_audio.rs` - same pattern for the loopback stream in `SystemAudio::loopback` and `SystemAudioHandle::stop`.
+- `audio/track.rs` - `Track` owns one writer per source and is what both capture callbacks write through.
 
 ## WavWriter::create
 
@@ -47,15 +46,31 @@ Creates a new WAV file at `path` and returns a writer ready to accept samples.
 pub fn write(&mut self, samples: &[i16])
 ```
 
-Appends a slice of interleaved i16 PCM samples to the WAV file.
+`append` with the error dropped, for callers that check the file afterwards.
 
-### Inputs
+## WavWriter::append
 
-- `samples: &[i16]` - Interleaved PCM samples for all channels, in the order produced by CPAL. *Why i16:* both capture backends convert to i16 before calling `write`, keeping this layer format-agnostic. Channel interleaving is performed by the caller; no reordering happens here.*
+```rust
+pub fn append(&mut self, samples: &[i16]) -> std::io::Result<()>
+```
 
-### Implementation
+Appends interleaved i16 PCM samples and stops at the first one that cannot be written. *Why it reports:* on a full disk every later sample fails too, and `Track` passes that on so the user hears about it during the take.
 
-Iterates `samples` and calls `self.inner.write_sample(s)` for each, discarding individual errors with `let _ = ...`. *Why discard:* audio callbacks cannot block or propagate errors; persistent write failures surface instead at `finalize` time when the hound buffer is flushed.*
+## WavWriter::write_silence
+
+```rust
+pub fn write_silence(&mut self, samples: u64) -> std::io::Result<()>
+```
+
+Appends `samples` zeros (all channels counted). Used by `Track` for stretches in which the device delivered nothing.
+
+## WavWriter::flush
+
+```rust
+pub fn flush(&mut self) -> std::io::Result<()>
+```
+
+Writes everything so far and corrects the header, so the file can be read up to here. More can be written after it.
 
 ## WavWriter::finalize
 

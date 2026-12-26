@@ -166,48 +166,58 @@ fn crop_is_exact_and_comes_before_any_scale() {
 }
 
 #[test]
-fn a_seek_goes_in_before_the_input_and_nothing_else_moves() {
-    let plain = decode_args(
-        Path::new("v.mp4"),
-        60.0,
+fn a_seek_goes_in_before_the_input_and_paces_from_the_instant_it_names() {
+    let of = |seek| {
+        let v = Path::new("v.mp4");
+        decode_args(v, 60.0, false, seek, None, None, Some((8, 6)), "nv12")
+    };
+    let (plain, sought) = (of(None), of(Some(4000)));
+    let base = ["-v", "error", "-hwaccel", "auto"];
+    let scale = "scale=8:6:flags=fast_bilinear";
+    assert_eq!(plain[..4], base);
+    assert_eq!(plain[4..8], ["-i", "v.mp4", "-r", "60.0000"]);
+    assert_eq!(plain[10..12], ["-vf", scale]);
+    assert_eq!(sought[..4], base);
+    assert_eq!(sought[4..8], ["-ss", "4.0000", "-i", "v.mp4"]);
+    let paced = format!("{scale},fps=fps=60.0000:start_time=0");
+    assert_eq!(sought[10..12], ["-vf", &paced]);
+    assert_eq!(sought[12..], plain[12..]);
+}
+
+#[test]
+fn a_seek_between_two_pictures_does_not_pull_the_next_one_forward() {
+    let film = std::env::temp_dir().join(format!("tcursor-seek-{}.mp4", std::process::id()));
+    let made = crate::process::proc::ffcmd("ffmpeg")
+        .args(["-y", "-v", "error", "-f", "lavfi", "-i"])
+        .arg("color=c=black:s=64x64:r=2:d=2")
+        .args(["-vf", "geq=lum='30+50*N':cb=128:cr=128"])
+        .args(["-c:v", "libx264", "-qp", "0", "-pix_fmt", "yuv420p"])
+        .arg(&film)
+        .status();
+    if !made.is_ok_and(|s| s.success()) {
+        eprintln!("SKIPPED: no ffmpeg on PATH");
+        return;
+    }
+    let bytes = 64 * 64 * 3 / 2;
+    let mut dec = super::RawDecoder::spawn(
+        &film,
+        10.0,
         false,
-        None,
+        Some(300),
         None,
         None,
         None,
         "nv12",
-    );
-    let sought = decode_args(
-        Path::new("v.mp4"),
-        60.0,
-        false,
-        Some(4000),
-        None,
-        None,
-        None,
-        "nv12",
-    );
-    assert_eq!(
-        plain,
-        [
-            "-v",
-            "error",
-            "-hwaccel",
-            "auto",
-            "-i",
-            "v.mp4",
-            "-r",
-            "60.0000",
-            "-sws_flags",
-            "fast_bilinear",
-            "-f",
-            "rawvideo",
-            "-pix_fmt",
-            "nv12",
-            "-"
-        ]
-    );
-    let mut want = plain.clone();
-    want.splice(4..4, ["-ss".to_string(), "4.0000".to_string()]);
-    assert_eq!(sought, want);
+        bytes,
+    )
+    .expect("decoder");
+    let (mut buf, mut seen) = (vec![0u8; bytes], Vec::new());
+    while dec.read_frame(&mut buf).expect("a frame") {
+        seen.push(buf[0]);
+    }
+    drop(dec);
+    let _ = std::fs::remove_file(&film);
+    let from_1000ms = seen.iter().position(|&v| v == 130);
+    assert_eq!(from_1000ms, Some(7), "{seen:?}");
+    assert_eq!(seen.len(), 17, "{seen:?}");
 }

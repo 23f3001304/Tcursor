@@ -1,10 +1,21 @@
 # src-tauri/src/platform/windows/capture/gpu/fit.rs
 
-The OBS-style fit itself: ONE persistent D3D11 canvas at the encoder's size, with the D3D11 video processor scaling every differently-sized capture frame into it. A mid-record resize - a browser tab switch toggling the bookmarks bar, a window resize, a swapchain recreation - therefore neither ends the take nor freezes the picture.
+The OBS-style fit itself: ONE persistent D3D11 canvas at the encoder's size, with the D3D11 video processor scaling every differently-sized capture frame into it. A mid-record resize - a window resize, a swapchain recreation, a switch to a differently sized display - therefore neither ends the take nor freezes the picture.
 
 Split from `gpu/frames.rs` (the WGC callback, already at the 200-line cap) the way `pause_clock.rs` and `close_guard.rs` were, and from `frame_fit.rs` because the geometry there is pure and unit-tested while nothing here can run without a live GPU capture.
 
 *Why the `wgc_windows` crate alias:* the D3D11 device, context and texture a WGC frame carries are windows-capture's `windows` 0.61 types, not this crate's 0.58 ones, and two versions of the same interface are distinct Rust types. `Cargo.toml` therefore names the same 0.61 package a second time as `wgc-windows`, with a subset of the features windows-capture already enables - cargo unifies both entries onto the one crate instance, so nothing extra is downloaded, compiled or linked, and the types here are literally the frame's own. The alternative was transmuting COM pointers between crate versions.
+
+## RATE
+
+```rust
+pub(super) const RATE: DXGI_RATIONAL = DXGI_RATIONAL {
+    Numerator: 60,
+    Denominator: 1,
+};
+```
+
+The frame rate the video processor is told about, used by `chain::Chain`.
 
 ## SendSurface
 
@@ -12,23 +23,67 @@ Split from `gpu/frames.rs` (the WGC callback, already at the 200-line cap) the w
 struct SendSurface(IDirect3DSurface);
 ```
 
-`IDirect3DSurface` is the one interface used here that the `windows` crate does not mark `Send`, and `Cap` (which owns the `FrameFit` that owns this) is moved onto windows-capture's own capture thread. The interface is agile in practice - the crate's own `VideoEncoder` hands the very same type to its transcode thread through a private `SendDirectX` wrapper - so this mirrors that rather than inventing a new claim.
+`IDirect3DSurface` is the one interface used here that the `windows` crate does not mark `Send`, and `Cap` (which owns the `FrameFit` that owns this) is moved onto windows-capture's own capture thread. The interface only wraps a texture of a device that `Cap::new` makes safe to use from several threads, which is also why it may be `Sync`: the encoder's thread and the capture thread share pictures.
 
 ## texture
 
 ```rust
-fn texture(device: &ID3D11Device, dims: (u32, u32)) -> anyhow::Result<ID3D11Texture2D>
+pub(super) fn texture(device: &ID3D11Device, dims: (u32, u32)) -> anyhow::Result<ID3D11Texture2D>
 ```
 
 One BGRA8 `D3D11_USAGE_DEFAULT` texture at `dims` on the capture's own device, bound as both a render target and a shader resource - the flags the video processor needs to use it as an output view and as an input view respectively. Used for the canvas and for each chain's input staging texture.
+
+## Canvas
+
+```rust
+pub struct Canvas { texture: ID3D11Texture2D, surface: SendSurface }
+```
+
+A BGRA texture of ours together with the WinRT surface the encoder takes. Used as the target of a scaled frame and by `pool::Picture`.
+
+## Canvas::new
+
+```rust
+pub fn new(device: &ID3D11Device, dims: (u32, u32)) -> anyhow::Result<Self>
+```
+
+Allocates both on the capture's device, deriving the `IDirect3DSurface` the way windows-capture does: cast the texture to `IDXGISurface`, wrap it with `CreateDirect3D11SurfaceFromDXGISurface`, cast the resulting `IInspectable`.
+
+## Canvas::copy_from
+
+```rust
+pub fn copy_from(&self, context: &ID3D11DeviceContext, src: &ID3D11Texture2D)
+```
+
+GPU copy of a texture of the same size and format.
+
+## Canvas::copy_corner
+
+```rust
+pub fn copy_corner(
+    &self,
+    context: &ID3D11DeviceContext,
+    src: &ID3D11Texture2D,
+    (right, bottom): (u32, u32),
+)
+```
+
+GPU copy of the top left `right` by `bottom` pixels. Used when the frame is one row or column bigger than the canvas.
+
+## Canvas::surface
+
+```rust
+pub fn surface(&self) -> IDirect3DSurface
+```
+
+The picture as the encoder wants it.
 
 ## Scaler
 
 ```rust
 struct Scaler {
     dst: (u32, u32),
-    canvas: ID3D11Texture2D,
-    surface: SendSurface,
+    canvas: Canvas,
     video: ID3D11VideoDevice,
     vctx: ID3D11VideoContext,
     chain: Option<Chain>,
@@ -44,7 +99,7 @@ The canvas plus the device-level video objects, built once on the first resized 
 fn new(gfx: &Context<()>, dst: (u32, u32)) -> anyhow::Result<Self>
 ```
 
-Allocates the canvas at `dst` and derives its `IDirect3DSurface` exactly the way the vendored windows-capture crate does - cast the texture to `IDXGISurface`, wrap it with `CreateDirect3D11SurfaceFromDXGISurface`, cast the resulting `IInspectable` - then casts the capture's device and device context to their video interfaces. The surface is made ONCE, with the canvas, because it *is* the canvas rather than a per-frame view of it.
+Allocates the `Canvas` at `dst`, then casts the capture's device and device context to their video interfaces. The surface is made ONCE, with the canvas, because it *is* the canvas rather than a per-frame view of it.
 
 ## Scaler::blit
 
@@ -76,14 +131,16 @@ pub const fn new() -> Self
 
 `Idle`. Nothing is allocated until a frame actually arrives at the wrong size.
 
-## FrameFit::fit
+## FrameFit::draw
 
 ```rust
-pub fn fit(&mut self, gfx: &Context<()>, frame: &Frame, dst: (u32, u32)) -> Option<(IDirect3DSurface, ID3D11Texture2D)>
+pub fn draw(&mut self, gfx: &Context<()>, frame: &Frame, dst: (u32, u32), to: &Canvas) -> bool
 ```
 
-Scale `frame` into the fixed `dst` canvas and return that canvas' surface and texture, which `Cap::on_frame_arrived` hands to `Frame::new` in place of the frame's own pair.
+Draws `frame` into `to`, whose size is `dst`. A frame of that size is copied as it is.
 
-`None` means the frame could not be fitted and must be skipped - never a wrongly sized surface. *Why that matters:* the MP4's sink writer is configured for `dst`, so a surface of any other size makes the encoder read every row at the wrong stride and write magenta/green video. Skipping is the same fallback the code had before this module existed, and `record_if_encoded` then withholds the frame's timestamp too, so `sync.json` still cannot describe a frame the file lacks.
+An odd sized window (only one row or column bigger than the even canvas, `frame_fit::only_trims`) is copied with `copy_corner` and loses that row or column. Rescaling the whole picture to shave one pixel would blur it. Every other size goes through `Scaler::blit`.
+
+`false` means the frame could not be fitted and must be skipped. Skipping leaves out the frame's timestamp too, so `sync.json` still cannot describe a frame the file lacks.
 
 A failure inside `Scaler::new` latches `Unavailable` for the whole take. A failure to build the *chain* latches only that one source size, in `bad_src`: a driver that refuses one particular size is asked once rather than once per frame - without it a persistent resize (a window simply left at its new size) would retry `CreateVideoProcessor*` at capture frame rate for the rest of the recording, which is strictly more work per skipped frame than the plain skip it falls back to anyway. A different size is still tried normally.

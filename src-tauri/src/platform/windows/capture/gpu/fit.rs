@@ -1,4 +1,5 @@
 use super::chain::Chain;
+use crate::session::record::frame_fit::only_trims;
 use anyhow::anyhow;
 use std::mem::ManuallyDrop;
 use std::slice;
@@ -20,6 +21,9 @@ pub(super) const RATE: DXGI_RATIONAL = DXGI_RATIONAL {
 
 struct SendSurface(IDirect3DSurface);
 unsafe impl Send for SendSurface {}
+// INVARIANT: the surface only wraps a texture of a device that `Cap::new` makes safe to use from
+// several threads.
+unsafe impl Sync for SendSurface {}
 
 pub(super) fn texture(device: &ID3D11Device, dims: (u32, u32)) -> anyhow::Result<ID3D11Texture2D> {
     let desc = D3D11_TEXTURE2D_DESC {
@@ -42,10 +46,54 @@ pub(super) fn texture(device: &ID3D11Device, dims: (u32, u32)) -> anyhow::Result
     tex.ok_or_else(|| anyhow!("CreateTexture2D returned no texture"))
 }
 
+pub struct Canvas {
+    texture: ID3D11Texture2D,
+    surface: SendSurface,
+}
+
+impl Canvas {
+    pub fn new(device: &ID3D11Device, dims: (u32, u32)) -> anyhow::Result<Self> {
+        let texture = texture(device, dims)?;
+        let dxgi: IDXGISurface = texture.cast()?;
+        let surface: IDirect3DSurface =
+            unsafe { CreateDirect3D11SurfaceFromDXGISurface(&dxgi)? }.cast()?;
+        Ok(Self {
+            texture,
+            surface: SendSurface(surface),
+        })
+    }
+
+    pub fn copy_from(&self, context: &ID3D11DeviceContext, src: &ID3D11Texture2D) {
+        unsafe { context.CopyResource(&self.texture, src) };
+    }
+
+    pub fn copy_corner(
+        &self,
+        context: &ID3D11DeviceContext,
+        src: &ID3D11Texture2D,
+        (right, bottom): (u32, u32),
+    ) {
+        let corner = D3D11_BOX {
+            left: 0,
+            top: 0,
+            front: 0,
+            right,
+            bottom,
+            back: 1,
+        };
+        unsafe {
+            context.CopySubresourceRegion(&self.texture, 0, 0, 0, 0, src, 0, Some(&corner));
+        }
+    }
+
+    pub fn surface(&self) -> IDirect3DSurface {
+        self.surface.0.clone()
+    }
+}
+
 struct Scaler {
     dst: (u32, u32),
-    canvas: ID3D11Texture2D,
-    surface: SendSurface,
+    canvas: Canvas,
     video: ID3D11VideoDevice,
     vctx: ID3D11VideoContext,
     chain: Option<Chain>,
@@ -54,15 +102,11 @@ struct Scaler {
 
 impl Scaler {
     fn new(gfx: &Context<()>, dst: (u32, u32)) -> anyhow::Result<Self> {
-        let canvas = texture(&gfx.device, dst)?;
-        let dxgi: IDXGISurface = canvas.cast()?;
-        let surface: IDirect3DSurface =
-            unsafe { CreateDirect3D11SurfaceFromDXGISurface(&dxgi)? }.cast()?;
+        let canvas = Canvas::new(&gfx.device, dst)?;
         let (video, vctx) = (gfx.device.cast()?, gfx.device_context.cast()?);
         Ok(Self {
             dst,
             canvas,
-            surface: SendSurface(surface),
             video,
             vctx,
             chain: None,
@@ -83,7 +127,7 @@ impl Scaler {
             match Chain::new(
                 &self.video,
                 &self.vctx,
-                &self.canvas,
+                &self.canvas.texture,
                 &gfx.device,
                 self.dst,
                 src,
@@ -128,24 +172,27 @@ impl FrameFit {
         Self(Fit::Idle)
     }
 
-    pub fn fit(
-        &mut self,
-        gfx: &Context<()>,
-        frame: &Frame,
-        dst: (u32, u32),
-    ) -> Option<(IDirect3DSurface, ID3D11Texture2D)> {
+    pub fn draw(&mut self, gfx: &Context<()>, frame: &Frame, dst: (u32, u32), to: &Canvas) -> bool {
+        let picture = unsafe { frame.as_raw_texture() };
+        let (context, src) = (&gfx.device_context, (frame.width(), frame.height()));
+        if src == dst {
+            to.copy_from(context, picture);
+            return true;
+        }
+        if only_trims(src, dst) {
+            to.copy_corner(context, picture, dst);
+            return true;
+        }
         if matches!(self.0, Fit::Idle) {
             self.0 = Scaler::new(gfx, dst).map_or(Fit::Unavailable, Fit::Ready);
         }
         let Fit::Ready(s) = &mut self.0 else {
-            return None;
+            return false;
         };
-        s.blit(
-            gfx,
-            unsafe { frame.as_raw_texture() },
-            (frame.width(), frame.height()),
-        )
-        .ok()?;
-        Some((s.surface.0.clone(), s.canvas.clone()))
+        let scaled = s.blit(gfx, picture, src).is_ok();
+        if scaled {
+            to.copy_from(context, &s.canvas.texture);
+        }
+        scaled
     }
 }

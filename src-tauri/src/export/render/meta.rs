@@ -1,3 +1,5 @@
+use crate::export::color::Matrix;
+use crate::export::pipeline::probe::VideoInfo;
 use crate::export::pipeline::timeline::Timeline;
 use crate::export::scene::Scene;
 use crate::export::types::{Camera, FramePoint};
@@ -36,103 +38,42 @@ pub struct FramePose {
     pub clip_mix: Option<crate::export::render::clipmix::ClipMix>,
 }
 
-pub fn webcam_box(
-    panels: &[crate::export::types::OverlayLayout],
-    src: Option<(u32, u32)>,
-    cap: u32,
-) -> (u32, u32) {
-    let need_w = panels
-        .iter()
-        .map(|o| o.width_px.max(o.size_px))
-        .max()
-        .unwrap_or(420)
-        .max(2);
-    let need_h = panels.iter().map(|o| o.size_px).max().unwrap_or(420).max(2);
-    let (sw, sh) = src
-        .filter(|(w, h)| *w >= 2 && *h >= 2)
-        .unwrap_or((cap, cap));
-    let aspect = sw as f32 / sh as f32;
-    let h = need_h
-        .max((need_w as f32 / aspect).ceil() as u32)
-        .min(cap)
-        .min(sh);
-    let even = |v: u32| (v & !1).max(2);
-    (even((h as f32 * aspect).round() as u32), even(h))
+const WEBCAM_ROWS: u32 = 1440;
+
+pub fn webcam_size(v: &VideoInfo) -> (u32, u32, Matrix) {
+    let k = (WEBCAM_ROWS as f32 / v.h.max(1) as f32).min(1.0);
+    let even = |n: u32| (((n as f32 * k).round() as u32) & !1).max(2);
+    (even(v.w), even(v.h), v.matrix)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::webcam_box;
-    use crate::export::types::OverlayLayout;
-    use crate::settings::appearance::{overlay_for, AppearanceSettings, CamAspect};
+mod webcam_tests {
+    use super::*;
 
-    fn panels_at(aspect: CamAspect, oh: u32) -> Vec<OverlayLayout> {
-        let mut a = AppearanceSettings::default();
-        a.screen.cam_aspect = aspect;
-        a.screen_only.cam_aspect = aspect;
-        [
-            &a.screen,
-            &a.screen_only,
-            &a.camera,
-            &a.camera_only,
-            &a.presenter,
-        ]
-        .iter()
-        .map(|m| overlay_for(m, oh * 16 / 9, oh, true))
-        .collect()
-    }
-    fn panels(aspect: CamAspect) -> Vec<OverlayLayout> {
-        panels_at(aspect, 1080)
+    fn sized(w: u32, h: u32) -> (u32, u32) {
+        let v = VideoInfo {
+            w,
+            h,
+            matrix: Matrix::Bt709,
+        };
+        let (w, h, _) = webcam_size(&v);
+        (w, h)
     }
 
     #[test]
-    fn the_box_takes_the_sources_aspect_not_a_panels() {
-        for aspect in [CamAspect::Square, CamAspect::Wide] {
-            let (w, h) = webcam_box(&panels(aspect), Some((1280, 720)), 1440);
-            assert_eq!((w, h), (1280, 720), "{aspect:?}");
-        }
-        let (w, h) = webcam_box(&panels(CamAspect::Square), Some((640, 480)), 1440);
-        assert_eq!((w, h), (640, 480));
+    fn a_webcam_keeps_its_own_size_so_the_card_does_the_scaling() {
+        assert_eq!(sized(1280, 720), (1280, 720));
+        assert_eq!(sized(641, 481), (640, 480), "nv12 needs even sides");
     }
 
     #[test]
-    fn the_box_is_clamped_by_the_source_and_the_cap() {
+    fn only_a_very_tall_webcam_is_shrunk_and_it_keeps_its_shape() {
+        assert_eq!(sized(3840, 2160), (2560, 1440));
         assert_eq!(
-            webcam_box(
-                &panels_at(CamAspect::Square, 2160),
-                Some((3840, 2160)),
-                1440
-            )
-            .1,
-            1440
+            sized(0, 0),
+            (2, 2),
+            "a broken header cannot ask for nothing"
         );
-        assert_eq!(
-            webcam_box(&panels(CamAspect::Square), Some((320, 240)), 1440),
-            (320, 240)
-        );
-    }
-
-    #[test]
-    fn the_box_covers_the_widest_panel_on_a_tall_source() {
-        let p = panels(CamAspect::Wide);
-        let need_w = p.iter().map(|o| o.width_px.max(o.size_px)).max().unwrap();
-        let (w, h) = webcam_box(&p, Some((1080, 1920)), 4096);
-        assert!(
-            w >= need_w,
-            "box {w}x{h} must cover the {need_w}px-wide panel"
-        );
-        assert!(
-            (w as f32 / h as f32 - 1080.0 / 1920.0).abs() < 0.01,
-            "aspect must survive: {w}x{h}"
-        );
-    }
-
-    #[test]
-    fn no_source_falls_back_to_a_square_box() {
-        let (w, h) = webcam_box(&panels(CamAspect::Square), None, 1440);
-        assert_eq!(w, h);
-        assert!(w % 2 == 0 && w >= 2);
-        assert_eq!(webcam_box(&[], None, 1440), (420, 420));
     }
 }
 

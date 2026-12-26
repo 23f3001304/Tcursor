@@ -1,9 +1,9 @@
 use std::path::{Path, PathBuf};
 use tauri_plugin_dialog::DialogExt;
 
-use crate::session::paths::ProjectPaths;
+use crate::session::paths::{takes_dir, ProjectPaths};
 use crate::session::project::manifest::ProjectManifest;
-use crate::session::project::recents::{self, RecentProject};
+use crate::session::project::recents::{self, Recent};
 
 #[derive(Default)]
 pub struct LaunchProject(pub Option<String>);
@@ -31,15 +31,12 @@ pub fn folder_from_manifest_path(manifest_path: &Path) -> Result<String, String>
 
 #[tauri::command]
 pub async fn open_project(app: tauri::AppHandle) -> Result<String, String> {
-    let default_dir = dirs_next::video_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("TCursor");
     let picked = app
         .dialog()
         .file()
         .add_filter("TCursor Project", &["tcursor"])
         .set_title("Open TCursor Project")
-        .set_directory(default_dir)
+        .set_directory(takes_dir())
         .blocking_pick_file()
         .ok_or_else(|| "no file selected".to_string())?;
     let path = picked.into_path().map_err(|e| e.to_string())?;
@@ -49,8 +46,10 @@ pub async fn open_project(app: tauri::AppHandle) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn list_recent_projects() -> Vec<RecentProject> {
-    recents::list()
+pub async fn list_recent_projects() -> Result<Vec<Recent>, String> {
+    tauri::async_runtime::spawn_blocking(recents::shown)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

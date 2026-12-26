@@ -1,6 +1,6 @@
 # src-tauri/src/export/render/accessors.rs
 
-Small read-only `FrameRenderer` accessors used only by preview commands OUTSIDE the renderer (`preview.rs`, `preview_track.rs`, `preview_fx.rs`, `cursorpreview.rs`) - never by the export loop, which drives everything through `step_camera`/`composite_at` in `mod.rs` directly. Split into its own file purely to keep `mod.rs` under the size budget; these remain inherent methods on `FrameRenderer` (Rust privacy is scoped to the defining module and its descendants, and this file is a child module of `render`, so `FrameRenderer`'s private fields are visible here exactly as in `mod.rs`).
+Small read-only `FrameRenderer` accessors used only by preview commands OUTSIDE the renderer (`preview.rs`, `preview_track.rs`, `preview_fx.rs`, `cursorpreview.rs`) - never by the export loop, which drives everything through `step_camera`/`render_at` directly. Split into its own file purely to keep `mod.rs` under the size budget; these remain inherent methods on `FrameRenderer` (Rust privacy is scoped to the defining module and its descendants, and this file is a child module of `render`, so `FrameRenderer`'s private fields are visible here exactly as in `mod.rs`).
 
 ## FrameRenderer::bg
 
@@ -8,7 +8,7 @@ Small read-only `FrameRenderer` accessors used only by preview commands OUTSIDE 
 pub fn bg(&self) -> &[u8]
 ```
 
-The export background buffer (BGRA, `out_w * out_h * 4` bytes) - the same mesh/gradient the compositor draws under the screen. Exposed so the editor preview (`preview_bg`) can paint the exact same background the export uses.
+The export background buffer (BGRA, `out_w * out_h * 4` bytes) - the same mesh/gradient the engine draws under the screen. Exposed so the editor preview (`preview_bg`) can paint the exact same background the export uses.
 
 ## FrameRenderer::has_webcam
 
@@ -16,7 +16,7 @@ The export background buffer (BGRA, `out_w * out_h * 4` bytes) - the same mesh/g
 pub fn has_webcam(&self) -> bool
 ```
 
-Whether `webcam.webm` exists on disk for this recording (the private `has_webcam` field, computed once in `FrameRenderer::new`). Exposed so preview commands outside the renderer - specifically `preview_fx_overlay` via `PreviewSession::has_webcam` (`preview/mod.md`) - can gate the spotlight's camera-exclusion hole the same way `composite_at`/`fx_state::render` already do for the export.
+Whether `webcam.webm` exists on disk for this recording (the private `has_webcam` field, computed once in `FrameRenderer::new`). Exposed so preview commands outside the renderer - specifically `preview_fx_overlay` via `PreviewSession::has_webcam` (`preview/mod.md`) - can gate the spotlight's camera-exclusion hole the same way `fx_state_at` does for the export.
 
 ## FrameRenderer::click_track
 
@@ -96,7 +96,7 @@ One `LayoutSeg`'s resolved `Scene` - its own poses when it carries an `arrangeme
 pub fn inset_w_frac(&self) -> f32
 ```
 
-The reference inset width `cursorset::draw` normalizes the synthetic cursor's on-screen size against (as a fraction of `out_w`) - the width `inset_rect` (`coordmap.md`) computes for this renderer's OWN base `Layout` (fixed pad/scale, NOT a per-preset appearance value: see `composite_at`'s `inset_rect(self.sw, self.sh, &self.layout)` call in `mod.md`), so a screen panel narrower than this reference gets a proportionally smaller cursor - exactly like a small PiP screen shrinks it in the export.
+The reference inset width `cursorset::draw` normalizes the synthetic cursor's on-screen size against (as a fraction of `out_w`) - the width `inset_rect` (`coordmap.md`) computes for this renderer's OWN base `Layout` (fixed pad/scale, NOT a per-preset appearance value: see `FrameRenderer::inset_w` in `fx_step.md`), so a screen panel narrower than this reference gets a proportionally smaller cursor - exactly like a small PiP screen shrinks it in the export.
 
 ### Returns
 

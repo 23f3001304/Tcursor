@@ -1,21 +1,15 @@
 use super::*;
 use crate::events::model::{Button, EventKind, MouseEvent};
 use crate::events::track::cursortype::CursorTrack;
-use crate::export::cursor::cursordraw::CursorSprite;
+use crate::export::cursor::sprite::CursorSprite;
 use crate::export::fx::lens::{drag_spans, mask_of, LensMask};
 use crate::export::types::RectF;
 use crate::settings::cursor::CursorStyle;
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 fn sprite() -> CursorSprite {
-    CursorSprite {
-        bgra: vec![255; 4 * 4 * 4],
-        w: 4,
-        h: 4,
-        hot: (0.0, 0.0),
-        canvas_h: 4,
-    }
+    CursorSprite::new(vec![255; 4 * 4 * 4], 4, 4, (0.0, 0.0), 4)
 }
 
 fn prep(glass: bool, kind_at: Vec<(u32, CursorType)>, events: &[MouseEvent]) -> CursorPrep {
@@ -38,7 +32,7 @@ fn prep(glass: bool, kind_at: Vec<(u32, CursorType)>, events: &[MouseEvent]) -> 
             .filter(|e| e.kind == EventKind::Down)
             .map(|e| e.t)
             .collect(),
-        recent: VecDeque::new(),
+        recent: Default::default(),
         busy: None,
         busy_frames: Vec::new(),
         glass,
@@ -73,7 +67,7 @@ fn info() -> ScreenInfo {
 
 fn frame<'a>(p: &'a Panel, i: &'a ScreenInfo, ev_t: u32) -> LensFrame<'a> {
     LensFrame {
-        cur: FramePoint { x: 100, y: 100 },
+        cur: FramePoint { x: 100.0, y: 100.0 },
         cam: Camera {
             cx: 100.0,
             cy: 100.0,

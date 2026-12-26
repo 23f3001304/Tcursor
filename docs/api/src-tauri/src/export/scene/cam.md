@@ -52,7 +52,39 @@ Applies the resolved webcam-on-zoom action to the camera panel. This is the sing
 
 - `shrink_action_is_identical_to_shrink_camera` (unit test): because `Shrink` delegates rather than reimplementing, a default-resolved action reproduces the pre-action behavior at every sampled scale - the byte-identity guard for existing docs.
 - `hide_fades_alpha_out_as_the_zoom_deepens` (unit test): `Hide` only ever touches `alpha`; rect, radius and ring width are left alone.
-- Keyframes win: `FrameRenderer::step_camera` skips this call entirely when a `camera_moves` keyframe is active, so a keyframed camera is never also shrunk.
+- Keyframes win: `posed_camera` lays a sampled keyframe pose over the acted panel, so between two keyframes the webcam is exactly where they put it.
+
+## acted_camera
+
+```rust
+pub fn acted_camera(scene: &Scene, regions: &[ZoomRegion], zoom: &ZoomSettings, out_t: u32, scale: f32) -> Panel
+```
+
+The webcam after the zoom's action, with nothing in it that can jump:
+
+- When one zoom takes over from another (it starts on top of it, or is uncovered when the one on top ends), the two actions are blended over the new one's zoom-in (`taken_over`). The action used to switch on one frame: a webcam hidden by the first zoom popped back to full size.
+- The action applies in full while the webcam is at least `FULL_ACTION_ROOM` (0.25) narrower than the screen, and fades out as it grows to the screen's width. The old test was a plain `camera.w < screen.w`, so a layout transition that crossed it mid-zoom snapped the webcam.
+
+## posed_camera
+
+```rust
+pub fn posed_camera(scene: &Scene, moves: &CameraMoveTrack, regions: &[ZoomRegion], zoom: &ZoomSettings,
+                    out_t: u32, scale: f32, ow: f32, oh: f32) -> Panel
+```
+
+`acted_camera`, then the `camera_moves` keyframes over it. The keyframes blend in from and out to the ACTED pose, and the opacity follows `CameraMoveTrack::hold`, so a webcam that a zoom has shrunk or hidden travels to its first keyframe instead of appearing there. Between keyframes the panel is what it always was: the keyframe's pose at the layout's own opacity.
+
+## shown_zoom
+
+```rust
+pub fn shown_zoom(cam: Camera, screen_alpha: f32, ow: f32, oh: f32) -> Camera
+```
+
+The zoom as far as the screen is on show: `cam` at opacity 1, the unzoomed frame at 0, a straight blend between. Replaces a switch at opacity 0.5 that made the picture jump in the middle of a dissolve to or from a camera-only layout.
+
+### Behaviors worth knowing (`cam_jump_tests.rs`)
+
+- `a_zoom_on_top_of_another_never_pops_the_webcam`, `a_moved_webcam_is_picked_up_and_put_down_where_the_zoom_has_it`, `a_webcam_growing_past_the_screen_lets_go_of_the_zoom_gradually`, `the_zoom_eases_off_as_the_screen_fades_away` - each walks a real scene frame by frame and bounds the largest step.
 
 ## shrink_camera
 
@@ -90,7 +122,7 @@ A new `Panel` with rect, radius, and ring width scaled about the panel center by
 pub fn rect_from_center(p: CamPose, ow: f32, oh: f32, aspect: f32) -> RectF
 ```
 
-Converts a sampled `CamPose` (Task 4's camera_moves interpolator output - center `x`/`y` + `size`, all fractions of the output frame) into the camera panel's `RectF`. Used by `override_camera` (below), which is what `FrameRenderer::step_camera` (`src-tauri/src/export/render/mod.rs`) actually calls to override the scene's static camera-panel `Panel` when `CameraMoveTrack::sample` returns `Some`.
+Converts a sampled `CamPose` (Task 4's camera_moves interpolator output - center `x`/`y` + `size`, all fractions of the output frame) into the camera panel's `RectF`. Used by `override_camera` (below), which `posed_camera` calls when `CameraMoveTrack::sample` returns `Some`.
 
 ### Inputs
 
@@ -136,4 +168,4 @@ A new `Panel` with `rect = rect_from_center(p, ow, oh, aspect)`, `radius = round
 
 ### Used by
 
-- `src-tauri/src/export/render/mod.rs` - `FrameRenderer::step_camera`'s `camera_moves` override block calls this instead of replacing `scene.camera.rect` directly.
+- `posed_camera` (above), which `FrameRenderer::step_camera` calls once per frame.

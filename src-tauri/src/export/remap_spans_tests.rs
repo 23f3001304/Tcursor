@@ -186,3 +186,28 @@ fn the_spans_partition_the_plan() {
         }
     }
 }
+
+#[test]
+fn without_moved_clips_a_block_lands_in_one_piece_between_its_two_ends() {
+    let m = crate::export::remap::tests::fixture();
+    for s in (0..10_000).step_by(170) {
+        for e in (s + 10..=10_000).step_by(230) {
+            let (a, b) = (m.out_of(s), m.out_of(e));
+            let want: Vec<(u32, u32)> = (a < b).then_some((a, b)).into_iter().collect();
+            assert_eq!(m.out_spans(s, e), want, "{s}..{e}");
+        }
+    }
+}
+
+#[test]
+fn a_block_over_a_moved_clip_shows_wherever_its_moments_play() {
+    let m = plain(&[clip("cl1", 6000, 9000), clip("cl0", 500, 6000)]);
+    assert_eq!(m.out_spans(6000, 9000), vec![(0, 3000)]);
+    assert_eq!(
+        m.out_spans(500, 9000),
+        vec![(0, 8500)],
+        "all of it, still one piece"
+    );
+    assert_eq!(m.out_spans(5000, 7000), vec![(0, 1000), (7500, 8500)]);
+    assert_eq!(m.out_spans(0, 500), vec![], "outside every clip");
+}

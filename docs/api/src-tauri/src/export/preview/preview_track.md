@@ -132,8 +132,8 @@ Ensures a low-res preview proxy `preview_<height>_rt.mp4` exists (transcoded onc
 ### Implementation
 
 1. Build the proxy path `preview_<h>_rt.mp4`. If it already exists, return it.
-2. Compute the stretch factor `k = real / enc`, where `real = edit::seed::true_duration_ms(paths) / 1000` (the recording's TRUE full duration, NOT `trim.out_ms` - which once a user actually trims is a sub-range, not the whole clip the proxy must cover) and `enc = probe_duration(video.mp4)` (the file's sped-up encoded length). When `|k - 1| > 0.02`, the video filter is `scale=-2:<h>,setpts=<k>*PTS` (stretch to true speed); otherwise just `scale=-2:<h>`.
-3. Run ffmpeg with that filter (`libx264 -preset ultrafast -g 60 -crf 27`, `yuv420p`, `+faststart`, no audio; see `ensure_proxy_with_progress` for why those two) via `ffcmd_bg` (below-normal priority, so the transcode yields to the UI instead of freezing it) inside `process::proc::generate_once` (the pass is skipped if the proxy already exists and is serialized against the other editor-media transcodes, so `preprocess_project`'s post-record pass and the editor's own lazy `ensure_proxy` don't transcode the 4K source twice or storm the CPU as the editor opens), writing to a `process::proc::tmp_sibling` then atomically renaming onto the proxy path, so an editor opening WHILE preprocessing is still running never loads a half-transcoded file. Return the path on success. *Why re-time the proxy rather than the master:* the export already corrects timing via `sync.json` frame selection (independent of `video.mp4`'s embedded PTS), so only the natively-played preview needs the fix; the `_rt` filename also invalidates any older sped-up proxy.
+2. Compute the stretch factor `k = real / enc`, where `real = edit::seed::true_duration_ms(paths) / 1000` (the recording's TRUE full duration, NOT `trim.out_ms` - which once a user actually trims is a sub-range, not the whole clip the proxy must cover) and `enc = probe_duration(video.mp4)` (the file's sped-up encoded length). `proxy_filter` turns it into the filter chain, with the recording's colour matrix from `probe_video`.
+3. Run ffmpeg with that filter (`libx264 -preset ultrafast -g 60 -crf 27`, `yuv420p`, `+faststart`, no audio; see `ensure_proxy_with_progress` for why those two) via `ffcmd_bg` (below-normal priority, so the transcode yields to the UI instead of freezing it) inside `process::proc::generate_once` (the pass is skipped if the proxy already exists, so `preprocess_project`'s post-record pass and the editor's own lazy `ensure_proxy` don't transcode the 4K source twice), writing to a `process::proc::tmp_sibling` then atomically renaming onto the proxy path, so an editor opening WHILE preprocessing is still running never loads a half-transcoded file. Return the path on success. *Why re-time the proxy rather than the master:* the export already corrects timing via `sync.json` frame selection (independent of `video.mp4`'s embedded PTS), so only the natively-played preview needs the fix; the `_rt` filename also invalidates any older sped-up proxy.
 
 ## ensure_proxy_with_progress
 
@@ -148,6 +148,18 @@ pub(crate) fn ensure_proxy_with_progress(folder: String, height: u32, on_progres
 - **No `-hwaccel`.** Hardware decode into the CPU `scale`/`setpts` filters measured 3x SLOWER than CPU decode (the surface download dominates), and `auto` once picked a frame format the filters rejected outright. CPU decode plus scale is the floor here, ~1.3s per 60s of video.
 - **`-preset ultrafast`**, not `veryfast`: 1.8s per 60s against 2.5s, and a preview does not need the compression. Hardware encoders did not help - the encode was never the wall.
 - **`-g 60`**: a keyframe every second, so the editor's seeks land fast and the filmstrip can decode keyframes only (`thumbs::ensure_thumbs_blocking`).
+
+## proxy_filter
+
+```rust
+fn proxy_filter(h: u32, k: f64, matrix: Matrix) -> String
+```
+
+The preview copy's filter chain: scale to `h` lines, stretch the times by `k` when that differs from 1 by more than 2%, and write down which colours the file holds. A player guesses the colours of an untagged file from its height, and the copy has another height than the recording: a recording of 576 lines or fewer is BT.601, and its 720-line copy would be shown as BT.709.
+
+### Behaviours
+
+- `the_preview_copy_says_which_colours_it_holds`.
 
 ## proxy_pct
 

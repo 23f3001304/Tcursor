@@ -1,8 +1,24 @@
 # src-tauri/src/ai/llm/vision.rs
 
-Whether a pulled Ollama model can read images. One `POST /api/show` per model name, cached for the app's life, and deliberately tolerant about what counts as a yes.
+What an installed Ollama model can do: read images, and think before it answers. One `POST /api/show` per model name, cached for the app's life, and deliberately tolerant about what counts as a yes.
 
-Being wrong here must degrade to the path that already works: a model wrongly called text-only still produces a plan from the transcript alone. So every failure - an unreachable server, a shape this code has never seen, unparseable JSON - resolves to `false`, and nothing in this file ever returns an error.
+Being wrong here must degrade to the path that already works: a model wrongly called text-only still produces a plan from the transcript alone. So every failure - an unreachable server, a shape this code has never seen, unparseable JSON - resolves to "can do nothing special", and nothing in this file ever returns an error.
+
+## Abilities
+
+```rust
+pub struct Abilities { pub vision: bool, pub thinks: bool }
+```
+
+`thinks` matters because such a model has to be told not to: its thinking counts against the length of the answer and can use all of it.
+
+## abilities
+
+```rust
+pub fn abilities(model: &str) -> Abilities
+```
+
+A `OnceLock<Mutex<HashMap>>` memo, then `ask`. *Why cache:* the engine picker asks this for every installed model each time the AI panel mounts, and each miss is an HTTP round trip. *Why for the app's life:* an installed model does not change what it can do while the app is open. A question that got no answer is NOT remembered: a server that was still starting would otherwise make a seeing model blind until the app restarts.
 
 ## has_vision
 
@@ -20,23 +36,23 @@ pub fn has_vision(model: &str) -> bool
 
 ### Implementation
 
-A `OnceLock<Mutex<HashMap<String, bool>>>` memo, then `ask`. *Why cache:* the engine picker asks this for every installed model each time the AI panel mounts, and each miss is an HTTP round trip. *Why for the app's life rather than with an expiry:* a pulled model does not grow or lose a vision projector while the app is open, so an expiry would only buy repeated latency.
+`abilities(model).vision`.
 
 ## ask
 
 ```rust
-fn ask(model: &str) -> bool
+fn ask(model: &str) -> Option<Abilities>
 ```
 
-`POST /api/show` with `{"model": ..., "name": ...}` (both keys, because the field was renamed across Ollama versions), a 2s connect and 10s read timeout, and `parse_show` on the body. Any error at all is `false`.
+`POST /api/show` with `{"model": ..., "name": ...}` (both keys, because the field was renamed across Ollama versions), a 2s connect and 10s read timeout, and `parse_show` on the body. `None` when there was no answer.
 
 ## parse_show
 
 ```rust
-pub(crate) fn parse_show(json: &str) -> bool
+pub(crate) fn parse_show(json: &str) -> Abilities
 ```
 
-Pure, so the decision is testable without a live Ollama. Three independent signals, any one of which is a claim of vision (A9):
+Pure, so the decision is testable without a live Ollama. `thinks` is `"thinking"` in the `capabilities` array. For vision, three independent signals, any one of which is a claim of vision (A9):
 
 1. `capabilities` is an ARRAY containing the string `"vision"` - what a current Ollama reports.
 2. `details.families` names one of `VISION_FAMILIES` (`clip`, `mllama`, `llava`, `qwen2vl`, `qwen2_5vl`, `gemma3`, `siglip`) - an older server reports no capabilities array at all, so the family name is the only thing left to read.

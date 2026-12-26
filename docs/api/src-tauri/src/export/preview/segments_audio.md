@@ -55,7 +55,7 @@ Merge every extra mic segment `sync` lists into `mic.wav`. **The entry point** -
 pub fn merge_args(parts: &[MicPart], rate: u32, channels: u16, out: &Path) -> Vec<OsString>
 ```
 
-The ffmpeg args, appended after the shared `-y -v error`, that merge `parts` into `out`. Pure (no spawn, no filesystem), so the exact command is pinned by tests instead of discovered by ear on a real recording - the same split `pipeline::audio_mux::mux_args` uses.
+The ffmpeg args, appended after the shared `-y -v error`, that merge `parts` into `out`. Pure (no spawn, no filesystem), so the exact command is pinned by tests instead of discovered by ear on a real recording - the same split `pipeline::audio_mux` uses for `sound_args`.
 
 ### The filter graph
 

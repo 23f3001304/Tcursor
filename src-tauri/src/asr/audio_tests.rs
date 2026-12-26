@@ -1,4 +1,4 @@
-use super::{pick_source, shift_words, to_output_ms, wav_for, AsrSource};
+use super::{pick_source, shift_words, source_shift_ms, to_output_ms, wav_for, AsrSource};
 use crate::edit::captions::CaptionWord;
 
 #[test]
@@ -67,4 +67,30 @@ fn the_source_is_the_mic_when_there_is_one_and_the_system_track_otherwise() {
     assert!(wav_for(&paths, AsrSource::Mic).ends_with("mic.wav"));
     assert!(wav_for(&paths, AsrSource::System).ends_with("system.wav"));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn captions_follow_the_microphone_offset_the_viewer_hears() {
+    let paths = crate::session::paths::ProjectPaths {
+        folder: std::env::temp_dir().join(format!("tcursor-asr-shift-{}", std::process::id())),
+    };
+    let _ = std::fs::remove_dir_all(&paths.folder);
+    paths.ensure().unwrap();
+    let events =
+        r#"{"started_unix_ms":0,"screen":{"w":320,"h":180,"origin_x":0,"origin_y":0},"events":[]}"#;
+    std::fs::write(paths.events(), events).unwrap();
+    crate::session::sync::SyncLog {
+        frames: vec![1000, 4000],
+        mic_ms: Some(1200),
+        system_ms: Some(1200),
+        ..Default::default()
+    }
+    .save(&paths.sync())
+    .unwrap();
+    let mut doc = crate::edit::seed::load_or_seed(&paths);
+    doc.settings.audio_offset_ms = 300;
+    doc.save(&paths.edit()).unwrap();
+    assert_eq!(source_shift_ms(&paths, AsrSource::Mic), 500);
+    assert_eq!(source_shift_ms(&paths, AsrSource::System), 200);
+    let _ = std::fs::remove_dir_all(&paths.folder);
 }

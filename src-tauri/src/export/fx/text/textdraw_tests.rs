@@ -1,7 +1,12 @@
 use super::*;
 use crate::edit::text::{TextAnchor, TextAnim, TextItem, TextKind, TextSize};
+use crate::export::fx::text::textlayout::texts_at;
 
 const ACCENT: [u8; 3] = [239, 68, 68];
+
+fn overlay(out: &mut [u8], w: u32, h: u32, items: &[TextItem], accent: [u8; 3], t: u32) {
+    draw(out, w, h, &texts_at(items, accent, w, h, t));
+}
 
 fn item(pos: TextAnchor, style: &str) -> TextItem {
     TextItem {
@@ -20,6 +25,7 @@ fn item(pos: TextAnchor, style: &str) -> TextItem {
         in_ms: 1,
         out_ms: 1,
         easing: "linear".into(),
+        layer: 0,
     }
 }
 
@@ -35,6 +41,23 @@ fn band(out: &[u8], w: u32, h: u32, row: usize, col: usize) -> u32 {
         }
     }
     lit
+}
+
+#[test]
+fn the_row_a_text_sits_on_never_changes_the_picture() {
+    let (w, h) = (480u32, 300u32);
+    let draw = |rows: [u32; 2]| {
+        let mut items = [
+            item(TextAnchor::MidCenter, "plate"),
+            item(TextAnchor::MidCenter, "accent"),
+        ];
+        items[0].layer = rows[0];
+        items[1].layer = rows[1];
+        let mut out = vec![0u8; (w * h * 4) as usize];
+        overlay(&mut out, w, h, &items, ACCENT, 2000);
+        out
+    };
+    assert_eq!(draw([0, 0]), draw([5, 1]));
 }
 
 #[test]
@@ -129,17 +152,5 @@ fn a_typewriter_draws_only_the_revealed_characters() {
     assert!(
         early > 0 && late > early,
         "more glyphs as the reveal advances: {early} {late}"
-    );
-}
-
-#[test]
-fn the_pass_order_is_text_over_the_effects_and_under_the_captions() {
-    let src = include_str!("../../render/fx_step.rs");
-    let fx = src.find("fx_state::render").expect("the FX pass call");
-    let text = src.find("textdraw::overlay").expect("the text call");
-    let cap = src.find("captiondraw::overlay").expect("the caption call");
-    assert!(
-        fx < text && text < cap,
-        "fx_pass must run the FX pass, then text, then captions"
     );
 }

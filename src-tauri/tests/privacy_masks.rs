@@ -76,6 +76,7 @@ fn exported_rgb_at(paths: &ProjectPaths, out_ms: u32) -> (Vec<[u8; 3]>, usize) {
         paths,
         ExportSettings::default(),
         platform.system.as_ref(),
+        &Default::default(),
         |_| {},
     )
     .expect("export");

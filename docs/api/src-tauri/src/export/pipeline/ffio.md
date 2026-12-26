@@ -45,6 +45,14 @@ Queries a video's container duration in seconds. Returns `0.0` if the duration f
 1. Spawn `ffprobe -v error -show_entries format=duration -of default=nk=1:nw=1 <video>`.
 2. Take the first non-empty line; `parse::<f64>().unwrap_or(0.0)` treats "N/A" or empty output as zero.
 
+## length_ms
+
+```rust
+pub fn length_ms(video: &Path) -> u64
+```
+
+How long the pictures of a file last, in milliseconds. The stored length when there is one; else the time of the last packet plus the step before it, because a webcam file written by the app stores no length. `0` when ffprobe fails or finds no picture.
+
 ## decode_image
 
 ```rust
@@ -124,11 +132,9 @@ An input image written to disk for ffmpeg to read, at `$TEMP/cursorzoom_img_<pid
 
 ### Why it exists
 
-`decode_image` used to stage every image at one fixed `$TEMP/cursorzoom_bg_src`, and it has two unrelated callers that run on different threads: `background::build` (the mesh wallpaper, on a cold `FrameRenderer::new` for a preview *or* an export) and `decode_cursor` (every cursor-pack sprite, via the `cursor_sprites` command and `cursorset::prep`). The editor fires both within milliseconds of opening a project, so a sprite decode could overwrite the wallpaper's staged bytes in the window between the write and ffmpeg's read - the background then decoded from `resize_ns.png`, scaled to the full frame. That is what `preview_bg` returned to the editor stage, and what `composite_at` drew under every panel. A per-call path (unique within the process by the counter, across processes by the pid) makes the collision impossible rather than unlikely.
+Images can be decoded on several threads at once, so each call gets its own path (unique in the process by the counter, across processes by the pid). With one shared path a second decode could overwrite the staged bytes before ffmpeg read them.
 
 Dropping the guard also deletes the file on the error path, which the old inline `remove_file` (placed after a `?`) skipped.
-
-Crate-visible since 2026-09-14: `export::preview::jpeg_encode` stages a composited BGRA frame through it the same way `decode_with` stages an image.
 
 ## png_dims
 
@@ -183,7 +189,7 @@ Decodes a cursor PNG sprite to a content-tight BGRA buffer and re-bases the hots
 
 ### Inputs
 
-- `png: &[u8]` - raw PNG bytes of the cursor sprite. *Why:* cursor sprites are embedded in `cursor.json` as base64; this decodes one sprite.*
+- `png: &[u8]` - raw PNG bytes of the cursor sprite. *Why:* cursor sprites come from the embedded set or a pack folder; this decodes one.*
 - `hot: (f32, f32)` - hotspot as fractions of the full canvas (`0..1, 0..1`). *Why:* the hotspot must be re-expressed relative to the cropped content box for correct cursor positioning in the output frame.*
 
 ### Returns
@@ -192,10 +198,9 @@ Decodes a cursor PNG sprite to a content-tight BGRA buffer and re-bases the hots
 
 ### Implementation
 
-1. `png_dims(png)?` -> native canvas `(nw, nh)`.
-2. `decode_image(png, nw, nh).ok()?` -> full BGRA at native size.
-3. `crop_to_alpha(&src, nw, nh)?` -> `(bgra, w, h, l, t)`.
-4. Re-base hotspot: `hx = (hot.0 * nw - l) / w`, `hy = (hot.1 * nh - t) / h`. *Why:* the original hotspot is in canvas-fraction coordinates; converting to content-box-fraction coordinates keeps the cursor tip at the correct pixel after the sprite is cropped.*
+1. `pngio::bgra(png)?` -> full BGRA and the canvas `(nw, nh)`, decoded in process.
+2. `crop_to_alpha(&src, nw, nh)?` -> `(bgra, w, h, l, t)`.
+3. Re-base hotspot: `hx = (hot.0 * nw - l) / w`, `hy = (hot.1 * nh - t) / h`. *Why:* the original hotspot is in canvas-fraction coordinates; converting to content-box-fraction coordinates keeps the cursor tip at the correct pixel after the sprite is cropped.*
 
 ## probe_frame_count
 

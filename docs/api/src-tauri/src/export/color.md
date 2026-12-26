@@ -1,24 +1,86 @@
 # src-tauri/src/export/color.rs
 
-nv12 <-> BGRA color conversion for the export screen path. The screen decoder emits **nv12** (Y plane + interleaved half-res UV, ~2.6x smaller than BGRA) so far fewer bytes cross the ffmpeg->exporter pipe (the measured export bottleneck) and ffmpeg skips its yuv->bgra convert. The GPU compositor converts nv12->RGB in the shader (`gpu/shader.wgsl` `screen_rgb`); this module is the CPU-side twin used by the fallback `CpuCompositor` and by tests.
+nv12 and BGRA conversion on the CPU, and the choice of YUV matrix for a video. The GPU engine decodes with the same coefficients in `composite.wgsl` and encodes with `pack.wgsl`.
 
-Coefficients are **BT.601 limited-range**, which reproduces ffmpeg's default `-pix_fmt bgra` conversion for our "unknown" color-metadata captures - verified byte-exact against ffmpeg on a real 4K recording (`meanAbsDiff < 1`, `maxAbsDiff = 3`, pure rounding; see `color_tests::matches_ffmpeg_bgra`). The shader MUST use these exact constants so the GPU and CPU paths agree.
+## Matrix
+
+```rust
+pub enum Matrix { Bt601, #[default] Bt709, Bt2020 }
+```
+
+The colour matrix of a YUV picture (limited range).
+
+## Matrix::tag
+
+```rust
+pub fn tag(self) -> &'static str
+```
+
+FFmpeg's name for the matrix, for a file that has to say which one it holds (`preview_track::proxy_filter`).
+
+## Matrix::decode
+
+```rust
+pub fn decode(self) -> [f32; 4]
+```
+
+The chroma coefficients `[rv, gu, gv, bu]`, already scaled for limited range.
+
+## matrix_of
+
+```rust
+pub fn matrix_of(tag: &str, codec: &str, writer: &str, height: u32) -> Matrix
+```
+
+The matrix from the stream's `color_space` tag. Untagged video follows its writer: Media Foundation (the recorder) writes BT.709 above 576 lines and BT.601 at or below, while ffmpeg's converter writes BT.601 at every size. So an untagged H.264 stream over 576 lines not written by `Lavc` is BT.709, anything else BT.601.
 
 ## yuv_to_rgb
 
 ```rust
-pub fn yuv_to_rgb(y: f32, u: f32, v: f32) -> (u8, u8, u8)
+pub fn yuv_to_rgb(m: Matrix, y: f32, u: f32, v: f32) -> (u8, u8, u8)
 ```
 
-One BT.601 limited-range YUV sample (0..255 each) to RGB (u8, clamped). Folded coefficients: `1.16438 = 255/219` on luma, chroma terms pre-scaled by `255/224`. The single source of truth for the color math, mirrored verbatim in the WGSL shader's `screen_rgb`.
+One limited-range sample to RGB.
+
+## clamp8
+
+```rust
+fn clamp8(v: f32) -> u8
+```
+
+Rounds and clamps to a byte.
+
+## uv_index
+
+```rust
+fn uv_index(w: usize, h: usize, x: usize, y: usize) -> usize
+```
+
+Offset of the UV pair covering pixel `(x, y)`.
 
 ## nv12_to_bgra
 
 ```rust
-pub fn nv12_to_bgra(nv12: &[u8], w: u32, h: u32) -> Vec<u8>
+pub fn nv12_to_bgra(nv12: &[u8], w: u32, h: u32, m: Matrix) -> Vec<u8>
 ```
 
-Convert a full `w x h` nv12 buffer (`w*h*3/2` bytes) to BGRA (`w*h*4`). Y is `nv12[y*w + x]`; the covering UV pair is at `w*h + (y/2)*w + (x/2)*2`. Used by `CpuCompositor::composite_into` (the no-GPU fallback), which converts up front then runs its existing BGRA blend path.
+A whole picture to BGRA with alpha 255, rows in parallel. Used by the CPU engine.
+
+## luma
+
+```rust
+fn luma(p: [f32; 3]) -> f32
+```
+
+BT.709 limited-range luma of an RGB pixel.
+
+## chroma
+
+```rust
+fn chroma(p: [f32; 3]) -> (f32, f32)
+```
+
+BT.709 limited-range Cb and Cr.
 
 ## bgra_to_nv12
 
@@ -26,4 +88,4 @@ Convert a full `w x h` nv12 buffer (`w*h*3/2` bytes) to BGRA (`w*h*4`). Y is `nv
 pub fn bgra_to_nv12(bgra: &[u8], w: u32, h: u32) -> Vec<u8>
 ```
 
-Inverse of `nv12_to_bgra` (BT.601 limited-range), used only to build nv12 test inputs from the existing BGRA fixtures - the real pipeline gets nv12 straight from ffmpeg. Chroma is written once per 2x2 block (4:2:0), so it round-trips a solid color to within a few LSBs.
+BGRA to BT.709 limited-range nv12 with chroma sited on the left luma column (weights 1, 2, 1 across, two rows down), as H.264 expects. The CPU twin of `pack.wgsl`.

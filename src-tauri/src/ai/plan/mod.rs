@@ -1,5 +1,9 @@
+pub mod field;
 pub mod json;
 pub mod mapping;
 pub mod narrate;
+pub mod offer;
+pub mod ops;
 pub mod schema;
+pub mod shape;
 pub mod transcript;

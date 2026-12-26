@@ -3,7 +3,6 @@ use crate::capture::frame::Frame;
 pub trait FrameSource: Send {
     fn dimensions(&self) -> (u32, u32);
     fn next_frame(&mut self) -> Option<Frame>;
-    fn drain_latest(&mut self) -> Option<Frame>;
 }
 
 pub struct FakeFrameSource {
@@ -31,13 +30,6 @@ impl FrameSource for FakeFrameSource {
     fn next_frame(&mut self) -> Option<Frame> {
         self.frames.pop_front()
     }
-    fn drain_latest(&mut self) -> Option<Frame> {
-        let mut last = None;
-        while let Some(f) = self.frames.pop_front() {
-            last = Some(f);
-        }
-        last
-    }
 }
 
 #[cfg(test)]
@@ -62,12 +54,5 @@ mod tests {
         assert_eq!(src.next_frame().unwrap().ts, Timestamp(0));
         assert_eq!(src.next_frame().unwrap().ts, Timestamp(33));
         assert!(src.next_frame().is_none());
-    }
-
-    #[test]
-    fn drain_latest_returns_newest_and_empties() {
-        let mut src = FakeFrameSource::new(vec![frame(0), frame(16), frame(33)]);
-        assert_eq!(src.drain_latest().unwrap().ts, Timestamp(33));
-        assert!(src.drain_latest().is_none());
     }
 }

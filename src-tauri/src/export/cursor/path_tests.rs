@@ -225,3 +225,50 @@ fn an_empty_log_answers_none() {
     let mut m = PathModel::new(&[], &S);
     assert_eq!(m.at(0, 0.5, 0.5), None);
 }
+
+#[test]
+fn a_drag_is_the_recording_verbatim_from_press_to_release() {
+    let mut ev = Vec::new();
+    leg(&mut ev, 0, 400, 1000, (200, 200), (600, 200), |_| {
+        (0.0, 0.0)
+    });
+    ev.push(down(1000, 600, 200));
+    leg(&mut ev, 1008, 1008, 1800, (600, 200), (1400, 700), |u| {
+        (0.0, 300.0 * (u * std::f32::consts::PI).sin())
+    });
+    ev.push(MouseEvent {
+        kind: EventKind::Up,
+        ..down(1800, 1400, 700)
+    });
+    leg(&mut ev, 1808, 1808, 2400, (1400, 700), (300, 300), |_| {
+        (0.0, 0.0)
+    });
+    let mut m = PathModel::new(&ev, &S);
+    for (smooth, ideal) in [(0.6, 0.0), (1.0, 1.0)] {
+        for e in ev.iter().filter(|e| (1000..=1800).contains(&e.t)) {
+            let p = at(&mut m, e.t, smooth, ideal);
+            let off = (p.0 - e.x as f32).hypot(p.1 - e.y as f32);
+            assert!(off < 8.0, "{off:.0} px off what it drags at {} ms", e.t);
+        }
+    }
+}
+
+#[test]
+fn a_long_wander_without_a_rest_never_strays_far_from_the_hand() {
+    let mut ev = vec![mv(0, 960, 540)];
+    for i in 0..750u32 {
+        let u = i as f32 / 750.0;
+        let a = u * u * 24.0;
+        let (x, y) = (960.0 + 800.0 * a.sin(), 540.0 + 400.0 * (a * 1.7).sin());
+        ev.push(mv(400 + i * 8, x as i32, y as i32));
+    }
+    let mut m = PathModel::new(&ev, &S);
+    let worst = ev[1..]
+        .iter()
+        .map(|e| {
+            let p = at(&mut m, e.t, 1.0, 0.0);
+            (p.0 - e.x as f32).hypot(p.1 - e.y as f32)
+        })
+        .fold(0.0f32, f32::max);
+    assert!(worst < 1920.0 * 0.08, "{worst:.0} px from the hand");
+}

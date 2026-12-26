@@ -114,3 +114,18 @@ fn the_builder_stops_accepting_bitmaps_at_the_cap() {
     assert!(b.is_full());
     assert_eq!(b.layer().cursors.len(), MAX_CURSORS);
 }
+
+#[test]
+fn saving_again_writes_only_the_new_pictures() {
+    let paths = tmp("again");
+    let mut b = CursorLayerBuilder::default();
+    b.add(cursor(1, 1, 0, 0));
+    assert_eq!(b.save_from(&paths, 0).unwrap(), 1);
+    std::fs::remove_file(paths.cursor_png(0)).unwrap();
+    b.add(cursor(2, 2, 0, 0));
+    assert_eq!(b.save_from(&paths, 1).unwrap(), 2);
+    assert!(!paths.cursor_png(0).exists(), "written a second time");
+    assert!(paths.cursor_png(1).is_file());
+    assert_eq!(CursorLayer::load(&paths).unwrap().cursors.len(), 2);
+    let _ = std::fs::remove_dir_all(&paths.folder);
+}

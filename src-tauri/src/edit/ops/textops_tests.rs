@@ -16,6 +16,7 @@ fn add(d: &mut EditDoc, at_ms: u32, dur_ms: u32, kind: TextKind) -> String {
             at_ms,
             dur_ms,
             kind,
+            layer: None,
         },
     );
     d.texts.last().unwrap().id.clone()
@@ -180,9 +181,22 @@ fn offset_is_clamped_per_component_and_a_non_finite_offset_is_dropped() {
             in_ms: None,
             out_ms: None,
             easing: None,
+            layer: None,
         },
     );
     assert_eq!(d.texts[0].offset, [0.5, -0.5]);
+}
+
+#[test]
+fn a_text_keeps_the_row_it_is_given_and_starts_on_the_first_one() {
+    let mut d = doc();
+    let first = add(&mut d, 0, 1000, TextKind::Title);
+    let op = r#"{"op":"add_text","at_ms":0,"dur_ms":1000,"kind":"stat","layer":4}"#;
+    apply_text(&mut d, serde_json::from_str(op).unwrap());
+    assert_eq!((d.texts[0].layer, d.texts[1].layer), (0, 4));
+    apply_text(&mut d, upd(&first, r#","layer":2"#));
+    apply_text(&mut d, upd(&first, r#","text":"Hi""#));
+    assert_eq!(d.texts[0].layer, 2, "an update without a row leaves it");
 }
 
 #[test]

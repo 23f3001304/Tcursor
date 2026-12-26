@@ -1,11 +1,10 @@
-use crate::session::record::frame_fit::letterbox;
+use crate::session::record::frame_fit::{letterbox, only_trims};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Remap {
     from_origin: (i32, i32),
     from_size: (u32, u32),
     canvas_origin: (i32, i32),
-    canvas_size: (u32, u32),
     fit: (i32, i32, i32, i32),
 }
 
@@ -16,54 +15,45 @@ impl Remap {
         canvas_origin: (i32, i32),
         canvas_size: (u32, u32),
     ) -> Self {
+        let from = if only_trims(new_size, canvas_size) {
+            canvas_size
+        } else {
+            new_size
+        };
         Self {
             from_origin: new_origin,
-            from_size: (new_size.0.max(1), new_size.1.max(1)),
+            from_size: (from.0.max(1), from.1.max(1)),
             canvas_origin,
-            canvas_size: (canvas_size.0.max(1), canvas_size.1.max(1)),
             fit: letterbox(new_size, canvas_size),
+        }
+    }
+
+    pub fn shifted(new_origin: (i32, i32), canvas_origin: (i32, i32)) -> Self {
+        Self {
+            from_origin: new_origin,
+            from_size: (1, 1),
+            canvas_origin,
+            fit: (0, 0, 1, 1),
         }
     }
 
     pub fn apply(&self, x: i32, y: i32) -> (i32, i32) {
         let (l, t, r, b) = self.fit;
+        let (from, size, to) = (self.from_origin, self.from_size, self.canvas_origin);
         (
-            axis(
-                x,
-                self.from_origin.0,
-                self.from_size.0,
-                (l, r - l),
-                self.canvas_origin.0,
-                self.canvas_size.0,
-            ),
-            axis(
-                y,
-                self.from_origin.1,
-                self.from_size.1,
-                (t, b - t),
-                self.canvas_origin.1,
-                self.canvas_size.1,
-            ),
+            axis(x, from.0, size.0, (l, r - l), to.0),
+            axis(y, from.1, size.1, (t, b - t), to.1),
         )
     }
 }
 
-fn axis(
-    v: i32,
-    origin: i32,
-    size: u32,
-    fit: (i32, i32),
-    canvas_origin: i32,
-    canvas_len: u32,
-) -> i32 {
+fn axis(v: i32, origin: i32, size: u32, fit: (i32, i32), canvas_origin: i32) -> i32 {
     let (fit_start, fit_len) = fit;
     let local = i64::from(v) - i64::from(origin);
-    let mapped = local * i64::from(fit_len) / i64::from(size.max(1))
+    let mapped = (local * i64::from(fit_len)).div_euclid(i64::from(size.max(1)))
         + i64::from(fit_start)
         + i64::from(canvas_origin);
-    let lo = i64::from(canvas_origin);
-    let hi = lo + i64::from(canvas_len.max(1)) - 1;
-    mapped.clamp(lo, hi) as i32
+    mapped.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32
 }
 
 #[cfg(test)]
@@ -94,18 +84,19 @@ mod tests {
     }
 
     #[test]
-    fn a_point_off_the_new_display_is_clamped_to_the_canvas() {
+    fn a_point_off_the_new_display_stays_off_the_picture() {
         let r = Remap::for_switch((1920, 0), (1280, 800), (0, 0), (1920, 1080));
-        assert_eq!(r.apply(1920 - 1000, 400), (0, 540));
-        assert_eq!(r.apply(1920 + 5000, 5000), (1919, 1079));
-        assert_eq!(r.apply(0, -10_000), (0, 0));
+        assert_eq!(r.apply(1920 - 1000, 400), (-1254, 540));
+        assert_eq!(r.apply(1920 + 1280, 400), (1824, 540), "just past the edge");
+        assert_eq!(r.apply(1919, -1), (94, -2));
     }
 
     #[test]
-    fn the_clamp_follows_the_canvas_origin() {
-        let r = Remap::for_switch((0, 0), (1920, 1080), (-1920, -100), (1920, 1080));
-        assert_eq!(r.apply(-9_000, -9_000), (-1920, -100));
-        assert_eq!(r.apply(9_000, 9_000), (-1, 979));
+    fn an_odd_sized_window_keeps_every_pixel_where_it_was() {
+        let r = Remap::for_switch((13, 4), (1697, 955), (13, 4), (1696, 954));
+        for v in [0, 1, 700, 1695] {
+            assert_eq!(r.apply(13 + v, 4), (13 + v, 4));
+        }
     }
 
     #[test]

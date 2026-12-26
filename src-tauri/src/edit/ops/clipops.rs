@@ -1,5 +1,5 @@
 use crate::edit::clip::Clip;
-use crate::edit::model::EditDoc;
+use crate::edit::model::{EditDoc, Trim};
 use crate::edit::ops::api::EditOp;
 use crate::edit::ops::ids::next_clip_id;
 use crate::edit::ops::region::dur_bound;
@@ -52,6 +52,22 @@ fn split(doc: &mut EditDoc, at_ms: u32, full: u32) {
     doc.clips.insert(i + 1, right);
 }
 
+pub fn trim(doc: &mut EditDoc, to: Trim) {
+    let Some(full) = full_dur(doc).filter(|_| !doc.clips.is_empty()) else {
+        doc.trim = to;
+        return;
+    };
+    let (lo, hi) = to.resolve(full);
+    let mut kept = doc.clips.clone();
+    for c in &mut kept {
+        (c.src_in_ms, c.src_out_ms) = (c.src_in_ms.max(lo), c.src_out_ms.min(hi));
+    }
+    kept.retain(|c| c.src_in_ms < c.src_out_ms);
+    if !kept.is_empty() {
+        doc.clips = kept;
+    }
+}
+
 fn clamp_transition(doc: &EditDoc, i: usize, want: u32, full: u32) -> u32 {
     if i == 0 {
         return want.min(MAX_TRANSITION_MS);
@@ -84,22 +100,15 @@ pub fn apply_clip(doc: &mut EditDoc, op: EditOp) {
             let Some(i) = doc.clips.iter().position(|c| c.id == id) else {
                 return;
             };
-            {
-                let c = &mut doc.clips[i];
-                if let Some(v) = src_in_ms {
-                    c.src_in_ms = v.min(full);
+            let a = src_in_ms.unwrap_or(doc.clips[i].src_in_ms).min(full);
+            let b = src_out_ms.unwrap_or(doc.clips[i].src_out_ms).min(full);
+            if a == b {
+                if doc.clips.len() > 1 {
+                    doc.clips.remove(i);
                 }
-                if let Some(v) = src_out_ms {
-                    c.src_out_ms = v.min(full);
-                }
-                if c.src_in_ms > c.src_out_ms {
-                    std::mem::swap(&mut c.src_in_ms, &mut c.src_out_ms);
-                }
-            }
-            if doc.clips[i].src_in_ms == doc.clips[i].src_out_ms {
-                doc.clips.remove(i);
                 return;
             }
+            (doc.clips[i].src_in_ms, doc.clips[i].src_out_ms) = (a.min(b), a.max(b));
             if let Some(v) = transition_in_ms {
                 doc.clips[i].transition_in_ms = clamp_transition(doc, i, v, full);
             }

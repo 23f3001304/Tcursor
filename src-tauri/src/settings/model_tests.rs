@@ -136,3 +136,14 @@ fn a_config_written_before_this_setting_existed_loads_with_it_off() {
         serde_json::from_str(r#"{"theme":"dark","accent":[1,2,3],"animated_brand":true}"#).unwrap();
     assert!(!s.ai_choreography);
 }
+
+#[test]
+fn zooms_are_added_after_a_recording_only_when_asked_for() {
+    assert!(!Settings::default().zoom.auto_apply);
+    let old: Settings = serde_json::from_str(r#"{"zoom":{"enabled":true,"clicks":2}}"#).unwrap();
+    assert!(old.zoom.enabled && old.zoom.clicks == 2);
+    assert!(!old.zoom.auto_apply, "a config from before this setting");
+    let on: Settings = serde_json::from_str(r#"{"zoom":{"auto_apply":true}}"#).unwrap();
+    let back: Settings = serde_json::from_str(&serde_json::to_string(&on).unwrap()).unwrap();
+    assert!(back.zoom.auto_apply);
+}

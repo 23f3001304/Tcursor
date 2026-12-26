@@ -1,6 +1,5 @@
 use crate::edit::model::EditDoc;
 use crate::edit::ops::region::dur_bound;
-use crate::export::remap::TimeMap;
 use crate::session::paths::ProjectPaths;
 
 pub fn smart_end(start_ms: u32, keys: &[u32], hold_ms: u32, dur_ms: u32) -> Option<u32> {
@@ -20,25 +19,18 @@ pub fn smart_end(start_ms: u32, keys: &[u32], hold_ms: u32, dur_ms: u32) -> Opti
     })
 }
 
-pub fn typing_on_doc_clock(paths: &ProjectPaths, doc: &EditDoc) -> Vec<u32> {
+pub fn typing_on_doc_clock(paths: &ProjectPaths) -> Vec<u32> {
     let shift = crate::edit::seed::output_shift(paths);
-    let map = TimeMap::build(
-        &doc.trim,
-        &doc.cuts,
-        &doc.speed,
-        &doc.clips,
-        doc.clip_ms.max(1),
-    );
     let mut keys: Vec<u32> = crate::events::track::typing::TypingLog::load(&paths.typing())
         .ms
         .iter()
-        .map(|&t| map.out_of((t as i64 + shift).max(0) as u32))
+        .map(|&t| (t as i64 + shift).max(0) as u32)
         .collect();
     keys.sort_unstable();
     keys
 }
 
-pub fn refit(doc: &mut EditDoc, id: &str, paths: &ProjectPaths) {
+pub fn refit<'k>(doc: &mut EditDoc, id: &str, keys: impl FnOnce() -> &'k Vec<u32>) {
     let Some(z) = doc.zooms.iter().find(|z| z.id == id) else {
         return;
     };
@@ -50,8 +42,7 @@ pub fn refit(doc: &mut EditDoc, id: &str, paths: &ProjectPaths) {
         u32::MAX => doc.clip_ms.max(start + 1),
         d => d,
     };
-    let keys = typing_on_doc_clock(paths, doc);
-    if let Some(end) = smart_end(start, &keys, hold, dur) {
+    if let Some(end) = smart_end(start, keys(), hold, dur) {
         if let Some(z) = doc.zooms.iter_mut().find(|z| z.id == id) {
             z.end_ms = end;
         }

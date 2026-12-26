@@ -21,8 +21,7 @@ One entry in the recents list, as returned to the frontend by `list_recent_proje
 
 ### Used by
 
-- `src-tauri/src/session/project/commands.rs` (`list_recent_projects`) - returns `recents::list()` directly.
-- `src/lib/ipc.ts` (`RecentProject`) - the TS mirror (not yet rendered by any component).
+- `shown`, which wraps each entry in a `Recent`.
 
 ## list
 
@@ -68,3 +67,44 @@ Moves (or inserts) `folder` to the front of the recents list, capped at `MAX_REC
 
 - `src-tauri/src/session/project/commands.rs` (`open_project`) - touches the folder after a successful pick.
 - `src-tauri/src/session/record/recorder.rs` (`stop_recording`) - touches the folder for every finished recording, best-effort, so fresh recordings appear in "recent" even without being manually reopened.
+
+## Recent
+
+```rust
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct Recent { #[serde(flatten)] pub project: RecentProject, pub duration_ms: Option<u32>, pub poster: Option<String> }
+```
+
+One row of the first screen. `duration_ms` is `None` when the recording's length cannot be read; `poster` is the path of a small picture, or `None`.
+
+## shown
+
+```rust
+pub fn shown() -> Vec<Recent>
+```
+
+`list()` with the details filled in, in parallel. A project whose folder is gone is left out but stays in the file: it may be on a disk that is only unplugged.
+
+## about
+
+```rust
+fn about(project: RecentProject) -> Recent
+```
+
+Reads the length with `edit::seed::true_duration_ms` and finds a poster.
+
+## poster
+
+```rust
+fn poster(paths: &ProjectPaths, ms: u32) -> Option<PathBuf>
+```
+
+The `filmstrip` picture when the editor has made one, else `poster.jpg`, made once with ffmpeg: one frame a third of the way in, 160 px high, written to a temp file and renamed.
+
+## filmstrip
+
+```rust
+fn filmstrip(folder: &Path) -> Option<PathBuf>
+```
+
+The picture a third of the way through the first `thumbs_*` folder that has any.

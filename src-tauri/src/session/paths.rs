@@ -1,5 +1,11 @@
 use std::path::{Path, PathBuf};
 
+pub fn takes_dir() -> PathBuf {
+    dirs_next::video_dir()
+        .unwrap_or_else(std::env::temp_dir)
+        .join("TCursor")
+}
+
 pub struct ProjectPaths {
     pub folder: PathBuf,
 }

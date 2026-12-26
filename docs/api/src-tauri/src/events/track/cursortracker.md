@@ -8,7 +8,7 @@ The `GetCursorInfo` poll moved to `platform/windows/input/cursor.rs` in Batch C2
 pub type CursorSamples = (Vec<(u32, CursorType)>, CursorLayerBuilder)
 ```
 
-What one take's polling produced: the `(t_ms, type)` shape log, and the captured OS-cursor layer. A type alias rather than a struct because both halves are handed straight to their own persisters in `save_inputs` (`CursorTrack::save` and `CursorLayerBuilder::save`) and nothing ever holds them together.
+What one take's polling produced: the `(t_ms, type)` shape log, and the captured OS-cursor layer. A type alias rather than a struct because both halves are handed straight to their own persisters in `Inputs::save` (`CursorTrack::save` and `CursorLayerBuilder::save`) and nothing ever holds them together.
 
 It is the return type of `ports::input::CursorShapePort::stop`, which is why it lives outside `platform/`. Batch D left this file holding only the tuple: `Running` now holds a `Box<dyn CursorShapePort>`, so the `CursorTypeTracker` alias for the Windows adapter is gone.
 

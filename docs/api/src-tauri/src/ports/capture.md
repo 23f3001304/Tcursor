@@ -38,15 +38,15 @@ pub struct CaptureGeometry { pub w: u32, pub h: u32, pub origin_x: i32, pub orig
 
 Where a target's pixels are: the captured size, plus the desktop origin the mouse hook's coordinates are relative to. One type for both halves so a caller cannot take the size from one resolution of a target and the origin from another - which is exactly the shape the `display:N` origin bug had.
 
-## FirstFrameSize
+## OnSize
 
 ```rust
-pub type FirstFrameSize = Option<Box<dyn FnOnce(u32, u32) + Send>>;
+pub type OnSize = Box<dyn FnMut(u64, u32, u32) + Send>;
 ```
 
-Told the replacement capture's FIRST frame size, once.
+Told the capture's frame size as `(at_ms, width, height)`, on the recording clock. The GPU path tells the first size at once and later sizes once they have rested (`gpu::size::SizeWatch`).
 
-*Why it is part of the port and not an implementation detail.* A window's rectangle is not its capture: a maximized window reads 1944x1104 while WGC delivers 1920x1080, and `DWMWA_EXTENDED_FRAME_BOUNDS` still leaves a 14 px discrepancy on some frames. The switch record is written before the restart (the replacement's first frame can arrive while `switch` is still returning), so the only way it can hold the true size is for the capture to call back with it. The render crops the fitted picture by that size to the pixel; without the hook it crops by the window rect and leaves a black edge either side.
+*Why it is part of the port.* A window's rectangle before the capture starts is only an estimate, and a recorded window can be resized mid-take. The render crops the fitted picture by this size, so the recorder logs it (`session::record::segments::log_sizes`).
 
 ## CaptureRequest
 
@@ -62,6 +62,7 @@ pub struct CaptureRequest {
     pub paused: Arc<AtomicBool>,
     pub totals: Arc<PauseTotals>,
     pub ended: Notify,
+    pub on_size: Option<OnSize>,
 }
 ```
 
@@ -70,6 +71,7 @@ Everything a capture needs beside the port itself.
 - `prefer_compatibility: bool` - the HUD's compatibility toggle. A hint, not an instruction: an adapter with one pipeline ignores it, and the HUD greys the toggle where it cannot be honoured.
 - `stop` - the TAKE's stop flag, shared with the audio threads. See the decision below.
 - `paused` / `totals` - the pause state, SHARED rather than driven through the port. The pause instant is stamped under the recorder's lock, from the recorder's clock, beside the flag flip, and every input stream and both capture paths subtract that one ledger. A `pause()` method on the port would move the stamp off that lock and let the streams disagree about a pause, which is why there is no such method.
+- `on_size: Option<OnSize>` - see `OnSize`. The legacy pipeline ignores it.
 - `ended: Notify` - called when the OS, not the user, ends the capture, so the app can run its normal Stop instead of leaving the HUD counting against a video that already stopped. An `Arc<dyn Fn>` keeps Tauri types out of the pipeline.
 
 *The stop-flag decision (Batch D, 2026-09-15).* Section 4.1 of the architecture had no `stop` field; Batch A recorded that the adapter could not forward without one and left the choice open - either the request carries the take's flag, or the sink owns a private one and the audio threads get their own. **The request carries it.** Three reasons, in order of weight:
@@ -93,12 +95,20 @@ A live recording video pipeline, owned by exactly one caller and consumed on sto
 ## VideoSink::switch
 
 ```rust
-fn switch(&mut self, req: CaptureRequest, on_first_frame: FirstFrameSize) -> Result<(), String>
+fn switch(&mut self, req: CaptureRequest) -> Result<(), String>
 ```
 
 Moves a running capture to another target while keeping the encoder, so the file stays one stream at one size and the editor never learns a second screen existed. Takes a full `CaptureRequest` rather than just a target, because the replacement capture needs the clock, the pause ledger and the ended-notify exactly as the first one did.
 
 `Err` leaves the take without a capture. That is a salvageable state, not a lost take: the caller drops the switch record it wrote and the frames already encoded are still finalized.
+
+## VideoSink::frame_times
+
+```rust
+fn frame_times(&self) -> Vec<u64>
+```
+
+The recording times of the pictures written so far. Saved while the take runs (`record::keep::keeper`).
 
 ## VideoSink::stop
 
@@ -117,6 +127,14 @@ fn supports_switch(&self) -> bool
 ```
 
 Whether `switch` can work at all on this pipeline, asked before the Sources sheet offers it rather than discovered by a failed call. On Windows the legacy ffmpeg pipeline cannot switch (its rawvideo pipe is sized once at start); on macOS `AVAssetWriter` has no obvious equivalent of the encoder handoff, so that adapter is expected to answer `false` at first.
+
+## TargetPicture
+
+```rust
+pub struct TargetPicture { pub bgra: Vec<u8>, pub w: u32, pub h: u32 }
+```
+
+One still of a target: tightly packed BGRA, top row first.
 
 ## CapturePort
 
@@ -150,9 +168,17 @@ fn start(&self, req: CaptureRequest) -> Result<(Box<dyn VideoSink>, CaptureGeome
 
 Starts recording and hands back the live sink plus the geometry the take's one `ScreenInfo` is built from.
 
-*Why there is no `dimensions()` on the sink.* It would be ambiguous: the size returned here is the target's estimate, while the file's real size is set by the first frame inside the capture handler. The estimate comes back once, at start; the truth arrives later, through `FirstFrameSize`.
+*Why there is no `dimensions()` on the sink.* It would be ambiguous: the size returned here is the target's estimate, while the file's real size is set by the first frame inside the capture handler. The estimate comes back once, at start; the truth arrives later, through `OnSize`.
 
 `Result<_, String>` rather than `anyhow`, because this value flows straight to a Tauri command; adapters use `anyhow` internally and convert at this seam.
+
+## CapturePort::picture
+
+```rust
+fn picture(&self, target: &TargetId, max_w: u32) -> Option<TargetPicture>
+```
+
+A small still of the target, no wider than `max_w`, for the picker. `None` when there is nothing to show.
 
 ## TargetId::fmt
 

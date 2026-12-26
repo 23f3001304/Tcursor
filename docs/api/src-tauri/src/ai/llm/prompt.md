@@ -1,45 +1,57 @@
 # src-tauri/src/ai/llm/prompt.rs
 
-The system prompt the director sends, and the output schema it asks for. Pure and deterministic: the same string every time for the same compiled binary, no I/O and no config reads. The schema is a separate constant so the prompt body and any test reference the one source.
-
-## OUTPUT_SCHEMA
-
-```rust
-pub const OUTPUT_SCHEMA: &str
-```
-
-The v2 wire shape: one object, one `edits` array, one line per kind the director understands (`zoom`, `layout`, `spotlight`, `cut`, `speed`, `trim`) showing exactly which fields that kind takes. All times are integer milliseconds; `rect` is `[x, y, w, h]` in 0..1 fractions of the frame.
-
-*Why a const:* the schema shown to the model and the one `plan::mapping` parses must be a single source, or the prompt drifts from the parser and every failure looks like the model's fault.
-
-### Used by
-
-- `src-tauri/src/ai/llm/prompt.rs` - interpolated into `system_prompt` at the `{schema}` site.
+The instructions the director sends. Pure and deterministic. What the model may answer is written by `plan::offer`, from the same tables as the schema, so the two always agree.
 
 ## system_prompt
 
 ```rust
-pub fn system_prompt(vision: bool) -> String
+pub fn system_prompt(offer: &Offer, sees: bool) -> String
 ```
 
 ### Inputs
 
-- `vision` - whether this run is sending frames. `true` inserts the paragraph telling the model it is receiving still frames in time order, each labelled with its time in the transcript, and that a `rect` should name only something it can actually see. A text-only model gets the identical rules WITHOUT that paragraph: promising images that are not there is how a model starts inventing regions.
+- `offer` - what may be answered this time. Whether something was asked decides the job, the kinds and whether there are examples.
+- `sees` - whether pictures go along.
 
 ### Returns
 
-The full prompt: the role, the transcript line format, the goal (with permission to propose nothing), nine numbered rules, the schema, one worked example, and the instruction to return only JSON.
-
-### Implementation
-
-One `format!` over a raw literal with two substitutions, `{eyes}` and `{schema}`.
+What the transcript's lines mean, whether there are pictures, the job, the edits with their values, the rules, and the form of the answer. With an ask, five short examples too.
 
 ### Behaviors
 
-- `the_prompt_names_the_schema_it_wants_back` - the prompt mentions JSON, `at_ms` and `"why"`.
-- `a_text_only_model_is_never_told_about_frames_it_cannot_see` - the "still frames" paragraph appears only under `vision: true`.
-- `every_offered_kind_is_asked_for_by_name` - all six `RENDERABLE_KINDS` are named in the prompt, so nothing the mapping accepts is a kind the model was never asked for.
+- A model without pictures is told that it does not know what is on the screen, and to say so when the request needs it.
+- Every kind on offer is named, and no other.
+- Every line format the transcript can print is explained.
+- The examples follow the schema.
 
-### Used by
+## LINES
 
-- `src-tauri/src/ai/run.rs` - `propose` calls `system_prompt(vision)` with the result of `llm::vision::has_vision` and passes it as the `system` argument to `ollama::chat_with_images`.
+The transcript's line formats. They must match `plan::transcript` and `context::items`.
+
+## EDIT_LINES
+
+One line on the list of what is already edited. Left out when there is none.
+
+## EYES
+
+For a model that gets pictures: how to match them with their times.
+
+## BLIND
+
+For one that gets none.
+
+## ASKED
+
+The job when the user asked for something: that and nothing extra, and what "this", "here", "all" and "the second" mean.
+
+## LOOK_OVER
+
+The job when nobody asked: few edits, and none is a good answer.
+
+## RULES
+
+Times, lengths and the two lines of text the user sees (`why` and `note`).
+
+## EXAMPLES
+
+Five requests with their answers, each for something that went wrong without it: changing an item instead of adding one beside it, "faster" for a value where smaller is faster, a whole stretch at once, cutting what somebody says, and admitting that something cannot be done. They use handles and times unlike a real recording's first ones, so that copying one is noticed.

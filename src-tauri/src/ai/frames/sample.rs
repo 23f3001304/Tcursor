@@ -1,11 +1,14 @@
 pub const MAX_FRAMES: usize = 16;
 
+pub const ASKED_FRAMES: usize = 8;
+
 pub const IDLE_EVERY_MS: u32 = 8_000;
 
 const MIN_GAP_MS: u32 = 400;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FrameReason {
+    Asked,
     Click,
     Layout,
     Idle,
@@ -19,23 +22,30 @@ pub struct FrameAt {
 
 fn rank(r: FrameReason) -> u8 {
     match r {
-        FrameReason::Click => 0,
-        FrameReason::Layout => 1,
-        FrameReason::Idle => 2,
+        FrameReason::Asked => 0,
+        FrameReason::Click => 1,
+        FrameReason::Layout => 2,
+        FrameReason::Idle => 3,
     }
 }
 
-pub fn sample_times(clicks: &[u32], layouts: &[u32], dur_ms: u32, cap: usize) -> Vec<FrameAt> {
-    let mut all: Vec<FrameAt> = clicks
-        .iter()
-        .map(|&t_ms| FrameAt {
-            t_ms,
-            reason: FrameReason::Click,
-        })
-        .chain(layouts.iter().map(|&t_ms| FrameAt {
-            t_ms,
-            reason: FrameReason::Layout,
-        }))
+pub fn sample_times(
+    asked: &[u32],
+    clicks: &[u32],
+    layouts: &[u32],
+    dur_ms: u32,
+    cap: usize,
+) -> Vec<FrameAt> {
+    let because = |times: &[u32], reason: FrameReason| {
+        times
+            .iter()
+            .map(|&t_ms| FrameAt { t_ms, reason })
+            .collect::<Vec<_>>()
+    };
+    let mut all: Vec<FrameAt> = because(asked, FrameReason::Asked)
+        .into_iter()
+        .chain(because(clicks, FrameReason::Click))
+        .chain(because(layouts, FrameReason::Layout))
         .filter(|f| f.t_ms < dur_ms)
         .collect();
     let guard = IDLE_EVERY_MS / 2;
@@ -69,11 +79,15 @@ pub fn sample_times(clicks: &[u32], layouts: &[u32], dur_ms: u32, cap: usize) ->
 }
 
 fn thin(all: Vec<FrameAt>, cap: usize) -> Vec<FrameAt> {
-    let (real, idle): (Vec<FrameAt>, Vec<FrameAt>) =
-        all.into_iter().partition(|f| f.reason != FrameReason::Idle);
-    let keep_real = real.len().min(cap);
-    let mut out = spread(&real, keep_real);
-    out.extend(spread(&idle, cap - keep_real));
+    let mut out: Vec<FrameAt> = Vec::new();
+    let by = |ranks: std::ops::RangeInclusive<u8>| -> Vec<FrameAt> {
+        let in_ranks = |f: &&FrameAt| ranks.contains(&rank(f.reason));
+        all.iter().filter(in_ranks).copied().collect()
+    };
+    for group in [by(0..=0), by(1..=2), by(3..=3)] {
+        let room = cap - out.len();
+        out.extend(spread(&group, room.min(group.len())));
+    }
     out
 }
 

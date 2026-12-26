@@ -4,42 +4,69 @@ Windows low-level mouse hook that captures global cursor movements and button cl
 
 This is the `PointerPort` implementation for Windows (the trait impl itself is in `mod.rs`). `events::track::tracker::MouseTracker` is an alias for `Win32Pointer` so the recorder's call sites keep their spelling until the composition root is wired.
 
-*Why the global lives here.* `static SINK` is private to this file, reachable only through the handle. It is contained, not removed: `SetWindowsHookExW` takes a bare `unsafe extern "system" fn` with no user pointer, so the callback has no way to reach a captured collector, and the alternatives (a thread-local, a channel drain, a handle registry) each either need a channel anyway for `set_remap` and `stop`, or move the timestamp off the sink's own clock and break the one-stamp-site invariant `push_polled_move` depends on.
+*Why the global lives here.* `static SINK` is private to this file, reachable only through the handle. It is contained, not removed: `SetWindowsHookExW` takes a bare `unsafe extern "system" fn` with no user pointer, so the callback has no way to reach a captured collector, and the alternatives (a thread-local, a channel drain, a handle registry) each either need a channel anyway for `follow` and `stop`, or move the timestamp off the sink's own clock and break the one-stamp-site invariant `push_polled_move` depends on.
 
 ## Sink
 
 ```rust
-struct Sink { start: Instant, collector: EventCollector, ledger: Arc<PauseTotals>, remap: Option<Remap> }
+struct Sink {
+    start: Instant,
+    collector: EventCollector,
+    ledger: Arc<PauseTotals>,
+    follow: Option<Follow>,
+}
 ```
 
-The process-global the hook reaches the recording through, held in `static SINK: Mutex<Option<Sink>>`. *Why a global:* `hook_proc` is an `unsafe extern "system"` function that cannot capture a closure or hold a reference, so there is no other way for it to find the collector.
+The process-global the hook reaches the recording through, held in `static SINK: Mutex<Option<Sink>>`. *Why a global:* `hook_proc` is an `unsafe extern "system"` function that cannot capture a closure or hold a reference.
 
 - `start` / `ledger` - the two halves of a sample's timestamp: raw elapsed ms since the hook was installed, pause-compressed by the recorder's shared `PauseTotals`.
-- `remap: Option<Remap>` - `None` for the whole of an ordinary take, and `Some` only while `session::record::switch_display` has moved the capture to another monitor. Written by `Win32Pointer::set_remap` under the same mutex the hook reads it under.
+- `follow` - `None` until `Win32Pointer::follow`, then where the recorded source is and how points map onto the picture (`events::follow::Follow`).
 
-## remapped
+## Heard
 
 ```rust
-fn remapped(remap: Option<&Remap>, x: i32, y: i32) -> (i32, i32)
+#[derive(Clone, Copy, PartialEq)]
+enum Heard {
+    Hook,
+    Poll,
+}
 ```
 
-The point one hook sample contributes: the raw desktop coordinate, or where it lands on the take's own display once a mid-take display switch has installed a `Remap` (`events/remap.rs`). A named function rather than an inline `match` so the mapping can be exercised at the stamp site without a live Windows hook, which is how the tests below reach it.
+Which of the two sources saw a sample. Hook moves are treated differently while the window is moving.
 
 ## stamp_push
 
 ```rust
-fn stamp_push(sink: &mut Sink, kind: EventKind, x: i32, y: i32, button: Option<Button>)
+fn stamp_push(
+    sink: &mut Sink,
+    heard: Heard,
+    kind: EventKind,
+    (x, y): (i32, i32),
+    button: Option<Button>,
+)
 ```
 
-The ONE stamp site. Every sample, whether the hook saw it or a poll did, takes its time off the sink's own clock while the sink's lock is held (so push order is time order across the two threads), goes through the pause ledger (`PauseTotals::stamp`) and the display remap (`remapped`), and only then reaches the collector. `hook_proc` and `push_polled_move` both call it, so the two sources can never drift apart in how they stamp.
+The ONE stamp site. Every sample takes its time off the sink's own clock while the sink's lock is held, so push order is time order across the two threads. It is mapped through `follow`, stamped through the pause ledger and handed to the collector.
+
+A `Move` from the hook is dropped while `follow.moving` is true. *Why:* the hook runs before the window under the pointer has followed it, so its moves would shake a pointer that drags a window. The poll reads the window and the pointer together.
+
+## push_seen
+
+```rust
+fn push_seen(x: i32, y: i32, seen: Option<(TargetId, CaptureGeometry)>)
+```
+
+Under the sink's lock: hands `follow` the target's fresh rectangle, if it is still the followed target, then pushes the polled point as a `Move`. The target check drops a rectangle asked for just before a switch.
 
 ## push_polled_move
 
 ```rust
-pub(crate) fn push_polled_move(x: i32, y: i32)
+pub(crate) fn push_polled_move(x: i32, y: i32, nth: u32)
 ```
 
-A pointer position seen by a POLL rather than by the hook, pushed as a `Move`. `cursor.rs` reads `GetCursorInfo` every 16 ms for the cursor shape and hands the `ptScreenPos` it got for free to this function.
+A pointer position seen by a POLL rather than by the hook, pushed as a `Move`. `cursor.rs` reads `GetCursorInfo` every 16 ms for the cursor shape and hands the `ptScreenPos` it got for free to this function, with the poll's count `nth`.
+
+It also asks where the recorded target is (`target::live_bounds`) and passes that to `push_seen`. The bounds are asked with the sink's lock free, because the mouse hook waits for that lock. Displays are only asked every 32nd poll.
 
 *Why it exists (2026-09-15).* `WH_MOUSE_LL` only runs for motion that goes through the input stack. A cursor warped with `SetCursorPos` (automation and macro tools, remote desktop, eye trackers, some pen and VM drivers) moves on screen without a single hook callback, while clicks sent with `mouse_event`/`SendInput` still arrive. A take made that way held its four clicks and not one move, so the editor drew the cursor parked at the previous click while the site under it showed the pointer somewhere else entirely. The poll is the position source of truth that works however the cursor got there; the hook stays the high-rate source and the click source.
 
@@ -93,31 +120,35 @@ Spawns the hook thread and returns a handle. Returns immediately after the threa
 1. Create an `mpsc::channel` to receive the hook thread's OS thread id.
 2. Spawn a named thread `"mouse-hook"`.
 3. Inside the thread: call `run(move_min_interval_ms, ledger, callback)`:
-   a. Initialize `SINK` with a new `Sink { start: Instant::now(), collector: EventCollector::new(...), ledger }`.
+   a. Initialize `SINK` with a new `Sink { start: Instant::now(), collector: EventCollector::new(...), ledger, follow: None }`.
    b. Get and send the OS thread id via `GetCurrentThreadId` + the channel callback.
    c. Install the low-level mouse hook via `SetWindowsHookExW(WH_MOUSE_LL, hook_proc, ...)`. *Why `WH_MOUSE_LL`:* a low-level hook receives global mouse events regardless of which window has focus, which is required to capture clicks outside the TCursor window during recording.*
    d. Run `GetMessageW` in a loop until `WM_QUIT`. Every OS mouse event triggers `hook_proc`.
    e. On `WM_QUIT`: unhook via `UnhookWindowsHookEx` and return.
-4. `hook_proc`: maps the Windows message (`WM_MOUSEMOVE`, `WM_LBUTTONDOWN`, etc.) to `(EventKind, Option<Button>)`, acquires `SINK`, computes the raw elapsed ms via `sink.start.elapsed()`, pause-adjusts it via `sink.ledger.stamp(raw)`, passes `info.pt` through `remapped(sink.remap.as_ref(), ...)`, and calls `collector.push` with the adjusted time and the mapped point. Always calls `CallNextHookEx` to not break the global hook chain.
+4. `hook_proc`: maps the Windows message (`WM_MOUSEMOVE`, `WM_LBUTTONDOWN`, etc.) to `(EventKind, Option<Button>)`, acquires `SINK`, and passes the point to `stamp_push` as `Heard::Hook`. Always calls `CallNextHookEx` to not break the global hook chain.
 5. The whole file is Windows-only by its place in the tree: `platform/mod.rs` gates `pub mod windows;`, so there are no inner `#[cfg]` arms left to keep in step.
 
 ### Behaviors
 
-- `paused_span_is_subtracted_before_reaching_the_collector` - mirrors the `hook_proc` stamp site (raw elapsed ms -> `ledger.stamp` -> `collector.push`) without a real Windows hook: with the ledger paused 1000..3000, a raw reading of 3100 reaches the collector as `t = 1100`.
-- `a_switched_display_is_remapped_before_reaching_the_collector` - the other half of the same stamp site: with a `Remap` for a 1280x800 second monitor at `(1920, 0)` into a 1920x1080 take, the raw hook point `(2560, 400)` reaches the collector as `(960, 540)`; with the remap cleared it reaches the collector unchanged.
-- `a_polled_position_lands_as_a_move_through_the_hook_stamp_site` - the poll's path, end to end, against the real `SINK`: a push before the sink is filled is a no-op, two identical polls collapse to one `Move`, the point takes the display remap the hook's points take, and a push after `stop` has taken the sink leaves it taken. This is the test that pins the one-stamp-site invariant, so it holds the global for its whole body.
+Pinned in `pointer_tests.rs`, against the stamp site and the real `SINK`, with no Windows hook.
 
-## Win32Pointer::set_remap
+## Win32Pointer::follow
 
 ```rust
-pub fn set_remap(&self, remap: Option<Remap>)
+pub fn follow(&self, source: Source)
 ```
 
-Installs (or clears) the display remap every later sample is mapped through. Called by `session::record::switch_display` under the recorder lock, after the capture has actually moved: until then the pixels are still the old display's and the raw coordinates are the correct ones.
+Replaces the followed source. `start_take` calls it once the capture has started, and `switch_display` after the capture has moved: until then the pixels are still the old display's. A no-op before the hook thread has filled the sink, and poison-tolerant like every other lock on the recording path.
 
-`None` restores raw desktop coordinates, which is what a switch BACK to the take's own display wants - clearing the mapping rather than installing an identity one keeps the ordinary case free on the hook's hot path. A no-op before `start`'s thread has filled the sink, and poison-tolerant like every other lock on the recording path: losing the mapping must not turn a source switch into a panicked command.
+*Why `&self` and not `&mut self`:* the state lives in the process-global `SINK`, not in the handle.
 
-*Why `&self` and not `&mut self`:* the state lives in the process-global `SINK`, not in the handle, and `Running` holds the tracker behind a shared reference for the life of the take.
+## Win32Pointer::so_far
+
+```rust
+pub fn so_far(&self) -> Vec<MouseEvent>
+```
+
+A copy of the events so far. *Why it must be quick:* the mouse hook waits for the same lock, and Windows drops a hook that takes too long. An hour of moving the mouse is a few megabytes, copied in about a millisecond.
 
 ## Win32Pointer::stop
 

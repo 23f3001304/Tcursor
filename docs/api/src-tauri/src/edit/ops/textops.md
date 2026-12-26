@@ -1,6 +1,6 @@
 # src-tauri/src/edit/ops/textops.rs
 
-The animated-text track's edit ops (`AddText`, `UpdateText`, `RemoveText`), split out of `api.rs` the way `effects.rs` and `captions.rs` are. `api::apply` routes all three variants here in one delegating arm. Like every other region list it clamps and orders through `region::{clamp_order, dur_bound}`; unlike `captions`/`camera_moves` it is never re-sorted after a mutation, because `texts` carries no `layer` and draws in array order, which is creation order (`text.md`). Nothing renders `EditDoc.texts` yet (spec 5.2) - this module only maintains it.
+The animated-text track's edit ops (`AddText`, `UpdateText`, `RemoveText`), split out of `api.rs` the way `effects.rs` and `captions.rs` are. `api::apply` routes all three variants here in one delegating arm. Like every other region list it clamps and orders through `region::{clamp_order, dur_bound}`; unlike `captions`/`camera_moves` it is never re-sorted after a mutation, because texts draw in array order, which is creation order (`text.md`); `layer` only says which timeline row an item sits on. Nothing renders `EditDoc.texts` yet (spec 5.2) - this module only maintains it.
 
 ## TEXT_STYLES
 
@@ -34,7 +34,7 @@ pub fn apply_text(doc: &mut EditDoc, op: EditOp)
 
 Applies one text op:
 
-- `AddText { at_ms, dur_ms, kind }` seeds a new `TextItem` by `kind` (the table below), pushes it with a generated id (`ids::next_text_id`: `t0`, `t1`, ...), and clamps its span into `[0, region::dur_bound(doc)]`, the same as every other `Add*` op. `anim_out` always starts `Fade`, and `in_ms`/`out_ms`/`easing` always start at the `TextItem` spec defaults (`420`/`420`/`"smooth"`) regardless of kind - only the table's own columns vary by kind.
+- `AddText { at_ms, dur_ms, kind, layer? }` seeds a new `TextItem` by `kind` (the table below), pushes it with a generated id (`ids::next_text_id`: `t0`, `t1`, ...), and clamps its span into `[0, region::dur_bound(doc)]`, the same as every other `Add*` op. `anim_out` always starts `Fade`, and `in_ms`/`out_ms`/`easing` always start at the `TextItem` spec defaults (`420`/`420`/`"smooth"`) regardless of kind - only the table's own columns vary by kind. `layer` is the timeline row, 0 when not given.
 - `UpdateText { id, .. }` patches only the fields it carries into the matching item; an unknown `id` is a no-op.
   - `start_ms`/`end_ms` clamped to `dur_bound(doc)`, then `region::clamp_order` so a partial update can never leave the item inverted.
   - `text` and `sub` trimmed and truncated to `MAX_TEXT_CHARS` characters. An all-whitespace `text` is stored as-is (trimming an all-space string yields `""`) and renders nothing, mirroring M5's empty-caption rule.
@@ -45,6 +45,7 @@ Applies one text op:
   - `offset` clamped per component to `[-0.5, 0.5]`; a component that is `NaN` or infinite drops the WHOLE write (`Option::filter`), leaving the item's stored offset untouched rather than storing a partial or poisoned pair.
   - `in_ms`/`out_ms` clamped to `[0, 4000]` - a ceiling only, so `0` (an instant cut) is legal.
   - `easing` through `region::valid_easing`, the same gate every other easing field goes through.
+  - `layer` overwrites outright; any row is legal.
 - `RemoveText { id }` drops the item by id (`retain`); an unknown id is a no-op.
 
 Any other op is a no-op (`_ => {}`) - `api::apply`'s match only routes the three text variants here, so the fallback is unreachable by contract, the same shape `effects::apply_effect` and `captions::apply_caption` use.

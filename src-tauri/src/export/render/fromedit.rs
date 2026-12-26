@@ -42,14 +42,11 @@ fn anchor_for(z: &Zoom, sw: u32, sh: u32) -> FramePoint {
             } else {
                 y
             };
-            FramePoint {
-                x: px as i32,
-                y: py as i32,
-            }
+            FramePoint { x: px, y: py }
         }
         ZoomTarget::Cursor => FramePoint {
-            x: sw as i32 / 2,
-            y: sh as i32 / 2,
+            x: sw as f32 / 2.0,
+            y: sh as f32 / 2.0,
         },
     }
 }

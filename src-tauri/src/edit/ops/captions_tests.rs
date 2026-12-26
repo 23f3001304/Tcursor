@@ -70,13 +70,13 @@ fn update_clamps_to_the_clip_and_ignores_an_unknown_id() {
     apply(
         &mut d,
         EditOp::UpdateCaption {
-            id: "c0".into(),
+            id: "c1".into(),
             start_ms: None,
             end_ms: Some(99_000),
             text: None,
         },
     );
-    assert_eq!(d.captions[0].end_ms, 20_000);
+    assert_eq!(d.captions[1].end_ms, 20_000);
     let before = d.captions.clone();
     apply(
         &mut d,

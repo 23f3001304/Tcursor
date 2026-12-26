@@ -52,7 +52,7 @@ impl BgPipe {
         let returner = pool.returner();
         let (tx, rx) = sync_channel::<Vec<u8>>(depth);
         let err = Arc::new(Mutex::new(None));
-        let handle = spawn_webcam(dec, pool, tx, err.clone());
+        let handle = spawn_webcam(dec, 0, pool, tx, err.clone());
         Ok(BgPipe {
             rx,
             returner,

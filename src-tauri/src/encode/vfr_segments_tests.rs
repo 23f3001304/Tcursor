@@ -83,3 +83,105 @@ fn a_part_without_frames_emits_no_duration_directive() {
     let list = concat_list(&parts);
     assert_eq!(list.matches("duration ").count(), 0, "{list}");
 }
+
+fn shot(width: u32, height: u32, ms: u64) -> Frame {
+    Frame {
+        width,
+        height,
+        bgra: [0, 0, 255, 255].repeat((width * height) as usize),
+        ts: crate::domain::time::Timestamp(ms),
+    }
+}
+
+fn probe(video: &Path, what: &str) -> String {
+    let out = ffcmd("ffprobe")
+        .args(["-v", "error", "-select_streams", "v:0", "-count_packets"])
+        .args(["-show_entries", what, "-of", "csv=p=0"])
+        .arg(video)
+        .output()
+        .expect("ffprobe");
+    String::from_utf8_lossy(&out.stdout).trim().to_string()
+}
+
+fn take(name: &str, w: u32, h: u32) -> (PathBuf, Box<VfrSegments>) {
+    let out = std::env::temp_dir().join(format!("tcursor-vfr-{name}.mp4"));
+    let _ = std::fs::remove_file(&out);
+    let sink = VfrSegments::new(&out.to_string_lossy(), w, h).expect("ffmpeg");
+    (out, Box::new(sink))
+}
+
+#[test]
+fn a_window_smaller_than_its_estimated_size_is_still_recorded() {
+    let (out, mut sink) = take("estimate", 654, 367);
+    for ms in [0, 17, 34] {
+        assert!(sink.push(&shot(641, 361, ms)).unwrap(), "frame dropped");
+    }
+    sink.finish().unwrap();
+    assert_eq!(
+        probe(&out, "stream=width,height,nb_read_packets"),
+        "640,360,3"
+    );
+}
+
+#[test]
+fn a_window_resized_during_the_take_keeps_recording() {
+    let (out, mut sink) = take("resize", 640, 360);
+    for (w, h) in [(640, 360), (600, 400), (700, 300)] {
+        assert!(sink.push(&shot(w, h, w as u64)).unwrap(), "{w}x{h} dropped");
+    }
+    sink.finish().unwrap();
+    assert_eq!(
+        probe(&out, "stream=width,height,nb_read_packets"),
+        "640,360,3"
+    );
+}
+
+#[test]
+fn a_placed_frame_keeps_every_pixel_where_it_was() {
+    let mut f = shot(4, 2, 0);
+    f.bgra[16..20].copy_from_slice(&[9, 9, 9, 9]);
+    let p = placed(&f, 2, 4);
+    assert_eq!((p.width, p.height, p.bgra.len()), (2, 4, 32));
+    assert_eq!(p.bgra[8..12], [9, 9, 9, 9]);
+    assert!(p.bgra[16..].iter().all(|&b| b == 0));
+}
+
+#[test]
+fn the_joined_recording_is_bt709_and_says_so() {
+    let (out, mut sink) = take("colour", 640, 360);
+    sink.push(&shot(640, 360, 0)).unwrap();
+    sink.split().unwrap();
+    sink.push(&shot(640, 360, 100)).unwrap();
+    sink.finish().unwrap();
+    assert_eq!(
+        probe(
+            &out,
+            "stream=color_range,color_space,color_transfer,color_primaries"
+        ),
+        "tv,bt709,bt709,bt709"
+    );
+    let raw = ffcmd("ffmpeg")
+        .args(["-v", "error", "-i"])
+        .arg(&out)
+        .args([
+            "-frames:v",
+            "1",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "yuv420p",
+            "-",
+        ])
+        .output()
+        .expect("ffmpeg")
+        .stdout;
+    let luma = raw[640 * 180 + 320];
+    assert!(luma.abs_diff(63) <= 3, "red has luma {luma}, BT.709 is 63");
+}
+
+#[test]
+fn a_recorder_that_lost_its_encoder_says_so() {
+    let (_, mut sink) = take("lost", 64, 64);
+    drop(sink.sink.take());
+    assert!(sink.push(&shot(64, 64, 0)).is_err());
+}

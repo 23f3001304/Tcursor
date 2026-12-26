@@ -1,22 +1,17 @@
-use crate::edit::text::TextItem;
 use crate::export::fx::glyph;
 use crate::export::fx::mask::rrect_sd;
-use crate::export::fx::text::textlayout::{texts_at, LaidText, PAD_X};
+use crate::export::fx::text::textlayout::{LaidText, PAD_X};
 
 const PLATE_RADIUS: f32 = 0.35;
 
-pub fn overlay(out: &mut [u8], ow: u32, oh: u32, items: &[TextItem], accent: [u8; 3], t_ms: u32) {
-    if items.is_empty() {
-        return;
-    }
-    let laid = texts_at(items, accent, ow, oh, t_ms);
+pub fn draw(out: &mut [u8], ow: u32, oh: u32, laid: &[LaidText]) {
     if laid.is_empty() {
         return;
     }
     let Some(font) = glyph::font() else {
         return;
     };
-    for l in &laid {
+    for l in laid {
         if l.alpha <= 0.0 {
             continue;
         }

@@ -11,6 +11,7 @@ fn with_mask() -> EditDoc {
             kind: EffectKind::Blur,
             start_ms: 1000,
             end_ms: 3000,
+            layer: None,
         },
     );
     doc
@@ -54,6 +55,7 @@ fn adding_a_mask_seeds_the_centred_rect_and_a_spotlight_gets_none() {
             kind: EffectKind::Spotlight,
             start_ms: 0,
             end_ms: 100,
+            layer: None,
         },
     );
     assert_eq!(spot.effects[0].rect, None);
@@ -96,6 +98,7 @@ fn a_rect_is_ignored_on_a_spotlight_and_mode_and_radius_on_a_mask() {
             kind: EffectKind::Spotlight,
             start_ms: 0,
             end_ms: 100,
+            layer: None,
         },
     );
     update(&mut spot, Some([0.1, 0.1, 0.2, 0.2]), None, None);

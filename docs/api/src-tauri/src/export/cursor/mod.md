@@ -7,6 +7,7 @@ The cursor's per-frame position: the raw interpolated recording, or - when the C
 ```rust
 pub struct Cursor {
     events: Vec<MouseEvent>,
+    downs: Vec<MouseEvent>,
     screen: ScreenInfo,
     idx: usize,
     path: path::PathModel,
@@ -17,7 +18,8 @@ pub struct Cursor {
 }
 ```
 
-- `events` - the full mouse log in ascending time order. *Why owned (not borrowed):* the tracker lives inside `FrameRenderer` for the whole render; a borrow would make the renderer self-referential. Owning the single copy also lets FX rendering read it via `events()` instead of a second copy of the log.
+- `events` - the full mouse log in ascending time order. *Why owned (not borrowed):* the tracker lives inside `FrameRenderer` for the whole render; a borrow would make the renderer self-referential.
+- `downs` - the presses picked out of it once, in `new`.
 - `screen` - capture geometry (width, height, origin). *Why:* `raw_at` calls `to_frame`, which needs the screen rect to convert screen-space coordinates to frame-local pixels.
 - `idx` - the index of the last event at or before the most recently queried time, for the raw path. *Why mutable:* a forward-only scan rather than a binary search on every frame, amortising to O(1) per call when frames are queried in order (`reset` rewinds it).
 - `path` - the offline rest/move model (`path::PathModel`), built once from the log in `new`. Stateless between calls: a lookup is a binary search by time, so the preview's rewind-and-rescan needs nothing from it.
@@ -28,7 +30,7 @@ pub struct Cursor {
 
 ### Used by
 
-- `src-tauri/src/export/render/mod.rs` - `FrameRenderer` owns one `Cursor`, calls `at` once per rendered frame to place the synthetic cursor / anchor effects, and exposes `events()` to the FX layer.
+- `src-tauri/src/export/render/mod.rs` - `FrameRenderer` owns one `Cursor`, calls `at` once per rendered frame to place the synthetic cursor / anchor effects, and hands `downs()` to the FX layer.
 
 ## Cursor::new
 
@@ -40,13 +42,21 @@ Constructs a `Cursor` that takes ownership of the log, builds its path model, an
 
 ### Inputs
 
-- `events: Vec<MouseEvent>` - the full mouse log, assumed sorted ascending by `t`. *Why ascending:* the forward-only `idx` scan skips unseen events; out-of-order events would cause missed samples (the path model drops them). *Why by value:* the renderer moves its single copy of the log in here.
+- `events: Vec<MouseEvent>` - the full mouse log, assumed sorted ascending by `t`. It goes through `without_pause_bursts` first. *Why ascending:* the forward-only `idx` scan skips unseen events; out-of-order events would cause missed samples (the path model drops them). *Why by value:* the renderer moves its single copy of the log in here.
 - `screen: ScreenInfo` - capture geometry, owned for the tracker's lifetime so `raw_at` can convert on every frame.
 - `smoothness: f32` - `CursorSettings::smoothness_at` (0..1; 0 in plain-OS mode, which is the raw path). *Why passed in:* it is a user setting, not a constant.
 
 ### Returns
 
 `Cursor` with `idx = 0`, the model built, `ideal = 0.0`, and the tilt filter off (`tilt_max = 0.0`) until `set_tilt` says otherwise.
+
+## without_pause_bursts
+
+```rust
+fn without_pause_bursts(events: Vec<MouseEvent>) -> Vec<MouseEvent>
+```
+
+Replaces any millisecond holding two or more presses by one move to where the cursor ended up. The recorder keeps listening while a take is paused, and its clock stands still, so everything clicked during a pause carries the same stamp: one real take has 111 clicks on one millisecond. In the video they flew the cursor across the screen in a single frame and drew that many ripples at once. No hand clicks twice in a millisecond, so nothing real is lost. Pinned by `clicks_made_while_paused_do_not_all_land_on_the_moment_of_the_pause`.
 
 ## Cursor::reset
 
@@ -88,21 +98,25 @@ Turning it off (`t <= 0`) also calls `Tilt::reset`. *Why:* without it, dragging 
 pub fn tilt_deg(&self) -> f32
 ```
 
-This frame's motion lean in degrees, clockwise-positive. Valid **after** `at`, which is what advances the filter - `FrameRenderer::composite_at` reads it on the same frame it just stepped and hands it to `cursorset::draw` and to `fx_lensbuild::LensFrame`, so the sprite, its glass lens and the frame that lens bends all tip by the same amount.
+This frame's motion lean in degrees, clockwise-positive. Valid **after** `at`, which is what advances the filter - the renderer reads it on the same frame it just stepped and hands it to `cursorset::draw` and to `fx_lensbuild::LensFrame`, so the sprite, its glass lens and the frame that lens bends all tip by the same amount.
 
 *Why an accessor rather than a field on `FramePose`:* the pose is built by `step_camera` and consumed by callers that never draw a cursor (`camera_track`, the jank probe); the lean is only ever wanted at the moment of drawing, by a caller that already holds the renderer.
 
-## Cursor::events
+## Cursor::downs
 
 ```rust
-pub fn events(&self) -> &[MouseEvent]
+pub fn downs(&self) -> &[MouseEvent]
 ```
 
-Borrows the owned mouse log. *Why it exists:* `FrameRenderer` keeps a single copy of the events inside its `Cursor`; FX rendering needs the same slice, so it reads it through this accessor rather than the renderer holding a second `Vec`.
+The mouse presses alone, for the click effects. They look through the list on every frame, and a long take holds hundreds of moves for each press.
 
 ### Returns
 
-`&[MouseEvent]` - the events passed to `new`, in ascending time order.
+`&[MouseEvent]` - the `EventKind::Down` events, in ascending time order.
+
+### Behaviours
+
+- `only_the_presses_are_offered_as_clicks`.
 
 ## Cursor::screen
 
@@ -110,7 +124,7 @@ Borrows the owned mouse log. *Why it exists:* `FrameRenderer` keeps a single cop
 pub fn screen(&self) -> ScreenInfo
 ```
 
-Returns the recording's `ScreenInfo` (`Copy`, so this is a cheap read, not a second owner). *Why it exists:* `Cursor` already applies `coordmap::to_frame(&self.screen, ...)` to convert its own raw mouse points to screen-local (`clicks`, `path::PathModel::new`); FX rendering (`fx_state::render`) needs the same origin to convert click-hit coordinates the same way, so `FrameRenderer::composite_at` reads it through this accessor rather than the renderer storing a second copy of `ScreenInfo`.
+Returns the recording's `ScreenInfo` (`Copy`, so this is a cheap read, not a second owner). *Why it exists:* `Cursor` already applies `coordmap::to_frame(&self.screen, ...)` to convert its own raw mouse points to screen-local (`clicks`, `path::PathModel::new`); FX rendering (`fx_state::fx_state_at`) needs the same origin to convert click-hit coordinates the same way, so the renderer reads it through this accessor rather than the renderer storing a second copy of `ScreenInfo`.
 
 ### Returns
 
@@ -118,7 +132,7 @@ Returns the recording's `ScreenInfo` (`Copy`, so this is a cheap read, not a sec
 
 ### Used by
 
-- `src-tauri/src/export/render/mod.rs` - `FrameRenderer::composite_at` passes `&self.cursor.screen()` to `fx_state::render`.
+- `src-tauri/src/export/render/mod.rs` - `FrameRenderer::fx_passes` passes `&self.cursor.screen()` to `fx_state::fx_state_at`.
 
 ## Cursor::clicks
 
@@ -147,7 +161,7 @@ Returns the drawn cursor position in frame-local pixels at event-time `t_ms`.
 
 ### Returns
 
-`FramePoint { x, y }` in frame-local integer pixels. Frame centre before the first event.
+`FramePoint { x, y }` in frame-local pixels. Frame centre before the first event.
 
 ### Implementation
 
@@ -155,7 +169,7 @@ Returns the drawn cursor position in frame-local pixels at event-time `t_ms`.
 2. Before the first event, or with `smooth <= 0 && ideal <= 0` (plain-OS mode, or both sliders at 0): the raw position, verbatim - bit-identical to the recording (`no_polish_is_the_raw_interpolation_bit_for_bit`).
 3. Otherwise `path.at(t_ms, smooth, ideal)` - the polished route, which still passes through every rest and click exactly (`path.md`); the raw position is the fallback for an empty log.
 4. Step the motion-tilt filter (`Tilt::step`) with that FINAL position converted to reference px by `tilt::ref_scale`, unless `tilt_max` is 0, in which case the filter is skipped outright and costs nothing. *Why the final position:* an idealized stroke should lean into its own clean route, not the wander the viewer never sees.
-5. Return `FramePoint { x, y }` rounded from that same final position.
+5. Return that position as `FramePoint { x, y }`, sub-pixel, not rounded.
 
 ### Behaviors (`mod_tests.rs`)
 
@@ -177,7 +191,7 @@ Submodule (`cursor/cursorpreview.rs`). Editor-preview cursor commands: expose th
 
 ## draw
 
-Submodule folder (`cursor/draw/mod.rs`). Everything that puts a cursor on a frame: sprite decode and blit, the click bounce and trail, the busy animation's pose and its transformed blit, the glass state cross-fade, the motion lean, and the captured OS bitmap. Module index in `cursor/draw/mod.md`.
+Submodule folder (`cursor/draw/mod.rs`). Everything that puts a cursor on a frame: sprite decode and sampling, the stamps and their rasterizer, the click bounce and motion streak, the busy animation's pose, the glass state cross-fade, the motion lean, and the captured OS bitmap. Module index in `cursor/draw/mod.md`.
 
 ## pack
 

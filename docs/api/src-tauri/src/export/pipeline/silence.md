@@ -58,6 +58,18 @@ pub fn pad_and_filter(spans: Vec<(u32, u32)>, pad_ms: u32, min_ms: u32, lo: u32,
 
 Clamp into `[lo, hi]` (the resolved trim) first, then pad each side, then drop what is shorter than `min_ms`. An open end becomes the trim-out.
 
+## shifts
+
+```rust
+fn shifts(tl: &Timeline, video_start: u64, voice_ms: i32) -> (i64, i64)
+```
+
+How far the microphone and the computer sound start from the first picture, in milliseconds. `voice_ms` is the owner's own microphone offset (`audio_offset_ms`): the export moves the voice by it, so its silences move too. It never moves the computer sound.
+
+### Behaviours
+
+- `a_moved_voice_moves_its_silences_and_leaves_the_computer_sound`.
+
 ## detect
 
 ```rust

@@ -41,6 +41,7 @@ pub struct ZoomSettings {
     pub smart_follow: bool,
     pub cam_zoom_default: Option<CamZoomAction>,
     pub camera_smoothing_ms: u32,
+    pub auto_apply: bool,
 }
 ```
 
@@ -48,7 +49,8 @@ User-facing knobs for the auto-zoom subsystem. Only the fields the UI exposes li
 
 Fields:
 
-- `enabled: bool` - master on/off switch for auto-zoom. Default `true`. *Why:* lets power users disable auto-zoom entirely for recordings where it would be distracting.
+- `enabled: bool` - the old master switch for automatic zooms. Default `true`. Nothing reads it any more: it was only looked at when a recording was first turned into a document, and `auto_apply` decides that now. Kept so older configs and projects keep loading.
+- `auto_apply: bool` - add zooms from clicks by itself when a recording ends. Default `false`, and `false` for every config written before it existed, so the editor opens clean (owner, 2026-12-26). It says nothing about zooms held with the hotkey, which are always kept, and it does not touch a project that already has a document. The user can still ask for the same zooms later (`edit/auto_zooms.md`).
 - `target_scale: f32` - zoom magnification factor (e.g. `2.2` means the zoomed viewport is 1/2.2 of the screen). Default `2.2`. *Why:* a tuned value that fills the frame without cropping too aggressively on a 1080p screen.
 - `hold_ms: u32` - time in milliseconds the zoom stays active after activity stops before easing back out. Default `2200`. *Why:* long enough to feel deliberate; maps to `ZoomConfig::idle_release_ms`.
 - `smoothness: f32` - follow damping applied to pan and zoom motion (0 = snappy, 1 = very sluggish). Default `0.10`. *Why:* small damping keeps the zoom responsive while removing jitter from fast mouse movement.

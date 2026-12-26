@@ -2,21 +2,24 @@ use std::sync::Arc;
 
 use crate::actions::matcher::Arm;
 use crate::actions::model::ActionEvent;
+use crate::events::follow::Source;
 use crate::events::model::MouseEvent;
-use crate::events::remap::Remap;
 use crate::events::track::cursortracker::CursorSamples;
 use crate::session::record::pause_totals::PauseTotals;
 
 pub trait PointerPort: Send {
-    fn set_remap(&self, remap: Option<Remap>);
+    fn follow(&self, source: Source);
+    fn so_far(&self) -> Vec<MouseEvent>;
     fn stop(self: Box<Self>) -> Vec<MouseEvent>;
 }
 
 pub trait HotkeyPort: Send {
+    fn so_far(&self) -> (Vec<ActionEvent>, Vec<u32>);
     fn stop(self: Box<Self>) -> (Vec<ActionEvent>, Vec<u32>);
 }
 
 pub trait CursorShapePort: Send {
+    fn so_far(&self) -> CursorSamples;
     fn stop(self: Box<Self>) -> CursorSamples;
 }
 

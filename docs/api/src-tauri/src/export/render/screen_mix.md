@@ -1,12 +1,10 @@
 # src-tauri/src/export/render/screen_mix.rs
 
-The display-switch cross-dissolve, done on the DECODED SCREEN BUFFER rather than inside the compositors.
+The nv12 cross-dissolve the CPU engine uses for a display switch and a clip boundary.
 
-At a mid-take display switch the screen panel eases from the old display's aspect to the new one's while the two pictures cross-fade (`render::spans`). Both compositors already draw exactly one screen source cropped to exactly one rect, so the cheapest way to keep CPU and GPU - and therefore preview and export - on ONE code path is to hand them a single nv12 frame that is already the blend: the held frame's own span rect is resampled into the new span's rect and mixed in at `1 - alpha`. Drawing that one rect into the eased panel then squashes BOTH pictures by the same factor, which is what makes the morph read as one picture changing shape rather than two pictures sliding over each other.
+At a display switch the screen panel eases from the old display's aspect to the new one's while the pictures cross-fade (`render::spans`). The outgoing frame's shown rect is resampled into the live picture's rect and mixed in at `1 - alpha`, so drawing that one rect into the eased panel squashes both pictures by the same factor and the morph reads as one picture changing shape. The GPU engine does the same mix in `composite.wgsl`.
 
-*Why not a second screen input on `composite_into`:* it would mean two more nv12 textures, two more bind-group entries and a second sampling path in `shader.wgsl`, all of it duplicated in the CPU compositor and all of it live on every frame of every export to serve a 350 ms window. Blending the buffers instead leaves both compositors byte-identical to what they were and confines the whole feature to the frames that need it.
-
-Everything happens in nv12, the format the decoders and both compositors already agree on, so no conversion is added to the frame path.
+Everything happens in nv12, the format the decoders and both engines already agree on, so no conversion is added to the frame path.
 
 ## blend_into
 
@@ -21,10 +19,10 @@ Blend the held `prev` frame into `cur` over the destination rect, writing the re
 
 - `cur` / `prev` - the current decoded screen frame and the one latched before the switch (`FramePose::hold` named it; `SpanMix::hold_ms` says which output tick it is).
 - `prev_src: RectF` - the rect the outgoing picture occupies in `prev` (the previous span's `src`).
-- `dst: RectF` - the rect the incoming picture occupies in `cur` (the new span's `src`). *Why the destination is the NEW rect:* the compositor is given one crop rect, and it has to be the one the panel is shaped for.
+- `dst: RectF` - the rect the incoming picture occupies in `cur` (the new span's `src`). *Why the destination is the NEW rect:* the engine draws one crop rect, and it has to be the one the panel is shaped for.
 - `alpha: f32` - the weight of `cur`: 0 at the switch instant, 1 at the end of the transition.
 
-**Who calls it.** `FrameRenderer::composite_at` (`composite.md`), up to twice a frame and always with layers that are already masked. For a CLIP dissolve, `prev` is the outgoing clip's latched frame, both rects are `scene.src` (an identity resample) and the result goes to `clip_buf`; for a display switch, `prev` is the held frame, `prev_src` is its span's rect and the result goes to `mix_buf`. In both, `cur` and `prev` were masked with the privacy masks live at their own instants before they get here, and this function knows nothing about masks: it is a plain linear blend.
+**Who calls it.** `CpuEngine` (`gpu/cpu/mod.md`), up to twice a frame: first the outgoing clip, then the outgoing layout, both into the same kind of nv12 buffer. The pictures were already masked at their own instants by `render_at`; this is a plain linear blend.
 
 ### Behaviors worth knowing
 

@@ -1,4 +1,5 @@
 use crate::edit::model::EditDoc;
+use std::collections::HashSet;
 
 pub(crate) fn next_zoom_id(doc: &EditDoc) -> String {
     let n = doc
@@ -37,11 +38,32 @@ pub(crate) fn next_caption_id(doc: &EditDoc) -> String {
     let n = doc
         .captions
         .iter()
-        .filter_map(|c| c.id.strip_prefix('c').and_then(|d| d.parse::<u32>().ok()))
+        .filter_map(|c| c.id.strip_prefix("cap").and_then(|d| d.parse::<u32>().ok()))
         .max()
         .map(|m| m + 1)
         .unwrap_or(doc.captions.len() as u32);
-    format!("c{}", n)
+    format!("cap{}", n)
+}
+
+pub(crate) fn separate_caption_ids(doc: &mut EditDoc) {
+    let mut taken: HashSet<String> = std::iter::empty()
+        .chain(doc.zooms.iter().map(|x| &x.id))
+        .chain(doc.layout.iter().map(|x| &x.id))
+        .chain(doc.effects.iter().map(|x| &x.id))
+        .chain(doc.texts.iter().map(|x| &x.id))
+        .chain(doc.camera_moves.iter().map(|x| &x.id))
+        .chain(doc.speed.iter().map(|x| &x.id))
+        .chain(doc.cuts.iter().map(|x| &x.id))
+        .chain(doc.clips.iter().map(|x| &x.id))
+        .cloned()
+        .collect();
+    for i in 0..doc.captions.len() {
+        if !taken.insert(doc.captions[i].id.clone()) {
+            let id = next_caption_id(doc);
+            taken.insert(id.clone());
+            doc.captions[i].id = id;
+        }
+    }
 }
 
 pub(crate) fn next_text_id(doc: &EditDoc) -> String {
@@ -65,3 +87,7 @@ pub(crate) fn next_clip_id(doc: &EditDoc) -> String {
         .unwrap_or(doc.clips.len() as u32);
     format!("cl{}", n)
 }
+
+#[cfg(test)]
+#[path = "ids_tests.rs"]
+mod tests;

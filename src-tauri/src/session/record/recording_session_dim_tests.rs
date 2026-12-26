@@ -18,6 +18,7 @@ fn session(frames: Vec<Frame>, sink: Box<dyn FrameSink>) -> RecordingSession {
         Box::new(FakeFrameSource::new(frames)),
         sink,
         Arc::new(PauseTotals::new()),
+        FrameTimes::default(),
     )
 }
 
@@ -100,7 +101,7 @@ fn a_mismatch_after_some_frames_still_finalizes_the_prior_span_cleanly() {
     );
     s.run(&AtomicBool::new(false), &AtomicBool::new(false));
     assert_eq!(s.frames_written(), 2);
-    assert_eq!(s.frame_timestamps(), &[0, 33]);
+    assert_eq!(s.frame_timestamps(), [0, 33]);
 
     assert_eq!(
         s.stop_and_finalize().unwrap(),

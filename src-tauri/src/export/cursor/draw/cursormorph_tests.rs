@@ -1,13 +1,7 @@
 use super::*;
 
 fn spr(w: u32, h: u32) -> CursorSprite {
-    CursorSprite {
-        bgra: vec![255; (w * h * 4) as usize],
-        w,
-        h,
-        hot: (0.5, 0.5),
-        canvas_h: h,
-    }
+    CursorSprite::new(vec![255; (w * h * 4) as usize], w, h, (0.5, 0.5), h)
 }
 
 #[test]

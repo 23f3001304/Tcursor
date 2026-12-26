@@ -60,6 +60,7 @@ fn case(i: usize) -> (TextItem, u32, u32, u32) {
         in_ms: 1200,
         out_ms: 800,
         easing: "smooth".into(),
+        layer: 0,
     };
     (item, ow, oh, INSTANTS[i % 5])
 }
@@ -257,4 +258,25 @@ fn print_text_parity_table() {
         let cells: Vec<String> = f.iter().map(|v| format!("{v:.4}")).collect();
         println!("{}", cells.join(" "));
     }
+}
+
+#[test]
+fn a_long_title_is_made_to_fit_a_narrow_frame_and_left_alone_in_a_wide_one() {
+    let (mut item, ..) = case(0);
+    item.text = "How we ship a release every week".into();
+    item.style = "plate".into();
+    for (ow, oh) in [(1080, 1920), (1080, 1080), (720, 1280)] {
+        for pos in ANCHORS {
+            item.pos = pos;
+            let l = lay_one(&item, ACCENT, ow, oh, 3000).unwrap();
+            assert!(
+                l.plate[0] >= 0.0 && l.plate[0] + l.plate[2] <= ow as f32,
+                "{ow}x{oh} {pos:?}: {:?}",
+                l.plate
+            );
+        }
+    }
+    item.size = TextSize::M;
+    let wide = lay_one(&item, ACCENT, 1920, 1080, 3000).unwrap();
+    assert_eq!(wide.font_px, 1080.0 * TextSize::M.frac());
 }

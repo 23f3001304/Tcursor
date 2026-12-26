@@ -16,7 +16,13 @@ pub const POP_FROM: f32 = 0.92;
 
 pub const MAX_CHARS: usize = 42;
 pub const MAX_LINES: usize = 2;
+pub const FULL_LINE_W: f32 = 0.96;
 
+fn widest_font(ow: f32) -> f32 {
+    ow * FULL_LINE_W / (MAX_CHARS as f32 * ADV + 2.0 * PAD_X)
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct LaidCaption {
     pub lines: Vec<String>,
     pub font_px: f32,
@@ -89,7 +95,7 @@ pub fn layout(cap: &Caption, style: &CaptionStyle, ow: u32, oh: u32, t_ms: u32) 
     } else {
         1.0
     };
-    let font_px = (oh * style.height_frac()).max(8.0) * scale;
+    let font_px = (oh * style.height_frac()).max(8.0).min(widest_font(ow)) * scale;
     let line_h = font_px * LINE_H;
     let rise = if anim == CaptionAnim::Rise {
         line_h * RISE_LINES * (1.0 - ease_out(p_in))
@@ -147,6 +153,9 @@ fn reveal(cap: &Caption, anim: CaptionAnim, t: f32, ms: f32, t_ms: u32) -> (Opti
     (Some(n), a)
 }
 
+#[cfg(test)]
+#[path = "captionlayout_fit_tests.rs"]
+mod fit_tests;
 #[cfg(test)]
 #[path = "captionlayout_tests.rs"]
 mod tests;

@@ -58,3 +58,29 @@ fn preserve_corrupt_overwrites_a_stale_corrupt_sibling_from_an_earlier_crash() {
     assert_eq!(std::fs::read(corrupt_sibling(&path)).unwrap(), b"fresh-bad");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn one_slow_file_does_not_hold_up_another() {
+    use std::sync::mpsc::channel;
+    let dir = std::env::temp_dir().join(format!("tcursor-once-{}", std::process::id()));
+    let (slow, quick) = (dir.join("slow"), dir.join("quick"));
+    let (started, wait_started) = channel();
+    let (release, wait_release) = channel::<()>();
+    let other = std::thread::spawn(move || {
+        generate_once(&slow, || {
+            started.send(()).unwrap();
+            wait_release.recv().unwrap();
+            Ok(())
+        })
+    });
+    wait_started.recv().unwrap();
+    let (done, wait_done) = channel();
+    std::thread::spawn(move || {
+        generate_once(&quick, || Ok(())).unwrap();
+        done.send(()).unwrap();
+    });
+    let free = wait_done.recv_timeout(std::time::Duration::from_secs(5));
+    release.send(()).unwrap();
+    other.join().unwrap().unwrap();
+    assert!(free.is_ok(), "the quick file waited for the slow one");
+}

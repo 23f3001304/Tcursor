@@ -60,8 +60,8 @@ fn the_blend_still_lands_exactly_on_the_target() {
 fn a_moving_camera_is_not_stopped_dead_by_a_handoff() {
     let cfg = ZoomConfig::default();
     let cur = |t: u32| FramePoint {
-        x: 300 + (t as f32 * 0.6) as i32,
-        y: 540,
+        x: 300.0 + t as f32 * 0.6,
+        y: 540.0,
     };
     let a = ZoomRegion {
         start_ms: 0,
@@ -69,7 +69,7 @@ fn a_moving_camera_is_not_stopped_dead_by_a_handoff() {
         zoom_in_ms: 350,
         zoom_out_ms: 450,
         target_scale: 2.2,
-        anchor: FramePoint { x: 960, y: 540 },
+        anchor: FramePoint { x: 960.0, y: 540.0 },
         easing: Easing::Smooth,
         easing_out: Easing::Smooth,
         layer: 0,
@@ -80,7 +80,10 @@ fn a_moving_camera_is_not_stopped_dead_by_a_handoff() {
         start_ms: 2000,
         end_ms: 5000,
         layer: 1,
-        anchor: FramePoint { x: 1500, y: 540 },
+        anchor: FramePoint {
+            x: 1500.0,
+            y: 540.0,
+        },
         follow_cursor: false,
         ..a
     };

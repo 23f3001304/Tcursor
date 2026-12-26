@@ -1,5 +1,6 @@
+use crate::ai::error::AiError;
 use crate::ai::llm::ollama::OllamaModel;
-use crate::ai::plan::schema::AiRun;
+use crate::ai::plan::schema::{AiAsk, AiRun};
 use crate::session::paths::ProjectPaths;
 use std::path::PathBuf;
 
@@ -7,6 +8,7 @@ use std::path::PathBuf;
 pub async fn list_ollama_models() -> Vec<OllamaModel> {
     tauri::async_runtime::spawn_blocking(|| {
         crate::ai::llm::ollama::list_models()
+            .unwrap_or_default()
             .into_iter()
             .map(|name| OllamaModel {
                 vision: crate::ai::llm::vision::has_vision(&name),
@@ -21,27 +23,30 @@ pub async fn list_ollama_models() -> Vec<OllamaModel> {
 pub(crate) fn pick_model(
     requested: Option<String>,
     installed: &[String],
-) -> Result<String, String> {
+) -> Result<String, AiError> {
     requested
         .filter(|m| !m.is_empty() && installed.iter().any(|i| i == m))
         .or_else(|| installed.first().cloned())
-        .ok_or_else(|| {
-            "No Ollama models are installed. Pull one first, e.g.: ollama pull llama3.2".to_string()
-        })
+        .ok_or_else(AiError::no_model)
 }
 
 #[tauri::command]
-pub async fn ai_propose(folder: String, model: Option<String>) -> Result<AiRun, String> {
+pub async fn ai_propose(
+    folder: String,
+    model: Option<String>,
+    ask: Option<AiAsk>,
+) -> Result<AiRun, AiError> {
     tauri::async_runtime::spawn_blocking(move || {
         crate::ai::run::propose(
             &ProjectPaths {
                 folder: PathBuf::from(folder),
             },
             model,
+            ask,
         )
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(|_| AiError::crashed())?
 }
 
 #[cfg(test)]

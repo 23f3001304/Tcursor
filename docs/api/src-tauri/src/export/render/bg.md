@@ -28,13 +28,13 @@ pub fn reload_edit(&mut self, paths: &ProjectPaths)
 
 Rebuilds the `EditState` with the renderer's own `full_dur_ms`, so a cut or speed edit in the editor changes the time map (and every remapped region) on the next preview frame without a renderer rebuild.
 
-Refresh the `edit.json`-derived state in place (zoom/layout/regions/effects/captions/cam_moves/grade/texts/clip_mix) WITHOUT recreating the GPU compositor or re-probing dims - this is what makes a warm preview cheap. Moved here verbatim from `render/mod.rs`, plus one addition.
+Refresh the `edit.json`-derived state in place (zoom/layout/regions/effects/captions/cam_moves/grade/texts/clip_mix) without recreating the frame engine or re-probing dims - this is what makes a warm preview cheap.
 
-The fields are copied across ONE BY ONE rather than by replacing the whole struct, because `FrameRenderer` also holds the edit-independent state (the GPU compositor, the decoded background, the cursor prep) that `EditState` deliberately excludes. So every field the renderer carries out of the edit doc needs a line here as well as on `EditState` and on `FrameRenderer`. **Anything added to `EditState` must be added here too**, or it will load correctly on a cold build and then never refresh on an edit: `self.grade = es.grade;` is why changing the look in the Background panel repaints the preview instead of taking effect only on the next export, `self.texts = es.texts;` is the same for an edited text item, and `self.clip_mix = es.clip_mix;` is the same for a clip's `transition_in_ms`. That rule is now a test rather than a paragraph: `render_edit`'s `reload_edit_refreshes_every_field_edit_state_carries` reads both source files, takes the field list off the `EditState` declaration itself and fails if any one of them has no `self.x = es.x;` line here. It is a source pin rather than a behavioural test because every existing `reload_edit` test needs a real recording folder (`TCURSOR_REC`) and is `#[ignore]`d for it.
+The fields are copied across ONE BY ONE rather than by replacing the whole struct, because `FrameRenderer` also holds the edit-independent state (the frame engine, the decoded background, the cursor prep) that `EditState` deliberately excludes. So every field the renderer carries out of the edit doc needs a line here as well as on `EditState` and on `FrameRenderer`. **Anything added to `EditState` must be added here too**, or it will load correctly on a cold build and then never refresh on an edit: `self.grade = es.grade;` is why changing the look in the Background panel repaints the preview instead of taking effect only on the next export, `self.texts = es.texts;` is the same for an edited text item, and `self.clip_mix = es.clip_mix;` is the same for a clip's `transition_in_ms`. That rule is now a test rather than a paragraph: `render_edit`'s `reload_edit_refreshes_every_field_edit_state_carries` reads both source files, takes the field list off the `EditState` declaration itself and fails if any one of them has no `self.x = es.x;` line here. It is a source pin rather than a behavioural test because every existing `reload_edit` test needs a real recording folder (`TCURSOR_REC`) and is `#[ignore]`d for it.
 
 The cursor's three settings-driven filters are live-applied here rather than waiting for a rebuild: `Cursor::set_smoothness` (Smoothness), `set_idealize` (Path Idealization) and `set_tilt` (Motion Tilt), each through its `_at` variant so switching the style to `System` on a recording with no baked OS cursor also flips the path to raw and the lean to none in the same call.
 
-`bg` is rebuilt ONLY when `BackgroundSettings` actually changed (`PartialEq`), because the rebuild shells out to ffmpeg and every other kind of edit must stay cheap. When it does rebuild, `set_bg_dynamic` is re-asserted on the compositor: an edit can turn a still background into a video one or back, and the GPU upload rule differs between the two.
+`bg` is rebuilt ONLY when `BackgroundSettings` actually changed (`PartialEq`), because the rebuild shells out to ffmpeg and every other kind of edit must stay cheap. A rebuild bumps `bg_rev`, which is how the engine knows to upload it again. The words are reset and their layer cleared, so the next frame draws them with the new settings.
 
 ## background
 
@@ -50,7 +50,7 @@ This renderer's background settings. Read by the exporter to decide whether to o
 pub fn swap_bg(&mut self, buf: Vec<u8>) -> Vec<u8>
 ```
 
-Swap in one decoded VIDEO background frame, handing back the buffer it replaces so the caller can return it to its pool.
+Swap in one decoded VIDEO background frame, handing back the buffer it replaces so the caller can return it to its pool, and bump `bg_rev`.
 
 *Why a swap rather than a copy:* at 1080p this runs 60 times a second and each buffer is ~8 MB. `std::mem::replace` moves both ways and allocates nothing; the returned buffer goes straight back to `BgPipe`'s `BufPool`.
 

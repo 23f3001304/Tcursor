@@ -50,7 +50,7 @@ pub fn micro_region(start: u32, end: u32, follow: bool) -> ZoomRegion {
         zoom_in_ms: ZI,
         zoom_out_ms: ZO,
         target_scale: 2.2,
-        anchor: FramePoint { x: 960, y: 540 },
+        anchor: FramePoint { x: 960.0, y: 540.0 },
         easing: Easing::Smooth,
         easing_out: Easing::Smooth,
         layer: 0,
@@ -138,8 +138,8 @@ pub fn run(grid: Grid, cfg: &ZoomConfig, smoothness: f32) -> Run {
         r.scale.push(c.scale);
         r.cx.push(c.cx);
         r.cy.push(c.cy);
-        r.curx.push(p.x as f32);
-        r.cury.push(p.y as f32);
+        r.curx.push(p.x);
+        r.cury.push(p.y);
         r.clamped.push(at_edge);
         r.driver.push(winner(&rs, t));
         i += 1;

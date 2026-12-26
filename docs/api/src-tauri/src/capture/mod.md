@@ -10,4 +10,4 @@ Defines `Frame`, the fundamental unit of captured screen data: BGRA8 pixels with
 
 ## frame_source
 
-Defines the `FrameSource` pull trait for decoupling any capture backend from the encoder loop, and provides `FakeFrameSource` as a deterministic `VecDeque`-backed test double. Key items: `FrameSource` trait (`dimensions`, `next_frame` blocking pull, `drain_latest` non-blocking latest-frame pull), `FakeFrameSource::new` (constructs the test double from a `Vec<Frame>`).
+Defines the `FrameSource` pull trait for decoupling any capture backend from the encoder loop, and provides `FakeFrameSource` as a deterministic `VecDeque`-backed test double. Key items: `FrameSource` trait (`dimensions`, `next_frame` blocking pull), `FakeFrameSource::new` (constructs the test double from a `Vec<Frame>`).

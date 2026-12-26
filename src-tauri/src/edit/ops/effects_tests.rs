@@ -13,6 +13,7 @@ fn add_effect_appends_with_id_and_span() {
             kind: EffectKind::Spotlight,
             start_ms: 500,
             end_ms: 1500,
+            layer: None,
         },
     );
     assert_eq!(doc.effects.len(), 1);
@@ -21,6 +22,18 @@ fn add_effect_appends_with_id_and_span() {
         (500, 1500)
     );
     assert!(doc.effects[0].id.starts_with('e'));
+}
+
+#[test]
+fn an_effect_lands_on_the_row_it_is_given_and_picks_a_free_one_otherwise() {
+    let mut doc = empty();
+    for row in ["", r#","layer":3"#, "", r#","layer":0"#] {
+        let op =
+            format!(r#"{{"op":"add_effect","kind":"spotlight","start_ms":0,"end_ms":1000{row}}}"#);
+        apply_effect(&mut doc, serde_json::from_str(&op).unwrap());
+    }
+    let rows: Vec<u32> = doc.effects.iter().map(|e| e.layer).collect();
+    assert_eq!(rows, vec![0, 3, 1, 0]);
 }
 
 #[test]
@@ -33,6 +46,7 @@ fn add_effect_clamps_end_to_trim_duration() {
             kind: EffectKind::Spotlight,
             start_ms: 800,
             end_ms: 2800,
+            layer: None,
         },
     );
     assert_eq!(
@@ -50,6 +64,7 @@ fn add_effect_yields_distinct_ids() {
             kind: EffectKind::Spotlight,
             start_ms: 0,
             end_ms: 100,
+            layer: None,
         },
     );
     apply_effect(
@@ -58,6 +73,7 @@ fn add_effect_yields_distinct_ids() {
             kind: EffectKind::Spotlight,
             start_ms: 200,
             end_ms: 300,
+            layer: None,
         },
     );
     assert_ne!(doc.effects[0].id, doc.effects[1].id);
@@ -73,6 +89,7 @@ fn add_effect_auto_assigns_a_free_layer() {
             kind: EffectKind::Spotlight,
             start_ms: 0,
             end_ms: 1000,
+            layer: None,
         },
     );
     apply_effect(
@@ -81,6 +98,7 @@ fn add_effect_auto_assigns_a_free_layer() {
             kind: EffectKind::Spotlight,
             start_ms: 500,
             end_ms: 1500,
+            layer: None,
         },
     );
     assert_eq!(doc.effects[0].layer, 0);
@@ -96,6 +114,7 @@ fn update_effect_changes_supplied_fields_only() {
             kind: EffectKind::Spotlight,
             start_ms: 0,
             end_ms: 500,
+            layer: None,
         },
     );
     let id = doc.effects[0].id.clone();
@@ -130,6 +149,7 @@ fn update_effect_sets_fades() {
             kind: EffectKind::Spotlight,
             start_ms: 0,
             end_ms: 1000,
+            layer: None,
         },
     );
     let id = doc.effects[0].id.clone();
@@ -166,6 +186,7 @@ fn update_effect_sets_layer() {
             kind: EffectKind::Spotlight,
             start_ms: 0,
             end_ms: 500,
+            layer: None,
         },
     );
     let id = doc.effects[0].id.clone();
@@ -199,6 +220,7 @@ fn remove_effect_drops_by_id() {
             kind: EffectKind::Spotlight,
             start_ms: 0,
             end_ms: 100,
+            layer: None,
         },
     );
     let id = doc.effects[0].id.clone();
@@ -216,6 +238,7 @@ fn update_effect_start_past_end_pulls_end_to_match() {
             kind: EffectKind::Spotlight,
             start_ms: 1000,
             end_ms: 2000,
+            layer: None,
         },
     );
     let id = doc.effects[0].id.clone();
@@ -253,6 +276,7 @@ fn update_effect_end_before_start_pulls_start_to_match() {
             kind: EffectKind::Spotlight,
             start_ms: 5000,
             end_ms: 6000,
+            layer: None,
         },
     );
     let id = doc.effects[0].id.clone();

@@ -12,7 +12,7 @@ fn cursor_zoom(start: u32, end: u32) -> ZoomRegion {
         zoom_in_ms: 350,
         zoom_out_ms: 450,
         target_scale: 2.0,
-        anchor: FramePoint { x: 960, y: 540 },
+        anchor: FramePoint { x: 960.0, y: 540.0 },
         easing: Easing::Smooth,
         easing_out: Easing::Smooth,
         layer: 0,
@@ -36,7 +36,7 @@ fn clamp_target(c: f32, p: f32, half: f32, s: f32) -> f32 {
 #[test]
 fn static_cursor_zoom_matches_the_fixed_anchor_trajectory() {
     let cfg = ZoomConfig::default();
-    let cur = FramePoint { x: 700, y: 500 };
+    let cur = FramePoint { x: 700.0, y: 500.0 };
     let fixed = ZoomRegion {
         anchor: cur,
         follow_cursor: false,
@@ -70,8 +70,8 @@ fn moving_cursor_zoom_lands_on_the_live_cursor_with_no_second_stage() {
     let cur = |t: u32| {
         let f = (t.min(350) as f32) / 350.0;
         FramePoint {
-            x: (960.0 + 440.0 * f) as i32,
-            y: (540.0 + 220.0 * f) as i32,
+            x: 960.0 + 440.0 * f,
+            y: 540.0 + 220.0 * f,
         }
     };
     let mut s = CameraSim::new(FW, FH);
@@ -143,14 +143,20 @@ fn retimed_cursor_zoom_ignores_the_stale_anchor() {
     let cfg = ZoomConfig::default();
     let cur = |t: u32| {
         if t < 2000 {
-            FramePoint { x: 500, y: 400 }
+            FramePoint { x: 500.0, y: 400.0 }
         } else {
-            FramePoint { x: 1300, y: 700 }
+            FramePoint {
+                x: 1300.0,
+                y: 700.0,
+            }
         }
     };
     let stale = [cursor_zoom(2000, 3500)];
     let other = [ZoomRegion {
-        anchor: FramePoint { x: 1900, y: 1000 },
+        anchor: FramePoint {
+            x: 1900.0,
+            y: 1000.0,
+        },
         ..stale[0]
     }];
     let (mut sa, mut sb) = (CameraSim::new(FW, FH), CameraSim::new(FW, FH));
@@ -189,7 +195,7 @@ fn handoff_into_a_cursor_zoom_blends_toward_the_live_cursor() {
         start_ms: 0,
         end_ms: 4000,
         target_scale: 1.5,
-        anchor: FramePoint { x: 700, y: 500 },
+        anchor: FramePoint { x: 700.0, y: 500.0 },
         follow_cursor: false,
         ..cursor_zoom(0, 4000)
     };
@@ -202,7 +208,13 @@ fn handoff_into_a_cursor_zoom_blends_toward_the_live_cursor() {
         layer: 1,
         ..cursor_zoom(2000, 3000)
     };
-    let (r, cur) = ([a, b], FramePoint { x: 1300, y: 700 });
+    let (r, cur) = (
+        [a, b],
+        FramePoint {
+            x: 1300.0,
+            y: 700.0,
+        },
+    );
     let mut s = CameraSim::new(FW, FH);
     let mut c = Camera {
         cx: 0.0,

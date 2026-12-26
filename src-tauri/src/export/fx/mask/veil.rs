@@ -1,5 +1,6 @@
 use crate::export::fx::mask::privacy::PrivacyMask;
 use crate::export::fx::mask::rrect_sd;
+use rayon::prelude::*;
 
 struct Plane<'a> {
     px: &'a mut [u8],
@@ -123,7 +124,7 @@ fn blur(p: &mut Plane, m: &PrivacyMask) {
     }
     let cols: Vec<Tap> = (s[0]..s[2]).map(|x| tap(x - wx0, f, lw)).collect();
     let cover = Cover::new(m, p.scale);
-    for y in s[1]..s[3] {
+    rows(p, s).for_each(|(y, line)| {
         let (y0, y1, ty) = tap(y - wy0, f, lh);
         let (r0, r1) = (y0 * lw * ch, y1 * lw * ch);
         for (i, x) in (s[0]..s[2]).enumerate() {
@@ -132,39 +133,49 @@ fn blur(p: &mut Plane, m: &PrivacyMask) {
                 continue;
             }
             let (c0, c1, tx) = (cols[i].0 * ch, cols[i].1 * ch, cols[i].2);
-            let q = (y * p.w + x) * ch;
+            let q = x * ch;
             for c in 0..ch {
                 let top = a[r0 + c0 + c] + (a[r0 + c1 + c] - a[r0 + c0 + c]) * tx;
                 let bottom = a[r1 + c0 + c] + (a[r1 + c1 + c] - a[r1 + c0 + c]) * tx;
-                blend(&mut p.px[q + c], top + (bottom - top) * ty, k);
+                blend(&mut line[q + c], top + (bottom - top) * ty, k);
             }
         }
-    }
+    });
+}
+
+fn rows<'a>(
+    p: &'a mut Plane,
+    s: Span,
+) -> impl IndexedParallelIterator<Item = (usize, &'a mut [u8])> {
+    let row = p.w * p.ch;
+    p.px[s[1] * row..s[3] * row]
+        .par_chunks_mut(row)
+        .enumerate()
+        .map(move |(i, line)| (s[1] + i, line))
 }
 
 fn shrink(p: &Plane, [x0, y0, x1, y1]: Span, f: usize, lw: usize, lh: usize) -> Vec<f32> {
     let ch = p.ch;
     let mut a = vec![0.0f32; lw * lh * ch];
-    for y in y0..y1 {
-        let row = (y - y0) / f * lw * ch;
-        let src = &p.px[(y * p.w + x0) * ch..(y * p.w + x1) * ch];
-        for (lx, cell) in src.chunks(f * ch).enumerate() {
-            for px in cell.chunks_exact(ch) {
-                for c in 0..ch {
-                    a[row + lx * ch + c] += px[c] as f32;
+    let small = a.par_chunks_mut(lw * ch).enumerate();
+    small.for_each(|(ly, row)| {
+        let top = y0 + ly * f;
+        let hh = f.min(y1 - top);
+        for y in top..top + hh {
+            let src = &p.px[(y * p.w + x0) * ch..(y * p.w + x1) * ch];
+            for (out, cell) in row.chunks_exact_mut(ch).zip(src.chunks(f * ch)) {
+                for px in cell.chunks_exact(ch) {
+                    for c in 0..ch {
+                        out[c] += px[c] as f32;
+                    }
                 }
             }
         }
-    }
-    for ly in 0..lh {
-        let hh = f.min(y1 - y0 - ly * f);
-        for lx in 0..lw {
+        for (lx, out) in row.chunks_exact_mut(ch).enumerate() {
             let n = (f.min(x1 - x0 - lx * f) * hh) as f32;
-            for c in 0..ch {
-                a[(ly * lw + lx) * ch + c] /= n;
-            }
+            out.iter_mut().for_each(|v| *v /= n);
         }
-    }
+    });
     a
 }
 
@@ -221,41 +232,40 @@ fn pixelate(p: &mut Plane, m: &PrivacyMask) {
         edge(j0 + nj as i64, ay, p.h).max(s[3]),
     );
     let cols: Vec<i64> = (xs..xe).map(|x| idx(x, ax) - i0).collect();
-    let (mut avg, mut n) = (vec![0.0f32; ni * nj * ch], vec![0.0f32; ni * nj]);
-    for y in ys..ye {
-        let j = idx(y, ay) - j0;
-        if !(0..nj as i64).contains(&j) {
-            continue;
-        }
-        let row = &p.px[(y * p.w + xs) * ch..(y * p.w + xe) * ch];
-        for (px, &i) in row.chunks_exact(ch).zip(&cols) {
-            if (0..ni as i64).contains(&i) {
-                let at = j as usize * ni + i as usize;
-                n[at] += 1.0;
-                for c in 0..ch {
-                    avg[at * ch + c] += px[c] as f32;
+    let mut avg = vec![0.0f32; ni * nj * ch];
+    avg.par_chunks_mut(ni * ch)
+        .enumerate()
+        .for_each(|(j, out)| {
+            let mut n = vec![0.0f32; ni];
+            for y in (ys..ye).filter(|&y| idx(y, ay) - j0 == j as i64) {
+                let row = &p.px[(y * p.w + xs) * ch..(y * p.w + xe) * ch];
+                for (px, &i) in row.chunks_exact(ch).zip(&cols) {
+                    if (0..ni as i64).contains(&i) {
+                        let at = i as usize;
+                        n[at] += 1.0;
+                        for c in 0..ch {
+                            out[at * ch + c] += px[c] as f32;
+                        }
+                    }
                 }
             }
-        }
-    }
-    for (at, cnt) in n.iter().enumerate() {
-        for c in 0..ch {
-            avg[at * ch + c] /= cnt.max(1.0);
-        }
-    }
+            for (cell, n) in out.chunks_exact_mut(ch).zip(&n) {
+                cell.iter_mut().for_each(|v| *v /= n.max(1.0));
+            }
+        });
     let cover = Cover::new(m, p.scale);
-    for y in s[1]..s[3] {
+    rows(p, s).for_each(|(y, line)| {
         let row = (idx(y, ay) - j0) as usize * ni;
         for x in s[0]..s[2] {
             let k = cover.at(x, y);
             if k > 0.0 {
-                let (at, q) = ((row + cols[x - xs] as usize) * ch, (y * p.w + x) * ch);
+                let (at, q) = ((row + cols[x - xs] as usize) * ch, x * ch);
                 for c in 0..ch {
-                    blend(&mut p.px[q + c], avg[at + c], k);
+                    blend(&mut line[q + c], avg[at + c], k);
                 }
             }
         }
-    }
+    });
 }
 
 #[cfg(test)]

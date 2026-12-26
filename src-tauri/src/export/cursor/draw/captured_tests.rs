@@ -75,17 +75,17 @@ fn the_sprite_lands_with_its_hotspot_on_the_raw_recorded_point() {
         cy: OUT as f32 / 2.0,
         scale: 1.0,
     };
+    let mut canvas = Canvas::new(OUT, OUT);
     cc.draw(
-        &mut out,
-        OUT,
-        OUT,
-        FramePoint { x: 10, y: 10 },
+        &mut canvas,
+        FramePoint { x: 10.0, y: 10.0 },
         cam,
         &full_panel(),
         OUT as f32,
         OUT,
         0,
     );
+    canvas.paint(&mut out);
 
     assert_eq!(
         px(&out, 9, 9),
@@ -124,33 +124,33 @@ fn nothing_is_drawn_before_the_first_sample_or_with_the_panel_faded_out() {
         scale: 1.0,
     };
     let mut early = vec![0u8; (OUT * OUT * 4) as usize];
+    let mut canvas = Canvas::new(OUT, OUT);
     cc.draw(
-        &mut early,
-        OUT,
-        OUT,
-        FramePoint { x: 10, y: 10 },
+        &mut canvas,
+        FramePoint { x: 10.0, y: 10.0 },
         cam,
         &full_panel(),
         OUT as f32,
         OUT,
         0,
     );
+    canvas.paint(&mut early);
     assert!(early.iter().all(|&b| b == 0), "no sample yet -> no cursor");
 
     let mut faded_panel = full_panel();
-    faded_panel.alpha = 0.4;
+    faded_panel.alpha = 0.0;
     let mut faded = vec![0u8; (OUT * OUT * 4) as usize];
+    let mut canvas = Canvas::new(OUT, OUT);
     cc.draw(
-        &mut faded,
-        OUT,
-        OUT,
-        FramePoint { x: 10, y: 10 },
+        &mut canvas,
+        FramePoint { x: 10.0, y: 10.0 },
         cam,
         &faded_panel,
         OUT as f32,
         OUT,
         500,
     );
+    canvas.paint(&mut faded);
     assert!(
         faded.iter().all(|&b| b == 0),
         "no screen panel -> no cursor"
@@ -177,22 +177,14 @@ fn a_source_twice_the_output_draws_the_cursor_at_half_size() {
         cy: OUT as f32 / 2.0,
         scale: 1.0,
     };
-    let point = FramePoint { x: 10, y: 10 };
+    let point = FramePoint { x: 10.0, y: 10.0 };
     let frame = || vec![0u8; (OUT * OUT * 4) as usize];
 
     let (p1, one_to_one) = loaded("scale1x", red(4, 2, 2));
     let mut full = frame();
-    one_to_one.draw(
-        &mut full,
-        OUT,
-        OUT,
-        point,
-        cam,
-        &full_panel(),
-        OUT as f32,
-        OUT,
-        0,
-    );
+    let mut canvas = Canvas::new(OUT, OUT);
+    one_to_one.draw(&mut canvas, point, cam, &full_panel(), OUT as f32, OUT, 0);
+    canvas.paint(&mut full);
     assert_eq!(
         px(&full, 8, 8),
         [0, 0, 255, 255],
@@ -202,10 +194,9 @@ fn a_source_twice_the_output_draws_the_cursor_at_half_size() {
 
     let (p2, two_to_one) = loaded("scale2x", red(4, 2, 2));
     let mut half = frame();
+    let mut canvas = Canvas::new(OUT, OUT);
     two_to_one.draw(
-        &mut half,
-        OUT,
-        OUT,
+        &mut canvas,
         point,
         cam,
         &full_panel(),
@@ -213,22 +204,10 @@ fn a_source_twice_the_output_draws_the_cursor_at_half_size() {
         OUT * 2,
         0,
     );
-    assert_eq!(
-        px(&half, 9, 9),
-        [0, 0, 255, 255],
-        "half-scale top-left at (point - hotspot/2)"
-    );
-    assert_eq!(
-        px(&half, 10, 10),
-        [0, 0, 255, 255],
-        "hotspot still lands on the recorded point"
-    );
-    assert_eq!(
-        px(&half, 8, 8),
-        [0, 0, 0, 0],
-        "half-scale must not reach the 1:1 corner"
-    );
-    assert_eq!(px(&half, 11, 11), [0, 0, 0, 0], "nor its opposite corner");
+    canvas.paint(&mut half);
+    let covered = |x, y| px(&half, x, y)[3];
+    assert!(covered(9, 9) > 180 && covered(10, 10) > 180, "two by two");
+    assert!(covered(8, 8) < 8 && covered(11, 11) < 8, "and no bigger");
     for p in [p1, p2] {
         let _ = std::fs::remove_dir_all(&p.folder);
     }

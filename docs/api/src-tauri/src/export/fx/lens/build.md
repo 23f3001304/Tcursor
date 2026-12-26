@@ -2,7 +2,7 @@
 
 Where the glass shapes GO this frame. `lens/mod.rs` owns the types and the curves; placement is its own responsibility and lives here. It is kept out of `cursorset.rs` because the FX pass needs the answer BEFORE the cursor blit runs.
 
-**The order, and why the placement lives here.** `render::composite_at` composites the frame, asks this file where the glass is, hands that to `fx_state::render` (which refracts through it), and only THEN blits the cursor sprite on top. The lens is therefore computed one step before the thing it belongs to is drawn. Putting it in `cursorset` would mean the cursor pass computing a box, throwing it away, and the FX pass - which already ran - recomputing it.
+**The order, and why the placement lives here.** The glass is refracted by an effect pass, and the cursor sprite is stamped into the pointer layer on top, so the lens has to be placed before the passes are built (`render/fx_step.md`). Placing it in `cursorset` would compute the box in the pointer step, after the passes already needed it.
 
 ## LensFrame
 
@@ -20,7 +20,7 @@ pub struct LensFrame<'a> {
 Everything the placement needs about the frame the cursor is being drawn into, bundled so `lenses_at` takes three arguments instead of thirteen.
 
 - `cur`/`cam`/`ow`/`oh`/`screen`/`inset_w` - exactly what `cursorset::frame_placement` takes, so the lens and the sprite are placed by the same call.
-- `info`/`sw`/`sh` - the recording's `ScreenInfo` and source size, used only to convert the text-selection anchor from a raw desktop point (see `desktop_to_out`).
+- `info`/`src` - the recording's `ScreenInfo` and the shown source rect, used only to convert the text-selection anchor from a raw desktop point (see `desktop_to_out`).
 - `ev_t`/`out_t` - the two clocks. The cursor-kind track and the mouse stream are event-time; the busy animation is output-time, so a paused preview shows one pose per instant.
 - `tilt_deg` - this frame's motion lean (`Cursor::tilt_deg`). *Why the lens needs it:* the lens IS the cursor's own silhouette, so it has to tip with the sprite; a leaning glass cursor over an upright lens would bend the frame in one direction while the glass pointed in another. `lens_of` adds it to `morph_at`'s busy angle, the same sum `cursorset::draw` hands `cursormorph::draw_glass` - the glass and the frame it bends stay in step because both read this one number.
 
@@ -32,7 +32,7 @@ Everything the placement needs about the frame the cursor is being drawn into, b
 pub fn lenses_at(cp: &CursorPrep, c: &CursorSettings, f: LensFrame, plain_os: bool) -> Option<Lenses>
 ```
 
-The glass lens and/or cursor back for one frame. `None` when neither applies: the pack is not a glass one and the back is off, the screen panel is more than half faded (no screen, no cursor), or this is the plain-OS cursor.
+The glass lens and/or cursor back for one frame. `None` when neither applies: the pack is not a glass one and the back is off, the screen panel's alpha is under 0.5 (no screen, no cursor), or this is the plain-OS cursor.
 
 **Plain-OS gets nothing.** `System` on a recording that baked no cursor promises a plain arrow, not "Enhanced minus polish" - the same rule `cursorset::draw` already applies to the bounce and the trail, and `stageCursor` (`src/editor/stage/Stage.tsx`) mirrors on the preview side.
 
@@ -40,7 +40,7 @@ The glass lens and/or cursor back for one frame. `None` when neither applies: th
 
 ### Used by
 
-- `src-tauri/src/export/render/mod.rs` - `FrameRenderer::lenses`, once per composited frame.
+- `src-tauri/src/export/render/mod.rs` - `FrameRenderer::lenses`, once per rendered frame.
 
 ## lens_of
 
@@ -83,4 +83,4 @@ A raw `WH_MOUSE_LL` desktop point in OUTPUT pixels - the same three-step convers
 pub fn wants_lens(cp: Option<&CursorPrep>, c: &CursorSettings, plain_os: bool) -> bool
 ```
 
-Whether a glass shape is live at all this frame - the cheap check `render::composite_at` makes before bothering to build one. Reads `CursorPrep::glass` rather than `pack::is_glass`, because the latter reads `pack.json` off disk and this runs per frame.
+Whether a glass shape is live at all this frame - the cheap check `FrameRenderer::lenses` makes before bothering to build one. Reads `CursorPrep::glass` rather than `pack::is_glass`, because the latter reads `pack.json` off disk and this runs per frame.

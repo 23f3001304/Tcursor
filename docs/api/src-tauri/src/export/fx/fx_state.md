@@ -1,6 +1,6 @@
 # src-tauri/src/export/fx/fx_state.rs
 
-Renderer-agnostic data model and builder for per-frame click FX, spotlight, and video FX state. Provides `fx_state_at` to compute what is visually active at one frame, the `FxRenderer` trait shared by both GPU and CPU backends, the `select_fx` factory, and the `render` entry point the exporter calls once per output frame. The stateful spotlight region resolver (`region_alpha`, `SpotlightSim`) is the one piece of that state which remembers the previous frame, so it lives with the rest of the spotlight in `spot/spotlight_sim.rs` (see `docs/api/src-tauri/src/export/fx/spot/spotlight_sim.md`) and is re-exported here as `fx_state::SpotlightSim`.
+Renderer-agnostic data model and builder for per-frame click FX, spotlight, and video FX state. Provides `fx_state_at` to compute what is visually active at one frame, the `FxRenderer` trait shared by both GPU and CPU backends, the `select_fx` factory, and `passes`, which turns one frame's state into the GPU passes it needs. The stateful spotlight region resolver (`region_alpha`, `SpotlightSim`) is the one piece of that state which remembers the previous frame, so it lives with the rest of the spotlight in `spot/spotlight_sim.rs` (see `docs/api/src-tauri/src/export/fx/spot/spotlight_sim.md`) and is re-exported here as `fx_state::SpotlightSim`.
 
 Everything here takes TWO times, never one: `region_t` (output clock - `EditDoc` effect regions) and `ev_t` (event clock - the raw mouse/action streams). They are named apart in every signature so a caller cannot silently pass the wrong base; on a real recording they differ by around 800 ms.
 
@@ -126,7 +126,7 @@ Complete renderer-agnostic description of all active FX at one output frame. Bui
 ### Used by
 
 - `src-tauri/src/export/fx/fx_uniforms.rs` - `build_fx_u` converts `FxState` to the shader uniform.
-- `src-tauri/src/export/fx/fx_gpu.rs` - `GpuFx::apply` dispatches the GPU shader.
+- `src-tauri/src/export/fx/fx_gpu.rs` - `FxPass::encode` dispatches the GPU shader.
 - `src-tauri/src/export/fx/fxdraw.rs` - `CpuFx::apply` handles the software path.
 - `src-tauri/src/export/fx/videodraw.rs` - reads `FxState.video`.
 
@@ -140,7 +140,7 @@ The **Highlight rectangles** live at this frame, already projected to output pix
 
 *Why it is a `Vec` and not an `Option` like `spot`:* two spotlights at once is a lighting contradiction and `SpotlightSim` elects a winner, but two highlights over different parts of the frame must both be drawn. Masks compose; there is no winner to elect.
 
-*Why it rides the FX pass.* A highlight is a per-pixel multiply of the finished frame, and this is the one pass that already reads and writes every output pixel, so drawing it here costs no extra pass; it goes ahead of the grade so the grade takes a dimmed pixel. Like `lens`, it is **not a click effect**: `fx_state_at` never sets it, `render` attaches it afterwards, and a user who turned click animations off still gets their highlight. The renderers see the first `MAX_MASKS` here; `render` has already painted any beyond that on the CPU.
+*Why it rides the FX pass.* A highlight is a per-pixel multiply of the frame, and this is the one pass that already reads and writes every output pixel, so drawing it here costs no extra pass; it goes ahead of the grade so the grade takes a dimmed pixel. Like `lens`, it is **not a click effect**: `fx_state_at` never sets it, `passes` attaches it afterwards, and a user who turned click animations off still gets their highlight. One pass holds `MAX_MASKS` of them; `passes` makes further passes for the rest.
 
 ### FxState::lens
 
@@ -150,7 +150,7 @@ pub lens: Option<crate::export::fx::lens::Lenses>,
 
 The **glass cursor material** for this frame - the refracting lens under a `material: "glass"` pack's sprite and/or the pack-independent cursor back. `None` for a plain pack with no back, which is every recording until someone picks one. See `docs/api/src-tauri/src/export/fx/lens/mod.md`.
 
-*Why it rides the FX pass at all.* It has to refract, which means re-sampling the composited frame - and this is the one pass that has the frame uploaded as a texture. It is not a click effect, though: `fx_state_at` never sets it (it returns `lens: None`), `render` attaches it afterwards, and a user who turned click FX off still gets their glass cursor.
+*Why it rides the FX pass at all.* It has to refract, which means re-sampling the composited frame - and this is the one pass that has the frame uploaded as a texture. It is not a click effect, though: `fx_state_at` never sets it (it returns `lens: None`), `passes` attaches it afterwards, and a user who turned click FX off still gets their glass cursor.
 
 *Why it is placed before the pass rather than during it.* The sprite it belongs to is blitted AFTER this pass by `cursorset::draw`, so the box is computed one step earlier by `lens::build::lenses_at` and handed in. Both sides then read the same box (`cursormorph::sprite_box`), which is what stops the glass drifting off the cursor.
 
@@ -164,7 +164,7 @@ The project's **colour grade** for this frame: the eleven parameters `export::gr
 
 *Why it rides the FX pass.* A grade is a remap of every output pixel, and this is the one pass that already reads and writes every output pixel with the frame bound as a texture. Adding it here costs no extra pass, no extra readback and no extra upload.
 
-*Why it is not a click effect.* Like `lens`, `fx_state_at` never sets it; `render` attaches it afterwards from its own parameter. The grade is deliberately NOT gated on `ClickFxSettings.enabled`: turning click animations off must not remove the project's look, so `render` builds a state for a grade alone the same way it does for the lens, before the `!fx.enabled` early return.
+*Why it is not a click effect.* Like `lens`, `fx_state_at` never sets it; `passes` attaches it afterwards from its own parameter. The grade is deliberately NOT gated on `ClickFxSettings.enabled`: turning click animations off must not remove the project's look, so `passes` builds a state for a grade alone the same way it does for the lens.
 
 *Why it is `Option` rather than an identity value.* `params_of` returns `None` for a document that has never picked a look, which is most of them, and that `None` is what keeps an ungraded export byte-identical to one from before the grade existed: no state is built, no shader branch is taken and `pack_grade` writes zeros.
 
@@ -180,7 +180,7 @@ impl Default for FxState {
 }
 ```
 
-The inert state: no click style, no hits, no spotlight, no video FX, no lens, full intensity. Every `FxState` construction site - `fx_state_at`'s own literal, `render`'s fallback arm, the preview FX overlay (`export/preview/preview_fx.rs`'s `render_fx_overlay`, which builds the state the editor's live FX preview renders), and every literal across `fxdraw.rs`'s, `fx_uniforms_tests.rs`'s, `fx_gpu_tests.rs`'s, `preview_fx_tests.rs`'s and `preview_fx_alpha_tests.rs`'s test modules - spreads `..Default::default()` and names only the fields it cares about, so a field added to the struct costs each of those sites one line instead of requiring every site to list it explicitly.
+The inert state: no click style, no hits, no spotlight, no video FX, no lens, full intensity. Every `FxState` construction site - `fx_state_at`'s own literal, `passes`'s plain state, the preview FX overlay (`export/preview/preview_fx.rs`'s `render_fx_overlay`, which builds the state the editor's live FX preview renders), and every literal across `fxdraw.rs`'s, `fx_uniforms_tests.rs`'s, `fx_gpu_tests.rs`'s, `preview_fx_tests.rs`'s and `preview_fx_alpha_tests.rs`'s test modules - spreads `..Default::default()` and names only the fields it cares about, so a field added to the struct costs each of those sites one line instead of requiring every site to list it explicitly.
 
 `CpuFx::apply` given the default state is a byte-identical no-op: every byte of the output buffer comes back exactly as it went in. `the_default_fx_state_is_inert_and_paints_nothing` (in `fxdraw.rs`'s test module) pins this by filling a buffer with a sentinel byte, applying the default state, and asserting every byte is still the sentinel.
 
@@ -214,7 +214,7 @@ Builds the FX state for one frame. Returns `None` when nothing is active so the 
 - `sw: u32`, `sh: u32` - source screen dimensions. *Why:* `to_panel` needs these to normalize click coordinates into the panel rect.*
 - `ow: u32`, `oh: u32` - output frame dimensions. *Why:* passed to `project` to map positions to output pixels.*
 - `region_t: u32` - output time in ms. *Why:* `effects` are `EditDoc` regions, and every region list in the doc is output-time. Also becomes `Spot.t` (the shader's animation phase) so the TS preview - which sends its output-time `now` as `spotT` - renders the same phase.*
-- `ev_t: u32` - event time in ms. *Why:* the raw-stream queries (`hits_at` over the mouse log, `hold_alpha` over the action log, and the caption overlay in `render`) index streams recorded on the event clock.*
+- `ev_t: u32` - event time in ms. *Why:* the raw-stream queries (`hits_at` over the mouse log, `hold_alpha` over the action log, and the hotkey caption in `render/words.rs`) index streams recorded on the event clock.*
 - `spot_sim: &mut SpotlightSim` - the stateful spotlight resolver, carried across frames. *Why:* alpha eases across a region handoff, which needs the previous frame's driver + alpha.*
 
 ### Returns
@@ -225,7 +225,7 @@ Builds the FX state for one frame. Returns `None` when nothing is active so the 
 
 1. Compute `s_alpha` via the stateful `spot_sim: &mut SpotlightSim` (`spot_sim.resolve(effects, region_t, fx.spotlight)`): the highest-`layer` active Spotlight region wins, its alpha eases across a handoff, unioned with the flat `fx.spotlight` toggle. (Recorded hotkey holds are seeded into `effects` as regions by `edit::seed`, so regions + toggle are the only sources.)
 2. If `s_alpha > 0.0`, call `project(cur.x, cur.y, cam, ow, oh)` for the center, take the winning region's style via `spot_sim.style(effects, fx)`, and build a `Spot`. **The radius/feather are pre-scaled by the screen panel's height fraction (`scene.screen.rect.h / oh`)** so the spotlight is sized to the screen the cursor is on, not the whole output frame (fixes the layout-agnostic spotlight; the preview mirrors it via `layout.screen[3]`). `has_hole = has_webcam && scene.camera.alpha > 0.05` gates the camera-exclusion hole: when `true`, `cam_rect`/`cam_radius`/`dim_camera` come from `scene.camera.rect`/`scene.camera.radius`/`fx.spotlight_dim_camera` as before; when `false`, `cam_rect`/`cam_radius` zero out and `dim_camera` is forced to `true` REGARDLESS of the user's setting - the "no hole" representation, since `dim_camera: true` makes `draw_spot`/the GPU shader skip the un-dim branch entirely.
-3. If `fx.style` is not `None`, call `hits_at(events, ev_t, LIFE_MS)` and for each hit: convert the RAW desktop point to screen-local via `to_frame(screen, h.sx, h.sy)`, then screen-local to panel-local via `to_panel`, then project to output pixels via `project`. *Why per-hit:* the camera transform differs per frame, so each hit must be projected individually. *Why `to_frame` first:* `hits_at` hands back the exact `(sx, sy)` `hits_at`/`clickfx::Hit` stores, which come straight from the raw `WH_MOUSE_LL` event - virtual-desktop coordinates, not screen-local ones.*
+3. If `fx.style` is not `None` and the screen is on show (`scene.screen.alpha >= HIDDEN_PANEL_ALPHA`), call `hits_at(events, ev_t, LIFE_MS)` and for each hit: convert the RAW desktop point to screen-local via `to_frame(screen, h.sx, h.sy)`, then screen-local to panel-local via `to_panel`, then project to output pixels via `project`. *Why per-hit:* the camera transform differs per frame, so each hit must be projected individually. *Why `to_frame` first:* `hits_at` hands back the exact `(sx, sy)` `hits_at`/`clickfx::Hit` stores, which come straight from the raw `WH_MOUSE_LL` event - virtual-desktop coordinates, not screen-local ones.*
 4. Compute video FX alpha via `hold::hold_alpha(actions, ev_t, ..)` gated on `VideoFxHoldStart`/`VideoFxHoldEnd`. Build `VideoFx` only when `va > 0.0`; its `t` is `ev_t` too - unlike the spotlight it is not a doc region, so both its alpha and its phase follow the clock that drives it.
 5. Return `None` when all three are empty/`None`. Otherwise return `Some(FxState)`.
 
@@ -235,6 +235,7 @@ Builds the FX state for one frame. Returns `None` when nothing is active so the 
 - `spotlight_toggle_makes_a_spot_at_cursor` - spotlight enabled, no actions -> `Spot` at cursor with `alpha = 1.0` and empty `hits`; full-frame screen panel leaves `radius_frac` at its setting.
 - `spotlight_radius_scales_with_screen_panel_height` - a half-height screen panel halves `radius_frac`/`feather_frac` (screen-panel-relative sizing).
 - `a_click_makes_a_hit_in_output_space` - click at `t=0`, queried at `t=300` -> one hit with `progress > 0`.
+- `clicks_leave_no_ripple_over_the_webcam_when_the_screen_is_hidden` - a camera-only layout draws no ripple: what was clicked is not in the picture.
 - `style_none_suppresses_click_hits` - `ClickFxStyle::None` -> `hits` is empty even when clicks exist.
 - `region_and_event_clocks_are_sampled_independently` - a region `[1000, 2000]` sampled at `region_t = 1500` and a click at `ev_t = 2300` (300 ms after a down at 2000) are BOTH active, and `spot.t == 1.5` - only possible when the two bases are threaded separately.
 - `click_hit_origin_is_converted_before_panel_mapping` - `ScreenInfo { origin_x: 500, origin_y: 300, .. }` with a Down at the RAW desktop point `(500, 300)` (i.e. the screen's own origin) and a full-frame screen panel yields a hit at the panel's top-left corner, not at `x ~= 41.6%` across (the un-converted-origin bug).
@@ -260,7 +261,7 @@ Contract for GPU and CPU FX renderers. `out` is a composited BGRA buffer of `ow 
 pub fn select_fx(ow: u32, oh: u32) -> Box<dyn FxRenderer>
 ```
 
-Factory that returns the best available renderer for output dimensions `ow x oh`. Tries the GPU path first (`gpu_available()` then `GpuFx::new`); falls back to `CpuFx` if either check fails. Called once by the exporter before the render loop.
+Returns `GpuFx` when a device is available and it can be built, else `CpuFx`. Used where a single BGRA frame is processed, such as the preview overlay; the frame engines run the passes themselves.
 
 ### Inputs
 
@@ -270,42 +271,18 @@ Factory that returns the best available renderer for output dimensions `ow x oh`
 
 `Box<dyn FxRenderer>` - either `GpuFx` or `CpuFx`, selected at runtime.
 
-## render
+## passes
 
 ```rust
-pub fn render(
-    r: &dyn FxRenderer, out: &mut [u8], ow: u32, oh: u32, fx: &ClickFxSettings,
-    events: &[MouseEvent], actions: &[ActionEvent], effects: &[EffectRegion], scene: &Scene, cam: Camera, cur: FramePoint, screen: &ScreenInfo, has_webcam: bool,
-    region_t: u32, ev_t: u32, keys: &HotkeySettings, spot_sim: &mut SpotlightSim,
-    lens: Option<Lenses>, masks: Vec<MaskDraw>, grade: Option<GradeParams>,
-)
+pub fn passes(built: Option<FxState>, fx: &ClickFxSettings, lens: Option<Lenses>, masks: Vec<MaskDraw>, grade: Option<GradeParams>) -> Vec<FxState>
 ```
 
-Per-frame entry point called by the exporter after compositing the base frame. Builds FX state, applies the renderer, then overlays captions.
+The GPU passes one frame needs, in order. Empty when the frame has nothing on it.
 
-**Three of the things this pass draws are not click effects**, and all three are computed by the CALLER and merged in here rather than by `fx_state_at`: the cursor `lens`, the `masks` (highlights) and the `grade`. `fx_state_at` only runs when `fx.enabled`, so anything built inside it disappears when a user turns click animations off. **Turning click animations off must not remove a highlight**, and it must not remove the glass cursor or the project's look either. So `render` builds its state as "whatever `fx_state_at` produced, OR an otherwise-inert `FxState` if any of the three is present", then attaches all three. A blur over a password is safe from that switch for a different reason now: it is applied to the recording in `FrameRenderer::composite_at` before this pass runs, and nothing here can turn it off.
+`built` is `fx_state_at`'s result (`None` when click FX are off). `lens`, `masks` and `grade` are added here rather than inside `fx_state_at`, because turning click animations off must not remove a highlight, the glass cursor or the colour grade.
 
-### Inputs
+One pass holds `fx_uniforms::MAX_MASKS` (eight) highlights. Highlights beyond that come first, in passes of eight that carry nothing else; then one pass with the first eight, the lens, the grade and `built`. So no highlight is dropped, and the extra ones sit under the grade and the effects.
 
-- `r: &dyn FxRenderer` - the renderer selected by `select_fx`. *Why trait object:* decouples the exporter from GPU/CPU choice.*
-- `out: &mut [u8]` - composited BGRA frame; modified in-place. *Why:* FX are composited on top of the already-rendered frame without a separate allocation.*
-- `fx: &ClickFxSettings` - FX settings; `fx.enabled` is checked first as a fast exit. *Why early return:* when FX is fully disabled, no state is built and no renderer is invoked.*
-- `events`, `actions`, `effects`, `scene`, `cam`, `cur`, `screen`, `has_webcam`, `sw`, `sh`, `region_t`, `ev_t`, `spot_sim` - forwarded verbatim to `fx_state_at`. `FrameRenderer::composite_at` passes `&self.cursor.screen()` (the `Cursor`'s own `ScreenInfo`, already used for its own `to_frame` conversions in `clicks`/`path::PathModel::new`) rather than storing a second copy, and `self.has_webcam` (computed once via `paths.webcam().exists()` in `FrameRenderer::new`).
-- `keys: &HotkeySettings` - hotkey bindings forwarded to `caption::overlay`. *Why:* captions label hotkey actions and need the binding strings to construct the text.*
-- `lens: Option<Lenses>` - the glass cursor shapes for this frame, placed by `lens::build::lenses_at` before the pass because the sprite they belong to is blitted after it. See `FxState::lens`.
-- `masks: Vec<MaskDraw>` - the Highlight rectangles for this frame, projected by `fx_masks::masks_at`, in layer order. See `FxState::masks`.
-- `grade: Option<GradeParams>` - the project's colour grade, resolved once by `EditState::load` and carried on `FrameRenderer`. Like `lens` and `masks` it is attached to the state after `fx_state_at` has run, never by it. **It is not gated on `fx.enabled`:** turning click animations off must not remove the project's look, so a `Some` here builds a state on its own even when nothing else is active, and the `!fx.enabled` early return sits AFTER the renderer is applied rather than before it. See `FxState::grade`.
+### Used by
 
-### The ninth mask
-
-The GPU uniform block holds `fx_uniforms::MAX_MASKS` (eight) masks, and only highlights reach it. `render` splits the list at that point, hands the first eight to the renderer through `FxState::masks`, and paints **any beyond the eighth straight onto `out` with `maskdraw::draw_masks` before the renderer runs**. So the cap degrades instead of dropping a highlight, at two costs worth knowing: a spilled highlight is drawn by the CPU path even on a GPU machine, and because it lands before the pass it sits UNDER everything the pass draws - the kept highlights, and the grade.
-
-### Implementation
-
-1. Call `fx_state_at` only when `fx.enabled`; otherwise nothing is built from the click settings.
-2. Split `masks` at `MAX_MASKS` and CPU-paint the overflow onto `out`.
-3. `let extra = lens.is_some() || !masks.is_empty() || grade.is_some();` - if nothing was built but there IS an extra, stand up an inert `FxState` over `Default::default()` carrying only `fx.color` and `fx.intensity`, so the renderer has something to attach them to. All three bypass `fx.enabled` for the same reason: none of them is a click animation, and a user who turned click FX off still wants their highlight, their glass cursor and their look.
-4. Attach `lens`, `masks` and `grade` to whichever state exists, then `r.apply(out, ow, oh, &state)`.
-5. Return before the hotkey captions when `!fx.enabled` - those ARE a click-FX feature, and this is the one thing the toggle really does switch off.
-6. Otherwise call `click::hotkeycap::overlay(out, ow, oh, actions, keys, ev_t, fx.captions)`. *Why `ev_t`:* captions label hotkey presses read straight from the action log, which is an event-clock stream, not a doc region.
-
+- `src-tauri/src/export/render/fx_step.rs` - `FrameRenderer::fx_passes`.

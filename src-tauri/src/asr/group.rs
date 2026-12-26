@@ -49,7 +49,7 @@ fn close(caps: &mut Vec<Caption>, words: Vec<CaptionWord>) {
         return;
     };
     caps.push(Caption {
-        id: format!("c{}", caps.len()),
+        id: format!("cap{}", caps.len()),
         start_ms: first.start_ms,
         end_ms: last.end_ms,
         text: joined(&words),

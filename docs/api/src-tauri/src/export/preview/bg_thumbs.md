@@ -10,7 +10,7 @@ Built once per process into a `OnceLock`, and since 2026-09-14 kept on disk betw
 pub(crate) fn cache_key() -> String
 ```
 
-`v1:<w>x<h>:<every bundled wallpaper id, then every gradient id>` - what the disk copy was rendered from, so a new, renamed or removed wallpaper, or a resized tile, re-renders instead of serving a stale file.
+`v2:<w>x<h>:<every bundled wallpaper id, then every gradient id>` - what the disk copy was rendered from, so a new, renamed or removed wallpaper, or a resized tile, re-renders instead of serving a stale file.
 
 ## load_disk
 

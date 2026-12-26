@@ -80,7 +80,7 @@ One frame's bytes, for the tests - the only caller that wants them rather than t
 - `a_two_frame_clip_loops_so_frame_three_is_frame_one` - a 2-frame red/blue clip read three times gives back frame 1 again, at the cover-scaled output size. Needs a real ffmpeg (builds its fixture with `-f lavfi`, the way `ffmpeg_encoder`'s hardware probe builds its own); skipped, not failed, without one.
 - `dim_is_applied_to_every_streamed_frame` - the same source frame opened at `dim 0.5` equals the undimmed one put through `apply_dim(0.5)`. Same ffmpeg guard.
 
-The other half of "a video background actually reaches the screen" - that the GPU re-uploads it every frame instead of trusting a sampled content key - is `gpu_compositor::should_upload`, tested beside that key.
+The other half of "a video background actually reaches the screen" - that the GPU re-uploads it every frame instead of trusting a sampled content key - is the renderer's `bg_rev`, which `swap_bg` bumps.
 
 ### Used by
 

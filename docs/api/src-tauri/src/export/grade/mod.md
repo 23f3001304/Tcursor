@@ -114,7 +114,7 @@ pub fn params_of(s: &GradeSettings) -> Option<GradeParams>
 
 Resolves a document's grade settings into the full eleven parameters: the three stored numbers verbatim, the other eight looked up from the preset table of spec 3.2.
 
-Returns `None` when `s.is_identity()`, which is the point of the `Option`. An ungraded project must not force the FX pass to run and must not pay a per-pixel cost, so `None` means "there is no look here" rather than "here is a look that happens to do nothing". `fx_state::render` builds a state for `Some` alone, the way it already does for the cursor lens; `fxdraw::CpuFx::apply` and `pack_grade` both branch on it. An identity `GradeParams` would be a byte-identical no-op if it were ever applied (pinned by `the_identity_parameters_are_a_byte_identical_no_op_over_a_noise_frame`), but it is never built.
+Returns `None` when `s.is_identity()`, which is the point of the `Option`. An ungraded project must not force the FX pass to run and must not pay a per-pixel cost, so `None` means "there is no look here" rather than "here is a look that happens to do nothing". `fx_state::passes` builds a state for `Some` alone, the way it already does for the cursor lens; `fxdraw::CpuFx::apply` and `pack_grade` both branch on it. An identity `GradeParams` would be a byte-identical no-op if it were ever applied (pinned by `the_identity_parameters_are_a_byte_identical_no_op_over_a_noise_frame`), but it is never built.
 
 A bent knob on the `None` look is still a grade: `is_identity` checks all four fields, so an exposure of 0.05 over preset None resolves to parameters and renders.
 

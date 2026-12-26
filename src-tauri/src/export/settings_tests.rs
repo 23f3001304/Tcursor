@@ -85,3 +85,22 @@ fn serde_defaults_fill_in_missing_fields() {
     let s: ExportSettings = serde_json::from_str("{}").expect("empty object deserializes");
     assert_eq!(s, ExportSettings::default());
 }
+
+#[test]
+fn the_padding_keeps_its_share_of_the_frame_at_every_export_size() {
+    let share = |r: Resolution| {
+        let mut l = Layout::default();
+        l.resolve(Aspect::Source, r, 1920, 1080, None);
+        let inset = crate::export::coordmap::inset_rect(1920, 1080, &l).2 as f32;
+        (inset / l.out_w as f32, l.screen_radius_px / l.out_h as f32)
+    };
+    let (inset, radius) = share(Resolution::Source);
+    for r in [Resolution::P720, Resolution::P1440, Resolution::P2160] {
+        let (i, rad) = share(r);
+        assert!((i - inset).abs() < 0.002, "{r:?}: inset {i} != {inset}");
+        assert!(
+            (rad - radius).abs() < 1e-4,
+            "{r:?}: radius {rad} != {radius}"
+        );
+    }
+}

@@ -1,39 +1,26 @@
 # src-tauri/src/export/fx/text/textdraw.rs
 
-The animated text blit: the plate, the rule and the two glyph runs, painted onto the composited BGRA frame from the boxes `textlayout` produced.
+The animated text blit: the plate, the rule and the two glyph runs, painted into the words layer from the boxes `textlayout` produced.
 
 Everything about WHERE a text item sits and HOW FAR into its animation it is comes from `textlayout::texts_at`; this file only decides how the pixels land. That is the same split `captiondraw` has against `captionlayout`, and it is what lets the preview mirror the layout without mirroring the rasteriser.
 
 `src/editor/stage/text/textDraw.ts` is its twin on the 2D canvas, drawing the same four things in the same order.
 
-## overlay
+## draw
 
 ```rust
-pub fn overlay(out: &mut [u8], ow: u32, oh: u32, items: &[TextItem], accent: [u8; 3], t_ms: u32)
+pub fn draw(out: &mut [u8], ow: u32, oh: u32, laid: &[LaidText])
 ```
 
-Draw every text item that is live at `t_ms`.
+Draws the items `textlayout::texts_at` laid out for one instant. `out` is the premultiplied words layer; `ow`, `oh` its size. Does nothing when the font does not load; an item with no alpha draws nothing.
 
 ### Where it is called from
 
-`FrameRenderer::fx_pass`, between `fx_state::render` and `captiondraw::overlay`. Both halves of that position are rulings, not conveniences:
+`FrameRenderer::write_words` (`render/words.rs`), after the hotkey caption and before the spoken caption:
 
-- **After the FX pass**, so a colour grade, a spotlight scrim or a video effect does not tint a title whose colour the user explicitly chose. Effects belong to the picture; text is laid on top of it.
-- **Before the captions**, because captions are drawn last and nothing may cover them (spec 4, fit point 1). A text item placed at the bottom centre therefore COLLIDES with a caption rather than winning; the Text inspector hints that collision to the user and nothing in the renderer moves anything to avoid it, because silently relocating something the user positioned is worse than letting them see the overlap.
-
-The cursor is blitted after the whole seam returns (`FrameRenderer::composite_at`), so it stays on top of both.
-
-### Inputs
-
-- `out: &mut [u8]` - the composited BGRA frame. *Why mutable:* everything here is blended in place.
-- `ow: u32`, `oh: u32` - the output frame size, which is also what every length in the layout is a fraction of.
-- `items: &[TextItem]` - `FrameRenderer::texts`, already on the OUTPUT clock (`remap_doc` moved them there), refreshed by `reload_edit`.
-- `accent: [u8; 3]` - `Settings.ui.accent`, RGB, forwarded to `texts_at` and resolved there onto each laid item's `fill` and `rule_rgb`. One accent in the document, read by the renderer (ADDED-4).
-- `t_ms: u32` - the instant on the output clock (`FramePose::out_t`).
-
-### Returns
-
-`()`. Four no-op paths, all byte-identical: an empty item list, an instant at which nothing is live, a font that will not parse, and any individual item whose `alpha` has reached zero.
+- The words layer goes over the finished frame after the effect passes, so a grade or a spotlight does not tint a title whose colour the user chose.
+- The spoken caption is drawn after the titles so nothing covers it. A title placed bottom centre collides with it, and the Text inspector warns about that; nothing moves a title.
+- The pointer has its own layer above, so it stays on top of both.
 
 ### The paint order, per item
 
@@ -60,7 +47,7 @@ The second line draws at `0.82` of the item's alpha. It is the one look constant
 - `alpha_zero_is_a_byte_identical_no_op` - an item whose span has passed leaves a patterned buffer byte for byte identical, plate style included.
 - `the_plate_style_paints_a_scrim_and_the_bar_style_paints_a_rule_in_the_accent` - the plate darkens a white frame; the bar leaves a red-dominant pixel on a black one, which is the accent and not the white glyph fill.
 - `a_typewriter_draws_only_the_revealed_characters` - strictly more lit pixels later in the reveal than earlier.
-- `the_pass_order_is_text_over_the_effects_and_under_the_captions` - a source-order assertion over `render/fx_step.rs`, added in the task that wired the call up. It is a blunt instrument on purpose: the alternative is an end-to-end frame render inside a unit test, and this fails loudly the moment someone reorders the seam, which is the whole point of the ruling.
+- `the_pass_order_is_text_over_the_effects_and_under_the_captions` - checks the paint order in the source of the renderer.
 
 ## PLATE_RADIUS
 

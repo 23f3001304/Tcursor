@@ -5,8 +5,7 @@ use crate::events::track::cursortracker::CursorSamples;
 use crate::platform::Platform;
 use crate::ports::audio::SystemAudioPort;
 use crate::ports::capture::{
-    CaptureGeometry, CapturePort, CaptureRequest, CaptureTarget, FirstFrameSize, TargetId,
-    TargetKind, VideoSink,
+    CaptureGeometry, CapturePort, CaptureRequest, CaptureTarget, TargetId, TargetKind, VideoSink,
 };
 use crate::ports::input::{CursorShapePort, HotkeyPort, InputPort, PointerPort};
 use crate::ports::system::{SystemPort, WindowHandle};
@@ -45,16 +44,16 @@ pub struct MockCapture(Calls);
 pub struct MockSink(Calls);
 
 impl VideoSink for MockSink {
-    fn switch(
-        &mut self,
-        req: CaptureRequest,
-        on_first_frame: FirstFrameSize,
-    ) -> Result<(), String> {
+    fn switch(&mut self, req: CaptureRequest) -> Result<(), String> {
         note(&self.0, &format!("switch:{}", req.target));
-        if let Some(hook) = on_first_frame {
-            hook(GEOMETRY.w, GEOMETRY.h);
+        if let Some(mut tell) = req.on_size {
+            tell(0, GEOMETRY.w, GEOMETRY.h);
         }
         Ok(())
+    }
+
+    fn frame_times(&self) -> Vec<u64> {
+        vec![0]
     }
 
     fn stop(self: Box<Self>) -> VideoStopped {
@@ -94,12 +93,24 @@ pub struct MockInput(Calls);
 
 pub struct MockPointer;
 
+pub const MOVE: crate::events::model::MouseEvent = crate::events::model::MouseEvent {
+    t: 40,
+    kind: crate::events::model::EventKind::Move,
+    x: 7,
+    y: 9,
+    button: None,
+};
+
 pub struct MockHotkeys;
 
 pub struct MockCursorShapes;
 
 impl PointerPort for MockPointer {
-    fn set_remap(&self, _remap: Option<crate::events::remap::Remap>) {}
+    fn follow(&self, _source: crate::events::follow::Source) {}
+
+    fn so_far(&self) -> Vec<crate::events::model::MouseEvent> {
+        vec![MOVE]
+    }
 
     fn stop(self: Box<Self>) -> Vec<crate::events::model::MouseEvent> {
         Vec::new()
@@ -107,12 +118,20 @@ impl PointerPort for MockPointer {
 }
 
 impl HotkeyPort for MockHotkeys {
+    fn so_far(&self) -> (Vec<crate::actions::model::ActionEvent>, Vec<u32>) {
+        (Vec::new(), vec![40])
+    }
+
     fn stop(self: Box<Self>) -> (Vec<crate::actions::model::ActionEvent>, Vec<u32>) {
         (Vec::new(), Vec::new())
     }
 }
 
 impl CursorShapePort for MockCursorShapes {
+    fn so_far(&self) -> CursorSamples {
+        (Vec::new(), CursorLayerBuilder::default())
+    }
+
     fn stop(self: Box<Self>) -> CursorSamples {
         (Vec::new(), CursorLayerBuilder::default())
     }

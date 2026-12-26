@@ -19,7 +19,7 @@ pub(crate) fn aim(r: &ZoomRegion, cursor: FramePoint) -> (f32, f32) {
     if r.follow_cursor {
         (cursor.x as f32, cursor.y as f32)
     } else {
-        (r.anchor.x as f32, r.anchor.y as f32)
+        (r.anchor.x, r.anchor.y)
     }
 }
 

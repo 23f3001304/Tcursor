@@ -39,6 +39,10 @@ impl EventCollector {
         });
     }
 
+    pub fn so_far(&self) -> Vec<MouseEvent> {
+        self.events.clone()
+    }
+
     pub fn take(self) -> Vec<MouseEvent> {
         self.events
     }

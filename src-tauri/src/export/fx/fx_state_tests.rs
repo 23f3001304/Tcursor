@@ -86,7 +86,7 @@ fn nothing_active_is_none() {
         &[],
         &full_scene(100, 100),
         cam(),
-        FramePoint { x: 50, y: 50 },
+        FramePoint { x: 50.0, y: 50.0 },
         &scr(),
         true,
         100,
@@ -107,7 +107,7 @@ fn a_click_makes_a_hit_in_output_space() {
         &[],
         &full_scene(100, 100),
         cam(),
-        FramePoint { x: 50, y: 50 },
+        FramePoint { x: 50.0, y: 50.0 },
         &scr(),
         true,
         100,
@@ -129,7 +129,7 @@ fn style_none_suppresses_click_hits() {
         &[],
         &full_scene(100, 100),
         cam(),
-        FramePoint { x: 50, y: 50 },
+        FramePoint { x: 50.0, y: 50.0 },
         &scr(),
         true,
         100,
@@ -165,7 +165,7 @@ fn click_hit_origin_is_converted_before_panel_mapping() {
         &[],
         &full,
         cam(),
-        FramePoint { x: 600, y: 400 },
+        FramePoint { x: 600.0, y: 400.0 },
         &screen,
         true,
         1200,
@@ -205,7 +205,7 @@ fn region_and_event_clocks_are_sampled_independently() {
         &[e],
         &full_scene(100, 100),
         cam(),
-        FramePoint { x: 50, y: 50 },
+        FramePoint { x: 50.0, y: 50.0 },
         &scr(),
         true,
         100,
@@ -230,11 +230,34 @@ fn region_and_event_clocks_are_sampled_independently() {
     );
 }
 
-#[path = "fx_state_mask_tests.rs"]
-mod mask_tests;
-
 #[path = "fx_state_spot_tests.rs"]
 mod spot_tests;
 
 #[path = "fx_state_grade_tests.rs"]
 mod grade_tests;
+
+#[test]
+fn clicks_leave_no_ripple_over_the_webcam_when_the_screen_is_hidden() {
+    let at = |alpha: f32| {
+        let mut scene = full_scene(100, 100);
+        scene.screen.alpha = alpha;
+        fx_state_at(
+            &fx(ClickFxStyle::Ripple, false),
+            &[down(0)],
+            &[],
+            &[],
+            &scene,
+            cam(),
+            FramePoint { x: 50.0, y: 50.0 },
+            &scr(),
+            true,
+            100,
+            100,
+            300,
+            300,
+            &mut SpotlightSim::new(),
+        )
+    };
+    assert!(at(1.0).is_some());
+    assert_eq!(at(0.0), None);
+}

@@ -1,6 +1,6 @@
 # src-tauri/src/export/pipeline/mod.rs
 
-The 3-stage export pipeline that overlaps decode, composite, and encode. The screen and webcam decoders each run on their own thread (bodies below: `spawn_screen` and `spawn_webcam`), reading frames into pooled buffers and streaming them over bounded channels; the exporter's composite loop pulls from those channels via `ScreenPipe`/`WebcamPipe` while the encoder thread drains the composited frames. The result is that decoding frame N+1 overlaps compositing frame N overlaps encoding frame N-1, so wall time trends from `sum(decode, composite)` toward `max(decode, composite)`.
+The 3-stage export pipeline that overlaps decode, composite, and encode. The screen and webcam decoders each run on their own thread (bodies below: `spawn_screen` and `spawn_webcam`), reading frames into pooled buffers and streaming them over bounded channels; the exporter's composite loop pulls from those channels via `ScreenPipe`/`WebcamPipe` while the encoder thread drains the finished frames. The result is that decoding frame N+1 overlaps compositing frame N overlaps encoding frame N-1, so wall time trends from `sum(decode, composite)` toward `max(decode, composite)`.
 
 The screen decodes 1:1 with output frames (`ScreenPipe::next`): the screen `RawDecoder` is spawned with `-r out_fps` (same as `WebcamPipe`), so ffmpeg itself rate-converts the decode to the export's output rate and output frame k is decoded frame k regardless of whether `out_fps` matches the source capture rate - there is no frame-selection or re-timing step (re-timing against `sync.json` was the old A/V-drift bug, since a fixed-rate re-time has more/fewer frames than the recorded delivered-frame timestamps). Before this, `ScreenPipe::spawn` passed a `0.0` rate (no `-r`, native source rate), which was only correct when `out_fps` happened to equal the capture rate - any other export fps played the decoded video at the wrong speed against real-time audio. The threads only move bytes between stages and never change them. Decode-thread errors are stored in a shared `Arc<Mutex<Option<Error>>>` and surfaced on the main side (via the pipe's `next` calls or `join`), which distinguishes a real decode failure from a clean EOF (channel closed with no stored error).
 
@@ -47,7 +47,7 @@ The mux shift (ms, negative = start the track later) for ONE audio track: where 
 
 ### Returns
 
-`i64` - `(track_ms - video_start) - trim_in_q_ms`, ready for `audio_mux::mux`'s `-itsoffset`. The mic call site adds `Settings.audio_offset_ms` (the user's manual nudge) on top.
+`i64` - `(track_ms - video_start) - trim_in_q_ms`, ready for `audio_mux::Sound`'s shifts. The mic call site adds `Settings.audio_offset_ms` (the user's manual nudge) on top.
 
 ### Behaviors worth knowing
 
@@ -137,6 +137,14 @@ pub fn join(self) -> Result<()>
 
 Joins the decode thread and surfaces any stored decode error (even one the loop never observed because it never advanced that far). Drops the receiver first so a decode thread still blocked trying to send (its decoder produced more frames than the loop consumed) is released and the join cannot hang.
 
+## WALK_MS
+
+```rust
+const WALK_MS: u64 = 3000;
+```
+
+A webcam start this close to the beginning of the file is reached by reading up to it rather than seeking.
+
 ## WebcamPipe
 
 ```rust
@@ -148,35 +156,20 @@ The webcam decode thread's receiving end. The webcam decoder runs at the export'
 ## WebcamPipe::spawn
 
 ```rust
-pub fn spawn(webcam: &Path, video_start: u64, dims: (u32, u32), wc_bytes: usize, depth: usize, out_fps: u64) -> Result<WebcamPipe>
+pub fn spawn(webcam: &Path, video_start: u64, dims: (u32, u32), depth: usize, out_fps: u64) -> Result<WebcamPipe>
 ```
 
-Spawns the webcam `RawDecoder` (at `out_fps`, seeked to `video_start`, cover-cropped to `dims`) and its decode thread. Like `ScreenPipe::spawn`, spawn errors surface immediately.
+Starts the webcam decoder at the output rate, in nv12 scaled to `dims` (`RenderMeta::webcam_w`/`webcam_h`), and its thread.
 
-### Inputs
-
-- `webcam: &Path` - the webcam recording. *Why:* the decode input for the picture-in-picture panel.*
-- `video_start: u64` - ms offset to seek the webcam to, aligning it with the screen timeline. *Why:* the two streams start at different wall-clock offsets.*
-- `dims: (u32, u32)` - the `(w, h)` box the webcam is cover-cropped to (`RenderMeta::webcam_w`/`webcam_h`, from `render::meta::webcam_box`). *Why a pair, not a square side:* it is ONE box for the whole export carrying the SOURCE video's own aspect, which the compositors then cover-crop to each panel's aspect per frame - decoding at any single PANEL's aspect (or at a square) discards pixels that a differently-shaped panel later in the layout track still needs. Held on the pipe (not resent per frame) since it is fixed for the whole export.*
-- `wc_bytes: usize` - bytes per webcam frame (`dims.0 * dims.1 * 4`). *Why:* sizes the pooled buffers and the decoder assertion.*
-- `depth: usize` - channel + pool depth, as for `ScreenPipe`.
-- `out_fps: u64` - the export's resolved output frame rate (`exporter::export`'s own `out_fps`, from `ExportSettings.fps`). *Why threaded in rather than using the `OUT_FPS` constant:* the webcam decode cadence must match whatever rate the composite loop and encoder actually run at, not always exactly 60 - previously this was hardcoded to the `OUT_FPS` constant regardless of the (formerly fixed) export rate.
-
-### Returns
-
-`Result<WebcamPipe>` - the running pipe, or the decoder spawn error.
+`video_start` is where the screen's first frame falls in the webcam file. Under `WALK_MS` the pipe reads from the start and drops that many frames, which keeps the webcam's own rhythm; further in it seeks, which lays the pictures on a new grid.
 
 ## WebcamPipe::next
 
 ```rust
-pub fn next(&mut self) -> Result<Option<(Vec<u8>, u32, u32)>>
+pub fn next(&mut self) -> Result<Option<Vec<u8>>>
 ```
 
-Returns the next webcam frame `(buf, w, h)` (the `dims` `spawn` was given), blocking on the decode channel. The decode thread streams bare buffers; the dims are attached here from the pipe's own state. `Ok(None)` at EOF matches the old `read_webcam` dropping the decoder so every later frame has no camera. A stored decode error is returned as `Err`. The caller returns `buf` to the pool via `recycle` once it has been composited.
-
-### Returns
-
-`Result<Option<(Vec<u8>, u32, u32)>>` - `Some((bgra, w, h))` while frames remain; `None` at EOF.
+The next webcam frame, or `None` at the end of the file. A stored decode error is an `Err`. Return the buffer with `recycle`.
 
 ## WebcamPipe::recycle
 
@@ -184,7 +177,7 @@ Returns the next webcam frame `(buf, w, h)` (the `dims` `spawn` was given), bloc
 pub fn recycle(&self, buf: Vec<u8>)
 ```
 
-Returns a composited webcam buffer to the decode pool for reuse (silently dropped if the pool is gone). Called after `composite_at` has consumed the frame, so the ~1 MB webcam buffer is recycled rather than freed each tick.
+Returns a composited webcam buffer to the decode pool for reuse (silently dropped if the pool is gone). The frame loop calls it when a newer frame replaces the held one.
 
 ## WebcamPipe::join
 
@@ -213,11 +206,11 @@ The screen decode loop: sends `(buf, idx)` for every decoded captured frame, `id
 ## spawn_webcam
 
 ```rust
-pub(crate) fn spawn_webcam(mut dec: RawDecoder, pool: BufPool,
+pub(crate) fn spawn_webcam(mut dec: RawDecoder, mut skip: u64, pool: BufPool,
     tx: SyncSender<Vec<u8>>, err: Arc<Mutex<Option<Error>>>) -> JoinHandle<()>
 ```
 
-The webcam decode loop: one buffer per output frame (the decoder is opened 1:1 with the output grid, cover-cropped to fixed dimensions that `WebcamPipe` holds rather than repeating on every message). Same stop rules as `spawn_screen`.
+The webcam decode loop: one buffer per output frame, after dropping the first `skip` frames. Same stop rules as `spawn_screen`.
 
 ### Used by
 
@@ -226,7 +219,19 @@ The webcam decode loop: one buffer per output frame (the decoder is opened 1:1 w
 
 ## exporter
 
-Top-level export orchestrator: calls `FrameRenderer::new`, spawns the screen/webcam decode threads (`ScreenPipe`/`WebcamPipe`) and the encoder thread, then drives the per-frame composite loop via `step_camera` + `composite_at` and muxes audio. Key items: `export(paths, settings, on_progress) -> Result<()>` - single public entry point; `settings: ExportSettings` resolves output resolution/fps/quality/format.
+The export itself: `export(paths, settings, system, stop, on_progress)` and `Cancelled` (`exporter.md`).
+
+## encoder
+
+The encoder thread and the unfinished file's guard: `Encoder`, `Draft` (`encoder.md`). Private.
+
+## pngio
+
+In-process PNG decoding: `rgba`, `bgra` (`pngio.md`).
+
+## probe
+
+Video size and colour matrix from ffprobe: `VideoInfo`, `probe_video` (`probe.md`).
 
 ## plan_walk
 
@@ -238,7 +243,7 @@ The VIDEO/GIF background's decode stream - a third stream on the same output clo
 
 ## run
 
-Thin Tauri command adapter that launches the export on a background thread and bridges results to the frontend as events. Key items: `run_export(app, folder, settings)` - fire-and-forget; emits `export-progress`, `export-done`, and `export-error`.
+Thin Tauri command adapter that launches the export on a background thread and bridges results to the frontend as events. Key items: `run_export(app, folder, settings)` and `cancel_export` (`run.md`).
 
 ## ffio
 
@@ -246,7 +251,7 @@ FFmpeg and ffprobe spawn helpers, raw BGRA frame reader, and bundled-image decod
 
 ## audio_segments
 
-The time remap's kept ranges as one ffmpeg filter chain (`atrim` + `asetpts` + `atempo` per segment, `concat`), inserted by `audio_mux::mux_args`; the identity emits nothing.
+The time remap's kept ranges as one ffmpeg filter chain (`atrim` + `asetpts` + `atempo` per segment, `concat`), inserted by `audio_mux`; the identity emits nothing.
 
 ## silence
 
@@ -254,7 +259,7 @@ Remove silences: `silencedetect` over the recorded tracks, intersected, shifted 
 
 ## audio_mux
 
-Muxes the encoded silent video with microphone and/or system audio into `final.<ext>` (`<ext>` from the export's `Format`), handling all four audio combinations and applying per-track A/V sync offsets and volume gain. Key items: `mux(tmp, paths, format, mic_shift_ms, sys_shift_ms, mic_vol, sys_vol) -> Result<()>`.
+Makes the video's sound beside the frames and joins the two into `final.<ext>`. Key items: `Sound`, `SoundJob`, `join` (`audio_mux.md`).
 
 ## timeline
 

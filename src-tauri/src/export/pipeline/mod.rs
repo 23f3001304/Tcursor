@@ -1,3 +1,4 @@
+use crate::export::gpu::frame::Pixels;
 use crate::export::gpu::pool::BufPool;
 use crate::export::pipeline::ffio::RawDecoder;
 use anyhow::{anyhow, Error, Result};
@@ -106,10 +107,13 @@ impl ScreenPipe {
     }
 }
 
+// A start this close to the beginning of the file is reached by reading up to it, which keeps the
+// webcam's own rhythm. A seek has to lay its pictures on a new grid.
+const WALK_MS: u64 = 3000;
+
 pub struct WebcamPipe {
     rx: Receiver<Vec<u8>>,
     returner: Sender<Vec<u8>>,
-    dims: (u32, u32),
     err: Arc<Mutex<Option<Error>>>,
     handle: JoinHandle<()>,
 }
@@ -119,38 +123,41 @@ impl WebcamPipe {
         webcam: &Path,
         video_start: u64,
         dims: (u32, u32),
-        wc_bytes: usize,
         depth: usize,
         out_fps: u64,
     ) -> Result<WebcamPipe> {
+        let wc_bytes = Pixels::Nv12.bytes(dims.0, dims.1);
+        let (seek, skip) = match video_start {
+            0..WALK_MS => (None, (video_start * out_fps + 500) / 1000),
+            far => (Some(far), 0),
+        };
         let dec = RawDecoder::spawn(
             webcam,
             out_fps as f64,
             false,
-            Some(video_start),
+            seek,
             None,
             Some(dims),
             None,
-            "bgra",
+            "nv12",
             wc_bytes,
         )?;
         let pool = BufPool::new(depth, wc_bytes);
         let returner = pool.returner();
         let (tx, rx) = sync_channel::<Vec<u8>>(depth);
         let err = Arc::new(Mutex::new(None));
-        let handle = spawn_webcam(dec, pool, tx, err.clone());
+        let handle = spawn_webcam(dec, skip, pool, tx, err.clone());
         Ok(WebcamPipe {
             rx,
             returner,
-            dims,
             err,
             handle,
         })
     }
 
-    pub fn next(&mut self) -> Result<Option<(Vec<u8>, u32, u32)>> {
+    pub fn next(&mut self) -> Result<Option<Vec<u8>>> {
         match self.rx.recv() {
-            Ok(buf) => Ok(Some((buf, self.dims.0, self.dims.1))),
+            Ok(buf) => Ok(Some(buf)),
             Err(_) => {
                 take_err(&self.err)?;
                 Ok(None)
@@ -203,6 +210,7 @@ pub(crate) fn spawn_screen(
 
 pub(crate) fn spawn_webcam(
     mut dec: RawDecoder,
+    mut skip: u64,
     pool: BufPool,
     tx: SyncSender<Vec<u8>>,
     err: Arc<Mutex<Option<Error>>>,
@@ -210,6 +218,10 @@ pub(crate) fn spawn_webcam(
     std::thread::spawn(move || loop {
         let mut buf = pool.take();
         match dec.read_frame(&mut buf) {
+            Ok(true) if skip > 0 => {
+                skip -= 1;
+                let _ = pool.returner().send(buf);
+            }
             Ok(true) => {
                 if tx.send(buf).is_err() {
                     break;
@@ -231,9 +243,12 @@ mod tests;
 pub mod audio_mux;
 pub mod audio_segments;
 pub mod bg_pipe;
+mod encoder;
 pub mod exporter;
 pub mod ffio;
 pub mod plan_walk;
+pub mod pngio;
+pub mod probe;
 pub mod run;
 pub mod silence;
 pub mod timeline;

@@ -5,6 +5,8 @@ const BUNDLED_REL: &str = "assets/cursorpacks";
 
 const DEFAULT_REL: &str = "assets/cursors";
 
+const MAX_UP: usize = 5;
+
 static BUNDLED: OnceLock<Option<PathBuf>> = OnceLock::new();
 static DEFAULT_DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
 
@@ -23,7 +25,7 @@ pub fn resource_candidates(rel: &str, resource_dir: Option<&Path>) -> Vec<PathBu
     let mut v = Vec::new();
     if let Ok(exe) = std::env::current_exe() {
         let mut dir = exe.parent().map(Path::to_path_buf);
-        for _ in 0..3 {
+        for _ in 0..MAX_UP {
             let Some(d) = dir else { break };
             v.push(d.join(rel));
             dir = d.parent().map(Path::to_path_buf);

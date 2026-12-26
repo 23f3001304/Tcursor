@@ -1,36 +1,37 @@
 use super::*;
 use crate::actions::model::{ActionEvent, ActionKind, LayoutId};
-use crate::events::model::{EventKind, EventLog, MouseEvent, ScreenInfo};
+use crate::ai::context::take::tests::{ev, take};
+use crate::edit::captions::Caption;
+use crate::events::model::EventKind::{Down, Move};
 use crate::events::track::cursortype::{CursorTrack, CursorType};
 
-fn scr() -> ScreenInfo {
-    ScreenInfo {
-        w: 1920,
-        h: 1080,
-        origin_x: 0,
-        origin_y: 0,
-    }
-}
-fn ev(t: u32, kind: EventKind, x: i32, y: i32) -> MouseEvent {
-    MouseEvent {
-        t,
-        kind,
-        x,
-        y,
-        button: None,
-    }
-}
-fn make_log() -> EventLog {
-    EventLog {
-        started_unix_ms: 0,
-        screen: scr(),
-        events: vec![
-            ev(500, EventKind::Down, 100, 100),
-            ev(500, EventKind::Move, 100, 100),
-            ev(3500, EventKind::Down, 960, 540),
-            ev(3500, EventKind::Move, 960, 540),
+const ROOM: u32 = 100_000;
+
+fn busy_take() -> Take {
+    let mut t = take(
+        9_000,
+        vec![
+            ev(500, Down, 192, 108),
+            ev(500, Move, 192, 108),
+            ev(3_500, Down, 960, 540),
         ],
-    }
+    );
+    t.actions = vec![ActionEvent {
+        t: 2_000,
+        kind: ActionKind::SetLayout(LayoutId::CameraOnly),
+    }];
+    t.typing = vec![4_000, 4_200, 4_400];
+    t.cursor = CursorTrack {
+        samples: vec![(1_000, CursorType::IBeam), (1_500, CursorType::Arrow)],
+    };
+    t.doc.captions = vec![Caption {
+        id: "c0".into(),
+        start_ms: 600,
+        end_ms: 1_800,
+        text: "Hi, this is me".into(),
+        words: vec![],
+    }];
+    t
 }
 
 #[test]
@@ -47,157 +48,86 @@ fn region_corners_and_center() {
 }
 
 #[test]
-fn serialize_contains_expected_lines() {
-    let out = serialize(
-        &make_log(),
-        &[ActionEvent {
-            t: 2000,
-            kind: ActionKind::SetLayout(LayoutId::Camera),
-        }],
-        &CursorTrack::default(),
-        &[1000u32, 1200, 1400],
-        5000,
-        0,
-    );
-    assert!(out.starts_with("clip 5.0s, screen 1920x1080"), "{}", out);
-    assert!(out.contains("0.5s click (100,100) top-left"), "{}", out);
-    assert!(out.contains("3.5s click (960,540) center"), "{}", out);
-    assert!(out.contains("layout -> camera"), "{}", out);
-    assert!(out.contains("1.0-1.4s typing"), "{}", out);
-    assert!(out.contains("0.5-3.5s idle"), "{}", out);
-}
-
-#[test]
-fn time_ordered() {
-    let out = serialize(
-        &make_log(),
-        &[ActionEvent {
-            t: 2000,
-            kind: ActionKind::SetLayout(LayoutId::Screen),
-        }],
-        &CursorTrack::default(),
-        &[1000u32, 1100],
-        5000,
-        0,
-    );
-    let times: Vec<f64> = out
-        .lines()
-        .skip(1)
-        .filter_map(|l| {
-            l.split('s')
-                .next()
-                .and_then(|s| s.split('-').next()?.parse().ok())
-        })
-        .collect();
-    let mut sorted = times.clone();
-    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    assert_eq!(times, sorted);
-}
-
-#[test]
-fn deterministic() {
-    let (log, actions, cursor, typing) = (
-        make_log(),
-        vec![ActionEvent {
-            t: 2000,
-            kind: ActionKind::SetLayout(LayoutId::Camera),
-        }],
-        CursorTrack::default(),
-        vec![1000u32, 1200],
-    );
+fn every_kind_of_moment_has_its_own_line_in_time_order() {
     assert_eq!(
-        serialize(&log, &actions, &cursor, &typing, 5000, -800),
-        serialize(&log, &actions, &cursor, &typing, 5000, -800)
+        serialize(&busy_take(), ROOM).lines().collect::<Vec<_>>(),
+        [
+            "clip 9.0s, screen 1920x1080",
+            "0.5s click (0.10,0.10) top-left",
+            "0.6-1.8s says \"Hi, this is me\"",
+            "1.0-1.5s text field",
+            "1.8-3.5s quiet",
+            "2.0s layout -> camera_only",
+            "3.5s click (0.50,0.50) center",
+            "4.0-4.4s typing",
+            "4.4-9.0s quiet",
+        ]
     );
 }
 
 #[test]
-fn ibeam_span_emitted() {
-    let log = EventLog {
-        started_unix_ms: 0,
-        screen: scr(),
-        events: vec![],
-    };
-    let cursor = CursorTrack {
-        samples: vec![(1000, CursorType::IBeam), (2000, CursorType::Arrow)],
-    };
-    let out = serialize(&log, &[], &cursor, &[], 5000, 0);
-    assert!(out.contains("text field"), "{}", out);
+fn every_line_shifts_onto_the_documents_clock_and_captions_are_already_on_it() {
+    let mut t = busy_take();
+    t.shift = -500;
+    let out = serialize(&t, ROOM);
+    for line in [
+        "0.0s click (0.10,0.10)",
+        "0.6-1.8s says",
+        "0.5-1.0s text field",
+        "1.5s layout",
+        "3.0s click",
+        "3.5-3.9s typing",
+        "3.9-9.0s quiet",
+    ] {
+        assert!(out.contains(line), "{line} is missing from\n{out}");
+    }
 }
 
 #[test]
-fn click_timestamps_shift_onto_the_output_clock() {
-    let log = EventLog {
-        started_unix_ms: 0,
-        screen: scr(),
-        events: vec![
-            ev(3100, EventKind::Down, 100, 100),
-            ev(3100, EventKind::Move, 100, 100),
-        ],
-    };
-    let out = serialize(&log, &[], &CursorTrack::default(), &[], 5000, -800);
-    assert!(out.contains("2.3s click"), "{}", out);
-    assert!(!out.contains("3.1s click"), "{}", out);
+fn a_shift_past_the_start_stops_at_zero() {
+    let mut t = busy_take();
+    t.shift = -5_000;
+    assert!(serialize(&t, ROOM).contains("0.0s click"));
 }
 
 #[test]
-fn click_coords_convert_through_the_screen_origin_before_regioning() {
-    let log = EventLog {
-        started_unix_ms: 0,
-        screen: ScreenInfo {
-            w: 1920,
-            h: 1080,
-            origin_x: 1920,
-            origin_y: 0,
-        },
-        events: vec![ev(1000, EventKind::Down, 2880, 540)],
-    };
-    let out = serialize(&log, &[], &CursorTrack::default(), &[], 5000, 0);
-    assert!(out.contains("(960,540) center"), "{}", out);
-    assert!(!out.contains("(2880,540)"), "{}", out);
+fn a_click_on_a_second_monitor_is_told_in_that_screens_own_terms() {
+    let mut t = take(9_000, vec![ev(1_000, Down, 2880, 540)]);
+    t.log.screen.origin_x = 1920;
+    assert!(serialize(&t, ROOM).contains("click (0.50,0.50) center"));
+    let mut t = take(9_000, vec![ev(1_000, Down, -960, 540)]);
+    t.log.screen.origin_x = -1920;
+    assert!(serialize(&t, ROOM).contains("click (0.50,0.50) center"));
 }
 
 #[test]
-fn click_coords_convert_correctly_for_a_monitor_left_of_primary() {
-    let log = EventLog {
-        started_unix_ms: 0,
-        screen: ScreenInfo {
-            w: 1920,
-            h: 1080,
-            origin_x: -1920,
-            origin_y: 0,
-        },
-        events: vec![ev(1000, EventKind::Down, -960, 540)],
-    };
-    let out = serialize(&log, &[], &CursorTrack::default(), &[], 5000, 0);
-    assert!(out.contains("(960,540) center"), "{}", out);
+fn a_long_take_is_told_to_its_end_however_little_room_there_is() {
+    let events = (0..3_600).map(|i| ev(i * 1_000, Down, 100, 100)).collect();
+    let mut t = take(3_600_000, events);
+    t.typing = (0..3_600)
+        .flat_map(|i| [i * 1_000, i * 1_000 + 90])
+        .collect();
+    let full = serialize(&t, ROOM);
+    assert!(full.contains("3599.0s click"));
+    for room in [20_000, 4_000, 400] {
+        let out = serialize(&t, room);
+        assert!(tokens(&out) <= room, "{} over {room}", tokens(&out));
+        let last = out.lines().rfind(|l| l.contains("click")).unwrap();
+        assert!(last.contains("3599.0s"), "{last}");
+    }
+    assert!(serialize(&t, 400).contains("clicks, mostly top-left"));
 }
 
 #[test]
-fn layout_typing_and_idle_timestamps_shift_identically() {
-    let out = serialize(
-        &make_log(),
-        &[ActionEvent {
-            t: 2000,
-            kind: ActionKind::SetLayout(LayoutId::Camera),
-        }],
-        &CursorTrack::default(),
-        &[1000u32, 1200, 1400],
-        5000,
-        -800,
+fn the_same_recording_always_reads_the_same() {
+    assert_eq!(serialize(&busy_take(), ROOM), serialize(&busy_take(), ROOM));
+}
+
+#[test]
+fn every_frame_sent_is_listed_with_its_time_in_the_order_it_is_sent() {
+    assert_eq!(
+        frame_lines(&[2300, 14_000]),
+        "\nframe 1 at 2.3s\nframe 2 at 14.0s"
     );
-    assert!(
-        out.starts_with("clip 5.0s"),
-        "duration line must not shift: {}",
-        out
-    );
-    assert!(
-        out.contains("0.0s click (100,100) top-left"),
-        "500ms - 800ms clamps to 0: {}",
-        out
-    );
-    assert!(out.contains("2.7s click (960,540) center"), "{}", out);
-    assert!(out.contains("1.2s layout -> camera"), "{}", out);
-    assert!(out.contains("0.2-0.6s typing"), "{}", out);
-    assert!(out.contains("0.0-2.7s idle"), "{}", out);
+    assert_eq!(frame_lines(&[]), "");
 }

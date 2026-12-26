@@ -7,10 +7,26 @@ The warm-preview cache: one live `FrameRenderer` per open recording, shared by e
 ## Cached
 
 ```rust
-pub(crate) struct Cached { pub folder: String, pub mtime: Option<SystemTime>, pub aspect: Aspect, pub renderer: FrameRenderer, pub meta: RenderMeta }
+pub(crate) struct Cached { pub folder: String, pub saved: Option<u64>, pub built: Built, pub renderer: FrameRenderer, pub meta: RenderMeta }
 ```
 
-One warm preview renderer plus the key it is cached under: the project `folder`, `edit.json`'s `mtime` (the cheapest possible edit-revision stamp - one `metadata()` syscall, no JSON parse) and the doc's `aspect`. `renderer`/`meta` are what the preview commands actually use.
+One warm preview renderer plus the key it is cached under: the project `folder`, a hash of `edit.json`'s bytes (`saved`) and the settings the renderer was built with (`Built`). *Why not the file's time stamp:* two saves within one tick of the clock share it, and the preview then kept showing the first one. `renderer`/`meta` are what the preview commands actually use.
+
+## Built
+
+```rust
+pub(crate) struct Built { aspect: Aspect, cursor: (CursorStyle, String), theme: ThemeMode }
+```
+
+The settings `FrameRenderer::new` turns into pixels and `reload_edit` does not refresh: the frame shape, the cursor style and pack, and the theme the backdrop is resolved with. When one of them changes the renderer is built again. `Built::of(&EditDoc)` reads them.
+
+## saved
+
+```rust
+fn saved(paths: &ProjectPaths) -> Option<u64>
+```
+
+A hash of `edit.json`'s bytes, or `None` when it cannot be read. The file is a few kilobytes.
 
 ## WarmSlot
 
@@ -21,7 +37,7 @@ pub(crate) struct WarmSlot<T> { cell: Mutex<Option<T>>, gate: Mutex<()> }
 A one-entry cache whose entry is handed *out* to the caller for the duration of a call. Two mutexes with two different jobs:
 
 - **`cell`** - the cache itself. Locked only to remove the entry and to put it back; never across a build, a refresh, or the work. This is the mutex the "no expensive work under the cache lock" rule is about, and `cell_free()` makes it directly assertable from inside those callbacks.
-- **`gate`** - serializes callers. An entry is used `&mut` (`FrameRenderer::step_camera`/`reload_edit`/`composite_at` all mutate), so exactly one caller may hold it at a time regardless; a gate is the honest way to express that, and it has a second payoff: N callers racing a cold cache collapse into **one** build instead of each running `FrameRenderer::new` on its own. That case is not hypothetical - the editor fires six `with_warm` commands on the same mount tick, and now that they are all `async` they land on six different blocking-pool threads. (The pure "double-checked insert, drop the loser's build" shape has no gate and would let all six build; `Default::default()` on the slot is the only construction, so the gate costs one uncontended lock on the warm path.)
+- **`gate`** - serializes callers. An entry is used `&mut` (`FrameRenderer::step_camera`/`reload_edit`/`render_at` all mutate), so exactly one caller may hold it at a time regardless; a gate is the honest way to express that, and it has a second payoff: N callers racing a cold cache collapse into **one** build instead of each running `FrameRenderer::new` on its own. That case is not hypothetical - the editor fires six `with_warm` commands on the same mount tick, and now that they are all `async` they land on six different blocking-pool threads. (The pure "double-checked insert, drop the loser's build" shape has no gate and would let all six build; `Default::default()` on the slot is the only construction, so the gate costs one uncontended lock on the warm path.)
 
 `Default` is implemented by hand (not derived) so `T` needs no `Default` bound.
 
@@ -109,22 +125,24 @@ Semantics are otherwise unchanged: it reports whichever project was warmed most 
 ## reuse
 
 ```rust
-fn reuse(mut c: Cached, folder: &str, mtime: Option<SystemTime>, paths: &ProjectPaths) -> Option<Cached>
+fn reuse(mut c: Cached, folder: &str, saved: Option<u64>, paths: &ProjectPaths) -> Option<Cached>
 ```
 
-Refreshes a cached entry so it can serve `folder` at `mtime`, or returns `None` when it cannot. Checks in cost order:
+Refreshes a cached entry so it can serve `folder` with the document that is saved now, or returns `None` when it cannot. Checks in cost order:
 
 1. **Different `folder`** -> `None`. Nothing is reusable, and (unlike the old code) no `edit.json` is read to find that out.
-2. **Same `mtime`** -> `Some(c)` unchanged. The common hit: one `metadata()` syscall, no JSON parse.
-3. Otherwise `edit.json` changed, so read the doc's `aspect` (`edit::seed::load_or_seed`). A **different aspect** resizes the frame - the cached GPU compositor, background and FX are all sized for the OLD dims and cannot just refresh - so `None`, forcing a rebuild. The **same aspect** (a zoom/spotlight/settings edit) calls the cheap `FrameRenderer::reload_edit` in place, restamps `mtime`, and returns the entry. A full rebuild is ~seconds; the in-place refresh is ~microseconds, which is what keeps editing snappy.
+2. **Same `saved`** -> `Some(c)` unchanged. The common hit: one small file read, no JSON parse.
+3. Otherwise `edit.json` changed. If `Built` differs the entry cannot be refreshed (the GPU buffers, the cursor images or the backdrop were made for the old value), so `None` forces a rebuild, which takes seconds. Everything else (a zoom, a spotlight, most settings) is the cheap `FrameRenderer::reload_edit` in place, plus the four values `RenderMeta` holds a copy of: trim, sound offset and the two volumes. Then the entry is stamped with the new `saved`.
+
+Tests that render real frames: `take_tests.rs`.
 
 ## build
 
 ```rust
-fn build(folder: &str, mtime: Option<SystemTime>, paths: &ProjectPaths, system: &dyn SystemPort) -> Result<Cached, String>
+fn build(folder: &str, saved: Option<u64>, paths: &ProjectPaths, system: &dyn SystemPort) -> Result<Cached, String>
 ```
 
-Builds a cold entry: reads the doc's `aspect` (so the entry is keyed by what it was actually built for) and calls `mod.rs`'s `build_renderer`, i.e. `FrameRenderer::new` - the expensive path (event-log decode, ffprobe/ffmpeg subprocesses, wgpu pipelines, cursor-pack prep). Runs as `WarmSlot::with`'s `make`, so no cache lock is held while it does any of that.
+Builds a cold entry: reads the doc's `Built` (so the entry is keyed by what it was actually built for) and calls `mod.rs`'s `build_renderer`, i.e. `FrameRenderer::new` - the expensive path (event-log decode, ffprobe/ffmpeg subprocesses, wgpu pipelines, cursor-pack prep). Runs as `WarmSlot::with`'s `make`, so no cache lock is held while it does any of that.
 
 ## with_warm
 
@@ -133,13 +151,13 @@ pub(crate) fn with_warm<T>(session: &PreviewSession, system: &dyn SystemPort, fo
     f: impl FnOnce(&mut Cached, &ProjectPaths) -> Result<T, String>) -> Result<T, String>
 ```
 
-Runs `f` with the warm renderer for `folder`, (re)building it when the folder or the doc's aspect changes. The single place the preview cache is keyed - shared by every preview command so the warm-up logic lives exactly once. The closure receives the cached renderer plus the resolved `ProjectPaths`; its return value is owned.
+Runs `f` with the warm renderer for `folder`, (re)building it when the folder or one of the `Built` settings changes. The single place the preview cache is keyed - shared by every preview command so the warm-up logic lives exactly once. The closure receives the cached renderer plus the resolved `ProjectPaths`; its return value is owned.
 
 Every caller is an `async` command running under `tauri::async_runtime::spawn_blocking`, so nothing in here - build, refresh, or `f` - is ever on the main thread.
 
 ### Implementation
 
-Resolves `paths` and stamps `edit.json`'s `mtime`, then hands three closures to `session.slot.with`: `reuse`, `build`, and a wrapper around `f` that first stores `renderer.has_webcam()` into the session's atomic (keeping `has_webcam`'s lock-free snapshot current on every warm-renderer touch).
+Resolves `paths`, hashes `edit.json` (`saved`), then hands three closures to `session.slot.with`: `reuse`, `build`, and a wrapper around `f` that first stores `renderer.has_webcam()` into the session's atomic (keeping `has_webcam`'s lock-free snapshot current on every warm-renderer touch).
 
 `system` is threaded through to `build` only: the warm path never touches it, because a cached renderer has already read the two desktop facts it needs. It is a `&dyn SystemPort` rather than a `Platform` so this cache declares the one capability the renderer build depends on.
 

@@ -1,95 +1,110 @@
-use crate::actions::model::{ActionEvent, ActionKind, ActionLog};
-use crate::ai::plan::schema::{AiRun, ClickAt};
-use crate::ai::plan::transcript::{self, sh};
-use crate::ai::{frames, llm, plan};
-use crate::events::model::{EventKind, EventLog};
-use crate::events::track::cursortype::CursorTrack;
-use crate::events::track::typing::TypingLog;
-use crate::export::coordmap::to_frame;
+use crate::ai::brief::brief;
+use crate::ai::context::items::Items;
+use crate::ai::context::take::Take;
+use crate::ai::error::AiError;
+use crate::ai::frames::{extract, sample};
+use crate::ai::llm::ollama::{self, Turn};
+use crate::ai::llm::vision;
+use crate::ai::plan::mapping::{read_plan, Plan, Reading};
+use crate::ai::plan::narrate::why_for;
+use crate::ai::plan::schema::{AiAsk, AiRun, ClickAt};
 use crate::session::paths::ProjectPaths;
 
-pub fn propose(paths: &ProjectPaths, model: Option<String>) -> Result<AiRun, String> {
+pub fn propose(
+    paths: &ProjectPaths,
+    model: Option<String>,
+    ask: Option<AiAsk>,
+) -> Result<AiRun, AiError> {
     let t0 = std::time::Instant::now();
-    let doc = crate::edit::seed::load_or_seed(paths);
-    let dur_ms = match crate::edit::seed::true_duration_ms(paths) {
-        0 => doc.trim.out_ms,
-        t => t,
-    };
-    let log = EventLog::load(&paths.events()).map_err(|e| e.to_string())?;
-    let actions = ActionLog::load(&paths.actions())
-        .map(|a| a.actions)
-        .unwrap_or_default();
-    let cursor = CursorTrack::load(&paths.cursor());
-    let typing = TypingLog::load(&paths.typing()).ms;
-    let shift = crate::edit::seed::output_shift(paths);
-    let transcript = transcript::serialize(&log, &actions, &cursor, &typing, dur_ms, shift);
+    let ask = ask.filter(|a| !a.text.trim().is_empty());
+    let model = crate::ai::commands::pick_model(model, &ollama::list_models()?)?;
+    let can = vision::abilities(&model);
+    let take = Take::load(paths)?;
+    let picked = ask.as_ref().map_or(&[][..], |a| &a.selected);
+    let items = Items::of(&take.doc, take.dur_ms, picked);
+    let clicks = take.clicks();
 
-    let installed = llm::ollama::list_models();
-    let model_name = crate::ai::commands::pick_model(model, &installed)?;
-    let vision = llm::vision::has_vision(&model_name);
-
-    let clicks = click_points(&log, shift);
-    let layouts = layout_times(&actions, shift);
-    let images: Vec<String> = if !vision {
-        Vec::new()
+    let seen = if can.vision {
+        let times = look_at(&take, &items, &clicks, ask.as_ref());
+        extract::jpegs_at(&paths.folder.to_string_lossy(), &times, extract::LONG_EDGE)
     } else {
-        let times = frames::sample::sample_times(
-            &clicks.iter().map(|c| c.t_ms).collect::<Vec<_>>(),
-            &layouts,
-            dur_ms,
-            frames::sample::MAX_FRAMES,
-        );
-        frames::extract::jpegs_at(
-            &paths.folder.to_string_lossy(),
-            &times,
-            frames::extract::LONG_EDGE,
-        )
+        Vec::new()
+    };
+    let seen_at: Vec<u32> = seen.iter().map(|(at, _)| at.t_ms).collect();
+    let images: Vec<String> = seen
         .iter()
         .map(|(_, b)| crate::export::preview::base64_encode(b))
-        .collect()
-    };
+        .collect();
 
-    let raw = llm::ollama::chat_with_images(
-        &model_name,
-        &llm::prompt::system_prompt(vision),
-        &transcript,
-        &images,
-    )?;
-    let mut proposals = plan::mapping::proposals_from_json(&raw, dur_ms, &clicks);
-    for p in &mut proposals {
-        if p.why.is_empty() {
-            p.why = plan::narrate::why_for(p.kind, p.at_ms, &log, shift);
-        }
-    }
+    let plan = think(&take, &items, &clicks, ask.as_ref(), &seen_at, |brief| {
+        ollama::chat(&Turn {
+            model: &model,
+            system: &brief.system,
+            user: &brief.user,
+            images: &images,
+            shape: &brief.shape,
+            window: brief.window,
+            thinks: can.thinks,
+        })
+    })?;
     Ok(AiRun {
-        model: model_name,
-        vision,
+        vision: can.vision,
         frames: images.len(),
         elapsed_ms: t0.elapsed().as_millis() as u64,
-        proposals,
+        proposals: plan.proposals,
+        note: plan.note,
+        model,
     })
 }
 
-fn click_points(log: &EventLog, shift: i64) -> Vec<ClickAt> {
-    let (w, h) = (log.screen.w.max(1) as f32, log.screen.h.max(1) as f32);
-    log.events
-        .iter()
-        .filter(|e| e.kind == EventKind::Down)
-        .map(|e| {
-            let p = to_frame(&log.screen, e.x, e.y);
-            ClickAt {
-                t_ms: sh(e.t, shift),
-                x: (p.x as f32 / w).clamp(0.0, 1.0),
-                y: (p.y as f32 / h).clamp(0.0, 1.0),
-            }
-        })
-        .collect()
+pub(crate) fn think(
+    take: &Take,
+    items: &Items,
+    clicks: &[ClickAt],
+    ask: Option<&AiAsk>,
+    seen_at: &[u32],
+    answer: impl Fn(&crate::ai::brief::Brief) -> Result<String, AiError>,
+) -> Result<Plan, AiError> {
+    let raw = answer(&brief(take, items, ask, seen_at))?;
+    let reading = Reading {
+        dur_ms: take.dur_ms,
+        clicks,
+        doc: &take.doc,
+        items,
+        asked: ask.is_some(),
+        sees: !seen_at.is_empty(),
+        gone: &[],
+    };
+    let mut plan = read_plan(&raw, &reading).ok_or_else(AiError::unreadable)?;
+    for p in plan.proposals.iter_mut().filter(|p| p.why.is_empty()) {
+        p.why = why_for(p.kind, p.at_ms, &take.log, take.shift);
+    }
+    Ok(plan)
 }
 
-fn layout_times(actions: &[ActionEvent], shift: i64) -> Vec<u32> {
-    actions
-        .iter()
-        .filter(|a| matches!(a.kind, ActionKind::SetLayout(_)))
-        .map(|a| sh(a.t, shift))
-        .collect()
+fn look_at(
+    take: &Take,
+    items: &Items,
+    clicks: &[ClickAt],
+    ask: Option<&AiAsk>,
+) -> Vec<sample::FrameAt> {
+    let (asked, most) = match ask {
+        Some(a) => {
+            let picked = items.picked().map(|i| i.from + (i.to - i.from) / 2);
+            let here = a.at_ms.min(take.dur_ms.saturating_sub(1));
+            (
+                std::iter::once(here).chain(picked).collect(),
+                sample::ASKED_FRAMES,
+            )
+        }
+        None => (Vec::new(), sample::MAX_FRAMES),
+    };
+    let click_times: Vec<u32> = clicks.iter().map(|c| c.t_ms).collect();
+    sample::sample_times(
+        &asked,
+        &click_times,
+        &take.layout_times(),
+        take.dur_ms,
+        most,
+    )
 }

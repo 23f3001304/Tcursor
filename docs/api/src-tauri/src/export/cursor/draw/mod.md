@@ -12,15 +12,23 @@ Submodule (`cursor/draw/captured.rs`). The REAL OS cursor, composited from the l
 
 ## cursordraw
 
-Submodule (`cursor/draw/cursordraw.rs`). CPU rasterizer for the Enhanced synthetic cursor: sprite placement, click-bounce scale animation, and motion trail blending, clipped to the screen panel. Key items: `CursorSprite`, `decode_sprite`, `bounce_scale`, `draw_cursor`, `draw_cursor_posed`, `apply_enhanced` - full per-symbol docs in `cursor/draw/cursordraw.md`.
+Submodule (`cursor/draw/cursordraw.rs`). Click bounce, cursor size, and the stamps of the streak and the sprite. Key items: `bounce_scale`, `cursor_px`, `Look`, `draw_cursor` (`cursordraw.md`).
 
 ## cursormorph
 
 Submodule (`cursor/draw/cursormorph.rs`). Cross-fading one cursor STATE into the next, for a `material: "glass"` pack only - the arrow does not cut to the I-beam, it dissolves through a moving box between the two poses. Key items: `morph_box`, `MorphState` - full per-symbol docs in `cursor/draw/cursormorph.md`.
 
-## cursorxform
+## sprite
 
-Submodule (`cursor/draw/cursorxform.rs`). The rotated/scaled blit the animated busy cursor needs: destination-driven inverse mapping with premultiplied bilinear sampling, reached only when `BusyPose::is_identity` is false so every still cursor keeps `cursordraw`'s nearest-neighbour fast path. Key item: `blit_transformed` - full per-symbol docs in `cursor/draw/cursorxform.md`.
+Submodule (`cursor/draw/sprite.rs`). The decoded sprite and its filtered sampling: `Art`, `CursorSprite`, `decode_sprite` (`sprite.md`).
+
+## stamp
+
+Submodule (`cursor/draw/stamp.rs`). The sprite copies of one frame and their rasterizer: `Clip`, `Stamp`, `Canvas` (`stamp.md`).
+
+## trail
+
+Submodule (`cursor/draw/trail.rs`). The pointer's last tenth of a second and its motion streak: `TRAIL_MS`, `Trail` (`trail.md`).
 
 ## tilt
 

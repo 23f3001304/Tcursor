@@ -1,6 +1,6 @@
 # src-tauri/src/export/camera/jank_metrics.rs
 
-Jank metrics for the camera probe: first and second differences of a `Run` (`jank_scene.md`), expressed in the unit the viewer perceives (OUTPUT pixels of on-screen motion per frame), plus the spike ranking and the hypothesis classifier the probe's report tables are built from. Included under `#[cfg(test)]` from `camera/mod.rs`; `jank_probe_tests.rs`'s `mod filter` is where the fingerprint `0x58da_34b7_41e9_0fd3` over one of these runs is pinned, the number that must not move.
+Jank metrics for the camera probe: first and second differences of a `Run` (`jank_scene.md`), expressed in the unit the viewer perceives (OUTPUT pixels of on-screen motion per frame), plus the spike ranking and the hypothesis classifier the probe's report tables are built from. Included under `#[cfg(test)]` from `camera/mod.rs`; `jank_probe_tests.rs`'s `mod filter` is where the fingerprint `0x0344_71a2_2d18_869f` over one of these runs is pinned, the number that must not move.
 
 ## Series
 

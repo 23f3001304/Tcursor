@@ -1,63 +1,80 @@
 # src-tauri/src/export/pipeline/exporter.rs
 
-Top-level export orchestrator and the **composite stage** of the 3-stage decode -> composite -> encode pipeline. It loads a `FrameRenderer` from `render.rs` (which owns all per-frame compositing state), starts the screen/webcam decode threads via `ScreenPipe`/`WebcamPipe` (`pipeline.rs`), spawns the encoder thread, drives the per-frame composite loop, and muxes audio into `final.mp4`. All per-frame render logic (camera sim, compositor, FX overlays, cursor) lives in `render::FrameRenderer`; the decode threads and the encoder each run concurrently, connected by bounded channels with recycled buffer pools (`pool.rs`), so decoding frame N+1 overlaps compositing frame N overlaps encoding frame N-1. Output is byte-identical to the old sequential loop - only the overlap and buffer recycling changed.
+The export from start to finish: build the renderer, start the sound, start the encoder and decoders, run the frame loop, join sound and picture into `final.<ext>`.
+
+## DEPTH
+
+```rust
+const DEPTH: usize = 6;
+```
+
+Channel and buffer pool depth of the decode pipes.
+
+## GIF_MAX_FPS
+
+```rust
+const GIF_MAX_FPS: u64 = 50;
+```
+
+A GIF counts delays in hundredths of a second and players slow anything under two of them down.
+
+## Cancelled
+
+```rust
+#[derive(Debug)]
+pub struct Cancelled;
+```
+
+The error of a cancelled export ("the export was cancelled"). `run_export` recognises it and reports cancellation, not failure.
+
+## Cancelled::fmt
+
+```rust
+fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result
+```
+
+The message above.
+
+## open_pipes
+
+```rust
+fn open_pipes(paths: &ProjectPaths, r: &FrameRenderer, meta: &RenderMeta, out_fps: u64) -> Result<frame_loop::Pipes>
+```
+
+Spawns the screen pipe (never seeked), the webcam pipe when `webcam.mp4` exists, and the background video pipe when the background is a video. A background that fails to open is logged and its still first frame stays.
 
 ## export
 
 ```rust
-pub fn export(paths: &ProjectPaths, settings: ExportSettings, system: &dyn SystemPort, on_progress: impl Fn(u8)) -> Result<Vec<String>>
+pub fn export(paths: &ProjectPaths, settings: ExportSettings, system: &dyn SystemPort, stop: &AtomicBool, on_progress: impl Fn(u8)) -> Result<Vec<String>>
 ```
 
-**Since the time remap** the loop no longer iterates recording frames between trim bounds: it takes the renderer's `TimeMap::frame_plan` (the recording frame every output frame shows; exactly `k_in ..= k_last` for a trim-only doc, skips for cuts and fast spans, repeats for slow motion) and hands the walk to `frame_loop::run` (`frame_loop.md`), which rides `FrameRenderer::walk_plan` so the camera steps once per OUTPUT frame while the decoders advance sequentially through the recording. An empty plan (everything cut) is refused with a message - checked once `map`/`plan` are built, which in the function's own order is AFTER the encoder thread and the screen, webcam and background decode threads are already spawned, not before them. Progress, encoder timestamps and the mux length count output frames; the audio shift uses `audio_segments::audio_origin_q(&plan, out_fps)` where it used `k_in`, the frame-floored time of the EARLIEST source frame the plan uses rather than of its first entry - `plan[0]` alone stopped being safe once clips could reorder, since the clip that plays FIRST can open on a LATER source frame than one that plays after it, which would measure that later branch's `atrim=start=` from a point past its own start and ask ffmpeg for a negative number; on a monotone plan the two are the same value, so nothing moves for an existing project - and the mux receives the kept segments (`audio_segments::audio_segs`) so the audio is cut and re-timed to match the frames, each branch of a multi-segment chain now also opening and closing on a 20 ms `afade` so a clip join clicks no more than a cut join always has.
-
-**Since the clip list** the plan carries clip joins. Beside the plan, `export` hands `frame_loop::run` the map's `clip_spans(out_fps)` and a `ClipDecode` holding the two source paths and the decode shapes, so the loop can throw the screen and webcam decoders away and start them again on the next clip. It does that at BACKWARDS joins only (ruling B4-R14): a reorder is the one thing a forward-only decoder cannot serve, while a split or an edge-trim in output order is decoded through exactly as a cut is. The exporter still owns the FIRST spawn and makes it with `seek_ms: None`, the command it always made, which is what keeps a document with no clips identical: one span, no join, `base == 0`, today's argv. The starting log line names the clip count beside the segment count so a support log says which of the two paths ran. The `ClipDecode` carries only what a respawn wants. It used to carry `meta.sw`/`meta.sh` too, and the `Pipes` literal an empty `mix_scratch`, for the clip cross-dissolve to blend with; that blend now happens inside `FrameRenderer::composite_at` (`composite.md`), which has its own dims and scratch buffers, so the loop only hands it the latched outgoing frame (`frame_loop.md`).
-
-That identity is a measured guarantee, not an argument. Export a real recording before and after a change to this path and compare the decoded frames:
-
-```
-ffmpeg -v error -i final.mp4 -an -f framemd5 -
-```
-
-The two outputs must `diff` clean, for a document with no clips and for one with cuts and speed spans. A split clip list that keeps the clips in order must in turn reproduce the unsplit export exactly, camera panel included: the map's outer edges are the first clip's start and the last clip's end (`remap_spans.md`), so the plan is the same plan, and since nothing is respawned at a forward join the decode sequence is the same sequence. A reorder is the case that really respawns, and the thing to check there is that the export succeeds and that its frames after the join are not all the same picture; its frame COUNT is `ceil(E') - ceil(S') + 1` against the unsplit `floor(E') - floor(S') + 1` (each bound `* fps / 1000`), which is PLUS one when only the take's end sits off a frame boundary, MINUS one when only its start does, and zero when both are aligned or both are off - the count is never a function of the end alone. That is `frame_bounds`' rule, derived in full in `remap_spans.md`, and not this loop's.
-
-Renders the recording at `paths` into `paths.folder/final.<ext>` (`<ext>` from `settings.format`).
+Renders the recording into `paths.folder/final.<ext>`.
 
 ### Inputs
 
-- `paths: &ProjectPaths` - project folder root; all asset paths are derived from it (`events.json`, `actions.json`, `video.raw`, optional `webcam.raw`, mic/system audio, `sync.json`, `edit.json`, `cursor.json`). *Why a single struct:* avoids threading individual file paths through every subsystem call.
-- `settings: ExportSettings` (`export::settings::ExportSettings`) - the user's chosen resolution, fps, quality (CRF), and container format. *Why one struct:* every downstream consumer (`Layout`, the encode loop, `FfmpegFrameSink`, `audio_mux::mux`) needs a different slice of it, so passing the whole struct once avoids re-deriving values. `ExportSettings::default()` reproduces today's export exactly (Source resolution, 60fps, CRF 24, MP4/H.264) - see the back-compat tests in `settings.rs`/`ffmpeg_args.rs`.
-- `system: &dyn SystemPort` - the desktop facts the export build needs: `primary_refresh_hz` for `capture_fps` (step 1) and, through `FrameRenderer::new`, `os_prefers_dark`. *Why a parameter since Batch D:* both used to be free-function calls into a `#[cfg]`-gated platform module from inside the export, which is a hidden OS dependency in the one tree that is the reference for everything else. `run_export` resolves `Arc<Platform>` from app state and passes the port down; the `#[ignore]`d `export_bench` builds its own.
-- `on_progress: impl Fn(u8)` - callback receiving 0..=100 each time the percentage advances. *Why a callback:* the Tauri layer (in `run.rs`) wires this to `app.emit("export-progress", p)`; keeping it external lets the export logic stay testable without a live app handle.
+- `paths` - the project folder.
+- `settings` - resolution, frame rate, quality (CRF) and format.
+- `system` - `primary_refresh_hz` for the capture rate, and `os_prefers_dark` through the renderer.
+- `stop` - set it to cancel; it is checked before every frame.
+- `on_progress` - called with 0..=100 when the percentage changes.
 
 ### Returns
 
-`Result<Vec<String>>`. On success `final.<ext>` exists at `paths.folder` and the `Vec` carries the export's non-fatal WARNINGS - things that produced a real file but not the one the user asked for, which used to be swallowed silently. Today that is the webcam: either a decode that FAILED (`WebcamPipe::next` returning `Err`) or one that legitimately produced ZERO frames (a container this ffmpeg build cannot open, a zero-byte file from an interrupted `append_webcam`, an `-ss` past its end). Neither is worth throwing away an otherwise-correct export, since the screen is the deliverable and the camera is one panel of it. The exact wording comes from `pipeline::webcam_warning`, which distinguishes zero frames (panel ABSENT) from a part-way failure (panel present but FROZEN on the last decoded frame, via the `last_webcam` hold) - two different files that must not be described the same way. `run_export` emits each as an `export-warning` event before `export-done`.
-
-On error the raw `anyhow::Error` propagates (including any decode-thread error surfaced by `ScreenPipe`/`WebcamPipe` - which, since `RawDecoder` now classifies a closed stdout by ffmpeg's EXIT STATUS, includes a failed screen decode carrying ffmpeg's own stderr tail).
+Warnings about things left out: an unreadable sound track, a webcam that failed. Errors on any failure, including `Cancelled`.
 
 ### Implementation
 
-1. Compute `capture_fps = system.primary_refresh_hz().min(60)` - the same display-refresh-derived value the old unconditional `fps` parameter used, now serving two roles: `FrameRenderer::new`'s capture-rate fallback (unchanged meaning, `build_timeline`'s last-resort denominator) and `settings.fps.resolve_hz(capture_fps)`'s own fallback for `Fps::Source` (so `Source` reproduces the old formula exactly without a second display query). `out_fps = settings.fps.resolve_hz(capture_fps)` is the export's actual output frame rate (`F30`/`F60` are fixed regardless of the display; `F60` is the default).
-2. Call `FrameRenderer::new(paths, Layout::default(), capture_fps, settings.resolution, None, system)` to get `(renderer, meta)` (`None` = no preview downscale - a full export build). The renderer owns the event log, settings, compositor, FX renderer, camera sim, cursor state, and background. `meta` carries everything needed to drive the loop (`screen_bytes`, `webcam_w`/`webcam_h`, `video_start`, `video_end`, `tl`, `out_w`, `out_h`, `audio_offset_ms`, `trim`, `mic_volume`, `sys_volume`).
-3. Open a `FfmpegFrameSink` writing to `tmp_export.<ext>` (`<ext>` from `settings.format`) via `new_medium(tmp_str, out_w, out_h, out_fps as f64, settings.format, settings.quality_crf)`. Build an `out_pool` (`BufPool`, `depth` output buffers) and spawn an encoder thread draining a `sync_channel(4)`; after pushing each `Frame` the encoder recycles its ~33 MB `bgra` buffer back into `out_pool`.
-4. Start the decode threads: `ScreenPipe::spawn(..., out_fps)` (screen video) and, if `paths.webcam()` exists, `WebcamPipe::spawn(..., out_fps)` (webcam) - both decode at the resolved output rate, so either stream stays 1:1 with output frames even when `out_fps` differs from the capture rate. Spawn errors surface here. There is deliberately NO black zero-frame fallback buffer any more (it used to be an all-black nv12 frame, Y=16/U=V=128): it turned an unreadable `video.mp4` into a full-length black export that reported success.
-4b. If the doc's background is a VIDEO/GIF asset that really exists (`scene::background::video_source`), open a third decode stream, `BgPipe::open(..., r.background().dim_clamped(), depth, out_fps)`. Failing to open it is logged and then ignored: the still first frame `FrameRenderer` already built stays as the whole background, which is a worse-looking export but still an export.
-5. Build `frame_loop::Pipes`, wrapping the three decode handles steps 4/4b already spawned with the display-switch and clip-dissolve latch state beside them (`held`/`clip_held`, `None` until first used). Then `let map = r.time_map().clone(); let plan = map.frame_plan(out_fps);` - this IS the trim/cut/speed/clip resolution now: `FrameRenderer::new` already built `map` from the doc's `Trim`, cuts, speed spans and clips in step 2, so there is no separate trim gate left to resolve here, and an untrimmed, unsplit doc's `plan` is still exactly `trim_frame_bounds`' own `k_in ..= k_last` (`a_trim_only_map_reproduces_trim_frame_bounds_exactly`, `remap.md`) - the back-compat guard, now that nothing calls `trim_frame_bounds` directly any more. An EMPTY plan (everything cut) is refused with `"everything is cut - there is nothing to export"`. `map.clip_spans(out_fps)` gives `spans`, and `total_out = plan.len()` is the frame count the starting log line, the progress denominator and (later, as `sent`) the mux length all use.
-6. Build a `Clock { video_start, out_fps }` and a `ClipDecode` (the two source paths and the decode shapes a clip respawn needs), then hand `pipes` and all of it to `frame_loop::run(&mut r, &mut pipes, &plan, &spans, &dec, &paths.video(), &clock, (out_w, out_h), &out_pool, &tx, &on_progress)`, which rides `FrameRenderer::walk_plan` for the rest of the export: the per-clip join (`clip_spans`, `plan_walk::join_at`), the outgoing-clip latch and the backwards-only respawn, the background feed, the webcam hold and the hand-over of the latched clip frame are all `frame_loop.md`'s, not this function's, from here on (the clip dissolve itself is blended by `FrameRenderer::composite_at`). Returns `(sent, timing)`, the frame count actually sent to the encoder and the per-stage timing split.
-7. Drop the encoder channel; `join` the screen pipe (surfacing any stored decode error as an `Err`), then the background pipe (log-only, same reasoning as the webcam below), then the webcam pipe - whose join error is folded into `wc_fail` as a WARNING instead, since by this point every frame is composited and encoded, so a webcam fault surfacing late must not fail a finished export - then the encoder thread (surfacing any encode panic). Build the warning from `webcam_warning(had_webcam, wc_fail, wc_frames)`.
-8. `exporter_report::log_timing` writes the per-stage timing breakdown to `%TEMP%/tcursor-export-timing.txt` - `decode` is time blocked on the decode channels (`Pipes::advance` plus the background feed), `composite` is `composite_at` (which now includes the privacy masks and both dissolves) plus the copy `to_hold` makes, `encode_wait` is the channel send; `step_camera` itself runs inside `FrameRenderer::walk_plan`, before `frame_loop::run`'s callback starts either clock, so its own cost lands in neither bucket. With overlap, total trends toward `max(decode, composite)` rather than their sum.
-9. Compute audio shift with `pipeline::audio_shift_ms` from `meta.tl.mic_ms`/`meta.tl.system_ms`, `meta.audio_offset_ms`, AND `trim_in_q = audio_segments::audio_origin_q(&plan, out_fps)` - the frame-floored time of the EARLIEST source frame the plan uses, not `k_in * 1000 / out_fps`: `plan[0]` alone stopped being a safe stand-in for it once clips could reorder, since the clip that plays first can open on a later source frame than one that plays after it (the paragraph above this walkthrough works the failure case through). Once trimmed, the video's own first frame shows that source content, so both tracks shift earlier by the same amount; subtracting the unquantised source time instead advanced the audio further than the picture, up to a full frame (33 ms at 30 fps) of lip-sync lead for the whole export. Compute `out_dur_ms = (sent * 1000) / out_fps`, the video's own duration built from the frame count `frame_loop::run` actually sent in step 6 rather than the plan's own length, so an export whose encoder channel closes early does not claim audio for frames it never wrote; build `segs = audio_segments::audio_segs(&map, out_fps, trim_in_q)`, the kept audio ranges cut and re-timed the same way the frames were; call `mux(&tmp, paths, settings.format, mic_shift, sys_shift, meta.mic_volume, meta.sys_volume, out_dur_ms, &segs)` - `out_dur_ms` still caps the muxed audio to the video's actual length, and `segs` is the argument that makes a multi-segment or reordered take's audio follow the cuts rather than playing on as one continuous track.
+1. `capture_fps` is the display refresh, at most 60. The output rate is `settings.fps.resolve_hz(capture_fps)`, at most 50 for GIF.
+2. `FrameRenderer::new` without a preview cap, then `TimeMap::frame_plan`. An empty plan is refused ("everything is cut - there is nothing to export") before anything else starts.
+3. `Sound::start` begins making the sound beside the frames. The audio shift counts from `audio_origin_q`, the frame-floored time of the earliest source frame the plan uses, not of its first entry, because reordered clips can open on a later frame than a clip that plays after them. The length is the plan's.
+4. `Draft` names `tmp_export.<ext>` and deletes it when the export ends, however it ends. `ExportSink` takes NV12 for MP4 and WebM and BGRA for GIF, on the `Encoder` thread.
+5. `open_pipes`, then `frame_loop::run`.
+6. `Encoder::finish`, `Pipes::close` (its webcam warning is added), `exporter_report::log_timing`, and `audio_mux::join`, which replaces `final.<ext>` only with a finished file.
 
-### Behaviors worth knowing
+The screen decode is rate-converted by ffmpeg to the output rate, so output frames pull decoded frames 1:1.
 
-- Camera shrink, CameraOnly identity override, and all per-frame compositing decisions are inside `FrameRenderer`; the export loop only drives time and I/O.
-- **Honest failure over a silent black/PiP-less file.** Two failure modes used to report success: an ffmpeg decode that died on its input (indistinguishable from a clean EOF at the pipe, now separated by the exit status in `RawDecoder::read_frame`/`classify_end`) and a decode that legitimately produced zero frames. The screen is now an `Err` in both cases; the webcam is a WARNING in both (the rest of the export is still worth delivering, and `wpipe.join()` cannot re-raise the already-taken error). The cost of the trade: an ffmpeg that exits non-zero after decoding most of a file now fails the export where it previously wrote a short/frozen one.
-- The screen decode is a direct 1:1 pull (`ScreenPipe::next`) - `ScreenPipe::spawn` passes `out_fps` to the `RawDecoder` (as `-r out_fps`, same as `WebcamPipe::spawn` already did), so ffmpeg itself rate-converts the decode to the export's output rate and output frame k is decoded frame k at any export fps, with no per-frame VFR frame-selection step. This replaced an older `pipeline::advance_index`/`ScreenPipe::next_at(t)` scheme that re-timed the screen against `sync.json`; that re-timing was wrong because a fixed-rate re-time has more/fewer frames than the recorded delivered-frame timestamps, which skewed the video against the real-time audio. Before the `out_fps` fix, `ScreenPipe::spawn` passed a `0.0` rate (native source rate, no `-r`), which only produced a correct 1:1 pull when `out_fps` happened to equal the capture rate - any other export fps played roughly the first `out_fps/capture_fps` fraction of the recording at the wrong speed against full-length real-time audio. The decode threads still just move bytes without changing them, so output stays byte-identical to what ffmpeg decoded.
-- The trim-to-frame-index conversion is the pure `pipeline::trim_frame_bounds`, unit-tested independently (including the back-compat guard that an untrimmed clip reproduces the old bound exactly).
-- Buffers are recycled through three `BufPool`s (screen decode, webcam decode, output), so the steady state allocates no new frame buffers; `BufPool::take` allocates a fresh one only under transient exhaustion rather than blocking.
-- The encoder thread panic is surfaced as `Err("encoder thread panicked")` via `join().map_err(...)??`; a decode thread panic likewise via each pipe's `join`.
-- The manual benches (`preview_frame_bench` and `export_bench`, both `#[ignore]`d and needing `TCURSOR_REC`) live in this file's own `#[cfg(test)] mod bench`; the progress/timing reporting lives in `exporter_report.rs` (`tick_progress`, `log_timing`). Run a bench with `cargo test export_bench -- --ignored --nocapture`.
-- Default `ExportSettings` reproduces today's export: `capture_fps`/`out_fps` collapse to the exact old formula, `settings.resolution == Source` is a no-op in `Layout::resolve`, `settings.quality_crf == 24` matches the old hardcoded CRF for `libx264`/`h264_nvenc`, and `settings.format == Mp4` takes the unchanged H.264 path. See `export::settings` and `encode::ffmpeg_args` for the guard tests.
+Changes to this path should leave a recording's decoded frames unchanged: compare `ffmpeg -v error -i final.mp4 -an -f framemd5 -` before and after.
 
 ## preview_frame_bench
 
@@ -67,13 +84,7 @@ On error the raw `anyhow::Error` propagates (including any decode-thread error s
 fn preview_frame_bench()
 ```
 
-One composited frame of a real recording to `%TEMP%/tcursor-preview-frame.png`, through the editor's own `render_preview` (the GPU compositor; no video encoder is involved). `TCURSOR_REC` names the folder, `TCURSOR_MS` the instant (default 1500), which the bench hands over as `PreviewAt::Clip(ms)`, source time, because it measures a decode at a source instant and has no timeline to speak from:
-
-```
-TCURSOR_REC=C:\path\to\a\recording TCURSOR_MS=2500 cargo test preview_frame_bench -- --ignored --nocapture
-```
-
-Made for 2026-09-14's odd-sized capture, whose export slid and sheared: a look at one frame says whether a decode is sound without occupying the machine's hardware encoder for a full export (which, run while the owner was recording, had already cost one take its video).
+Renders one frame of the recording in `TCURSOR_REC` at `TCURSOR_MS` (default 1500, source time) through `render_preview` and writes `%TEMP%/tcursor-preview-frame.png`. No video encoder is used, so it is safe to run while recording.
 
 ## export_bench
 
@@ -83,14 +94,8 @@ Made for 2026-09-14's odd-sized capture, whose export slid and sheared: a look a
 fn export_bench()
 ```
 
-Runs a FULL export of a real recording folder and prints how long it took. `#[ignore]`d because it needs a recording that only exists on a developer's machine and takes minutes:
+A full export of `TCURSOR_REC` with default settings, printing the time taken:
 
 ```
 TCURSOR_REC=C:\path\to\a\recording cargo test export_bench -- --ignored --nocapture
 ```
-
-Reads the folder from `TCURSOR_REC` (panics with that instruction if unset), builds a `ProjectPaths` from it, and calls `export` with `ExportSettings::default()` and a no-op progress callback. The per-stage breakdown it is usually paired with is the one `export` writes to `%TEMP%/tcursor-export-timing.txt`.
-
-### Used by
-
-Nothing in the build - both benches are opt-in measuring tools, not regression tests.

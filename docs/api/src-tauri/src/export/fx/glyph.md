@@ -113,7 +113,7 @@ Blend one colour at one alpha into one pixel of the BGRA frame. The single text 
 
 ### The channel order
 
-`c` is given as RGB and the frame is BGRA, so the mapping is deliberately crossed: `c[2]` (blue) lands at byte `i`, `c[1]` (green) at `i + 1`, `c[0]` (red) at `i + 2`. Byte `i + 3` (alpha) is left ALONE - the frame is opaque and that byte is otherwise unread, which is what lets `captiondraw::scrim` use it as its own private record that a pill was laid down.
+`c` is given as RGB and the frame is BGRA, so the mapping is deliberately crossed: `c[2]` (blue) lands at byte `i`, `c[1]` (green) at `i + 1`, `c[0]` (red) at `i + 2`. Byte `i + 3` takes the same "over": `255 * a + out[i + 3] * (1 - a)`. On the transparent words layer this gives premultiplied alpha; on an opaque frame it stays 255.
 
 ### Inputs
 

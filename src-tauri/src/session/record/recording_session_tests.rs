@@ -20,6 +20,7 @@ fn session(frames: Vec<Frame>, sink: Box<dyn FrameSink>) -> RecordingSession {
         Box::new(FakeFrameSource::new(frames)),
         sink,
         Arc::new(PauseTotals::new()),
+        FrameTimes::default(),
     )
 }
 
@@ -90,9 +91,6 @@ impl crate::capture::frame_source::FrameSource for ResumingSource {
         }
         f
     }
-    fn drain_latest(&mut self) -> Option<Frame> {
-        self.inner.drain_latest()
-    }
 }
 
 #[test]
@@ -153,13 +151,14 @@ fn run_shifts_post_pause_timestamps_by_the_ledger_span() {
         Box::new(FakeFrameSource::new(vec![frame(1000)])),
         Box::new(sink),
         totals.clone(),
+        FrameTimes::default(),
     );
     assert!(s.pump_once());
     totals.pause(1000);
     totals.resume(3000);
     s.source = Box::new(FakeFrameSource::new(vec![frame(3100)]));
     assert!(s.pump_once());
-    assert_eq!(s.frame_timestamps(), &[1000, 1100]);
+    assert_eq!(s.frame_timestamps(), [1000, 1100]);
     assert_eq!(
         *seen.lock().unwrap(),
         vec![1000, 1100],
@@ -177,7 +176,12 @@ fn run_splits_the_sink_on_resume() {
         seen: 0,
     };
     let (sink, splits, _) = SpySink::new();
-    let mut s = RecordingSession::new(Box::new(src), Box::new(sink), Arc::new(PauseTotals::new()));
+    let mut s = RecordingSession::new(
+        Box::new(src),
+        Box::new(sink),
+        Arc::new(PauseTotals::new()),
+        FrameTimes::default(),
+    );
     s.run(&AtomicBool::new(false), &paused);
     assert_eq!(splits.load(Ordering::SeqCst), 1);
     assert_eq!(s.frames_written(), 1);
@@ -203,4 +207,42 @@ fn frames_written_counts_only_successful_pushes() {
         s.frame_timestamps().is_empty(),
         "an unencoded frame reached sync.json"
     );
+}
+
+#[test]
+fn a_recorder_that_can_no_longer_write_ends_the_take() {
+    let frames = (0..200).map(|i| frame(i * 17)).collect();
+    let mut s = session(frames, Box::new(FailingSink));
+    s.run(&AtomicBool::new(false), &AtomicBool::new(false));
+    assert_eq!(s.failure(), Some("fail"));
+    assert!(s.source.next_frame().is_some(), "it kept trying to the end");
+}
+
+#[test]
+fn a_still_screen_is_held_until_the_stop() {
+    let (sink, splits, seen) = SpySink::new();
+    let mut s = session(vec![frame(100), frame(117)], Box::new(sink));
+    s.run_until_stopped(&AtomicBool::new(false));
+    s.hold_last(4000, false);
+    assert_eq!(s.frame_timestamps(), [100, 117, 4000]);
+    assert_eq!(*seen.lock().unwrap(), [100, 117, 4000]);
+    assert_eq!(splits.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn stopping_while_paused_holds_only_up_to_the_pause() {
+    let (sink, splits, _) = SpySink::new();
+    let totals = Arc::new(PauseTotals::new());
+    let source = Box::new(FakeFrameSource::new(vec![frame(100)]));
+    let mut s = RecordingSession::new(
+        source,
+        Box::new(sink),
+        totals.clone(),
+        FrameTimes::default(),
+    );
+    s.run_until_stopped(&AtomicBool::new(false));
+    totals.pause(2000);
+    s.hold_last(9000, true);
+    assert_eq!(s.frame_timestamps(), [100, 2000]);
+    assert_eq!(splits.load(Ordering::SeqCst), 1);
 }

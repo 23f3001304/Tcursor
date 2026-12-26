@@ -28,6 +28,8 @@ pub struct ZoomSettings {
     pub cam_zoom_default: Option<CamZoomAction>,
     #[serde(default)]
     pub camera_smoothing_ms: u32,
+    #[serde(default)]
+    pub auto_apply: bool,
 }
 impl Default for ZoomSettings {
     fn default() -> Self {
@@ -43,6 +45,7 @@ impl Default for ZoomSettings {
             smart_follow: false,
             cam_zoom_default: None,
             camera_smoothing_ms: 0,
+            auto_apply: false,
         }
     }
 }

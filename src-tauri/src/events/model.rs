@@ -47,7 +47,26 @@ pub struct EventLog {
     pub events: Vec<MouseEvent>,
 }
 
+impl ScreenInfo {
+    fn holds(&self, x: i32, y: i32) -> bool {
+        let inside = |v: i32, from: i32, len: u32| {
+            (0..i64::from(len)).contains(&(i64::from(v) - i64::from(from)))
+        };
+        inside(x, self.origin_x, self.w) && inside(y, self.origin_y, self.h)
+    }
+}
+
 impl EventLog {
+    fn without_clicks_elsewhere(mut self) -> Self {
+        let screen = self.screen;
+        for e in &mut self.events {
+            if e.kind == EventKind::Down && !screen.holds(e.x, e.y) {
+                (e.kind, e.button) = (EventKind::Move, None);
+            }
+        }
+        self
+    }
+
     pub fn save(&self, path: &Path) -> io::Result<()> {
         let file = std::fs::File::create(path)?;
         let mut encoder = GzEncoder::new(file, Compression::default());
@@ -67,12 +86,13 @@ impl EventLog {
         };
         file.seek(SeekFrom::Start(0))?;
         let reader = std::io::BufReader::new(file);
-        if is_gzip {
-            let decoder = GzDecoder::new(reader);
-            serde_json::from_reader(decoder).map_err(|e| io::Error::new(io::ErrorKind::Other, e))
+        let log: Result<EventLog, _> = if is_gzip {
+            serde_json::from_reader(GzDecoder::new(reader))
         } else {
-            serde_json::from_reader(reader).map_err(|e| io::Error::new(io::ErrorKind::Other, e))
-        }
+            serde_json::from_reader(reader)
+        };
+        log.map(EventLog::without_clicks_elsewhere)
+            .map_err(|e| io::Error::new(io::ErrorKind::Other, e))
     }
 }
 
@@ -113,6 +133,41 @@ mod tests {
         assert_eq!(back.events.len(), 2);
         assert_eq!(back.events[1].button, Some(Button::Left));
     }
+    #[test]
+    fn a_click_outside_the_recorded_picture_is_only_a_movement() {
+        let at = |t, kind, x| MouseEvent {
+            t,
+            kind,
+            x,
+            y: 300,
+            button: Some(Button::Left),
+        };
+        let log = EventLog {
+            started_unix_ms: 0,
+            screen: ScreenInfo {
+                w: 800,
+                h: 600,
+                origin_x: 100,
+                origin_y: 50,
+            },
+            events: vec![
+                at(0, EventKind::Down, 99),
+                at(10, EventKind::Down, 100),
+                at(20, EventKind::Down, 899),
+                at(30, EventKind::Down, 900),
+            ],
+        };
+        let path = std::env::temp_dir().join("tcursor-outside-clicks.json");
+        log.save(&path).unwrap();
+        let back = EventLog::load(&path).unwrap();
+        let _ = std::fs::remove_file(&path);
+        let kinds: Vec<EventKind> = back.events.iter().map(|e| e.kind).collect();
+        use EventKind::{Down, Move};
+        assert_eq!(kinds, [Move, Down, Down, Move]);
+        assert_eq!(back.events[0].button, None);
+        assert_eq!(back.events[3].x, 900, "the pointer still goes there");
+    }
+
     #[test]
     fn omits_button_for_moves() {
         let json = serde_json::to_string(&MouseEvent {

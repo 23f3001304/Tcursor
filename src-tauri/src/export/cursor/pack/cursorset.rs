@@ -1,11 +1,16 @@
 use crate::events::model::{EventKind, MouseEvent};
 use crate::events::track::cursortype::{CursorTrack, CursorType};
 use crate::export::cursor::draw::busy::{busy_pose, BusyPose, BusySpec};
-use crate::export::cursor::draw::cursordraw::{decode_sprite, CursorSprite};
+use crate::export::cursor::draw::cursordraw::{bounce_scale, cursor_px, draw_cursor, Look};
+use crate::export::cursor::draw::cursormorph::{draw_glass, GlassPose};
+use crate::export::cursor::draw::sprite::{decode_sprite, CursorSprite};
+use crate::export::cursor::draw::stamp::{Canvas, Clip};
+use crate::export::cursor::draw::trail::Trail;
 use crate::export::scene::Panel;
 use crate::export::types::{Camera, FramePoint, RectF};
 use crate::settings::cursor::{CursorSettings, CursorStyle};
-use std::collections::{HashMap, VecDeque};
+use rayon::prelude::*;
+use std::collections::HashMap;
 
 pub(crate) const SPRITES: &[(CursorType, &[u8], (f32, f32))] = &[
     (
@@ -59,20 +64,12 @@ pub struct CursorPrep {
     pub set: HashMap<CursorType, CursorSprite>,
     pub track: CursorTrack,
     pub click_ms: Vec<u32>,
-    pub recent: VecDeque<(f32, f32)>,
+    pub recent: Trail,
     pub busy: Option<BusySpec>,
     pub busy_frames: Vec<CursorSprite>,
     pub glass: bool,
     pub masks: HashMap<CursorType, std::sync::Arc<crate::export::fx::fx_lens::LensMask>>,
     pub drags: Vec<crate::export::fx::fx_lens::DragSpan>,
-}
-
-fn invert_rgb(bgra: &mut [u8]) {
-    for px in bgra.chunks_exact_mut(4) {
-        px[0] = 255 - px[0];
-        px[1] = 255 - px[1];
-        px[2] = 255 - px[2];
-    }
 }
 
 pub fn draws_synthetic(cursor: &CursorSettings, os_cursor_in_video: bool) -> bool {
@@ -90,15 +87,18 @@ pub fn prep(
         return None;
     }
     let dark = dark && crate::export::cursor::pack::theme_inverts(&cursor.pack);
-    let mut set = HashMap::new();
-    for (ty, png, hot) in crate::export::cursor::pack::sprite_sources(&cursor.pack) {
-        if let Some(mut spr) = decode_sprite(&png, hot) {
-            if dark {
-                invert_rgb(&mut spr.bgra);
-            }
-            set.insert(ty, spr);
+    let load = |png: &[u8], hot| {
+        let mut spr = decode_sprite(png, hot)?;
+        if dark {
+            spr.invert();
         }
-    }
+        Some(spr)
+    };
+    let set: HashMap<CursorType, CursorSprite> =
+        crate::export::cursor::pack::sprite_sources(&cursor.pack)
+            .into_par_iter()
+            .filter_map(|(ty, png, hot)| Some((ty, load(&png, hot)?)))
+            .collect();
     set.get(&CursorType::Arrow)?;
     let click_ms = events
         .iter()
@@ -106,14 +106,8 @@ pub fn prep(
         .map(|e| e.t)
         .collect();
     let busy_frames = crate::export::cursor::pack::busy_frames(&cursor.pack)
-        .iter()
-        .filter_map(|png| decode_sprite(png, (0.5, 0.5)))
-        .map(|mut spr| {
-            if dark {
-                invert_rgb(&mut spr.bgra);
-            }
-            spr
-        })
+        .par_iter()
+        .filter_map(|png| load(png, (0.5, 0.5)))
         .collect();
     let busy = crate::export::cursor::pack::busy_spec(&cursor.pack);
     let glass = crate::export::cursor::pack::is_glass(&cursor.pack);
@@ -134,7 +128,7 @@ pub fn prep(
         set,
         track,
         click_ms,
-        recent: VecDeque::new(),
+        recent: Trail::default(),
         busy,
         busy_frames,
         glass,
@@ -174,79 +168,75 @@ pub fn sprite_for<'a>(
     set.get(&t).or_else(|| set.get(&CursorType::Arrow))
 }
 
-#[allow(clippy::too_many_arguments)]
-pub fn draw(
-    cp: &mut CursorPrep,
-    out: &mut [u8],
-    ow: u32,
-    oh: u32,
-    cur: FramePoint,
-    cam: Camera,
-    screen: &Panel,
-    inset_w: f32,
-    ev_t: u32,
-    out_t: u32,
-    c: &CursorSettings,
-    os_cursor_in_video: bool,
-    tilt_deg: f32,
-) {
-    let Some((pos, panel, clip)) = frame_placement(cur, cam, ow, oh, screen, inset_w) else {
+pub struct Shown<'a> {
+    pub cur: FramePoint,
+    pub cam: Camera,
+    pub screen: &'a Panel,
+    pub inset_w: f32,
+    pub ev_t: u32,
+    pub out_t: u32,
+    pub tilt_deg: f32,
+}
+
+pub fn draw(cp: &mut CursorPrep, out: &mut Canvas, s: Shown, c: &CursorSettings, plain_os: bool) {
+    let place = frame_placement(s.cur, s.cam, out.w, out.h, s.screen, s.inset_w);
+    let Some(Place {
+        pos,
+        panel,
+        clip,
+        alpha,
+    }) = place
+    else {
         return;
     };
-    let plain_os = c.plain_os(os_cursor_in_video);
-    let tilt = if plain_os { 0.0 } else { tilt_deg };
+    let tilt = if plain_os { 0.0 } else { s.tilt_deg };
     if cp.glass && !plain_os {
-        let (prev, kind, m, angle) = crate::export::fx::fx_lensbuild::morph_at(cp, ev_t, out_t);
-        crate::export::cursor::draw::cursormorph::draw_glass(
-            cp,
-            out,
-            ow,
-            oh,
-            pos,
+        let (prev, kind, morph, angle) =
+            crate::export::fx::fx_lensbuild::morph_at(cp, s.ev_t, s.out_t);
+        let g = GlassPose {
             prev,
             kind,
-            m,
-            angle + tilt,
+            morph,
+            angle_deg: angle + tilt,
             panel,
-            clip,
-            ev_t,
-            c,
-            crate::export::fx::fx_lens::SPRITE_ALPHA,
-        );
+            alpha: crate::export::fx::fx_lens::SPRITE_ALPHA * alpha,
+        };
+        draw_glass(cp, out, pos, g, clip, (s.ev_t, s.out_t), c);
         return;
     }
+    cp.recent.reach(s.out_t, pos);
     let (spr, mut pose) = if plain_os {
         (cp.set.get(&CursorType::Arrow), BusyPose::still())
     } else {
-        posed(&cp.set, &cp.track, cp.busy, &cp.busy_frames, ev_t, out_t)
+        posed(
+            &cp.set,
+            &cp.track,
+            cp.busy,
+            &cp.busy_frames,
+            s.ev_t,
+            s.out_t,
+        )
     };
     pose.angle_deg += tilt;
-    if let Some(spr) = spr {
-        let (blur, bounce) = if plain_os {
-            (0.0, false)
-        } else {
-            (c.motion_blur, c.click_bounce)
-        };
-        crate::export::cursor::draw::cursordraw::apply_enhanced(
-            out,
-            ow,
-            oh,
-            spr,
-            pos,
-            &mut cp.recent,
-            6,
-            &cp.click_ms,
-            ev_t,
-            c.size,
-            blur,
-            bounce,
-            c.bounce_intensity,
-            panel,
-            clip,
-            pose,
-            1.0,
-        );
-    }
+    let Some(spr) = spr else {
+        return;
+    };
+    let bounce = c.click_bounce && !plain_os;
+    let look = Look {
+        size_px: cursor_px(c.size, out.h, panel),
+        blur: if plain_os { 0.0 } else { c.motion_blur },
+        bounce: bounce_scale(&cp.click_ms, s.ev_t, bounce, c.bounce_intensity),
+        pose,
+        alpha,
+    };
+    draw_cursor(out, spr, &cp.recent, &look, clip);
+}
+
+pub struct Place {
+    pub pos: (f32, f32),
+    pub panel: f32,
+    pub clip: Clip,
+    pub alpha: f32,
 }
 
 pub fn frame_placement(
@@ -256,13 +246,18 @@ pub fn frame_placement(
     oh: u32,
     screen: &Panel,
     inset_w: f32,
-) -> Option<((f32, f32), f32, (i32, i32, i32, i32))> {
-    if screen.alpha < 0.5 {
+) -> Option<Place> {
+    if screen.alpha <= 0.01 {
         return None;
     }
-    let pos = crate::export::coordmap::project(cur.x as f32, cur.y as f32, cam, ow, oh);
+    let pos = crate::export::coordmap::project(cur.x, cur.y, cam, ow, oh);
     let panel = (screen.rect.w / inset_w.max(1.0)).clamp(0.1, 1.0);
-    Some((pos, panel, project_rect(screen.rect, cam, ow, oh)))
+    Some(Place {
+        pos,
+        panel,
+        clip: project_rect(screen.rect, cam, ow, oh),
+        alpha: screen.alpha.min(1.0),
+    })
 }
 
 fn project_rect(r: RectF, cam: Camera, ow: u32, oh: u32) -> (i32, i32, i32, i32) {

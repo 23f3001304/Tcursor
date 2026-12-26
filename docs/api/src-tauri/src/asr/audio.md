@@ -2,7 +2,7 @@
 
 The recording's own audio, on the ASR's terms and then back on the doc's. Two halves that only look unrelated: picking and decoding a WAV to the 16 kHz mono f32 whisper.cpp takes, and the pure clock arithmetic that moves a word timed against that WAV onto the OUTPUT clock every region list in `EditDoc` uses (`DOC_VERSION` 2's one-clock contract).
 
-**Why not `preview_synced.m4a` (plan ADDED-2):** that file is already aligned to the video start, so transcribing it would need no shift at all. But its alignment rides on ffmpeg `-itsoffset`/`-ss` container semantics - edit lists, encoder priming - that are worth trusting for playback and not worth trusting for word timing. The shift is re-derived arithmetically from `sync.json` instead, through the SAME `pipeline::audio_shift_ms` the export mux and the preview audio call, so there is never a second copy of the formula to drift.
+**Why not the preview sound file (`preview_synced_*.m4a`, plan ADDED-2):** that file is already aligned to the video start, so transcribing it would need no shift at all. But its alignment rides on ffmpeg `-itsoffset`/`-ss` container semantics - edit lists, encoder priming - that are worth trusting for playback and not worth trusting for word timing. The shift is re-derived arithmetically from `sync.json` instead, through the SAME `pipeline::audio_shift_ms` the export mux and the preview audio call, so there is never a second copy of the formula to drift.
 
 ## AsrSource
 
@@ -55,9 +55,7 @@ A word left with no positive length after the clamp is dropped too, so the calle
 pub fn source_shift_ms(paths: &ProjectPaths, src: AsrSource) -> i64
 ```
 
-How far this recording's chosen track sits from the first video frame. Loads the event log, builds the same `sync.json`-backed `Timeline` the export does (`pipeline::timeline::build_timeline`, 60 fps fallback - the same call `edit::seed` and `edit::migrate` make), and hands `tl.mic_ms` / `tl.system_ms` and `tl.frames[0]` to `pipeline::audio_shift_ms`.
-
-`0` when the event log or the timeline is missing, which is exactly what every other consumer of that function falls back to. An unshifted transcript of a recording with no sync data is still better than no transcript.
+How far this recording's chosen track sits from the first video frame, as the viewer hears it: the same value the preview and the export use (`preview::thumbs::preview_audio_shifts`), which for the microphone includes the project's own sound offset. Without the offset, captions made after nudging the sound were off by exactly that nudge. `0` when the event log or the timeline is missing. Test: `captions_follow_the_microphone_offset_the_viewer_hears`.
 
 ## decode_16k_mono
 

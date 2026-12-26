@@ -1,7 +1,15 @@
+use crate::ai::error::AiError;
+use crate::ai::llm::budget::ANSWER_TOKENS;
+use crate::ai::llm::node::Node;
 use serde::{Deserialize, Serialize};
+use std::time::Duration;
+
+pub const HOST: &str = "http://localhost:11434";
+const KEEP_ALIVE: &str = "10m";
+const TEMPERATURE: f32 = 0.1;
 
 #[derive(Serialize)]
-pub(crate) struct Msg<'a> {
+struct Msg<'a> {
     role: &'a str,
     content: &'a str,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -9,11 +17,29 @@ pub(crate) struct Msg<'a> {
 }
 
 #[derive(Serialize)]
-pub(crate) struct ChatReq<'a> {
+#[serde(untagged)]
+enum Format<'a> {
+    Shape(&'a Node),
+    Any(&'a str),
+}
+
+#[derive(Serialize)]
+struct Options {
+    num_ctx: u32,
+    num_predict: u32,
+    temperature: f32,
+}
+
+#[derive(Serialize)]
+struct ChatReq<'a> {
     model: &'a str,
-    messages: Vec<Msg<'a>>,
+    messages: [Msg<'a>; 2],
     stream: bool,
-    format: &'a str,
+    format: Format<'a>,
+    keep_alive: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    think: Option<bool>,
+    options: Options,
 }
 
 #[derive(Serialize)]
@@ -33,6 +59,11 @@ struct ChatResp {
 }
 
 #[derive(Deserialize)]
+struct ErrResp {
+    error: String,
+}
+
+#[derive(Deserialize)]
 struct TagsResp {
     models: Vec<TagEntry>,
 }
@@ -41,114 +72,132 @@ struct TagEntry {
     name: String,
 }
 
-pub fn list_models() -> Vec<String> {
-    let agent = ureq::AgentBuilder::new()
-        .timeout_connect(std::time::Duration::from_secs(2))
-        .build();
-    let resp = match agent.get("http://localhost:11434/api/tags").call() {
-        Ok(r) => r,
-        Err(_) => return vec![],
-    };
-    resp.into_json::<TagsResp>()
-        .map(|t| {
-            t.models
-                .into_iter()
-                .map(|m| m.name)
-                .filter(|n| !n.to_lowercase().contains("embed"))
-                .collect()
-        })
-        .unwrap_or_default()
+pub struct Turn<'a> {
+    pub model: &'a str,
+    pub system: &'a str,
+    pub user: &'a str,
+    pub images: &'a [String],
+    pub shape: &'a Node,
+    pub window: u32,
+    pub thinks: bool,
 }
 
-pub(crate) fn chat_body<'a>(
-    model: &'a str,
-    system: &'a str,
-    user: &'a str,
-    images: &'a [String],
-) -> ChatReq<'a> {
+pub fn list_models() -> Result<Vec<String>, AiError> {
+    list_at(HOST)
+}
+
+fn list_at(host: &str) -> Result<Vec<String>, AiError> {
+    let agent = ureq::AgentBuilder::new()
+        .timeout_connect(Duration::from_secs(2))
+        .timeout_read(Duration::from_secs(10))
+        .build();
+    let tags: TagsResp = agent
+        .get(&format!("{host}/api/tags"))
+        .call()
+        .map_err(|_| AiError::offline())?
+        .into_json()
+        .map_err(|_| AiError::offline())?;
+    let mut names: Vec<String> = tags
+        .models
+        .into_iter()
+        .map(|m| m.name)
+        .filter(|n| !n.to_lowercase().contains("embed"))
+        .collect();
+    names.sort_by_key(|n| (special_purpose(n), n.contains('/')));
+    Ok(names)
+}
+
+pub(crate) fn special_purpose(name: &str) -> bool {
+    let name = name.to_lowercase();
+    [
+        "caption", "ocr", "translat", "-mt", "guard", "math", "rerank",
+    ]
+    .iter()
+    .any(|w| name.contains(w))
+}
+
+fn body<'a>(turn: &Turn<'a>, format: Format<'a>) -> ChatReq<'a> {
     ChatReq {
-        model,
-        messages: vec![
+        model: turn.model,
+        messages: [
             Msg {
                 role: "system",
-                content: system,
+                content: turn.system,
                 images: None,
             },
             Msg {
                 role: "user",
-                content: user,
-                images: (!images.is_empty()).then_some(images),
+                content: turn.user,
+                images: (!turn.images.is_empty()).then_some(turn.images),
             },
         ],
         stream: false,
-        format: "json",
+        format,
+        keep_alive: KEEP_ALIVE,
+        think: turn.thinks.then_some(false),
+        options: Options {
+            num_ctx: turn.window,
+            num_predict: ANSWER_TOKENS,
+            temperature: TEMPERATURE,
+        },
     }
 }
 
-pub fn chat(model: &str, system: &str, user: &str) -> Result<String, String> {
-    chat_with_images(model, system, user, &[])
+pub fn chat(turn: &Turn) -> Result<String, AiError> {
+    let secs = if turn.images.is_empty() { 300 } else { 600 };
+    chat_at(HOST, turn, Duration::from_secs(secs))
 }
 
-pub fn chat_with_images(
-    model: &str,
-    system: &str,
-    user: &str,
-    images: &[String],
-) -> Result<String, String> {
-    let json_body = serde_json::to_value(chat_body(model, system, user, images))
-        .map_err(|e| format!("serialize: {}", e))?;
-
-    let read_secs = if images.is_empty() { 180 } else { 600 };
+fn chat_at(host: &str, turn: &Turn, patience: Duration) -> Result<String, AiError> {
     let agent = ureq::AgentBuilder::new()
-        .timeout_connect(std::time::Duration::from_secs(10))
-        .timeout_read(std::time::Duration::from_secs(read_secs))
+        .timeout_connect(Duration::from_secs(10))
+        .timeout_read(patience)
         .build();
-    let resp = agent.post("http://localhost:11434/api/chat")
-        .set("Content-Type", "application/json")
-        .send_json(json_body)
-        .map_err(|e| match e {
-            ureq::Error::Transport(_) =>
-                "Could not reach Ollama at localhost:11434. Is it running? Try: ollama serve".into(),
-            ureq::Error::Status(404, _) =>
-                format!("Model '{model}' isn't installed in Ollama. Pull it (ollama pull {model}) or pick an installed model."),
-            ureq::Error::Status(code, _) =>
-                format!("Ollama returned HTTP {}", code),
-        })?;
-
-    let parsed: ChatResp = resp
-        .into_json()
-        .map_err(|e| format!("could not parse Ollama response: {}", e))?;
-
+    let send = |format: Format| {
+        agent
+            .post(&format!("{host}/api/chat"))
+            .send_json(body(turn, format))
+    };
+    let answer = match send(Format::Shape(turn.shape)) {
+        Err(ureq::Error::Status(code, r)) if code != 404 => {
+            let said = r.into_json::<ErrResp>().map(|e| e.error);
+            let said = said.unwrap_or_default().to_lowercase();
+            let about_shape = ["schema", "format", "grammar"]
+                .iter()
+                .any(|w| said.contains(w));
+            if !about_shape {
+                return Err(refused(code, &said));
+            }
+            send(Format::Any("json"))
+        }
+        other => other,
+    };
+    let reply = answer.map_err(|e| match e {
+        ureq::Error::Status(404, _) => AiError::model_missing(turn.model),
+        ureq::Error::Status(code, r) => {
+            let said = r.into_json::<ErrResp>().map(|e| e.error);
+            refused(code, &said.unwrap_or_default().to_lowercase())
+        }
+        ureq::Error::Transport(t) => match t.kind() {
+            ureq::ErrorKind::Io => AiError::timed_out(),
+            _ => AiError::offline(),
+        },
+    })?;
+    let parsed: ChatResp = reply.into_json().map_err(|e| match e.kind() {
+        std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock => AiError::timed_out(),
+        _ => AiError::unreadable(),
+    })?;
     Ok(parsed.message.content)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn images_ride_on_the_user_message_not_on_the_request() {
-        let imgs = vec!["QUJD".to_string()];
-        let v = serde_json::to_value(chat_body("m", "sys", "transcript", &imgs)).unwrap();
-        assert!(
-            v.get("images").is_none(),
-            "Ollama takes images per message, not per request"
-        );
-        assert_eq!(v["messages"][1]["images"][0], "QUJD");
-        assert!(
-            v["messages"][0].get("images").is_none(),
-            "the system message carries no images"
-        );
-        assert_eq!(v["format"], "json");
-        assert_eq!(v["stream"], false);
-    }
-
-    #[test]
-    fn a_text_only_request_is_byte_identical_to_the_old_one() {
-        let v = serde_json::to_value(chat_body("m", "sys", "transcript", &[])).unwrap();
-        assert!(
-            v["messages"][1].get("images").is_none(),
-            "no empty images array: a text-only model must see exactly what it saw before"
-        );
+fn refused(code: u16, said: &str) -> AiError {
+    if said.contains("memory") {
+        AiError::out_of_memory()
+    } else {
+        AiError::refused(code)
     }
 }
+
+#[cfg(test)]
+#[path = "ollama_tests.rs"]
+mod tests;

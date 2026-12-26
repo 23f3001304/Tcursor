@@ -11,17 +11,17 @@ pub struct Panel { pub rect: RectF, pub radius: f32, pub alpha: f32, pub ring_px
 
 One composited layer expressed as a rounded rectangle in output pixels.
 
-- `rect: RectF` - position and size. *Why:* both compositors (CPU and GPU) use this rect to place and clip the panel.
-- `radius: f32` - corner radius in output pixels. *Why:* drives the CPU rounded-box SDF blit and the GPU WGSL shader equally; a circle is expressed as `radius = min(w,h)/2`.
-- `alpha: f32` - opacity in 0..1 for cross-dissolve. *Why:* disabled panels (e.g. camera in ScreenOnly mode) keep a valid rect but `alpha=0.0` so compositors can skip drawing without a separate branch.
-- `ring_px: f32` - width in output pixels of an optional colored ring/border drawn just inside the panel edge; `0.0` = no ring. *Why on `Panel`, not threaded as a separate parameter:* it needs to ride through `Scene::lerp`/`shrink_camera`/`override_camera` exactly like `radius` does, so both compositors can read it straight off the resolved panel with no extra plumbing. Only ever non-zero on the camera panel - `resolve` always sets the screen panel's ring to `0.0`/`[0,0,0]`.
+- `rect: RectF` - position and size. *Why:* both engines (CPU and GPU) use this rect to place and clip the panel.
+- `radius: f32` - corner radius in output pixels. *Why:* drives the CPU rounded-box SDF and the WGSL shader equally; a circle is expressed as `radius = min(w,h)/2`.
+- `alpha: f32` - opacity in 0..1 for cross-dissolve. *Why:* disabled panels (e.g. camera in ScreenOnly mode) keep a valid rect but `alpha=0.0` so engines can skip drawing without a separate branch.
+- `ring_px: f32` - width in output pixels of an optional colored ring/border drawn just inside the panel edge; `0.0` = no ring. *Why on `Panel`, not threaded as a separate parameter:* it needs to ride through `Scene::lerp`/`shrink_camera`/`override_camera` exactly like `radius` does, so both engines can read it straight off the resolved panel with no extra plumbing. Only ever non-zero on the camera panel - `resolve` always sets the screen panel's ring to `0.0`/`[0,0,0]`.
 - `ring_color: [u8; 3]` - RGB 0..255 of the ring; unused when `ring_px == 0.0`.
 
 ### Used by
 
-- `src-tauri/src/export/gpu/compositor.rs` - `draw_panel` reads `rect`, `radius`, `alpha` to blit and blend, then `blit_ring` reads `ring_px`/`ring_color` to stroke the border.
-- `src-tauri/src/export/gpu/gpu_uniforms.rs` - `build_uniforms` packs both panels' fields (including `scene.camera.ring_px`/`ring_color`) into the WGSL uniform buffer.
-- `src-tauri/src/export/pipeline/exporter.rs` - checks `scene.screen.alpha < 0.5` to disable zoom on CameraOnly layouts.
+- `src-tauri/src/export/gpu/cpu/panel.rs` - draws each panel on the CPU path.
+- `src-tauri/src/export/gpu/engine/uniforms.rs` - packs both panels' fields into the shader uniforms.
+- `src-tauri/src/export/scene/cam.rs` - `shown_zoom` eases zoom out as `screen.alpha` falls (camera-only layouts).
 - `src-tauri/src/export/scene/layout.rs` - `LayoutTrack` stores and interpolates panels during transitions.
 
 ## Scene
@@ -33,15 +33,15 @@ pub struct Scene { pub screen: Panel, pub camera: Panel, pub src: RectF }
 
 The complete frame geometry at one instant: screen is the zoomed base layer, camera is the fixed webcam overlay drawn on top.
 
-- `screen: Panel` - captured screen layer. *Why:* the compositor zooms the full base (which includes the screen panel) via a crop; keeping screen separate from camera means the camera is not zoomed.
+- `screen: Panel` - captured screen layer. *Why:* the engine zooms the full base (which includes the screen panel) via a crop; keeping screen separate from camera means the camera is not zoomed.
 - `camera: Panel` - webcam overlay. *Why:* drawn after zoom so it stays fixed at its layout-resolved position regardless of zoom depth.
-- `src: RectF` - the sub-rect of the RECORDED CANVAS the screen panel shows, in source pixels. *Why:* A mid-take display switch keeps ONE encoder canvas and fits every later frame into it, so the file carries baked black bars from the switch on. The render undoes that by showing only the active SOURCE SPAN's `src` rect (`export::render::spans`). Both compositors sample the screen texture through it, and every canvas-to-panel map (`coordmap::to_panel`) goes through it, so the cursor, the click effects and the zoom anchors all land on the cropped picture. `full_src(sw, sh)` (the whole canvas) is the value for every take that never switched display.
+- `src: RectF` - the sub-rect of the RECORDED CANVAS the screen panel shows, in source pixels. *Why:* A mid-take display switch keeps ONE encoder canvas and fits every later frame into it, so the file carries baked black bars from the switch on. The render undoes that by showing only the active SOURCE SPAN's `src` rect (`export::render::spans`). Both engines sample the screen texture through it, and every canvas-to-panel map (`coordmap::to_panel`) goes through it, so the cursor, the click effects and the zoom anchors all land on the cropped picture. `full_src(sw, sh)` (the whole canvas) is the value for every take that never switched display.
 
 ### Used by
 
-- `src-tauri/src/export/gpu/compositor.rs` - `CpuCompositor::composite_into` draws screen then camera.
-- `src-tauri/src/export/gpu/gpu_compositor.rs` - passes both panels to the shader via uniforms.
-- `src-tauri/src/export/pipeline/exporter.rs` - receives scene from `LayoutTrack::scene_at`; applies `shrink_camera` on `scene.camera`.
+- `src-tauri/src/export/gpu/cpu/mod.rs` - `CpuEngine::render` draws screen then camera.
+- `src-tauri/src/export/gpu/engine/uniforms.rs` - passes both panels to the shader.
+- `src-tauri/src/export/render/step.rs` - takes the scene from the span tracks and applies `shown_zoom` and the camera action to it.
 - `src-tauri/src/export/scene/layout.rs` - produces `Scene` values via `resolve`; interpolates them on transitions.
 
 ## Scene::lerp
@@ -52,7 +52,7 @@ pub fn lerp(a: &Scene, b: &Scene, t: f32) -> Scene
 
 Component-wise linear interpolation between two scenes for cross-dissolve layout transitions. The caller supplies a pre-eased `t`.
 
-`src` does NOT interpolate: it SNAPS to `b`'s, like `ring_color`. A half-way crop rect would slice the bars of neither span; a display-switch transition instead pre-blends the two pictures into `b.src` before compositing (`render::screen_mix`), so one crop rect is all a compositor ever needs.
+`src` does NOT interpolate: it SNAPS to `b`'s, like `ring_color`. A half-way crop rect would slice the bars of neither span; a display-switch transition instead pre-blends the two pictures into `b.src` before compositing (`render::screen_mix`), so one crop rect is all an engine ever needs.
 
 ### Inputs
 
@@ -105,7 +105,7 @@ A `Scene` with both panels fully resolved. Disabled panels (`alpha=0.0`) still h
 2. Compute the bubble rect via `bubble_rect` (inner helper, using `overlay.width_px` for width and `overlay.size_px` for height) and its corner radius via `panel_radius` (inner helper).
 3. Switch on `id`:
    - `Screen`: screen=inset at alpha=1; camera=corner bubble (width/height from `overlay.width_px`/`size_px` - aspect-affected) at alpha=1.
-   - `Camera`: camera=centered square of `overlay.size_px` at alpha=1 (ALWAYS square - `width_px`/`cam_aspect` is ignored here); screen=PiP (30% of inset width, aspect-preserved) at the overlay margin, alpha=1.
+   - `Camera`: camera=centered square of `overlay.size_px`, no wider than the frame less its padding (`min(size_px, out_w - 2 * pad)`), at alpha=1 (ALWAYS square - `width_px`/`cam_aspect` is ignored here); screen=PiP (30% of inset width, aspect-preserved) at the overlay margin, alpha=1.
    - `Presenter`: side-by-side columns separated by one padding gap; camera fills the left column as a square (also ignores `width_px`); screen aspect-fits the right column.
    - `ScreenOnly`: same as `Screen` but camera `alpha=0.0`.
    - `CameraOnly`: same as `Camera` but screen `alpha=0.0`.
@@ -115,6 +115,7 @@ A `Scene` with both panels fully resolved. Disabled panels (`alpha=0.0`) still h
 
 - `screen_default_matches_today_inset_and_bubble` (unit test): Screen mode positions the camera at the bottom-left, 80px margins, 420px wide (circle, radius=210).
 - `camera_default_is_big_centered_rounded_square` (unit test): Camera mode centers a 1920px-wide webcam with ~4% rounded corners.
+- `the_big_camera_stays_inside_a_tall_frame` (unit test): at 9:16 and 1:1 the big webcam keeps the padding on both sides. `size_px` is sized from the frame's height, so a 1080x1920 export used to draw a 1707 px webcam across a 1080 px frame.
 - `corner_and_shape_knobs_apply` (unit test): TopRight + Rect shape zeroes the camera radius and shifts it to the right edge.
 - `camera_only_disables_screen` (unit test): screen.alpha=0, camera.alpha=1.
 - `camera_default_pip_screen_keeps_today_inset` (unit test): PiP screen is inset 80px from bottom-left, not flush.

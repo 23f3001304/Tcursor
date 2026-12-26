@@ -38,7 +38,7 @@ There is no alpha field. Coverage in `veil` carries only the soft edge; the fade
 ### Used by
 
 - `src-tauri/src/export/fx/mask/veil.rs` (`apply_nv12`) - the pixel half.
-- `src-tauri/src/export/render/composite.rs` (`veiled`, called by `FrameRenderer::composite_at`) - builds the list for each screen layer of the frame, each at its own instant.
+- `src-tauri/src/export/render/composite.rs` (`veiled`, called by `FrameRenderer::render_at`) - builds the list for each screen layer of the frame, each at its own instant.
 
 ## strength_at
 
@@ -80,7 +80,7 @@ Every privacy mask live at output time `t`, in the order they must be applied.
 
 - `effects` - the document's effect regions, already on the OUTPUT clock (`EditState::load` runs `remap_doc` first), every kind included and everything but Blur and Pixelate filtered out here.
 - `sw`, `sh` - the recording's decoded size, `FrameRenderer::sw` and `sh` (after `meta::even_screen`, so both are even). The rect fractions and the strength are multiplied by these.
-- `t` - output-clock milliseconds: the instant of the layer being masked. `composite_at` asks for `FramePose::out_t` for the current frame, `ClipMix::prev_out_ms` for a clip dissolve's latched frame and `SpanMix::hold_ms` for a display switch's held frame, because each is a picture from its own moment (`composite.md`).
+- `t` - output-clock milliseconds: the instant of the layer being masked. `render_at` asks for `FramePose::out_t` for the current frame, `ClipMix::prev_out_ms` for a clip dissolve's latched frame and `SpanMix::hold_ms` for a display switch's held frame, because each is a picture from its own moment (`composite.md`).
 
 ### Returns
 

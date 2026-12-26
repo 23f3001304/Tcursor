@@ -1,12 +1,6 @@
 use super::*;
 fn tiny_sprite() -> CursorSprite {
-    CursorSprite {
-        bgra: vec![0, 0, 0, 255],
-        w: 1,
-        h: 1,
-        hot: (0.0, 0.0),
-        canvas_h: 1,
-    }
+    CursorSprite::new(vec![0, 0, 0, 255], 1, 1, (0.0, 0.0), 1)
 }
 fn cursor_with(style: CursorStyle) -> CursorSettings {
     let mut c = CursorSettings::default();
@@ -82,20 +76,16 @@ fn plain_os_mode_strips_the_polish_and_keeps_the_raw_path() {
 }
 
 #[test]
-fn invert_rgb_black_to_white_keeps_alpha() {
-    let mut px = [0u8, 0, 0, 255];
-    invert_rgb(&mut px);
-    assert_eq!(px, [255, 255, 255, 255]);
+fn an_inverted_sprite_is_white_where_it_was_black_and_drawn_that_way() {
+    let mut spr = tiny_sprite();
+    spr.invert();
+    assert_eq!(spr.bgra, [255, 255, 255, 255]);
+    let p = spr.art.sample((0.5, 0.5), (1.0, 1.0));
+    assert_eq!(p, [255.0, 255.0, 255.0, 1.0]);
 }
 
 fn block(w: u32, h: u32) -> CursorSprite {
-    CursorSprite {
-        bgra: vec![255; (w * h * 4) as usize],
-        w,
-        h,
-        hot: (0.5, 0.5),
-        canvas_h: h,
-    }
+    CursorSprite::new(vec![255; (w * h * 4) as usize], w, h, (0.5, 0.5), h)
 }
 
 fn prep_of(spr: CursorSprite) -> CursorPrep {
@@ -105,7 +95,7 @@ fn prep_of(spr: CursorSprite) -> CursorPrep {
         set,
         track: CursorTrack::default(),
         click_ms: vec![],
-        recent: VecDeque::new(),
+        recent: Default::default(),
         busy: None,
         busy_frames: vec![],
         glass: false,
@@ -117,7 +107,7 @@ fn prep_of(spr: CursorSprite) -> CursorPrep {
 fn ink_box(out: &[u8], ow: u32) -> (i32, i32, i32, i32) {
     let (mut lo, mut hi) = ((i32::MAX, i32::MAX), (i32::MIN, i32::MIN));
     for (i, px) in out.chunks_exact(4).enumerate() {
-        if px[3] == 0 {
+        if px[3] < 128 {
             continue;
         }
         let (x, y) = ((i as u32 % ow) as i32, (i as u32 / ow) as i32);
@@ -157,30 +147,24 @@ fn a_tilted_cursor_is_the_same_sprite_rotated_about_its_hotspot() {
     let boxed = |tilt: f32| {
         let mut cp = prep_of(block(8, 16));
         let mut out = vec![0u8; (ow * oh * 4) as usize];
-        draw(
-            &mut cp,
-            &mut out,
-            ow,
-            oh,
-            FramePoint { x: 500, y: 500 },
+        let shown = Shown {
+            cur: FramePoint { x: 500.0, y: 500.0 },
             cam,
-            &screen,
-            1000.0,
-            0,
-            0,
-            &c,
-            true,
-            tilt,
-        );
+            screen: &screen,
+            inset_w: 1000.0,
+            ev_t: 0,
+            out_t: 0,
+            tilt_deg: tilt,
+        };
+        let mut canvas = Canvas::new(ow, oh);
+        draw(&mut cp, &mut canvas, shown, &c, false);
+        canvas.paint(&mut out);
         ink_box(&out, ow)
     };
     let (tw, th) = (99.0f32 * 8.0 / 16.0, 99.0f32);
     let flat = boxed(0.0);
-    assert_eq!(
-        (flat.2 - flat.0, flat.3 - flat.1),
-        (tw.round() as i32, th as i32),
-        "upright box"
-    );
+    let (w, h) = ((flat.2 - flat.0) as f32, (flat.3 - flat.1) as f32);
+    assert!((w - tw).abs() <= 1.0 && (h - th).abs() <= 1.0, "{w} by {h}");
     let lean = boxed(6.0);
     assert_ne!(lean, flat, "6 degrees must actually move pixels");
     let (sin, cos) = (6.0f32.to_radians().sin(), 6.0f32.to_radians().cos());

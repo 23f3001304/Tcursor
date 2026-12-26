@@ -1,6 +1,6 @@
 # src-tauri/src/edit/seed.rs
 
-Builds the first `EditDoc` from raw recording data so the editor opens with the same visual result as today's exporter, then writes it as `edit.json`. On subsequent opens `load_or_seed` returns the existing file, migrated to `DOC_VERSION` if needed (schema migrations + `clip_ms` backfill live in `edit/migrate.rs` - see `docs/api/src-tauri/src/edit/migrate.md` - and are re-exported here as `seed::true_duration_ms` and `seed::output_shift`, the latter `pub(crate)` since its only external caller, `ai::run::propose`, is in-crate). The three public helpers (`zooms_from_regions`, `layout_from_actions`, `actions_on_output_clock`) are pure converters and are independently unit-tested. `build_default` (now `pub(crate)`) also seeds recorded spotlight holds as editable Spotlight effect regions (via `spotlight_effects` + `export::hold::hold_spans`), so a hotkey-held spotlight appears as an editable/removable timeline pill instead of being baked in, and seeds `clip_ms` to the same true clip duration as `trim.out_ms`.
+Builds the first `EditDoc` from raw recording data, then writes it as `edit.json`. The timeline opens clean: only what the user did while recording is on it (zooms held with the hotkey, layout switches, spotlight holds). Zooms worked out from clicks are added only when `ZoomSettings::auto_apply` is on (owner, 2026-12-26), through `auto_zooms::click_zooms`, which also keeps them clear of the held ones. On subsequent opens `load_or_seed` returns the existing file, migrated to `DOC_VERSION` if needed (schema migrations + `clip_ms` backfill live in `edit/migrate.rs` - see `docs/api/src-tauri/src/edit/migrate.md` - and are re-exported here as `seed::true_duration_ms` and `seed::output_shift`, the latter `pub(crate)` since its only external caller, `ai::run::propose`, is in-crate). The three public helpers (`zooms_from_regions`, `layout_from_actions`, `actions_on_output_clock`) are pure converters and are independently unit-tested. `build_default` (now `pub(crate)`) also seeds recorded spotlight holds as editable Spotlight effect regions (via `spotlight_effects` + `export::hold::hold_spans`), so a hotkey-held spotlight appears as an editable/removable timeline pill instead of being baked in, and seeds `clip_ms` to the same true clip duration as `trim.out_ms`.
 
 **`load_or_seed` and the locking around it also live here** (`load_or_seed`, `load_or_seed_locked`, `derive_seed_inputs`, `needs_seed_write`, documented below), with their tests in the sibling `seed_lock_tests.rs`. Bug-sweep-2 Task 7 round 2 (H3): a code-review pass on round 1 found that locking only `edit::commands`' three IPC entry points left `load_or_seed`'s own internal seed/migrate/lift write unlocked everywhere else it is called from (~8 other call sites across `ai`/`export` - see `docs/api/src-tauri/src/edit/lock.md` for the full list and the lock-ordering analysis vs. `WarmSlot::gate`).
 
@@ -8,7 +8,7 @@ Builds the first `EditDoc` from raw recording data so the editor opens with the 
 
 Everything the recording hands the seed - mouse events, the action log, auto/manual zoom regions - is on the EVENT clock (`ev_t`, relative to when the input trackers started). Every region list in an `EditDoc` (`zooms`, `effects`, `layout`, `camera_moves`) is on the OUTPUT clock (`out_t`, 0 = first video frame), because that is the clock the editor timeline, the TS preview and the exporter's `FramePose::out_t` all use. `build_default` therefore computes `shift = events_ms - video_start` once (both from `build_timeline`; real recordings sit around -800 ms) and converts before storing:
 
-- zoom regions: the `shift` is applied to each region's `start_ms`/`end_ms`, saturating at 0.
+- zoom regions: `regions_on_output_clock` applies the `shift` to each region's `start_ms`/`end_ms`, saturating at 0.
 - layout + effects: the ACTION LOG is shifted instead (`actions_on_output_clock`), then `layout_from_actions`/`spotlight_effects` derive spans from it against the output-time `dur_ms`. Shifting the source rather than the derived spans is what keeps the layout segments tiling `[0, dur_ms]` with no gap at the tail.
 
 Clip duration and the `video_start`/`events_ms` base both come from `build_timeline`.
@@ -100,7 +100,7 @@ Return an existing `edit.json`, else build+migrate+lift one and persist it. Two 
 
 ### Returns
 
-`EditDoc` - always succeeds. On a new project the returned doc is identical to what `build_default` would produce for a fresh export, so the editor opens in a consistent state.
+`EditDoc` - always succeeds: when `edit.json` exists but cannot be read, a default document is returned and NOT saved. Callers that write the document back use `try_load_or_seed` instead. On a new project the returned doc is identical to what `build_default` would produce for a fresh export, so the editor opens in a consistent state.
 
 ### Self-locking - who should (and shouldn't) call this
 
@@ -114,10 +114,26 @@ The right choice for the ~8 callers across the tree that just want a coherent do
 
 - `v1_docs_migrate_their_regions_once`, `a_v1_doc_without_a_timeline_becomes_v2_unshifted`, `clip_ms_backfills_on_an_already_current_version_doc_too`.
 
+## read_edit
+
+```rust
+pub(crate) fn read_edit(paths: &ProjectPaths) -> Result<Option<EditDoc>, String>
+```
+
+`EditDoc::read` with an error text the user can read.
+
+## try_load_or_seed
+
+```rust
+pub(crate) fn try_load_or_seed(paths: &ProjectPaths) -> Result<EditDoc, String>
+```
+
+`load_or_seed` for a caller that shows or changes the document: an `edit.json` that exists but cannot be read is an error. Seeding a default over it would replace the user's edits. Tests: `seed_unreadable_tests.rs`.
+
 ## load_or_seed_locked
 
 ```rust
-pub(crate) fn load_or_seed_locked(paths: &ProjectPaths, precomputed_default: Option<EditDoc>, shift: i64, true_dur: u32) -> EditDoc
+pub(crate) fn load_or_seed_locked(paths: &ProjectPaths, precomputed_default: Option<EditDoc>, shift: i64, true_dur: u32) -> Result<EditDoc, String>
 ```
 
 The locked core of `load_or_seed`.
@@ -133,7 +149,7 @@ The locked core of `load_or_seed`.
 
 ### Implementation
 
-1. Re-read `edit.json` fresh via `EditDoc::load` - authoritative, since a concurrent writer may have changed it since any earlier unlocked snapshot (the one `derive_seed_inputs` saw), and that write must win. `None` (missing/corrupt) falls back to `precomputed_default`, or builds fresh via `build_default(paths)` if that wasn't precomputed either (the rare corrupt-file edge case - see `derive_seed_inputs`).
+1. Re-read `edit.json` fresh via `read_edit` (an unreadable file is returned as the error, nothing is written) - authoritative, since a concurrent writer may have changed it since any earlier unlocked snapshot (the one `derive_seed_inputs` saw), and that write must win. `None` (missing/corrupt) falls back to `precomputed_default`, or builds fresh via `build_default(paths)` if that wasn't precomputed either (the rare corrupt-file edge case - see `derive_seed_inputs`).
 2. `migrate(&mut doc, shift, true_dur)` - schema upgrades AND the `clip_ms` backfill, using the caller-supplied `shift`/`true_dur` rather than re-deriving them (keeps this function's own body ffprobe-free).
 3. `effects::lift_always_on_spotlight(&mut doc)` - converts an always-on spotlight toggle into an editable full-span region.
 4. If the doc was freshly built OR the migration OR the lift changed it, `doc.save(&paths.edit())` (failure silently ignored - the caller still gets a valid doc).
@@ -208,6 +224,14 @@ Whether `load_or_seed` would need to write `doc` back to disk: an old-schema doc
 - `needs_seed_write_is_true_for_an_old_version`
 - `needs_seed_write_is_true_when_clip_ms_is_unknown`
 - `needs_seed_write_is_true_when_the_spotlight_toggle_needs_lifting`
+
+## regions_on_output_clock
+
+```rust
+pub(crate) fn regions_on_output_clock(regions: &mut [ZoomRegion], shift: i64)
+```
+
+Moves zoom regions from the event clock to the output clock in place, saturating at 0. One helper for the held zooms seeded here and the automatic ones in `auto_zooms.rs`, so both land on the same clock.
 
 ## actions_on_output_clock
 

@@ -2,7 +2,7 @@ use super::*;
 use crate::export::types::{Easing, FramePoint, ZoomConfig, ZoomRegion};
 
 const STEP: f32 = 16.0;
-const CURSOR: FramePoint = FramePoint { x: 400, y: 300 };
+const CURSOR: FramePoint = FramePoint { x: 400.0, y: 300.0 };
 
 fn region(easing: Easing, easing_out: Easing) -> ZoomRegion {
     ZoomRegion {

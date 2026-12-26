@@ -16,6 +16,16 @@ pub struct ClipSpan { pub clip: usize, pub plan_start: usize, pub plan_len: usiz
 
 One run of `plan_len` consecutive `frame_plan(fps)` entries that all belong to the same clip. `clip` is `Segment.clip` - the ORIGINAL index into `doc.clips` as written, so a dropped clip (inverted, empty, or wholly cut away) simply leaves a gap in the indices this carries, exactly as `Segment` itself already promises. `plan_start` indexes `frame_plan(fps)` at the SAME `fps` the span was built with; it means nothing against a plan built at a different rate. `first_k` is `frame_plan(fps)[plan_start]`, carried so a caller (the export's per-clip decoder spawn) does not have to index back into the plan just to seek its decoder to the right recording frame.
 
+## TimeMap::out_spans
+
+```rust
+pub fn out_spans(&self, start_ms: u32, end_ms: u32) -> Vec<(u32, u32)>
+```
+
+Where a stretch of the recording plays in the result, in output order. It is cut along the map's segments; pieces that meet in the output are joined. With the clips in their recorded order this is `out_of(start)..out_of(end)` as one piece, or nothing when that is empty (`without_moved_clips_a_block_lands_in_one_piece_between_its_two_ends` checks it over a grid). `out_of` on the two ends is wrong once clips are moved: the ends can land in either order with other clips in between.
+
+Used by `edit::remap_doc`. Mirrored by `src/shared/math/remapDoc.ts`.
+
 ## TimeMap::clip_spans
 
 ```rust
@@ -33,4 +43,5 @@ The spans partition the plan: contiguous, covering every `frame_plan(fps)` entry
 - `a_reorder_keeps_the_frame_count_and_moves_the_splice_frame` - swapping the two clips keeps the plan at 86 entries, but the frame at the old join (90) is dropped and the frame at the new join (40) opens both spans.
 - `the_clips_fixtures_spans_line_up_with_its_seventy_entry_plan` - the shared clips fixture's two spans (49 and 21 entries) sum to its 70-entry plan, and its `plan_boundaries` (49, 54) shows the clip join needs a decoder seek but the cut at 54 does not (same clip on both sides).
 - `a_clip_that_contributes_no_frames_gets_no_span` - a 1 ms clip placed LAST still lands a frame at 60 fps but not at 3 fps (its 500..501 window straddles no multiple of the ~333 ms frame period), leaving one span, `clip: 0`, `plan_start: 0` - deliberately not the first clip in the list, since a first clip can never be empty (see above).
+- `a_block_over_a_moved_clip_shows_wherever_its_moments_play`.
 - `the_spans_partition_the_plan` - on the plain, clips and reordered fixtures, at 10/24/30/60 fps, every span's `plan_start` is the running total of the previous spans' `plan_len`, `first_k` matches the plan at that index, and the total lands exactly on the plan's length.

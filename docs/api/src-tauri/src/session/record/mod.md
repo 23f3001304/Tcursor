@@ -52,9 +52,13 @@ The Stop half of the command surface. Key items: `stop_recording` (the `async` +
 
 The `CloseRequested` safety net (task-6, ruling R6): if the main window tries to close while `Recorder::is_busy()`, `lib.rs`'s `on_window_event` guard prevents it and hands off here. Key items: `finish_and_close` (finalizes the take directly via `recorder_stop::stop_recording` if nobody has claimed the stop yet, otherwise waits for whoever did, then closes the window - deliberately independent of the frontend, so the OS close button / Alt+F4 / a wedged renderer can never lose a take).
 
+## keep
+
+What makes a take survive a crash or a power cut: the thread that saves it while it runs, the files it saves, and the locked file that marks its folder. See `keep/mod.md`.
+
 ## recorder_threads
 
-Thread-spawning helpers and persistence logic factored out of `recorder.rs` to keep that file under its line cap. Key items: `save_inputs` (stops the three input ports and writes `events.json`, `actions.json`, `typing.json`, `cursor.json` before the video thread is joined), `save_session_files` (`sync.json` + `project.tcursor` + recents), `spawn_mic_thread` / `spawn_system_thread` (spawn the audio holder threads; the loopback device is handed in from the audio port rather than opened here), `poll_until_stopped` (the shared 50ms stop-poll loop, which is also what reports each source's level), `LEVEL_POLL_MS`, `audio_warning` (the `record-warning` message for an input that would not open).
+Thread-spawning helpers factored out of `recorder.rs` to keep that file under its line cap. Key items: `spawn_mic_thread` / `spawn_system_thread` (spawn the audio holder threads; the loopback device is handed in from the audio port rather than opened here), `poll_until_stopped` (the shared 50ms stop-poll loop, which is also what reports each source's level), `LEVEL_POLL_MS`, `audio_warning` (the `record-warning` message for an input that would not open).
 
 ## segments
 
@@ -70,7 +74,7 @@ The camera half of mid-take source switching: `webcam_segment_name` (which file 
 
 ## recording_session
 
-Thin state machine wrapping one `FrameSource` and one `FrameSink`. Runs entirely on the `"video"` thread; has no threading primitives of its own. Key items: `RecordingSession` (owns source and sink, tracks frame count, timestamps, and whether a dimension mismatch ended the take), `RecordingSession::new`, `RecordingSession::pump_once` (pulls one frame and pushes it to the encoder at its pause-compressed timestamp; stops - and latches `dimension_mismatch()` - on the FIRST dimension-mismatched frame instead of skipping it forever), `RecordingSession::run` (variable-FPS loop with pause support, splitting the sink on each resume), `RecordingSession::run_paced` (delegates to `pacing::run_paced` for CFR mode), `RecordingSession::stop_and_finalize` (flushes the sink and returns the frame count), `RecordingSession::dimension_mismatch`, `SessionState` (lifecycle enum).
+Thin state machine wrapping one `FrameSource` and one `FrameSink`. Runs entirely on the `"video"` thread; has no threading primitives of its own. Key items: `RecordingSession` (owns source and sink, tracks frame count, timestamps, and whether a dimension mismatch ended the take), `RecordingSession::new`, `RecordingSession::pump_once` (pulls one frame and pushes it to the encoder at its pause-compressed timestamp; stops - and latches `dimension_mismatch()` - on the FIRST dimension-mismatched frame instead of skipping it forever), `RecordingSession::run` (variable-FPS loop with pause support, splitting the sink on each resume), `RecordingSession::stop_and_finalize` (flushes the sink and returns the frame count), `RecordingSession::dimension_mismatch`, `SessionState` (lifecycle enum).
 
 ## frame_fit
 

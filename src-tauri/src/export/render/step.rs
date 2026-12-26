@@ -1,8 +1,8 @@
 use super::{FramePose, FrameRenderer};
-use crate::export::camera::{static_cam_pose, CameraSim};
+use crate::export::camera::CameraSim;
 use crate::export::coordmap::to_panel;
 use crate::export::fx::fx_state;
-use crate::export::types::Camera;
+use crate::export::scene::{posed_camera, shown_zoom};
 
 impl FrameRenderer {
     pub fn reset_camera(&mut self) {
@@ -30,37 +30,21 @@ impl FrameRenderer {
         let (mut scene, mix, hold) = self.track.frame_at(out_t, fps);
         let cur = to_panel(smooth, scene.src, scene.screen.rect);
         let (ow, oh) = (self.layout.out_w as f32, self.layout.out_h as f32);
-        let live = Some(static_cam_pose(&scene.camera, ow, oh));
-        let cam_aspect = scene.camera.rect.w / scene.camera.rect.h.max(0.001);
-        let keyframed = match self.cam_moves.sample(out_t, live) {
-            Some(p) => {
-                scene.camera =
-                    crate::export::scene::override_camera(scene.camera, p, ow, oh, cam_aspect);
-                true
-            }
-            None => false,
-        };
         crate::export::scene::layout::anchor_frame(&self.regions, &scene, &mut self.frame_regions);
-        let mut cam = self
+        let cam = self
             .sim
             .step(out_t, dt_ms, cur, &self.frame_regions, &self.cfg);
-        if scene.screen.alpha < 0.5 {
-            cam = Camera {
-                cx: self.layout.out_w as f32 / 2.0,
-                cy: self.layout.out_h as f32 / 2.0,
-                scale: 1.0,
-            };
-        }
-        if !keyframed && scene.camera.rect.w < scene.screen.rect.w {
-            let (action, target_scale) =
-                crate::export::scene::cam_action_at(&self.regions, &self.settings.zoom, out_t);
-            scene.camera = crate::export::scene::apply_cam_zoom_action(
-                scene.camera,
-                action,
-                cam.scale,
-                target_scale,
-            );
-        }
+        let cam = shown_zoom(cam, scene.screen.alpha, ow, oh);
+        scene.camera = posed_camera(
+            &scene,
+            &self.cam_moves,
+            &self.regions,
+            &self.settings.zoom,
+            out_t,
+            cam.scale,
+            ow,
+            oh,
+        );
         let clip_mix = self.clip_mix.at(out_t);
         FramePose {
             ev_t,

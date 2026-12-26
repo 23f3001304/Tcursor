@@ -15,8 +15,8 @@ fn cursor_at(events: &[MouseEvent], screen: &ScreenInfo, t_ms: u32) -> FramePoin
     match last {
         Some(e) => to_frame(screen, e.x, e.y),
         None => FramePoint {
-            x: screen.w as i32 / 2,
-            y: screen.h as i32 / 2,
+            x: screen.w as f32 / 2.0,
+            y: screen.h as f32 / 2.0,
         },
     }
 }
@@ -96,7 +96,7 @@ mod tests {
         assert_eq!(r[0].start_ms, 1000);
         assert_eq!(r[0].end_ms, 2000 + cfg.zoom_out_ms);
         assert_eq!(r[0].target_scale, cfg.target_scale);
-        assert_eq!(r[0].anchor, FramePoint { x: 500, y: 300 });
+        assert_eq!(r[0].anchor, FramePoint { x: 500.0, y: 300.0 });
     }
 
     #[test]
@@ -118,6 +118,6 @@ mod tests {
         let r = from_actions(&actions, &[], &screen(), &cfg);
         assert_eq!(r.len(), 2);
         assert_eq!(r[1].start_ms, 3000);
-        assert_eq!(r[0].anchor, FramePoint { x: 960, y: 540 });
+        assert_eq!(r[0].anchor, FramePoint { x: 960.0, y: 540.0 });
     }
 }

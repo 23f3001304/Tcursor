@@ -1,6 +1,7 @@
 use crate::events::track::cursortype::CursorType;
-use crate::export::cursor::draw::cursordraw::{blit_into, bounce_scale, CursorSprite};
-use crate::export::cursor::draw::cursorxform::blit_transformed;
+use crate::export::cursor::draw::cursordraw::{bounce_scale, cursor_px};
+use crate::export::cursor::draw::sprite::CursorSprite;
+use crate::export::cursor::draw::stamp::{Canvas, Clip, Stamp};
 use crate::export::cursor::pack::cursorset::CursorPrep;
 use crate::settings::cursor::CursorSettings;
 
@@ -35,80 +36,56 @@ pub fn morph_box(
     lerp_box(sprite_box(prev, pos, size_px, bounce), b, m)
 }
 
-fn one(
-    out: &mut [u8],
-    ow: u32,
-    oh: u32,
-    spr: &CursorSprite,
-    dest: [f32; 4],
-    alpha: f32,
-    angle_deg: f32,
-    clip: (i32, i32, i32, i32),
-) {
-    if alpha <= 0.002 {
-        return;
+fn in_box(spr: &CursorSprite, dest: [f32; 4], alpha: f32, angle_deg: f32) -> Stamp {
+    Stamp {
+        at: (dest[0] + spr.hot.0 * dest[2], dest[1] + spr.hot.1 * dest[3]),
+        scale: (dest[2] / spr.w.max(1) as f32, dest[3] / spr.h.max(1) as f32),
+        angle_deg,
+        alpha,
     }
-    if angle_deg == 0.0 {
-        blit_into(out, ow, oh, spr, dest, alpha, clip);
-        return;
-    }
-    let anchor = (dest[0] + spr.hot.0 * dest[2], dest[1] + spr.hot.1 * dest[3]);
-    let scale = (dest[3] / spr.h.max(1) as f32).max(0.0001);
-    blit_transformed(out, ow, oh, spr, anchor, scale, angle_deg, 1.0, clip, alpha);
 }
 
-#[allow(clippy::too_many_arguments)]
+pub struct GlassPose {
+    pub prev: CursorType,
+    pub kind: CursorType,
+    pub morph: f32,
+    pub angle_deg: f32,
+    pub panel: f32,
+    pub alpha: f32,
+}
+
 pub fn draw_glass(
     cp: &mut CursorPrep,
-    out: &mut [u8],
-    ow: u32,
-    oh: u32,
+    out: &mut Canvas,
     pos: (f32, f32),
-    prev_kind: CursorType,
-    cur_kind: CursorType,
-    m: f32,
-    angle_deg: f32,
-    panel: f32,
-    clip: (i32, i32, i32, i32),
-    ev_t: u32,
+    g: GlassPose,
+    clip: Clip,
+    (ev_t, out_t): (u32, u32),
     c: &CursorSettings,
-    alpha: f32,
 ) {
     let fallback = cp.set.get(&CursorType::Arrow);
     let (Some(cur), Some(prev)) = (
-        cp.set.get(&cur_kind).or(fallback),
-        cp.set.get(&prev_kind).or(fallback),
+        cp.set.get(&g.kind).or(fallback),
+        cp.set.get(&g.prev).or(fallback),
     ) else {
         return;
     };
-    if cp.recent.len() >= 6 {
-        cp.recent.pop_front();
-    }
-    cp.recent.push_back(pos);
+    cp.recent.reach(out_t, pos);
     let bounce = bounce_scale(&cp.click_ms, ev_t, c.click_bounce, c.bounce_intensity);
-    let size_px = c.size.clamp(0.4, 3.0) * oh as f32 * 0.033 * panel;
-    let dest = morph_box(prev, cur, m, pos, size_px, bounce);
-    let blur = c.motion_blur.clamp(0.0, 1.0);
-    if blur > 0.0 {
-        let (mut last, n) = (pos, cp.recent.len());
-        let trail: Vec<(f32, f32)> = cp.recent.iter().rev().skip(1).copied().collect();
-        for (i, rp) in trail.iter().enumerate() {
-            if (rp.0 - last.0).hypot(rp.1 - last.1) < 1.5 {
-                continue;
-            }
-            let a = (blur * (1.0 - i as f32 / n as f32) * 0.5).clamp(0.0, 1.0) * alpha;
-            let at = [
-                dest[0] + rp.0 - pos.0,
-                dest[1] + rp.1 - pos.1,
-                dest[2],
-                dest[3],
-            ];
-            one(out, ow, oh, cur, at, a, 0.0, clip);
-            last = *rp;
-        }
+    let size_px = cursor_px(c.size, out.h, g.panel);
+    let dest = morph_box(prev, cur, g.morph, pos, size_px, bounce);
+    for (at, a) in cp.recent.smear(size_px, c.motion_blur) {
+        let moved = [
+            dest[0] + at.0 - pos.0,
+            dest[1] + at.1 - pos.1,
+            dest[2],
+            dest[3],
+        ];
+        out.stamp(cur, in_box(cur, moved, a * g.alpha, 0.0), clip);
     }
-    one(out, ow, oh, prev, dest, alpha * (1.0 - m), angle_deg, clip);
-    one(out, ow, oh, cur, dest, alpha * m, angle_deg, clip);
+    let fading = g.alpha * (1.0 - g.morph);
+    out.stamp(prev, in_box(prev, dest, fading, g.angle_deg), clip);
+    out.stamp(cur, in_box(cur, dest, g.alpha * g.morph, g.angle_deg), clip);
 }
 
 #[cfg(test)]

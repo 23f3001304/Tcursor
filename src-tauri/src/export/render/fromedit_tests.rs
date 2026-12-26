@@ -13,7 +13,10 @@ fn cfg_region(start: u32, end: u32, x: i32, y: i32) -> ZoomRegion {
         zoom_in_ms: cfg.zoom_in_ms,
         zoom_out_ms: cfg.zoom_out_ms,
         target_scale: cfg.target_scale,
-        anchor: FramePoint { x, y },
+        anchor: FramePoint {
+            x: x as f32,
+            y: y as f32,
+        },
         easing: cfg.easing,
         easing_out: cfg.easing,
         layer: 0,

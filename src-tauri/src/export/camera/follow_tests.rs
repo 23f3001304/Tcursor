@@ -14,7 +14,10 @@ fn region(follow: bool) -> ZoomRegion {
         zoom_in_ms: 350,
         zoom_out_ms: 450,
         target_scale: 2.2,
-        anchor: FramePoint { x: 1500, y: 540 },
+        anchor: FramePoint {
+            x: 1500.0,
+            y: 540.0,
+        },
         easing: Easing::Smooth,
         easing_out: Easing::Smooth,
         layer: 0,
@@ -26,10 +29,10 @@ fn region(follow: bool) -> ZoomRegion {
 #[test]
 fn an_anchored_region_aims_at_its_anchor_wherever_the_cursor_is() {
     let r = region(false);
-    for cx in [0, 400, 1400, 1500, 1600, 1919] {
+    for cx in [0.0, 400.0, 1400.0, 1500.0, 1600.0, 1919.0] {
         let c = FramePoint {
             x: cx,
-            y: if cx % 2 == 0 { 20 } else { 1060 },
+            y: if cx < 1500.0 { 20.0 } else { 1060.0 },
         };
         let (x, y) = aim(&r, c);
         assert!(
@@ -42,17 +45,14 @@ fn an_anchored_region_aims_at_its_anchor_wherever_the_cursor_is() {
 #[test]
 fn the_aim_is_its_own_fixed_point() {
     let r = region(false);
-    for cursor_x in [0, 400, 900, 1500, 1919] {
+    for cursor_x in [0.0, 400.0, 900.0, 1500.0, 1919.0] {
         let c = FramePoint {
             x: cursor_x,
-            y: 540,
+            y: 540.0,
         };
         let (x, y) = aim(&r, c);
         let parked = ZoomRegion {
-            anchor: FramePoint {
-                x: x as i32,
-                y: y as i32,
-            },
+            anchor: FramePoint { x, y },
             ..r
         };
         let (x2, y2) = aim(&parked, c);
@@ -65,7 +65,7 @@ fn the_aim_is_its_own_fixed_point() {
 
 #[test]
 fn a_follow_region_aims_at_the_live_cursor_and_ignores_the_anchor() {
-    let c = FramePoint { x: 300, y: 900 };
+    let c = FramePoint { x: 300.0, y: 900.0 };
     let (x, y) = aim(&region(true), c);
     assert!(
         (x - 300.0).abs() < 1e-3 && (y - 900.0).abs() < 1e-3,
@@ -91,10 +91,13 @@ fn drive(r: &[ZoomRegion], t1: u32, cur: impl Fn(u32) -> FramePoint) -> (Vec<u32
 #[test]
 fn an_anchored_ramp_lands_on_the_hold_pose_and_does_not_reverse() {
     let r = ZoomRegion {
-        anchor: FramePoint { x: 674, y: 540 },
+        anchor: FramePoint { x: 674.0, y: 540.0 },
         ..region(false)
     };
-    let (ts, xs) = drive(&[r], 900, |_| FramePoint { x: 1674, y: 540 });
+    let (ts, xs) = drive(&[r], 900, |_| FramePoint {
+        x: 1674.0,
+        y: 540.0,
+    });
     let (mut worst_dv, mut at) = (0.0f32, 0u32);
     for i in 2..xs.len() {
         let dv = (xs[i] - xs[i - 1]) - (xs[i - 1] - xs[i - 2]);
@@ -155,8 +158,8 @@ fn the_export_grid_no_longer_ripples_the_damping_factor() {
     };
     let (r, aim_x) = ([region(true)], 500.0);
     let cur = |t: u32| FramePoint {
-        x: if t < 400 { 1500 } else { 500 },
-        y: 540,
+        x: if t < 400 { 1500.0 } else { 500.0 },
+        y: 540.0,
     };
     let mut s = CameraSim::new(FW as u32, FH as u32);
     let (mut ts, mut xs) = (vec![], vec![]);
@@ -204,8 +207,8 @@ fn the_export_grid_no_longer_ripples_the_damping_factor() {
 #[test]
 fn the_zoom_out_ramp_keeps_following_instead_of_freezing_the_centre() {
     let cur = |t: u32| FramePoint {
-        x: 300 + (t as f32 * 0.25) as i32,
-        y: 540,
+        x: 300.0 + t as f32 * 0.25,
+        y: 540.0,
     };
     let r = [ZoomRegion {
         end_ms: 3000,
@@ -242,8 +245,8 @@ fn the_zoom_out_ramp_keeps_following_instead_of_freezing_the_centre() {
 #[test]
 fn a_follow_ramp_keeps_tracking_across_the_hold_boundary() {
     let cur = |t: u32| FramePoint {
-        x: 300 + (t as f32 * 0.6) as i32,
-        y: 540,
+        x: 300.0 + t as f32 * 0.6,
+        y: 540.0,
     };
     let (ts, xs) = drive(&[region(true)], 900, cur);
     let v: Vec<f32> = (1..xs.len()).map(|i| xs[i] - xs[i - 1]).collect();

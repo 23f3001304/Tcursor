@@ -105,7 +105,7 @@ fn add_zoom_appends_and_yields_distinct_ids() {
     let z = &doc.zooms[0];
     assert_eq!(
         (z.start_ms, z.end_ms, z.scale, z.easing.as_str()),
-        (500, 1500, 2.0, "smooth")
+        (500, 1500, 2.2, "smooth")
     );
     apply(
         &mut doc,
@@ -138,6 +138,18 @@ fn remove_zoom_drops_by_id() {
     let id = doc.zooms[0].id.clone();
     apply(&mut doc, EditOp::RemoveZoom { id });
     assert_eq!(doc.zooms.len(), 1);
+}
+
+#[test]
+fn a_zoom_added_by_hand_starts_at_the_projects_own_zoom_amount() {
+    let mut doc = empty();
+    doc.settings.zoom.target_scale = 1.6;
+    let op = EditOp::AddZoom {
+        at_ms: 0,
+        dur_ms: 1000,
+    };
+    apply(&mut doc, op);
+    assert_eq!(doc.zooms[0].scale, 1.6);
 }
 
 #[test]

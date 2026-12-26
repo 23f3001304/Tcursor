@@ -2,24 +2,7 @@ use crate::actions::model::{ActionEvent, ActionKind, LayoutId};
 use crate::export::fx::glyph;
 use crate::settings::model::HotkeySettings;
 
-const CAP_MS: u32 = 1300;
-
-pub fn overlay(
-    out: &mut [u8],
-    ow: u32,
-    oh: u32,
-    actions: &[crate::actions::model::ActionEvent],
-    keys: &crate::settings::model::HotkeySettings,
-    et: u32,
-    enabled: bool,
-) {
-    if !enabled {
-        return;
-    }
-    if let Some((text, a)) = caption_at(actions, keys, et, CAP_MS) {
-        draw_caption(out, ow, oh, &text, a);
-    }
-}
+pub const CAP_MS: u32 = 1300;
 
 pub fn caption_at(
     actions: &[ActionEvent],

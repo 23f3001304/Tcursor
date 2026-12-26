@@ -22,7 +22,7 @@ Holds the resolved layout segments for one export. Built once (`new` from record
 
 ### Used by
 
-- `src-tauri/src/export/pipeline/exporter.rs` - creates a `LayoutTrack` and calls `scene_at` for every output frame.
+- `src-tauri/src/export/render/spans.rs` - holds one `LayoutTrack` per source span and calls `scene_at` for every output frame.
 - `src-tauri/src/export/scene/layout.rs` - `anchor_regions` calls `scene_at` to find the screen panel rect at each zoom's start time.
 - `src-tauri/src/edit/seed.rs` - reads layout changes from a `LayoutTrack` when seeding the editor doc.
 
@@ -72,11 +72,11 @@ Returns the resolved `Scene` at `t_ms`: the active segment (else `base`), cross-
 ### Implementation
 
 1. `active_idx(t_ms)` - the LAST-starting segment containing `t_ms`, so an overlap resolves to the newer one. `None` (a gap) returns `base` immediately.
-2. **Entry**, checked FIRST: if `transition_ms > 0` and `elapsed = t_ms - start_ms` is inside it, blend `raw_scene(start_ms - 1)` -> this segment over `ease(easing, elapsed / transition_ms)`. Checking entry first is what makes a segment shorter than its own two transitions still resolve deterministically - it eases in, never out.
-3. **Exit**: if `transition_out_ms > 0` and `t_ms >= end_ms - transition_out_ms`, ask `successor(end_ms)` what this segment hands off to and whether that successor's own entry is still running there.
-   - If the successor's entry IS running, it **wins** the overlap: the exit stands down and the segment's own scene is returned. One blend at a time - no double-blend, and gapless back-to-back segments stay bit-identical to their pre-exit-transition behavior (the successor's entry already blends FROM this segment, so it was never a pop).
-   - Otherwise blend this segment -> the successor over `ease(easing_out, (t_ms - exit_from) / transition_out_ms)`. The fraction reaches exactly `1` at `end_ms`, so the exit lands ON the successor's pose rather than jumping to it. This is what smooths a segment falling back into a gap, or into a successor that hard-cuts in.
-4. Otherwise return the segment's own scene.
+2. **Entry**, checked first: inside `transition_ms` of a segment that `enters`, blend `scene_at(start_ms - 1)` -> this segment over `ease(easing, elapsed / transition_ms)`.
+3. **Exit**: inside the last `transition_out_ms` of a segment that `exits`, blend this segment -> `scene_at(end_ms)` over `ease(easing_out, ...)`. The fraction reaches exactly `1` at `end_ms`, so the exit lands ON what follows.
+4. Otherwise the segment's own scene.
+
+**Both blends run from or to the scene actually on screen** at the other end, by asking `scene_at` itself. A segment may lie on top of a longer one that is still arriving or already leaving; blending against that one's SETTLED scene, as this did, jumped at the seam. The recursion is finite: an entry looks strictly earlier than its own start, and an exit looks at `end_ms`, where `exits` has already ruled out a successor that would look back.
 
 *Why the exit is expressed as "completes at `end_ms`" rather than "starts at `end_ms`":* the pill on the timeline is an honest bound - everything the segment does happens inside its own span, exactly like a zoom's `zoom_out_ms`.
 
@@ -89,7 +89,8 @@ Returns the resolved `Scene` at `t_ms`: the active segment (else `base`), cross-
 - `exit_blend_completes_exactly_at_end_ms` - the window opens at `f=0`, is strictly between the two poses mid-way, and the last active sample is within 0.05px of what `end_ms` resolves to; the blend fraction itself is exactly `1.0` at `end_ms`.
 - `a_gapless_successors_entry_wins_the_overlap` - the exit is suppressed against a successor with its own entry, and DOES run against one that hard-cuts in.
 - `a_segments_own_entry_and_exit_are_fitted_into_a_span_too_short_for_both` - a 300ms segment asking for 300ms of each becomes a symmetric 150/150 bump: the entry arrives at the midpoint, the exit carries it back before `end_ms`.
-- `a_segment_shorter_than_its_transitions_hands_over_without_a_jump` - the boundary case the fitting exists for. A 200ms segment with a 350ms entry used to jump ~950px in one frame at its `end_ms` (an ordinary step at that point is ~193px), because it never reached its own scene while `raw_scene` handed that unreached scene to the next segment's entry regardless.
+- `a_segment_shorter_than_its_transitions_hands_over_without_a_jump` - the boundary case the fitting exists for. A 200ms segment with a 350ms entry used to jump ~950px in one frame at its `end_ms` (an ordinary step at that point is ~193px), because it never reached its own scene while the next segment's entry started from that unreached scene regardless.
+- `layout_overlap_tests.rs` - a short segment on a long one, one that starts while the long one is still arriving, one that ends while it is leaving, and back-to-back short ones on top: no step larger than an ordinary frame of the transition.
 - `an_entry_and_exit_that_would_overlap_are_fitted_instead` - 700ms of transition inside a 400ms segment used to run the exit UNDER the entry, so the instant the entry expired the panel lurched ~1794px in a single millisecond.
 
 ## resolve_seg_scene
@@ -109,19 +110,27 @@ pub fn from_segs(segs: &[crate::edit::model::LayoutSeg], app: &AppearanceSetting
                  ow: u32, oh: u32, sw: u32, sh: u32) -> Self
 ```
 
-The EDITED path: one `Seg` per `LayoutSeg`, each carrying its own span, entry feel and exit feel (both easing strings go through `easing_from`, so a custom `cubic(...)` curve works for either). Gaps between segments fall back to the base `screen`. Segments are sorted by `start_ms` on construction, so `active_idx`'s "last one wins" is a genuine latest-start rule.
+The EDITED path: one `Seg` per `LayoutSeg`, each carrying its own span, entry feel and exit feel (both easing strings go through `easing_from`, so a custom `cubic(...)` curve works for either). Gaps between segments fall back to the base `screen`. Segments are sorted by `start_ms` on construction, so `active_idx`'s "last one wins" is a genuine latest-start rule. Two that start together are sorted longest first, so a short layout placed on a long one is on top from its first moment.
 
-**Transitions are fitted into the span first.** Each segment's `(transition_ms, transition_out_ms)` goes through `fit_durations` (`camera/mod.md`) against `end_ms - start_ms` before being stored, exactly as a zoom's ramps are fitted into its pill - so `Seg` only ever holds durations guaranteed to finish inside the segment, and every reader (`scene_at`'s two branches, `successor`'s "is the next entry still running" test) sees the same fitted value. Unfitted, a segment shorter than its own entry never reached its own scene, yet `raw_scene` handed that unreached scene to whatever blended off it next, so the frame JUMPED at the boundary; and an entry+exit that together outlasted the span ran the exit underneath the entry, lurching most of the way to the successor the moment the entry expired. `LayoutTrack::new` fits the same way, for two recorded switches closer together than the global transition.
+**Transitions are fitted into the span first.** Each segment's `(transition_ms, transition_out_ms)` goes through `fit_durations` (`camera/mod.md`) against `end_ms - start_ms` before being stored, exactly as a zoom's ramps are fitted into its pill - so `Seg` only ever holds durations guaranteed to finish inside the segment, and every reader (`scene_at`'s two branches, `exits`' "does the next one enter by itself" test) sees the same fitted value. Unfitted, a segment shorter than its own entry never reached its own scene, yet that unreached scene was handed to whatever blended off it next, so the frame JUMPED at the boundary; and an entry+exit that together outlasted the span ran the exit underneath the entry, lurching most of the way to the successor the moment the entry expired. `LayoutTrack::new` fits the same way, for two recorded switches closer together than the global transition.
 
 Each segment's `Scene` comes from `resolve_seg_scene` (above), called once, up front: `scene_at` then blends already-resolved scenes, so an arrangement<->preset cross-fade is bit-for-bit the same `Scene::lerp` a preset<->preset one is, with no second blend path to keep in sync. Pinned by `a_preset_to_arrangement_crossfade_is_the_same_lerp_as_preset_to_preset` and `an_arrangement_to_preset_exit_blend_lands_on_the_successor_at_end_ms` (`layout_arrangement_tests.rs`).
 
-## successor
+## enters
 
 ```rust
-fn successor(&self, end_ms: u32) -> (Scene, bool)
+fn enters(&self, i: usize) -> bool
 ```
 
-What a segment hands off to at its `end_ms` - the next segment if the two are gapless, else the base `screen` - plus whether that successor's OWN entry blend is still running at that instant. The `bool` is the overlap rule: `true` means the successor's entry wins and the exit must not run.
+Whether segment `i` has an entry blend on screen: it has a transition, does not open the video, and is the active one at its own start (one that starts under another never enters visibly).
+
+## exits
+
+```rust
+fn exits(&self, i: usize) -> bool
+```
+
+Whether segment `i` blends out: it has an exit transition, is the one on screen at its last millisecond, and is not followed at exactly `end_ms` by a segment with an entry of its own. In that last case the successor's entry wins, which is the one-blend-at-a-time rule for back-to-back segments.
 
 ## anchor_frame
 

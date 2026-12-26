@@ -1,6 +1,7 @@
 pub mod close_guard;
 pub mod emit;
 pub mod frame_fit;
+pub mod keep;
 pub mod pause_clock;
 pub mod pause_totals;
 pub mod recorder;

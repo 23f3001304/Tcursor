@@ -95,7 +95,7 @@ fn a_reordered_map_trims_audio_in_output_order_and_never_asks_for_a_negative_sta
     assert_eq!(
         got,
         vec![
-            (5.5, 7.5, 0.5),
+            (5.5, 7.45, 0.5),
             (7.5, 8.5, 1.0),
             (0.0, 0.5, 1.0),
             (1.5, 2.0, 1.0),
@@ -158,7 +158,7 @@ fn every_branch_of_a_multi_segment_chain_ramps_in_and_out() {
         },
     ];
     assert_eq!(segment_chain("[x]", &segs, "[a]").unwrap(),
-        "[x]asplit=2[x0][x1];[x0]atrim=start=0.000:end=0.500,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.020,afade=t=out:st=0.480:d=0.020[s0];[x1]atrim=start=1.500:end=2.500,asetpts=PTS-STARTPTS,atempo=2,afade=t=in:st=0:d=0.020,afade=t=out:st=0.480:d=0.020[s1];[s0][s1]concat=n=2:v=0:a=1[a]");
+        "[x]asplit=2[x0][x1];[x0]atrim=start=0.000:end=0.500,asetpts=PTS-STARTPTS,apad=whole_dur=0.500,atrim=end=0.500,afade=t=in:st=0:d=0.020,afade=t=out:st=0.480:d=0.020[s0];[x1]atrim=start=1.500:end=2.500,asetpts=PTS-STARTPTS,atempo=2,apad=whole_dur=0.500,atrim=end=0.500,afade=t=in:st=0:d=0.020,afade=t=out:st=0.480:d=0.020[s1];[s0][s1]concat=n=2:v=0:a=1[a]");
 }
 
 #[test]
@@ -180,4 +180,41 @@ fn a_branch_shorter_than_two_ramps_halves_them_rather_than_overlapping() {
         chain.contains("afade=t=in:st=0:d=0.010,afade=t=out:st=0.010:d=0.010"),
         "{chain}"
     );
+}
+
+#[test]
+fn the_sound_of_every_segment_lasts_exactly_as_long_as_its_frames() {
+    use crate::edit::model::{Cut, Speed, Trim};
+    let cut = |a, b| Cut {
+        id: format!("c{a}"),
+        start_ms: a,
+        end_ms: b,
+    };
+    for fps in [30u64, 60] {
+        for factor in [0.25f32, 0.5, 0.75, 1.5, 3.0, 8.0] {
+            let speed: Vec<Speed> = (0..12)
+                .map(|i| Speed {
+                    id: format!("s{i}"),
+                    start_ms: 500 + i * 1000,
+                    end_ms: 1033 + i * 1000,
+                    factor,
+                })
+                .collect();
+            let cuts = [cut(1100, 1217), cut(4100, 4390), cut(9005, 9333)];
+            let m = TimeMap::build(&Trim::default(), &cuts, &speed, &[], 14_000);
+            let plan = m.frame_plan(fps);
+            let segs = audio_segs(&m, fps, audio_origin_q(&plan, fps));
+            let mut at = 0.0;
+            for s in &segs {
+                let k = (s.start_s * fps as f64).round() as u64;
+                let j = (at * fps as f64).round() as usize;
+                assert_eq!(
+                    plan[j], k,
+                    "{fps} fps at {factor}x: sound {k}, picture {}",
+                    plan[j]
+                );
+                at += (s.end_s - s.start_s) / s.factor;
+            }
+        }
+    }
 }

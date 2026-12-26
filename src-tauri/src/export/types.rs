@@ -8,10 +8,10 @@ pub struct Rgb {
     pub g: u8,
     pub b: u8,
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FramePoint {
-    pub x: i32,
-    pub y: i32,
+    pub x: f32,
+    pub y: f32,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RectF {

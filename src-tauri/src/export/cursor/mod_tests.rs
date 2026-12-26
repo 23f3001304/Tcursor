@@ -20,7 +20,7 @@ fn center_before_first_event() {
     };
     let ev = vec![mv(1000, 100, 100)];
     let mut c = Cursor::new(ev, s, 0.6);
-    assert_eq!(c.at(0, 16.0), FramePoint { x: 960, y: 540 });
+    assert_eq!(c.at(0, 16.0), FramePoint { x: 960.0, y: 540.0 });
 }
 
 #[test]
@@ -40,10 +40,10 @@ fn arrives_with_the_recording_not_after_it() {
         }
         assert_eq!(
             c.at(100, 16.0),
-            FramePoint { x: 800, y: 400 },
+            FramePoint { x: 800.0, y: 400.0 },
             "smooth {smooth}: on the target the instant the hand was"
         );
-        assert_eq!(c.at(116, 16.0), FramePoint { x: 800, y: 400 });
+        assert_eq!(c.at(116, 16.0), FramePoint { x: 800.0, y: 400.0 });
     }
 }
 
@@ -92,7 +92,7 @@ fn idealize_pulls_a_detour_toward_the_click_anchor_line() {
     );
     assert_eq!(
         ideal.at(1000, 16.0),
-        FramePoint { x: 1000, y: 0 },
+        FramePoint { x: 1000.0, y: 0.0 },
         "and the click itself is exact"
     );
 }
@@ -195,4 +195,55 @@ fn a_rewound_cursor_answers_like_a_fresh_one() {
     c.reset();
     let again: Vec<FramePoint> = (0..=1400).step_by(16).map(|t| c.at(t, 16.0)).collect();
     assert_eq!(fresh, again);
+}
+
+#[test]
+fn clicks_made_while_paused_do_not_all_land_on_the_moment_of_the_pause() {
+    use crate::events::model::Button;
+    let s = ScreenInfo {
+        w: 1920,
+        h: 1080,
+        origin_x: 0,
+        origin_y: 0,
+    };
+    let btn = |kind, x| MouseEvent {
+        t: 1000,
+        kind,
+        x,
+        y: 500,
+        button: Some(Button::Left),
+    };
+    let mut ev = vec![mv(0, 100, 100), mv(996, 100, 100)];
+    for x in [300, 900, 1500] {
+        ev.push(btn(EventKind::Down, x));
+        ev.push(btn(EventKind::Up, x));
+    }
+    ev.push(mv(1016, 1500, 500));
+    let mut c = Cursor::new(ev, s, 0.6);
+    assert!(c.clicks().is_empty(), "{:?}", c.clicks());
+    assert_eq!(c.at(980, 16.0), FramePoint { x: 100.0, y: 100.0 });
+    assert_eq!(
+        c.at(1016, 16.0),
+        FramePoint {
+            x: 1500.0,
+            y: 500.0
+        }
+    );
+}
+
+#[test]
+fn only_the_presses_are_offered_as_clicks() {
+    let s = ScreenInfo {
+        w: 100,
+        h: 100,
+        origin_x: 0,
+        origin_y: 0,
+    };
+    let down = MouseEvent {
+        kind: EventKind::Down,
+        ..mv(20, 50, 50)
+    };
+    let c = Cursor::new(vec![mv(0, 1, 1), down, mv(30, 2, 2)], s, 0.5);
+    assert_eq!(c.downs(), &[down]);
+    assert_eq!(c.clicks(), vec![(20, 0.5, 0.5)]);
 }

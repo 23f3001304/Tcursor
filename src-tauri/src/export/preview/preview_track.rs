@@ -1,3 +1,5 @@
+use crate::export::color::Matrix;
+use crate::export::pipeline::probe::probe_video;
 use crate::export::preview::with_warm_app;
 use crate::export::render::{OUT_FPS, OUT_STEP_MS};
 use crate::process::proc::ffcmd_bg;
@@ -164,11 +166,8 @@ pub(crate) fn ensure_proxy_with_progress(
         let probed = crate::export::pipeline::ffio::probe_duration(&paths.video()).unwrap_or(0.0);
         let enc = if probed > 0.05 { probed } else { real };
         let k = real / enc;
-        let vf = if (k - 1.0).abs() > 0.02 {
-            format!("scale=-2:{h},setpts={k:.6}*PTS")
-        } else {
-            format!("scale=-2:{h}")
-        };
+        let matrix = probe_video(&paths.video()).map_or_else(|_| Matrix::default(), |v| v.matrix);
+        let vf = proxy_filter(h, k, matrix);
         let tmp = crate::process::proc::tmp_sibling(&proxy);
         let mut child = ffcmd_bg("ffmpeg")
             .args(["-v", "error", "-nostats", "-progress", "pipe:1", "-y", "-i"])
@@ -212,7 +211,23 @@ pub(crate) fn ensure_proxy_with_progress(
     Ok(proxy.to_string_lossy().to_string())
 }
 
+// A player guesses the colours of an untagged file from its height, and this copy has another height
+// than the recording, so it says how it was written.
+fn proxy_filter(h: u32, k: f64, matrix: Matrix) -> String {
+    let retime = if (k - 1.0).abs() > 0.02 {
+        format!(",setpts={k:.6}*PTS")
+    } else {
+        String::new()
+    };
+    let tag = matrix.tag();
+    format!("scale=-2:{h}{retime},setparams=colorspace={tag}:color_primaries=bt709:color_trc=bt709:range=tv")
+}
+
 pub(crate) fn proxy_pct(line: &str, real_secs: f64) -> Option<u32> {
     let us: f64 = line.strip_prefix("out_time_us=")?.trim().parse().ok()?;
     Some(((us / 1e6 / real_secs.max(0.05)) * 100.0).clamp(0.0, 99.0) as u32)
 }
+
+#[cfg(test)]
+#[path = "preview_track_tests.rs"]
+mod tests;

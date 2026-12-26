@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 
 use crate::events::track::cursorlayer::CursorLayer;
-use crate::export::cursor::draw::cursordraw::{draw_cursor, CursorSprite};
+use crate::export::cursor::draw::sprite::CursorSprite;
+use crate::export::cursor::draw::stamp::{Canvas, Stamp};
 use crate::export::cursor::pack::cursorset::frame_placement;
 use crate::export::scene::Panel;
 use crate::export::types::{Camera, FramePoint};
@@ -40,9 +41,7 @@ impl CapturedCursors {
 
     pub fn draw(
         &self,
-        out: &mut [u8],
-        ow: u32,
-        oh: u32,
+        out: &mut Canvas,
         cur: FramePoint,
         cam: Camera,
         screen: &Panel,
@@ -50,56 +49,25 @@ impl CapturedCursors {
         sw: u32,
         ev_t: u32,
     ) {
-        let Some((pos, panel, clip)) = frame_placement(cur, cam, ow, oh, screen, inset_w) else {
+        let place = frame_placement(cur, cam, out.w, out.h, screen, inset_w);
+        let (Some(p), Some(spr)) = (place, self.sprite_at(ev_t)) else {
             return;
         };
-        let Some(spr) = self.sprite_at(ev_t) else {
-            return;
+        let k = content_scale(p.panel, inset_w, sw);
+        let s = Stamp {
+            at: p.pos,
+            scale: (k, k),
+            angle_deg: 0.0,
+            alpha: p.alpha,
         };
-        let s = content_scale(panel, inset_w, sw);
-        draw_cursor(
-            out,
-            ow,
-            oh,
-            spr,
-            pos,
-            &[],
-            spr.canvas_h as f32 * s,
-            0.0,
-            1.0,
-            clip,
-        );
+        out.stamp(spr, s, p.clip);
     }
 }
 
 fn sprite(png: &[u8], hx: u32, hy: u32) -> Option<CursorSprite> {
-    let (rgba, w, h) = decode_rgba(png)?;
-    let mut bgra = rgba;
-    for px in bgra.chunks_exact_mut(4) {
-        px.swap(0, 2);
-    }
-    Some(CursorSprite {
-        bgra,
-        w,
-        h,
-        hot: (hx as f32 / w.max(1) as f32, hy as f32 / h.max(1) as f32),
-        canvas_h: h,
-    })
-}
-
-fn decode_rgba(bytes: &[u8]) -> Option<(Vec<u8>, u32, u32)> {
-    let mut decoder = png::Decoder::new(bytes);
-    decoder.set_transformations(
-        png::Transformations::normalize_to_color8() | png::Transformations::ALPHA,
-    );
-    let mut reader = decoder.read_info().ok()?;
-    let mut buf = vec![0; reader.output_buffer_size()];
-    let info = reader.next_frame(&mut buf).ok()?;
-    if info.color_type != png::ColorType::Rgba || info.bit_depth != png::BitDepth::Eight {
-        return None;
-    }
-    buf.truncate(info.buffer_size());
-    Some((buf, info.width, info.height))
+    let (bgra, w, h) = crate::export::pipeline::pngio::bgra(png)?;
+    let hot = (hx as f32 / w.max(1) as f32, hy as f32 / h.max(1) as f32);
+    Some(CursorSprite::new(bgra, w, h, hot, h))
 }
 
 #[cfg(test)]

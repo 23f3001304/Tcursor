@@ -78,7 +78,7 @@ Output file extension (`"mp4"`/`"webm"`/`"gif"`) - also names the `tmp_export.<e
 
 ### Used by
 
-- `src-tauri/src/export/pipeline/exporter.rs` - names both the temp and (via `audio_mux::mux`) final output files.
+- `src-tauri/src/export/pipeline/exporter.rs` - names both the temp and (via `audio_mux::join`) final output files.
 
 ## Format::supports_audio
 
@@ -86,7 +86,7 @@ Output file extension (`"mp4"`/`"webm"`/`"gif"`) - also names the `tmp_export.<e
 pub fn supports_audio(self) -> bool
 ```
 
-Whether this container can carry an audio track at all. `Gif` cannot (`false`), so `audio_mux::mux` always takes its "no audio" (rename-only) path for it, regardless of whether mic/system audio was recorded. `Mp4`/`WebM` are `true`.
+Whether this container can carry an audio track at all. `Gif` cannot (`false`), so `audio_mux::join` only renames the video for it, regardless of whether mic/system audio was recorded. `Mp4`/`WebM` are `true`.
 
 ## Format::audio_codec
 
@@ -108,7 +108,7 @@ ffmpeg audio encoder name used by the final mux step: `"aac"` for `Mp4`, `"libop
 pub struct ExportSettings { pub resolution: Resolution, pub fps: Fps, pub quality_crf: u8, pub format: Format }
 ```
 
-User-chosen export settings, collected by `ExportDialog` (frontend) and threaded through `export_project` -> `run_export` -> `exporter::export` into `Layout` (dims), the encode loop (fps), and `FfmpegFrameSink`/`audio_mux::mux` (quality + container). `#[serde(default)]` means a partially-specified settings object (or, defensively, an empty one) still fills in every missing field from `Default`.
+User-chosen export settings, collected by `ExportDialog` (frontend) and threaded through `export_project` -> `run_export` -> `exporter::export` into `Layout` (dims), the encode loop (fps), and the encoder and `audio_mux` (quality + container). `#[serde(default)]` means a partially-specified settings object (or, defensively, an empty one) still fills in every missing field from `Default`.
 
 - `resolution: Resolution` - output SIZE.
 - `fps: Fps` - output frame rate.
@@ -134,8 +134,11 @@ pub(crate) fn rescale_to_resolution(&mut self, resolution: Resolution)
 
 Rescales the already aspect-resolved `out_w`/`out_h` to `resolution`'s SHORT edge, preserving the exact ratio `apply_aspect` produced (see `Resolution`'s own doc for the short-edge convention). Called from `Layout::resolve` (`types.rs`) right after `apply_aspect`, so export/preview callers never invoke this directly. A no-op for `Resolution::Source`.
 
+`pad_px` and `screen_radius_px` scale by the same short-edge ratio, as `scale_to_long_edge` already did for the preview. Left alone, a 2160p export of a 1080p project had half the padding and a larger screen than the editor showed, and a 720p one had more. The cursor is sized from the screen panel, so it keeps its share as well.
+
 ### Behaviors
 
+- `the_padding_keeps_its_share_of_the_frame_at_every_export_size`.
 - `resolution_source_is_a_noop_on_layout` - `Source` leaves `out_w`/`out_h` untouched.
 - `resolution_presets_use_the_short_edge_convention` - a landscape (16:9) ratio's short edge is the height; a portrait (9:16) ratio's short edge is the width.
 - `resolution_p1080_matches_every_fixed_aspect_preset_exactly` - cross-check: the 4 fixed `Aspect` presets are already anchored at a 1080 short edge (long edge 1920), so combining any of them with `Resolution::P1080` reproduces that same preset's dims exactly.

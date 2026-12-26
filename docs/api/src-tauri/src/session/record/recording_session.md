@@ -27,9 +27,12 @@ pub struct RecordingSession {
     sink: Box<dyn FrameSink>,
     state: SessionState,
     frames: u64,
-    frame_ts: Vec<u64>,
+    frame_ts: FrameTimes,
     pause_clock: PauseClock,
     mismatched: bool,
+    last: Option<Frame>,
+    failed_pushes: u32,
+    failure: Option<String>,
 }
 ```
 
@@ -38,20 +41,21 @@ Owns the capture source and encoder sink for one recording.
 - `source: Box<dyn FrameSource>` - abstracted frame producer (WGC capture in production, `FakeFrameSource` in tests). *Why Box<dyn>:* allows injecting test doubles without conditional compilation.
 - `sink: Box<dyn FrameSink>` - abstracted encoder (ffmpeg in production, `FakeFrameSink` / `FailingSink` in tests).
 - `state: SessionState` - tracks whether the session is active or stopped. *Why state field:* `stop_and_finalize` consumes `self` (by value), so reading `state` before that call is the only way to inspect whether finalization has occurred via an earlier reference.
-- `frames: u64` - count of frames for which `sink.push` returned `Ok(true)`. *Why count only actual writes:* encoder errors are non-fatal, and a sink may also deliberately skip a frame (e.g. `FfmpegFrameSink`'s dimension-mismatch guard, returning `Ok(false)`) - the count must reflect what is actually in the file, not what was attempted.
-- `frame_ts: Vec<u64>` - millisecond capture timestamp of each successfully encoded frame, already shifted to exclude paused time. *Why Vec:* unbounded; a 1-hour recording at 60fps produces 216000 entries (~1.7 MB), acceptable in memory.
+- `frames: u64` - count of frames for which `sink.push` returned `Ok(true)`. *Why count only actual writes:* a single encoder error is non-fatal, and a sink may also deliberately skip a frame (e.g. `FfmpegFrameSink`'s dimension-mismatch guard, returning `Ok(false)`) - the count must reflect what is actually in the file, not what was attempted.
+- `frame_ts: FrameTimes` - shared with `VideoSink::Ffmpeg`, so a running take can be saved. millisecond capture timestamp of each successfully encoded frame, already shifted to exclude paused time. *Why Vec:* unbounded; a 1-hour recording at 60fps produces 216000 entries (~1.7 MB), acceptable in memory.
 - `pause_clock: PauseClock` - places each arriving frame on the recording clock, reading the shared `PauseTotals` ledger so every paused span is removed (see `pause_clock.rs`). *Why the session holds it rather than computing timestamps inline:* it also owns the first-encoded-frame origin and the no-advance guard, both of which must be per-session state.
-- `mismatched: bool` - set the first time `sink.push` reports `Ok(false)` (Task 5, finding H1: a mid-record window resize/maximize or display resolution/rotation change). Read by `video_sink::start_ffmpeg` after `run` returns, to tell that apart from the source simply running dry (the OS closing the capture), which gets a different HUD reason (`DISPLAY_CHANGED` vs `CAPTURE_CLOSED`).
+- `mismatched: bool` - never set any more; a skipped frame does not end a take.
+- `last: Option<Frame>` - the last encoded frame, for `hold_last`. Moved in, not copied.
+- `failed_pushes: u32` / `failure: Option<String>` - how many pushes in a row have failed, and the last error once that reached `MAX_FAILED_PUSHES` (10).
 
 ### Used by
 
 - `src-tauri/src/session/record/video_sink.rs` - constructed and driven inside the `"video"` thread; `frames_written` / `frame_timestamps` are read BEFORE `stop_and_finalize`, so they survive a finalize failure.
-- `src-tauri/src/session/pacing.rs` - receives `source`, `sink`, `frames`, and `frame_ts` as mutable references from `run_paced`.
 
 ## RecordingSession::new
 
 ```rust
-pub fn new(source: Box<dyn FrameSource>, sink: Box<dyn FrameSink>, totals: Arc<PauseTotals>) -> Self
+pub fn new(source: Box<dyn FrameSource>, sink: Box<dyn FrameSink>, totals: Arc<PauseTotals>, frame_ts: FrameTimes) -> Self
 ```
 
 Constructs a `RecordingSession` in the `Recording` state.
@@ -61,6 +65,7 @@ Constructs a `RecordingSession` in the `Recording` state.
 - `source: Box<dyn FrameSource>` - the frame producer. *Why taken by value:* `RecordingSession` owns the source for its lifetime; no shared access is needed.
 - `sink: Box<dyn FrameSink>` - the encoder. *Why taken by value:* `stop_and_finalize` consumes `self` to call `sink.finish()`, which requires ownership.
 - `totals: Arc<PauseTotals>` - the recorder's exact-span pause ledger, the same `Arc` every input tracker holds; it becomes this session's `PauseClock`. *Why passed in rather than owned:* the ledger is stamped at the pause/resume toggles by the recorder commands, which is the only place the true span is known.
+- `frame_ts: FrameTimes` - the list the times go into, empty for a new take.
 
 ### Returns
 
@@ -85,7 +90,7 @@ Returns the count of frames for which `sink.push` returned `Ok`.
 ## RecordingSession::frame_timestamps
 
 ```rust
-pub fn frame_timestamps(&self) -> &[u64]
+pub fn frame_timestamps(&self) -> Vec<u64>
 ```
 
 Returns a slice of millisecond capture timestamps (pause-compressed), one per successfully encoded frame, in encode order. Read by the `"video"` thread to populate `VideoStopped::frame_ts`, which becomes `SyncLog::frames`.
@@ -96,7 +101,27 @@ Returns a slice of millisecond capture timestamps (pause-compressed), one per su
 pub fn dimension_mismatch(&self) -> bool
 ```
 
-True once a dimension-mismatched frame has ended the take early (see `mismatched`). Read by `video_sink::start_ffmpeg` after `run` returns, to choose between the `DISPLAY_CHANGED` and `CAPTURE_CLOSED` early-end reasons.
+True if a dimension mismatch ended the take early. Nothing sets it any more: a sink may skip a frame, but a resize no longer ends a take. Read by `video_sink::start_ffmpeg` after `run` returns, to choose between the `DISPLAY_CHANGED` and `CAPTURE_CLOSED` early-end reasons.
+
+## RecordingSession::failure
+
+```rust
+pub fn failure(&self) -> Option<&str>
+```
+
+Why the sink gave up, once `MAX_FAILED_PUSHES` pushes in a row have failed. Read by `legacy::start_ffmpeg` to tell the user why the take ended.
+
+## RecordingSession::encode
+
+```rust
+fn encode(&mut self, frame: Frame)
+```
+
+Puts one frame into the video.
+
+1. Feed `frame.ts.0` through `pause_clock.tick`. `None` means the pause-compressed time would not advance, so nothing is pushed, counted or timestamped.
+2. Set `frame.ts = tick.sync_ms` and push. *Why the frame's own timestamp is rebased:* `VfrSegments` builds its concat offsets out of each part's first RECORDING-clock timestamp.
+3. `Ok(true)`: count it, record the timestamp and keep the frame in `last` for `hold_last`. `Ok(false)`: the sink skipped it, nothing is recorded. `Err`: log it and count it. *Why a run of failures ends the take:* one failed write used to be treated as a hiccup, but a dead ffmpeg (disk full) fails every write from then on, so the HUD went on counting over a video that had stopped.
 
 ## RecordingSession::pump_once
 
@@ -104,28 +129,27 @@ True once a dimension-mismatched frame has ended the take early (see `mismatched
 pub fn pump_once(&mut self) -> bool
 ```
 
-Pulls one frame from `source` and pushes it to `sink`. Returns `false` when the source is exhausted OR the sink just reported the FIRST dimension mismatch.
-
-### Inputs
-
-`&mut self` - mutates `frames`, `frame_ts`, `pause_clock`, and (on the first mismatch) `mismatched`.
-
-### Returns
-
-`true` if the source returned a frame AND it was either encoded or dropped for an ordinary reason (a pause-clock decline, or a sink `Err`). `false` when `source.next_frame()` returns `None` (source exhausted), OR when `sink.push` reports the FIRST `Ok(false)` (a dimension mismatch - Task 5, finding H1) - the two are told apart by `dimension_mismatch()` afterward.
-
-### Implementation
-
-1. Call `source.next_frame()`. On `None`, return `false`.
-2. Feed `frame.ts.0` through `self.pause_clock.tick(_, false)`. A `None` back means the clock declined the frame (the pause-compressed time would not advance), so nothing is pushed, counted or timestamped - the same treatment a mismatched frame gets.
-3. Otherwise set `frame.ts = tick.sync_ms` and call `sink.push(&frame)`. *Why the frame's own timestamp is rebased and not just the recorded one:* `VfrSegments` builds its concat offsets out of each part's first RECORDING-clock timestamp, so a raw capture time there would re-introduce the paused span the whole C1 fix removes; every other sink ignores `ts`, and the rebase is a field write on an owned frame, so it costs nothing. On `Ok(true)`, increment `frames` and push `tick.sync_ms` onto `frame_ts`. On `Ok(false)` (a dimension mismatch - H1: window resize/maximize, display resolution/rotation change), set `mismatched = true` and return `false` immediately - do not count or timestamp this frame, and stop pumping so the prior span finalizes cleanly instead of the source running on unread (this used to fall through and keep pumping, discarding every later frame forever). On `Err`, log to stderr. *Why log but continue:* a single encoder hiccup should not abort a potentially long recording.
-4. Return `true` (the source had a frame and nothing told the loop to stop).
+Pulls one frame from `source` and `encode`s it. `false` when the source is exhausted or the sink has given up.
 
 ### Behaviors
 
 - `pumps_all_frames_then_reports_exhausted`: three pumps succeed; the fourth returns `false`; `frames_written` is 3.
-- `frames_written_counts_only_successful_pushes`: with `FailingSink`, two frames are returned by the source (pump returns `true`) but `frames_written` stays 0 AND `frame_timestamps()` stays empty - a frame the sink errored on is not in the video, so it must not be in `sync.json` either (which, since M1's salvage, is written even when the take failed to finalize). Same invariant the GPU path's `record_if_encoded` pins for `send_frame`.
-- `a_dimension_mismatch_stops_pumping_instead_of_skipping_forever` (`recording_session_dim_tests.rs`, Task 5, finding H1): with `SkippingSink` (`push` always returns `Ok(false)`), `pump_once` returns `false` on the very first call, `frames_written` stays 0, `frame_timestamps()` stays empty, and `dimension_mismatch()` is `true`.
+- `frames_written_counts_only_successful_pushes`: a frame the sink errored on is neither counted nor timestamped, so it cannot reach `sync.json`.
+- `a_recorder_that_can_no_longer_write_ends_the_take`: with a sink that always fails, `run` stops early and `failure` names the cause.
+- `a_dimension_mismatch_keeps_the_take_recording` (`recording_session_dim_tests.rs`): a skipped frame does not end the take.
+
+## RecordingSession::hold_last
+
+```rust
+pub fn hold_last(&mut self, now_ms: u64, paused: bool)
+```
+
+Pushes the last encoded frame once more, stamped `now_ms`. Called after `run`, when the take has stopped. *Why:* Windows delivers a frame only when the screen changes, and the export ends at the last timestamp, so everything said over a still screen after the last change was cut off. When the take is stopped while paused the sink is split first, so the frame lands at the moment of the pause and not after the paused span.
+
+### Behaviors
+
+- `a_still_screen_is_held_until_the_stop`
+- `stopping_while_paused_holds_only_up_to_the_pause`
 
 ## RecordingSession::run_until_stopped
 
@@ -169,26 +193,8 @@ Like `run_until_stopped`, but while `paused` is set frames are pulled and discar
 - `run_shifts_post_pause_timestamps_by_the_ledger_span`: an unpaused push at t=1000, then the LEDGER paused 1000..3000 with no frame arriving at all, then an unpaused push at t=3100, yields `frame_timestamps() == [1000, 1100]` - the static-desktop case the old frame-delta accumulator scored as 0 ms. The same test asserts the SINK saw `[1000, 1100]` too, pinning the rebased `Frame::ts` contract `VfrSegments` depends on.
 - `run_splits_the_sink_on_resume`: a source that clears the pause flag partway through one `run` call produces exactly one `split`, and only the post-resume frame is encoded.
 - `run_never_splits_without_a_pause`: an unpaused run splits zero times, so a recording that is never paused still writes exactly one file.
-- `run_ends_the_take_at_the_first_mismatch_not_every_frame_after` (`recording_session_dim_tests.rs`, Task 5, finding H1): with a source of 3 frames and a sink that always reports a mismatch, `run` calls `sink.push` exactly once - not three times - proving the loop really stops after the first mismatch instead of retrying every subsequently pulled frame (the old "skip forever" behavior).
-- `a_mismatch_after_some_frames_still_finalizes_the_prior_span_cleanly` (`recording_session_dim_tests.rs`): a sink that writes the first 2 of 4 frames then reports every later one as mismatched leaves `frames_written == 2`, `frame_timestamps() == [0, 33]`, `dimension_mismatch() == true`, and a subsequent `stop_and_finalize()` still returns `Ok(2)` - the prior span survives intact.
-
-## RecordingSession::run_paced
-
-```rust
-pub fn run_paced(&mut self, stop: &AtomicBool, paused: &AtomicBool, clock: &dyn Clock, fps: u32)
-```
-
-Constant-frame-rate (game-mode) capture. Delegates entirely to `super::pacing::run_paced`, passing mutable references to `source`, `sink`, `frames`, and `frame_ts`.
-
-### Inputs
-
-- `stop / paused: &AtomicBool` - same flags as `run`, forwarded to `pacing::run_paced`.
-- `clock: &dyn Clock` - injectable wall clock for uniform timestamp generation.
-- `fps: u32` - target frame rate determining emit cadence.
-
-### Implementation
-
-1. Call `pacing::run_paced(&mut *self.source, &mut *self.sink, &mut self.frames, &mut self.frame_ts, stop, paused, clock, fps)`. *Why delegate:* the CFR algorithm is non-trivial; factoring it into `pacing.rs` keeps both files under 200 lines and makes the pacing logic independently testable.
+- `run_keeps_pumping_through_mismatched_frames` (`recording_session_dim_tests.rs`): frames the sink skips do not stop the loop.
+- `a_mismatch_after_some_frames_still_finalizes_the_prior_span_cleanly` (`recording_session_dim_tests.rs`): a sink that writes the first 2 of 4 frames then reports every later one as mismatched leaves `frames_written == 2`, `frame_timestamps() == [0, 33]`, and a subsequent `stop_and_finalize()` still returns `Ok(2)` - the prior span survives intact.
 
 ## RecordingSession::stop_and_finalize
 

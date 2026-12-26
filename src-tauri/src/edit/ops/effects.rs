@@ -3,7 +3,7 @@ use crate::edit::model::{EditDoc, EffectKind, EffectRegion};
 use crate::edit::ops::api::EditOp;
 use crate::edit::ops::region::{auto_layer, clamp_order, dur_bound};
 
-fn next_effect_id(doc: &EditDoc) -> String {
+pub(crate) fn next_effect_id(doc: &EditDoc) -> String {
     let n = doc
         .effects
         .iter()
@@ -63,6 +63,7 @@ pub fn apply_effect(doc: &mut EditDoc, op: EditOp) {
             kind,
             start_ms,
             end_ms,
+            layer,
         } => {
             let id = next_effect_id(doc);
             let dur = dur_bound(doc);
@@ -72,7 +73,7 @@ pub fn apply_effect(doc: &mut EditDoc, op: EditOp) {
                 .iter()
                 .map(|e| (e.start_ms, e.end_ms, e.layer))
                 .collect();
-            let layer = auto_layer(&existing, start_ms, end_ms);
+            let layer = layer.unwrap_or_else(|| auto_layer(&existing, start_ms, end_ms));
             doc.effects.push(EffectRegion {
                 id,
                 kind,

@@ -99,7 +99,7 @@ pub fn resolve(id: LayoutId, layout: &Layout, overlay: &OverlayLayout, sw: u32, 
     let inset_r = corner_radius(layout, iw, ih);
     let bubble = bubble_rect(overlay, ow, oh);
     let bubble_r = panel_radius(overlay.shape, bubble.w, bubble.h);
-    let big = overlay.size_px as f32;
+    let big = (overlay.size_px as f32).min((ow - 2.0 * pad).max(1.0));
     let big_cam = centered_square(layout, big);
     let big_r = panel_radius(overlay.shape, big, big);
     let small_w = iw as f32 * 0.30;
@@ -185,9 +185,11 @@ mod tests;
 
 mod cam;
 pub use cam::{
-    apply_cam_zoom_action, cam_action_at, override_camera, rect_from_center, shrink_camera,
+    apply_cam_zoom_action, cam_action_at, override_camera, posed_camera, rect_from_center,
+    shown_zoom, shrink_camera,
 };
 
 pub mod arrangement;
 pub mod background;
 pub mod layout;
+mod soften;

@@ -37,7 +37,13 @@ pub struct CaptureGeometry {
     pub origin_y: i32,
 }
 
-pub type FirstFrameSize = Option<Box<dyn FnOnce(u32, u32) + Send>>;
+pub struct TargetPicture {
+    pub bgra: Vec<u8>,
+    pub w: u32,
+    pub h: u32,
+}
+
+pub type OnSize = Box<dyn FnMut(u64, u32, u32) + Send>;
 
 pub struct CaptureRequest {
     pub target: TargetId,
@@ -50,11 +56,12 @@ pub struct CaptureRequest {
     pub paused: Arc<AtomicBool>,
     pub totals: Arc<PauseTotals>,
     pub ended: Notify,
+    pub on_size: Option<OnSize>,
 }
 
 pub trait VideoSink: Send {
-    fn switch(&mut self, req: CaptureRequest, on_first_frame: FirstFrameSize)
-        -> Result<(), String>;
+    fn switch(&mut self, req: CaptureRequest) -> Result<(), String>;
+    fn frame_times(&self) -> Vec<u64>;
     fn stop(self: Box<Self>) -> VideoStopped;
     fn supports_switch(&self) -> bool;
 }
@@ -62,6 +69,9 @@ pub trait VideoSink: Send {
 pub trait CapturePort: Send + Sync {
     fn list_targets(&self) -> Vec<CaptureTarget>;
     fn bounds(&self, target: &TargetId) -> CaptureGeometry;
+    fn picture(&self, _target: &TargetId, _max_w: u32) -> Option<TargetPicture> {
+        None
+    }
     fn start(&self, req: CaptureRequest) -> Result<(Box<dyn VideoSink>, CaptureGeometry), String>;
 }
 

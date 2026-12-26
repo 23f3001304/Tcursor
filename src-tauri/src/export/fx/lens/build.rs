@@ -2,7 +2,7 @@ use crate::events::model::ScreenInfo;
 use crate::events::track::cursortype::CursorType;
 use crate::export::coordmap::{project, to_frame, to_panel};
 use crate::export::cursor::busy::busy_pose;
-use crate::export::cursor::cursordraw::bounce_scale;
+use crate::export::cursor::cursordraw::{bounce_scale, cursor_px};
 use crate::export::cursor::cursormorph::morph_box;
 use crate::export::cursor::cursorset::{frame_placement, CursorPrep};
 use crate::export::fx::lens::{
@@ -37,8 +37,12 @@ pub fn lenses_at(
     if (!cp.glass || plain_os) && !back_on {
         return None;
     }
-    let (pos, panel, _) = frame_placement(f.cur, f.cam, f.ow, f.oh, f.screen, f.inset_w)?;
-    let size_px = c.size.clamp(0.4, 3.0) * f.oh as f32 * 0.033 * panel;
+    let place = frame_placement(f.cur, f.cam, f.ow, f.oh, f.screen, f.inset_w)?;
+    let (pos, panel) = (place.pos, place.panel);
+    if place.alpha < 0.5 {
+        return None;
+    }
+    let size_px = cursor_px(c.size, f.oh, panel);
     let (kind, prev, morph) = if plain_os {
         (CursorType::Arrow, CursorType::Arrow, 1.0)
     } else {
@@ -134,7 +138,7 @@ pub fn morph_at(cp: &CursorPrep, ev_t: u32, out_t: u32) -> (CursorType, CursorTy
 fn desktop_to_out(p: [i32; 2], f: LensFrame) -> [f32; 2] {
     let fr = to_frame(f.info, p[0], p[1]);
     let b = to_panel(fr, f.src, f.screen.rect);
-    let (x, y) = project(b.x as f32, b.y as f32, f.cam, f.ow, f.oh);
+    let (x, y) = project(b.x, b.y, f.cam, f.ow, f.oh);
     [x, y]
 }
 

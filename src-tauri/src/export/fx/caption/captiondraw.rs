@@ -1,4 +1,4 @@
-use super::captionlayout::{caption_at, layout, word_span};
+use super::captionlayout::{caption_at, layout, word_span, LaidCaption};
 use crate::edit::captions::Caption;
 use crate::export::fx::glyph::{font as ui_font, put};
 use crate::settings::captions::CaptionStyle;
@@ -16,39 +16,54 @@ struct Pen {
     word_alpha: f32,
 }
 
-pub fn overlay(
-    out: &mut [u8],
-    ow: u32,
-    oh: u32,
+#[derive(PartialEq)]
+pub struct Shown {
+    laid: LaidCaption,
+    pill: Option<([u8; 3], f32)>,
+    text: [u8; 3],
+    lit: [u8; 3],
+    hi: Option<(usize, usize)>,
+    cut: Option<(usize, usize)>,
+}
+
+pub fn shown_at(
     caps: &[Caption],
     style: &CaptionStyle,
     accent: [u8; 3],
+    (ow, oh): (u32, u32),
     t_ms: u32,
-) {
-    if !style.enabled {
-        return;
+) -> Option<Shown> {
+    let cap = caption_at(caps, t_ms).filter(|_| style.enabled)?;
+    let laid = layout(cap, style, ow, oh, t_ms);
+    if laid.alpha <= 0.0 || laid.lines.is_empty() {
+        return None;
     }
-    let Some(cap) = caption_at(caps, t_ms) else {
-        return;
-    };
-    let l = layout(cap, style, ow, oh, t_ms);
-    if l.alpha <= 0.0 || l.lines.is_empty() {
-        return;
-    }
+    let pill_alpha = laid.alpha * style.pill_alpha as f32 / 100.0;
+    Some(Shown {
+        pill: style.pill.then_some((style.pill_color, pill_alpha)),
+        text: style.text_color,
+        lit: style.highlight_color.unwrap_or(accent),
+        hi: laid.hi.and_then(|i| word_span(cap, i)),
+        cut: laid.words_shown.map(|n| cut_at(cap, n)),
+        laid,
+    })
+}
+
+pub fn draw(out: &mut [u8], ow: u32, oh: u32, s: &Shown) {
     let Some(font) = ui_font() else {
         return;
     };
-    if style.pill {
-        let a = l.alpha * style.pill_alpha as f32 / 100.0;
-        scrim(out, ow, oh, l.pill, a, style.pill_color);
+    let l = &s.laid;
+    if let Some((color, alpha)) = s.pill {
+        scrim(out, ow, oh, l.pill, alpha, color);
     }
     let pen = Pen {
         px: l.font_px,
         alpha: l.alpha,
-        text: style.text_color,
-        lit: style.highlight_color.unwrap_or(accent),
-        hi: l.hi.and_then(|i| word_span(cap, i)),
-        cut: l.words_shown.map(|n| cut_at(cap, n)),
+        text: s.text,
+        lit: s.lit,
+        hi: s.hi,
+        cut: s.cut,
         word_alpha: l.word_alpha,
     };
     let cx = l.pill[0] + l.pill[2] / 2.0;
@@ -84,8 +99,6 @@ fn scrim(out: &mut [u8], ow: u32, oh: u32, r: [f32; 4], a: f32, col: [u8; 3]) {
                 continue;
             }
             put(out, ow, oh, px, py, col, cov * a);
-            let i = ((py as u32 * ow + px as u32) * 4 + 3) as usize;
-            out[i] = out[i].max((cov * a * 255.0).round() as u8);
         }
     }
 }

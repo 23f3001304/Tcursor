@@ -33,7 +33,7 @@ pub(crate) fn cache_key() -> String {
         .map(|w| w.id)
         .chain(GRADIENT_WALLPAPERS.iter().map(|g| g.id))
         .collect();
-    format!("v1:{THUMB_W}x{THUMB_H}:{}", ids.join(","))
+    format!("v2:{THUMB_W}x{THUMB_H}:{}", ids.join(","))
 }
 
 #[derive(Serialize, Deserialize)]
@@ -272,7 +272,7 @@ mod tests {
             load_disk(&path, "k2").is_none(),
             "another build's key must not be served"
         );
-        assert!(cache_key().starts_with("v1:96x54:") && cache_key().contains("amber"));
+        assert!(cache_key().starts_with("v2:96x54:") && cache_key().contains("amber"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

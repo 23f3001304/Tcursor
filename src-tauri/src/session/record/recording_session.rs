@@ -1,10 +1,14 @@
 use super::pause_clock::PauseClock;
 use super::pause_totals::PauseTotals;
+use super::video_sink::{copied, FrameTimes};
+use crate::capture::frame::Frame;
 use crate::capture::frame_source::FrameSource;
-use crate::domain::time::{Clock, Timestamp};
+use crate::domain::time::Timestamp;
 use crate::encode::frame_sink::FrameSink;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+
+const MAX_FAILED_PUSHES: u32 = 10;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SessionState {
@@ -18,9 +22,12 @@ pub struct RecordingSession {
     sink: Box<dyn FrameSink>,
     state: SessionState,
     frames: u64,
-    frame_ts: Vec<u64>,
+    frame_ts: FrameTimes,
     pause_clock: PauseClock,
     mismatched: bool,
+    last: Option<Frame>,
+    failed_pushes: u32,
+    failure: Option<String>,
 }
 
 impl RecordingSession {
@@ -28,15 +35,19 @@ impl RecordingSession {
         source: Box<dyn FrameSource>,
         sink: Box<dyn FrameSink>,
         totals: Arc<PauseTotals>,
+        frame_ts: FrameTimes,
     ) -> Self {
         Self {
             source,
             sink,
             state: SessionState::Recording,
             frames: 0,
-            frame_ts: Vec::new(),
+            frame_ts,
             pause_clock: PauseClock::new(totals),
             mismatched: false,
+            last: None,
+            failed_pushes: 0,
+            failure: None,
         }
     }
     pub fn state(&self) -> SessionState {
@@ -45,31 +56,62 @@ impl RecordingSession {
     pub fn frames_written(&self) -> u64 {
         self.frames
     }
-    pub fn frame_timestamps(&self) -> &[u64] {
-        &self.frame_ts
+    pub fn frame_timestamps(&self) -> Vec<u64> {
+        copied(&self.frame_ts)
     }
     pub fn dimension_mismatch(&self) -> bool {
         self.mismatched
     }
 
-    pub fn pump_once(&mut self) -> bool {
-        match self.source.next_frame() {
-            Some(mut frame) => {
-                if let Some(tick) = self.pause_clock.tick(frame.ts.0, false) {
-                    frame.ts = Timestamp(tick.sync_ms);
-                    match self.sink.push(&frame) {
-                        Ok(true) => {
-                            self.frames += 1;
-                            self.frame_ts.push(tick.sync_ms);
-                        }
-                        Ok(false) => {}
-                        Err(e) => eprintln!("frame sink push failed: {e}"),
-                    }
-                }
-                true
+    pub fn failure(&self) -> Option<&str> {
+        self.failure.as_deref()
+    }
+
+    fn encode(&mut self, mut frame: Frame) {
+        let Some(tick) = self.pause_clock.tick(frame.ts.0, false) else {
+            return;
+        };
+        frame.ts = Timestamp(tick.sync_ms);
+        match self.sink.push(&frame) {
+            Ok(true) => {
+                self.frames += 1;
+                let mut times = self.frame_ts.lock().unwrap_or_else(|e| e.into_inner());
+                times.push(tick.sync_ms);
+                drop(times);
+                self.failed_pushes = 0;
+                self.last = Some(frame);
             }
-            None => false,
+            Ok(false) => {}
+            Err(e) => {
+                eprintln!("frame sink push failed: {e}");
+                self.failed_pushes += 1;
+                if self.failed_pushes >= MAX_FAILED_PUSHES {
+                    self.failure = Some(e.to_string());
+                }
+            }
         }
+    }
+
+    pub fn pump_once(&mut self) -> bool {
+        let Some(frame) = self.source.next_frame() else {
+            return false;
+        };
+        self.encode(frame);
+        self.failure.is_none()
+    }
+
+    pub fn hold_last(&mut self, now_ms: u64, paused: bool) {
+        let Some(mut frame) = self.last.take().filter(|_| self.failure.is_none()) else {
+            return;
+        };
+        if paused {
+            if let Err(e) = self.sink.split() {
+                eprintln!("segment split failed: {e}");
+                return;
+            }
+        }
+        frame.ts = Timestamp(now_ms);
+        self.encode(frame);
     }
 
     pub fn run_until_stopped(&mut self, stop: &AtomicBool) {
@@ -99,25 +141,6 @@ impl RecordingSession {
                 }
             }
         }
-    }
-
-    pub fn run_paced(
-        &mut self,
-        stop: &AtomicBool,
-        paused: &AtomicBool,
-        clock: &dyn Clock,
-        fps: u32,
-    ) {
-        crate::session::pacing::run_paced(
-            &mut *self.source,
-            &mut *self.sink,
-            &mut self.frames,
-            &mut self.frame_ts,
-            stop,
-            paused,
-            clock,
-            fps,
-        );
     }
 
     pub fn stop_and_finalize(mut self) -> std::io::Result<u64> {

@@ -60,6 +60,7 @@ pub fn put(out: &mut [u8], ow: u32, oh: u32, x: i32, y: i32, c: [u8; 3], a: f32)
     out[i] = (c[2] as f32 * a + out[i] as f32 * (1.0 - a)).round() as u8;
     out[i + 1] = (c[1] as f32 * a + out[i + 1] as f32 * (1.0 - a)).round() as u8;
     out[i + 2] = (c[0] as f32 * a + out[i + 2] as f32 * (1.0 - a)).round() as u8;
+    out[i + 3] = (255.0 * a + out[i + 3] as f32 * (1.0 - a)).round() as u8;
 }
 
 #[cfg(test)]

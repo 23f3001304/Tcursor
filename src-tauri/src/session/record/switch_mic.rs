@@ -2,6 +2,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 
+use crate::audio::track::TrackClock;
 use crate::session::record::emit::{emitter, level_emitter};
 use crate::session::record::recorder::Recorder;
 use crate::session::record::recorder_threads::spawn_mic_thread;
@@ -37,19 +38,20 @@ pub fn switch_mic(
         path.to_string_lossy().into_owned(),
         stop,
         r.paused.clone(),
-        r.clock.clone(),
-        started,
+        TrackClock {
+            clock: r.clock.clone(),
+            totals: r.paused_totals.clone(),
+            started: started.clone(),
+        },
         emitter(&app, "record-warning"),
         Some(level_emitter(&app, "mic")),
     );
-    r.segments
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .mic
-        .push(Segment {
-            path: name,
-            start_ms,
-        });
+    let mut log = r.segments.lock().unwrap_or_else(|e| e.into_inner());
+    log.mic.push(Segment {
+        path: name,
+        start_ms,
+    });
+    log.mic_heard.push(started);
     Ok(())
 }
 

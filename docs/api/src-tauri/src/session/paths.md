@@ -2,6 +2,14 @@
 
 Single source of truth for all per-project file paths. Every track, metadata file, and sync artifact lives under one named folder; callers derive concrete paths by calling methods on `ProjectPaths` rather than constructing strings by hand. Pure value type - no I/O except in `ensure`, no synchronization needed.
 
+## takes_dir
+
+```rust
+pub fn takes_dir() -> PathBuf
+```
+
+`TCursor` in the Videos folder: where takes are saved, looked for after a crash, and offered first in the open dialog.
+
 ## ProjectPaths
 
 ```rust

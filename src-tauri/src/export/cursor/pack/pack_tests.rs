@@ -197,7 +197,8 @@ fn exactly_one_shipped_pack_is_a_lens_and_the_default_is_never_one() {
 // drawn frame, so a future "just resolve default through its folder" refactor cannot slip past.
 #[test]
 fn the_default_pack_still_exports_from_the_embedded_sprites_not_its_folder() {
-    use crate::export::cursor::draw::cursordraw::{decode_sprite, draw_cursor};
+    use crate::export::cursor::draw::sprite::{decode_sprite, CursorSprite};
+    use crate::export::cursor::draw::stamp::{Canvas, Stamp};
 
     let rows = sprite_sources(DEFAULT_PACK_ID);
     let arrow = SPRITES
@@ -223,37 +224,21 @@ fn the_default_pack_still_exports_from_the_embedded_sprites_not_its_folder() {
     let Some(spr) = decode_sprite(png, *hot) else {
         return;
     };
-    let mut drawn = vec![0u8; 64 * 64 * 4];
-    draw_cursor(
-        &mut drawn,
-        64,
-        64,
-        &spr,
-        (32.0, 32.0),
-        &[],
-        24.0,
-        0.0,
-        1.0,
-        (0, 0, 64, 64),
-    );
-    let mut reference = vec![0u8; 64 * 64 * 4];
-    let (_, embedded_png, embedded_hot) = SPRITES
-        .iter()
-        .find(|&&(k, ..)| k == CursorType::Arrow)
-        .unwrap();
-    let embedded = decode_sprite(embedded_png, *embedded_hot).unwrap();
-    draw_cursor(
-        &mut reference,
-        64,
-        64,
-        &embedded,
-        (32.0, 32.0),
-        &[],
-        24.0,
-        0.0,
-        1.0,
-        (0, 0, 64, 64),
-    );
+    let on_a_frame = |spr: &CursorSprite| {
+        let mut px = vec![0u8; 64 * 64 * 4];
+        let whole = Stamp {
+            at: (32.0, 32.0),
+            scale: (0.12, 0.12),
+            angle_deg: 0.0,
+            alpha: 1.0,
+        };
+        let mut canvas = Canvas::new(64, 64);
+        canvas.stamp(spr, whole, (0, 0, 64, 64));
+        canvas.paint(&mut px);
+        px
+    };
+    let drawn = on_a_frame(&spr);
+    let reference = on_a_frame(&decode_sprite(arrow.1, arrow.2).unwrap());
     assert_eq!(
         drawn, reference,
         "a drawn Default frame must be byte-identical to the embedded one"

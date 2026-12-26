@@ -19,13 +19,21 @@ pub struct Win32Input;
 
 Windows input capture: the `WH_MOUSE_LL` hook, the `GetAsyncKeyState` poll and the `GetCursorInfo` poll, each already running by the time its handle exists. A unit struct - the live state is in the three stream handles, not in the factory.
 
-## Win32Pointer::set_remap
+## Win32Pointer::follow
 
 ```rust
-fn set_remap(&self, remap: Option<Remap>)
+fn follow(&self, source: Source)
 ```
 
-The `PointerPort` arm, straight through to the inherent `Win32Pointer::set_remap`, `&self` and all: the remap lives behind the hook's own lock, not in the handle.
+The `PointerPort` arm, straight through to the inherent `Win32Pointer::follow`.
+
+## Win32Pointer::so_far
+
+```rust
+fn so_far(&self) -> Vec<MouseEvent>
+```
+
+The `PointerPort` arm of the inherent `so_far`.
 
 ## Win32Pointer::stop
 
@@ -35,6 +43,14 @@ fn stop(self: Box<Self>) -> Vec<MouseEvent>
 
 Unboxes and calls the inherent stop, which posts `WM_QUIT`, joins the hook thread and takes the collector. Infallible and poison-tolerant on the other side, which is why the port has no `Result` here.
 
+## Win32Hotkeys::so_far
+
+```rust
+fn so_far(&self) -> (Vec<ActionEvent>, Vec<u32>)
+```
+
+The `HotkeyPort` arm of the inherent `so_far`.
+
 ## Win32Hotkeys::stop
 
 ```rust
@@ -42,6 +58,14 @@ fn stop(self: Box<Self>) -> (Vec<ActionEvent>, Vec<u32>)
 ```
 
 Unboxes and calls the inherent stop: the actions, then the typing timestamps.
+
+## Win32CursorShapes::so_far
+
+```rust
+fn so_far(&self) -> CursorSamples
+```
+
+The `CursorShapePort` arm of the inherent `so_far`.
 
 ## Win32CursorShapes::stop
 

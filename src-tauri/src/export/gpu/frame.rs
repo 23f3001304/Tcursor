@@ -1,0 +1,97 @@
+use crate::export::color::Matrix;
+use crate::export::fx::fx_state::FxState;
+use crate::export::gpu::engine::readback::Pending;
+use crate::export::gpu::layer::Layer;
+use crate::export::scene::Scene;
+use crate::export::types::{Camera, RectF};
+
+#[derive(Clone, Copy)]
+pub struct Nv12<'a> {
+    pub px: &'a [u8],
+    pub w: u32,
+    pub h: u32,
+    pub matrix: Matrix,
+}
+
+#[derive(Clone, Copy)]
+pub struct Outgoing<'a> {
+    pub px: &'a [u8],
+    pub shown: RectF,
+    pub live: f32,
+}
+
+pub struct FrameIn<'a> {
+    pub screen: Nv12<'a>,
+    pub clip: Option<Outgoing<'a>>,
+    pub span: Option<Outgoing<'a>>,
+    pub webcam: Option<Nv12<'a>>,
+    pub cam: Camera,
+    pub bg: &'a [u8],
+    pub bg_rev: u64,
+    pub scene: &'a Scene,
+    pub fx: &'a [FxState],
+    pub layers: [&'a Layer; 2],
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pixels {
+    Bgra,
+    Nv12,
+}
+
+impl Pixels {
+    pub fn bytes(self, w: u32, h: u32) -> usize {
+        let px = w as usize * h as usize;
+        match self {
+            Pixels::Bgra => px * 4,
+            Pixels::Nv12 => px * 3 / 2,
+        }
+    }
+}
+
+pub enum Rendered {
+    Ready(Vec<u8>),
+    Gpu(Pending),
+}
+
+impl Rendered {
+    pub fn read<T>(self, f: impl FnOnce(&[u8]) -> T) -> anyhow::Result<T> {
+        match self {
+            Rendered::Ready(px) => Ok(f(&px)),
+            Rendered::Gpu(p) => p.read(f),
+        }
+    }
+
+    pub fn into_vec(self) -> anyhow::Result<Vec<u8>> {
+        match self {
+            Rendered::Ready(px) => Ok(px),
+            Rendered::Gpu(p) => p.read(<[u8]>::to_vec),
+        }
+    }
+}
+
+pub trait FrameEngine: Send {
+    fn render(&mut self, f: &FrameIn, want: Pixels) -> anyhow::Result<Rendered>;
+}
+
+pub fn select_engine(ow: u32, oh: u32) -> Box<dyn FrameEngine> {
+    match super::engine::GpuEngine::new(ow, oh) {
+        Some(e) => Box::new(e),
+        None => Box::new(super::cpu::CpuEngine::new(ow, oh)),
+    }
+}
+
+pub fn cover_rect(src: (u32, u32), panel: (f32, f32)) -> RectF {
+    let (sw, sh) = (src.0.max(1) as f32, src.1.max(1) as f32);
+    let (have, want) = (sw / sh, panel.0.max(0.001) / panel.1.max(0.001));
+    let (w, h) = match have > want {
+        true => (sh * want, sh),
+        false => (sw, sw / want),
+    };
+    RectF {
+        x: (sw - w) / 2.0,
+        y: (sh - h) / 2.0,
+        w,
+        h,
+    }
+}

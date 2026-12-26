@@ -37,18 +37,16 @@ The file a webcam chunk with this segment index belongs in.
 pub fn mark_webcam_segment(segment: u32, recorder: tauri::State<'_, Recorder>) -> Result<(), String>
 ```
 
-Record that the take's camera just changed. The HUD calls this after the previous recorder has flushed and the new stream is live, immediately before `append_webcam` starts writing `webcam_<n>.webm`.
+Record the moment a webcam file really began. The HUD calls this from the recorder's own start event, for the first file and for each camera switched to later.
 
 ### Inputs
 
-- `segment: u32` - the index of the segment about to start (2, 3...).
+- `segment: u32` - the index of the file that began: 1 for `webcam.webm`, then 2, 3...
 - `recorder` - the managed `Recorder` state.
 
 ### Returns
 
-`Ok(())` after pushing `Segment { path: webcam_segment_name(Some(segment)), start_ms: recording_ms(clock, paused_totals) }` onto `Running.segments.webcam`.
-
-`Err("the first webcam segment is webcam.webm and is never marked")` for `segment < 2`: `sync.json`'s `webcam_segments` lists only the EXTRA segments, and a `webcam.webm` entry there would make the merge concatenate the first segment onto itself.
+`Ok(())` after putting `Segment { path: webcam_segment_name(Some(segment)), start_ms: recording_ms(clock, paused_totals) }` onto `Running.segments.webcam`. Marking the same file again replaces its entry.
 
 `Err("not recording")` when no take is running.
 
@@ -56,9 +54,9 @@ Record that the take's camera just changed. The HUD calls this after the previou
 
 `recording_ms` (`segments.rs`) is the capture clock with every paused span removed - the clock `sync.json`'s frame times, `mic_ms` and every event stream are already on. Stamping there means a switch made after a long pause lands where the merge expects it instead of that much too late.
 
-### Why the HUD stamps at the recorder, not at the tap
+### Why the recorder's start, not the tap
 
-The command is called once the new device has actually produced a stream, which can be a second or more after the picker was tapped (`useSourceSwitch`'s `CAMERA_WAIT_MS`). The stamp is therefore the instant the new file starts, and the difference between the two is exactly the gap the merge fills with black.
+Opening a camera takes from 0.2 seconds to more than a second. The stamp is the instant the file's first picture belongs to, so the merge can hold or fill exactly the time before it, and the face stays with the voice.
 
 ### Registered in
 

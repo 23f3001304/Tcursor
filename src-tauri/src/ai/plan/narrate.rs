@@ -1,5 +1,6 @@
+use crate::ai::context::take::sh;
 use crate::ai::plan::schema::ProposalKind;
-use crate::ai::plan::transcript::{region, sh};
+use crate::ai::plan::transcript::region;
 use crate::events::model::{EventKind, EventLog};
 use crate::export::coordmap::to_frame;
 
@@ -18,6 +19,14 @@ pub fn why_for(kind: ProposalKind, at_ms: u32, log: &EventLog, shift: i64) -> St
         ProposalKind::Trim => "dead air at the edges of the clip".into(),
         ProposalKind::Cut => format!("dead air in the middle at {}", mmss(at_ms)),
         ProposalKind::Speed => format!("a long stretch of typing at {}", mmss(at_ms)),
+        ProposalKind::Text => format!("a few words help here at {}", mmss(at_ms)),
+        ProposalKind::Blur => format!("something here should stay private at {}", mmss(at_ms)),
+        ProposalKind::Highlight => match near {
+            Some(r) => format!("this part of the {r} matters"),
+            None => format!("this part of the screen matters at {}", mmss(at_ms)),
+        },
+        ProposalKind::Remove => format!("you asked to take this out at {}", mmss(at_ms)),
+        ProposalKind::Change => format!("you asked for this to be different at {}", mmss(at_ms)),
     }
 }
 
@@ -29,7 +38,7 @@ fn near_click(at_ms: u32, log: &EventLog, shift: i64) -> Option<&'static str> {
         .min_by_key(|e| (sh(e.t, shift) as i64 - at_ms as i64).abs())
         .filter(|e| (sh(e.t, shift) as i64 - at_ms as i64).abs() <= 600)?;
     let p = to_frame(&log.screen, e.x, e.y);
-    Some(region(p.x, p.y, log.screen.w, log.screen.h))
+    Some(region(p.x as i32, p.y as i32, log.screen.w, log.screen.h))
 }
 
 fn mmss(ms: u32) -> String {
@@ -111,14 +120,7 @@ mod tests {
     #[test]
     fn every_kind_has_something_honest_to_say() {
         let log = log_with_click(0, 100, 100);
-        for k in [
-            ProposalKind::Zoom,
-            ProposalKind::Layout,
-            ProposalKind::Spotlight,
-            ProposalKind::Trim,
-            ProposalKind::Cut,
-            ProposalKind::Speed,
-        ] {
+        for k in crate::ai::plan::schema::RENDERABLE_KINDS {
             let s = why_for(k, 42_000, &log, 0);
             assert!(!s.is_empty() && !s.contains('\n'), "{:?} -> {}", k, s);
         }

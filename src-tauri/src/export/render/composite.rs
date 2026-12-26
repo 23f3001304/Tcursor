@@ -1,9 +1,16 @@
-use super::screen_mix;
 use super::{FramePose, FrameRenderer};
 use crate::edit::model::EffectRegion;
-use crate::export::coordmap::inset_rect;
 use crate::export::fx::mask::privacy::privacy_at;
 use crate::export::fx::mask::veil::apply_nv12;
+use crate::export::gpu::frame::{FrameIn, Nv12, Outgoing, Pixels, Rendered};
+use anyhow::Result;
+
+pub struct Shot<'a> {
+    pub screen: &'a [u8],
+    pub held: Option<&'a [u8]>,
+    pub latched: Option<&'a [u8]>,
+    pub webcam: Option<&'a [u8]>,
+}
 
 fn veiled<'a>(
     buf: &'a mut Vec<u8>,
@@ -23,129 +30,43 @@ fn veiled<'a>(
 }
 
 impl FrameRenderer {
-    pub fn composite_at(
-        &mut self,
-        pose: &FramePose,
-        screen: &[u8],
-        held: Option<&[u8]>,
-        latched: Option<&[u8]>,
-        webcam: Option<(&[u8], u32, u32)>,
-        out: &mut Vec<u8>,
-    ) {
-        let (ow, oh) = (self.layout.out_w, self.layout.out_h);
+    pub fn render_at(&mut self, pose: &FramePose, shot: Shot, want: Pixels) -> Result<Rendered> {
+        let fx = self.fx_passes(pose);
+        self.write_words(pose);
+        self.draw_pointer(pose);
         let dims = (self.sw, self.sh);
-        let cur = veiled(&mut self.mask_buf, screen, &self.effects, dims, pose.out_t);
-        let cur = match (pose.clip_mix, latched) {
-            (Some(m), Some(p)) => {
-                let p = veiled(&mut self.prev_buf, p, &self.effects, dims, m.prev_out_ms);
-                let src = pose.scene.src;
-                screen_mix::blend_into(
-                    &mut self.clip_buf,
-                    cur,
-                    p,
-                    dims.0,
-                    dims.1,
-                    src,
-                    src,
-                    m.alpha,
-                );
-                &self.clip_buf[..]
-            }
-            _ => cur,
-        };
-        let screen = match (pose.mix, held) {
-            (Some(m), Some(p)) => {
-                let p = veiled(&mut self.prev_buf, p, &self.effects, dims, m.hold_ms);
-                let (from, to) = (m.prev_src, pose.scene.src);
-                screen_mix::blend_into(
-                    &mut self.mix_buf,
-                    cur,
-                    p,
-                    dims.0,
-                    dims.1,
-                    from,
-                    to,
-                    m.alpha,
-                );
-                &self.mix_buf[..]
-            }
-            _ => cur,
-        };
-        self.compositor.composite_into(
-            screen,
-            self.sw,
-            self.sh,
-            webcam,
-            pose.cam,
-            &self.bg,
-            &self.layout,
-            &pose.scene,
-            out,
-        );
-        let inset_w = inset_rect(self.sw, self.sh, &self.layout).2 as f32;
-        let sc = &pose.scene.screen;
-        let captured = crate::export::cursor::captured::draws_captured(
-            self.settings.cursor.style,
-            self.captured.is_some(),
-        );
-        let lens = (!captured)
-            .then(|| self.lenses(pose, ow, oh, sc, inset_w))
-            .flatten();
-        self.fx_pass(pose, out, ow, oh, lens);
-        if captured {
-            let src_w = pose.scene.src.w.max(1.0) as u32;
-            if let Some(cc) = &self.captured {
-                cc.draw(
-                    out, ow, oh, pose.cur, pose.cam, sc, inset_w, src_w, pose.ev_t,
-                );
-            }
-        } else if let Some(cp) = &mut self.cprep {
-            crate::export::cursor::cursorset::draw(
-                cp,
-                out,
-                ow,
-                oh,
-                pose.cur,
-                pose.cam,
-                sc,
-                inset_w,
-                pose.ev_t,
-                pose.out_t,
-                &self.settings.cursor,
-                self.os_cursor_in_video,
-                self.cursor.tilt_deg(),
-            );
-        }
-    }
-
-    fn lenses(
-        &self,
-        pose: &FramePose,
-        ow: u32,
-        oh: u32,
-        sc: &crate::export::scene::Panel,
-        inset_w: f32,
-    ) -> Option<crate::export::fx::fx_lens::Lenses> {
-        use crate::export::fx::fx_lensbuild::{lenses_at, wants_lens, LensFrame};
-        let c = &self.settings.cursor;
-        let plain_os = c.plain_os(self.os_cursor_in_video);
-        if !wants_lens(self.cprep.as_ref(), c, plain_os) {
-            return None;
-        }
-        let info = self.cursor.screen();
-        let f = LensFrame {
-            cur: pose.cur,
-            cam: pose.cam,
-            ow,
-            oh,
-            screen: sc,
-            inset_w,
-            info: &info,
-            src: pose.scene.src,
-            ev_t: pose.ev_t,
-            out_t: pose.out_t,
-            tilt_deg: self.cursor.tilt_deg(),
-        };
-        lenses_at(self.cprep.as_ref()?, c, f, plain_os)
+        let [live, clip, span] = &mut self.veils;
+        let screen = veiled(live, shot.screen, &self.effects, dims, pose.out_t);
+        let clip = pose.clip_mix.zip(shot.latched).map(|(m, p)| Outgoing {
+            px: veiled(clip, p, &self.effects, dims, m.prev_out_ms),
+            shown: pose.scene.src,
+            live: m.alpha,
+        });
+        let span = pose.mix.zip(shot.held).map(|(m, p)| Outgoing {
+            px: veiled(span, p, &self.effects, dims, m.hold_ms),
+            shown: m.prev_src,
+            live: m.alpha,
+        });
+        let (w, h, matrix) = self.webcam;
+        self.engine.render(
+            &FrameIn {
+                screen: Nv12 {
+                    px: screen,
+                    w: dims.0,
+                    h: dims.1,
+                    matrix: self.matrix,
+                },
+                clip,
+                span,
+                webcam: shot.webcam.map(|px| Nv12 { px, w, h, matrix }),
+                cam: pose.cam,
+                bg: &self.bg,
+                bg_rev: self.bg_rev,
+                scene: &pose.scene,
+                fx: &fx,
+                layers: [&self.words_layer, &self.pointer_layer],
+            },
+            want,
+        )
     }
 }

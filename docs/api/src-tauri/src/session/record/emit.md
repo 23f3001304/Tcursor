@@ -63,4 +63,4 @@ From the capture thread's own poll loop, **never** from the audio callback - a r
 
 ### Consumed by
 
-`src/hud/hooks/useAudioLevels.ts`, which feeds the HUD's wave meter.
+`src/hud/take/useAudioLevels.ts`, which feeds the HUD's wave meter.

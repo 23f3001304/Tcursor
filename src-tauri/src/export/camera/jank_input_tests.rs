@@ -8,15 +8,18 @@ use crate::export::types::{FramePoint, ZoomRegion};
 #[test]
 fn h2_handoff_restarts_from_zero_velocity() {
     let cur = |t: u32| FramePoint {
-        x: 300 + (t as f32 * 0.6) as i32,
-        y: 540,
+        x: 300.0 + t as f32 * 0.6,
+        y: 540.0,
     };
     let a = js::micro_region(0, 6000, true);
     let b = ZoomRegion {
         start_ms: 2000,
         end_ms: 5000,
         layer: 1,
-        anchor: FramePoint { x: 1500, y: 540 },
+        anchor: FramePoint {
+            x: 1500.0,
+            y: 540.0,
+        },
         follow_cursor: false,
         ..a
     };
@@ -76,7 +79,7 @@ fn h4_cursor_low_pass_is_per_step_not_per_ms() {
             }
             let p = c.at(t, js::STEP_MS);
             if t >= 3700 {
-                xs.push(p.x as f32);
+                xs.push(p.x);
             }
         }
         println!(
@@ -110,8 +113,8 @@ mod phase {
     fn h1_ramp_in_to_hold_on_a_follow_region() {
         let r = [js::micro_region(0, 4000, true)];
         let cur = |t: u32| FramePoint {
-            x: 300 + (t as f32 * 0.6) as i32,
-            y: 540,
+            x: 300.0 + t as f32 * 0.6,
+            y: 540.0,
         };
         let (ts, xs, _, _) = js::drive(&r, &cfg(), 150, 900, cur);
         let v = js::vel(&xs);
@@ -148,10 +151,13 @@ mod phase {
     #[test]
     fn h1_ramp_in_to_hold_on_an_anchored_region() {
         let r = [ZoomRegion {
-            anchor: FramePoint { x: 1500, y: 540 },
+            anchor: FramePoint {
+                x: 1500.0,
+                y: 540.0,
+            },
             ..js::micro_region(0, 4000, false)
         }];
-        let cur = |_| FramePoint { x: 500, y: 540 };
+        let cur = |_| FramePoint { x: 500.0, y: 540.0 };
         let (ts, xs, _, _) = js::drive(&r, &cfg(), 150, 1200, cur);
         let v = js::vel(&xs);
         println!(
@@ -190,8 +196,8 @@ mod phase {
     fn h5_ramp_out_freezes_the_centre() {
         let r = [js::micro_region(0, 3000, true)];
         let cur = |t: u32| FramePoint {
-            x: 300 + (t as f32 * 0.25) as i32,
-            y: 540,
+            x: 300.0 + t as f32 * 0.25,
+            y: 540.0,
         };
         let (ts, xs, _, ss) = js::drive(&r, &cfg(), 2200, 2900, cur);
         let v = js::vel(&xs);
@@ -225,10 +231,16 @@ mod phase {
     fn h6_clamp_kinks_the_ramp() {
         let r = [ZoomRegion {
             target_scale: 2.6,
-            anchor: FramePoint { x: 1500, y: 1000 },
+            anchor: FramePoint {
+                x: 1500.0,
+                y: 1000.0,
+            },
             ..js::micro_region(0, 3000, false)
         }];
-        let (ts, _, ys, ss) = js::drive(&r, &cfg(), 0, 340, |_| FramePoint { x: 1500, y: 1000 });
+        let (ts, _, ys, ss) = js::drive(&r, &cfg(), 0, 340, |_| FramePoint {
+            x: 1500.0,
+            y: 1000.0,
+        });
         let v = js::vel(&ys);
         println!(
             "\n--- H6  in-frame clamp during an anchored ramp-in (target cy 1000, bound 872.3) ---"

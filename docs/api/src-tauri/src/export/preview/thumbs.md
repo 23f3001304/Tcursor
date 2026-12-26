@@ -4,35 +4,39 @@ Editor-timeline media: cached ffmpeg helpers for the filmstrip thumbnails, the p
 
 **Off the main thread (Task 41).** All three IPC commands are `async fn`; each wraps a `_blocking` sibling (same body the sync command used to run) in `tauri::async_runtime::spawn_blocking`. Same freeze mechanism `ai::commands` fixed for Task 40: a non-`async` `#[tauri::command] fn` runs INLINE on the thread that received the IPC message (the app's main/UI thread), so a sync version of these would freeze the window for the whole ffmpeg pass - a proxy transcode (`ensure_proxy`, `preview_track.rs`) can run for seconds on a project OPEN. `preprocess::run` calls the `_blocking` functions directly (not the `async` commands) since it already runs off-thread on its own `std::thread::spawn`, outside any `.await` context.
 
-## FILMSTRIP_COUNT
+## COUNT_BY_LENGTH
 
 ```rust
-pub(crate) const FILMSTRIP_COUNT: u32 = 9;
-pub(crate) const FILMSTRIP_HEIGHT: u32 = 80;
+pub(crate) const COUNT_BY_LENGTH: u32 = 0;
 ```
 
-The filmstrip the editor actually draws, mirrored from `src/editor/timeline/model/filmstripPlan.ts` (which DERIVES the pair from the lane's drawn height and the editor window's usual width - see `filmstripPlan.md`). `preprocess::rest` pre-renders with exactly these, so the background pass fills the very `thumbs_9_80` dir the editor then asks for instead of leaving it a second ffmpeg run. A unit test asserts the pair still names that dir; keep the two sides in step.
+The count that means "choose by the length of the recording": one frame every `MS_PER_THUMB` (2 seconds), never fewer than 12 or more than 120. The timeline can be zoomed in, so a fixed handful of frames is not enough. The editor asks with it and `preprocess::rest` pre-renders with it, so the background pass fills the very folder the editor then asks for.
 
 ## FILMSTRIP_HEIGHT
 
-See `FILMSTRIP_COUNT` above - the two are one decision and are declared together.
+```rust
+pub(crate) const FILMSTRIP_HEIGHT: u32 = 80;
+```
+
+The height the filmstrip is rendered at in the background. It is part of the folder name, so it has to match what the editor asks for.
 
 ## thumbs_spec
 
 ```rust
-pub(crate) fn thumbs_spec(count: u32, height: u32) -> (u32, u32, String)
+pub(crate) fn thumbs_spec(count: u32, height: u32, clip_ms: u32) -> (u32, u32, String)
 ```
 
 The clamped count, the clamped EVEN height, and the cache dir name the pair owns (`thumbs_<count>_<height>`) - the one place those three are derived, so the ffmpeg args, the collect loop and the cache key can never disagree.
 
 ### Inputs (what, and why it is needed)
 
-- `count: u32` - requested thumbnails, clamped 8..120. *Why:* a filmstrip needs at least a few tiles, and past ~120 the pass costs more than the strip is worth.
+- `count: u32` - requested thumbnails, clamped 8..120, or `COUNT_BY_LENGTH`. *Why:* a filmstrip needs at least a few tiles, and past ~120 the pass costs more than the strip is worth.
 - `height: u32` - requested pixel height, clamped 16..240 and rounded DOWN to even. *Why:* `scale=-2:h` only guarantees an even WIDTH; an odd height leaves the JPEG's 4:2:0 chroma plane half a line short.
+- `clip_ms: u32` - the length of the recording, only read for `COUNT_BY_LENGTH`.
 
 ### Returns
 
-`(count, height, dir_name)`. The height is part of the dir name (it used to be a hard-coded `64`) so a taller lane re-renders its thumbnails at the size it draws them instead of silently upscaling a cached smaller set.
+`(count, height, dir_name)`. The height is part of the dir name (it used to be a hard-coded `64`) so a taller lane re-renders its thumbnails at the size it draws them instead of silently upscaling a cached smaller set. The count in the name is the one that was chosen, so a by-length request and the same number asked for outright share a folder.
 
 ## ensure_thumbs
 
@@ -42,6 +46,14 @@ pub async fn ensure_thumbs(folder: String, count: u32, height: u32) -> Result<Ve
 ```
 
 Tauri IPC command. `spawn_blocking(ensure_thumbs_blocking)`, `.await`ed, join failure mapped to `Err(String)`.
+
+## LONG_MS
+
+```rust
+const LONG_MS: u32 = 60_000;
+```
+
+From this length the strip is made from whole pictures only (`-skip_frame nokey`), also when there is no preview copy to read. The recorder stores one every second and the strip shows at most one every two.
 
 ## ensure_thumbs_blocking
 
@@ -54,16 +66,34 @@ N evenly-spaced JPEG thumbnails at `height` px for the filmstrip, cached in `fol
 ### Inputs (what, and why it is needed)
 
 - `folder: String` - absolute project path. *Why:* locates the proxy/source video and the cache dir.
-- `count: u32` / `height: u32` - the filmstrip's tile count and pixel height, both through `thumbs_spec`. *Why:* the lane is 80px tall and fits nine 16:9 tiles across the editor's usual width (`filmstripPlan.ts`); generating at the drawn height is what keeps a tile from being an upscaled smaller JPEG.
+- `count: u32` / `height: u32` - how many frames (or `COUNT_BY_LENGTH`) and their pixel height, both through `thumbs_spec`. *Why the height:* generating at the drawn height is what keeps a tile from being an upscaled smaller JPEG.
 
 ### Returns
 
-`Result<Vec<String>, String>` - the per-file paths (the frontend wraps each with `convertFileSrc`). Errors if the ffmpeg pass fails.
+`Result<Vec<String>, String>` - exactly `count` paths (the frontend wraps each with `convertFileSrc`). They map evenly onto time: path `i` shows the recording at about `i * length / count`. Errors if the ffmpeg pass fails.
 
 ### Implementation
 
 1. If `thumb_0001.jpg` already exists in the cache dir, return the existing files.
-2. Else one ffmpeg pass over the re-timed proxy (`preview_720_rt.mp4`, else `video.mp4`): `-vf fps=<count>/<dur_s>,scale=-2:<height> -q:v 4`, with `-skip_frame nokey` when the source is the proxy - it carries a keyframe every second (`preview_track`'s `-g 60`), so decoding only keyframes gives the `fps` filter a sample per second to pick from at about half the cost (5.0s -> 2.9s on a 5-minute 1080p60 take); the raw capture's keyframes are seconds apart, so it is still decoded whole - where `dur_s = edit::seed::true_duration_ms(paths) / 1000` - the recording's TRUE full duration, not `trim.out_ms` (a sub-range once a user actually trims): the filmstrip spans the whole scrubbable timeline regardless of trim. Reading the `_rt` proxy also yields the right thumbnail count - the raw `video.mp4` is sped up, so `fps=count/dur` over it would emit fewer than `count` frames. The `fps` filter is best-effort about the exact count; the collect loop tolerates a frame more/less.
+2. Else one ffmpeg pass over the re-timed proxy (`preview_720_rt.mp4`, else `video.mp4`): `-vf fps=<count>/<dur_s>,scale=-2:<height> -q:v 4`, with `-skip_frame nokey` when the source is the proxy or the recording is longer than `LONG_MS`. Both carry a keyframe every second, so decoding only those gives the `fps` filter a sample per second to pick from at about half the cost (5.0s -> 2.9s on a 5-minute 1080p60 take) - where `dur_s = edit::seed::true_duration_ms(paths) / 1000` - the recording's TRUE full duration, not `trim.out_ms` (a sub-range once a user actually trims): the filmstrip spans the whole scrubbable timeline regardless of trim. Reading the `_rt` proxy also yields the right thumbnail count - the raw `video.mp4` is sped up, so `fps=count/dur` over it would emit fewer than `count` frames. The `fps` filter repeats a frame where the key frames are further apart than the thumbnails, so the list still maps evenly onto time (`thumbs_map_evenly_onto_time_even_when_key_frames_are_far_apart`).
+3. The pictures are written into a sibling folder that is renamed into place when all of them are there. A run that was stopped halfway used to leave a strip that ended early for good, because step 1 took it as finished.
+4. The filter may come out a frame short at the end. `fill_to` then repeats the last path, so the list is never shorter than the count and nothing before the end shifts.
+
+## fill_to
+
+```rust
+fn fill_to(files: Vec<String>, n: u32) -> Vec<String>
+```
+
+The list made exactly `n` long by repeating its last path. An empty list stays empty.
+
+## track_wav
+
+```rust
+pub(crate) fn track_wav(paths: &ProjectPaths, which: &str) -> Result<PathBuf, String>
+```
+
+The WAV behind a track name, `"mic"` or `"system"`; an error for anything else. Shared by the waveform image and `peaks::audio_peaks`.
 
 ## ensure_waveform
 
@@ -112,39 +142,83 @@ pub async fn ensure_preview_audio(folder: String) -> Result<String, String>
 
 Tauri IPC command. `spawn_blocking(ensure_preview_audio_blocking)`, `.await`ed, join failure mapped to `Err(String)`.
 
+## Track
+
+```rust
+struct Track { wav: PathBuf, shift_ms: i64, volume: f32 }
+```
+
+One recorded sound and everything the mix does to it.
+
+## preview_tracks
+
+```rust
+fn preview_tracks(paths: &ProjectPaths) -> Vec<Track>
+```
+
+The microphone and system sound that exist, with their shift (`preview_audio_shifts`) and their volume from the project's settings.
+
+## sound_name
+
+```rust
+fn sound_name(tracks: &[Track]) -> String
+```
+
+`preview_synced_<hash>.m4a`. The hash covers everything the mix bakes in: which tracks there are, each one's shift and volume, and the size and time of its WAV. The file is reused for as long as it exists, so a changed value has to give a new name. A new name also makes the browser load the new sound instead of the one it has.
+
+## drop_old_sounds
+
+```rust
+fn drop_old_sounds(folder: &Path, keep: &str)
+```
+
+Deletes the other `preview_synced*` files in the folder, best effort: one that is still being played may refuse and goes next time.
+
 ## ensure_preview_audio_blocking
 
 ```rust
 pub(crate) fn ensure_preview_audio_blocking(folder: String) -> Result<String, String>
 ```
 
-A mixed mic+system preview-audio track (`folder/preview_synced.m4a`, AAC) so the editor can play sound (the proxy is silent). Each track is shifted to the video start with the SAME per-track `-itsoffset`/`-ss` alignment the final render uses (`audio_mux::add_offset`), so preview playback stays in sync with the (re-timed) proxy instead of drifting by the capture-warmup lead.
+The mixed microphone and system sound the editor plays (the proxy video is silent), lined up with the video start and at the project's volumes. Cheap when nothing changed.
 
 ### Inputs (what, and why it is needed)
 
-- `folder: String` - absolute project path. *Why:* locates `mic.wav` / `system.wav` + the cache file.
+- `folder: String` - absolute project path. *Why:* locates `mic.wav` / `system.wav`, the settings and the cached file.
 
 ### Returns
 
-`Result<String, String>` - the m4a path, or `""` when neither source exists.
+`Result<String, String>` - the m4a path, or `""` when neither source exists. **The path changes when the sound offset or a volume changes**, so call it again after saving one of those and play the path it returns.
 
 ### Implementation
 
-1. Return `""` immediately if neither `mic.wav` nor `system.wav` exists - no cache file is created.
-2. Compute `(mic_shift, sys_shift)` via `preview_audio_shifts` (below), BEFORE entering the cache check, so a cache hit still returns the right path with no extra work.
-3. Inside `generate_once` (cached by existence of `preview_synced.m4a`): for each track that exists, call `audio_mux::add_offset` (the same `pub(crate)` helper `audio_mux::mux` uses for the final render) right before that track's `-i`, so the alignment matches the export exactly. With both tracks, mix via `[0:a][1:a]amix=inputs=2:normalize=0[a]` (`normalize=0` for the same reason as the final mux - don't alter recorded levels); with only one, it's just encoded straight through. Encode `-c:a aac`, write to a `tmp_sibling`, then atomically rename onto `preview_synced.m4a` so a mid-preprocess reader never loads a partial track.
+1. `preview_tracks`; none gives `""`.
+2. `mix_sound` into `sound_name` through `generate_once`, so an existing file is returned at once.
+3. Read the tracks again. If a setting was saved while ffmpeg ran, the file just made is already out of date and it goes round again; otherwise older files are dropped and the path is returned.
 
-The `preview_synced.` name (vs the old `preview_audio.`) invalidates stale caches written before this alignment fix existed.
+### Behaviors
 
-*Formerly also home to `prewarm`, a fire-and-forget background-thread caller of these same functions spawned from the tail of `stop_recording`. `export::preview::preprocess::preprocess_project` supersedes it: the same sequence (plus the `edit.json` seed and the manifest flip), now AWAITED by the frontend with progress instead of racing the editor's mount on a detached thread.*
+- `thumbs_sound_tests.rs` - offsets and volumes that change after the first mix, two tracks that both start late, a setting saved during the mix, old files dropped.
+
+*Called by `export::preview::preprocess::preprocess_project` when a take is prepared, and by the `ensure_preview_audio` command.*
+
+## mix_sound
+
+```rust
+fn mix_sound(tracks: &[Track], out: &Path) -> Result<(), String>
+```
+
+One ffmpeg run: a track that starts early is cut with `-ss` (`audio_mux::add_offset`), one that starts late is delayed with `adelay`, each gets its `volume`, then `amix` with `normalize=0` so recorded levels stay as they are. Written to a `tmp_sibling` and renamed, so nobody reads half a file.
+
+*Why `adelay` and not `-itsoffset`:* `amix` lines its inputs up by their first sample and ignores an input's start time, so two tracks that both start late play too early.
 
 ## preview_audio_shifts
 
 ```rust
-fn preview_audio_shifts(paths: &ProjectPaths) -> (i64, i64)
+pub(crate) fn preview_audio_shifts(paths: &ProjectPaths) -> (i64, i64)
 ```
 
-Per-track mic/system shift (ms) to align preview audio to the video's frame 0. It CALLS the same seam the export mux uses (`pipeline::audio_shift_ms`) rather than re-deriving the formula, passing a zero trim: the preview always plays the whole clip, so trim is a playback clamp the frontend applies rather than a mux-time shift, and only the export has a (frame-floored) trim-in to subtract.
+Per-track mic/system shift (ms) to align preview audio to the video's frame 0. It CALLS the same seam the export mux uses (`pipeline::audio_shift_ms`) rather than re-deriving the formula, passing a zero trim: the preview always plays the whole clip, so trim is a playback clamp the frontend applies rather than a mux-time shift, and only the export has a (frame-floored) trim-in to subtract. `peaks::audio_peaks` places its values with the same shifts, so what the timeline draws sits under what is heard.
 
 ### Inputs
 

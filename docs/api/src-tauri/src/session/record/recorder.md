@@ -7,7 +7,7 @@ Recording state plus the Start/Pause/Resume commands. Owns one `Mutex<Option<Run
 ## Running
 
 ```rust
-pub(super) struct Running {
+pub(crate) struct Running {
     pub stop: Arc<AtomicBool>,
     pub paused: Arc<AtomicBool>,
     pub paused_totals: Arc<PauseTotals>,
@@ -18,20 +18,18 @@ pub(super) struct Running {
     pub mouse: Box<dyn PointerPort>,
     pub keyboard: Box<dyn HotkeyPort>,
     pub cursor: Box<dyn CursorShapePort>,
-    pub events_path: PathBuf,
-    pub actions_path: PathBuf,
-    pub typing_path: PathBuf,
-    pub cursor_path: PathBuf,
     pub screen: ScreenInfo,
     pub started_unix_ms: u64,
     pub events_ms: u64,
     pub mic_start: Arc<AtomicU64>,
     pub system_start: Arc<AtomicU64>,
     pub folder: String, pub segments: SharedSegments,
+    pub keeper: Option<Keeper>,
+    pub claim: Option<Claim>,
 }
 ```
 
-Holds every live resource for one recording. Consumed in full by `recorder_stop::stop_blocking`. `pub(super)` with `pub` fields so that sibling module can consume it while nothing outside `record` can see it.
+Holds every live resource for one recording. Consumed in full by `recorder_stop::stop_blocking`. `pub` fields so that the modules beside it can use it.
 
 - `stop: Arc<AtomicBool>` - shared shutdown flag polled by the video and system-audio threads. *Why Arc:* each thread clone needs ownership; SeqCst writes in `stop_take` ensure all threads see the flag before `join`. Also read by the ffmpeg video thread to tell a user Stop apart from the OS ending the capture, which is why Batch D put it in `CaptureRequest` rather than letting the sink own a private one - see `ports/capture.md`.
 - `paused: Arc<AtomicBool>` - shared pause flag. *Why separate from stop:* pause is reversible; stop is terminal. The video encoding and audio threads both check this flag independently.
@@ -40,14 +38,14 @@ Holds every live resource for one recording. Consumed in full by `recorder_stop:
 - `video: Box<dyn VideoSink>` - the live recording video pipeline behind `ports::capture::VideoSink`. On Windows that is GPU-native Media Foundation by default (no readback), else the legacy ffmpeg fallback; the recorder cannot tell and does not ask. *Why `Box` and not `Arc`:* `VideoSink::stop` takes `self: Box<Self>` because stopping consumes the pipeline, and an `Arc` cannot express that without a runtime unwrap. There is exactly one owner and one consumer.
 - `mic_thread / system_thread: Option<JoinHandle<()>>` - `None` when mic/system-audio is off. *Why Option:* join is skipped cheaply for the disabled case.
 - `mic_stop: Arc<AtomicBool>` - the CURRENT mic thread's own stop flag, distinct from the take-wide `stop`: `switch_mic` (mid-take source switching, 2026-09-14) stops just that thread, joins it so its WAV finalizes, and spawns the next with a fresh flag. `stop_blocking` sets both.
-- `mouse / keyboard / cursor: Box<dyn PointerPort / HotkeyPort / CursorShapePort>` - the take's three input streams, built already running by `InputPort` and consumed by `save_inputs`. All three exist on EVERY take, whatever the cursor style: capture excludes the OS cursor for all of them, so the shape track AND the captured cursor layer both have to be sampled live for any style to be selectable in the editor afterwards. *Why not `Option` any more:* they were `Option` from when the cursor tracker was conditional, and every one of them has been unconditional since; Batch D dropped the wrapper rather than keep three branches in `save_inputs` that could not be taken. A platform that can start one stream and not another returns one that produces nothing, which is the degradation the ports are shaped for - three separate traits precisely so it is not all-or-nothing.
-- `events_path / actions_path / typing_path / cursor_path: PathBuf` - destination paths passed to `save_inputs`. *Why stored here not in paths:* `Running` outlives the local `ProjectPaths` variable in `start_recording`.
+- `mouse / keyboard / cursor: Box<dyn PointerPort / HotkeyPort / CursorShapePort>` - the take's three input streams, built already running by `InputPort` and consumed by `stop_take`. All three exist on EVERY take, whatever the cursor style: capture excludes the OS cursor for all of them, so the shape track AND the captured cursor layer both have to be sampled live for any style to be selectable in the editor afterwards. *Why not `Option` any more:* they were `Option` from when the cursor tracker was conditional, and every one of them has been unconditional since; Batch D dropped the wrapper rather than keep three branches at Stop that could not be taken. A platform that can start one stream and not another returns one that produces nothing, which is the degradation the ports are shaped for - three separate traits precisely so it is not all-or-nothing.
 - `screen: ScreenInfo` - capture dimensions and origin, needed by `EventLog`. *Why captured at start:* display resolution could change after recording begins; the log must reflect the resolution actually used.
 - `started_unix_ms: u64` - Unix epoch time (ms) when recording started. *Why:* stored in `EventLog` so exports can correlate events to wall-clock time.
 - `events_ms: u64` - clock value (ms) at the moment `MouseTracker` was started. *Why:* mouse event `t` values are relative to this origin; `sync.json` records it so the exporter can realign events.
 - `mic_start / system_start: Arc<AtomicU64>` - stamped by each audio thread at their first real sample. *Why AtomicU64:* read back in the stop path without a lock; SeqCst load ensures the written value is visible.
 - `folder: String` - project folder path, returned in `RecordingResult` and used to write `sync.json`.
 - `segments: SharedSegments` - the ledger of mid-take source switches (`segments.rs`), taken at Stop and written into `sync.json`'s `mic_segments` / `webcam_segments` / `display_switches`.
+- `keeper: Option<Keeper>` / `claim: Option<Claim>` - what makes the take survive a crash (`keep/`): the thread that saves it while it runs, and the locked file that marks its folder.
 
 ### Used by
 
@@ -59,14 +57,14 @@ Holds every live resource for one recording. Consumed in full by `recorder_stop:
 ```rust
 #[derive(Default)]
 pub struct Recorder {
-    pub(super) inner: Mutex<Option<Running>>,
+    pub(in crate::session::record) inner: Arc<Mutex<Option<Running>>>,
     pub(super) stopping: AtomicBool,
 }
 ```
 
 Tauri managed-state singleton. `Default` is implemented so Tauri's `manage` call requires no manual construction.
 
-- `inner: Mutex<Option<Running>>` - `None` when idle; `Some(Running)` between a successful `start_recording` and the stop path taking it. *Why Mutex:* the four Tauri commands share this state across the Tauri thread pool; the mutex prevents concurrent starts or a stop racing a pause.
+- `inner: Arc<Mutex<Option<Running>>>` - shared with the take's `Keeper`, which reads it every two seconds. `None` when idle; `Some(Running)` between a successful `start_recording` and the stop path taking it. *Why Mutex:* the four Tauri commands share this state across the Tauri thread pool; the mutex prevents concurrent starts or a stop racing a pause.
 - `stopping: AtomicBool` - `true` while `stop_blocking` is tearing a session down. *Why needed at all:* the teardown runs OUTSIDE the lock (it joins threads and finalizes a possibly multi-GB MP4 - holding the recorder lock across that would block Pause/Resume on the main thread), and `Running` has already been taken by then, so `inner.is_some()` alone would wave a concurrent `start_recording` straight through. The Windows pointer adapter's hook sink is a process-global (`platform::windows::input::pointer::SINK`) that a start overwrites unconditionally, so that interleave writes the finished take's `events.json` from the NEW empty collector and leaves the new take's hook with no sink at all - zero mouse events, so no cursor, no click FX and no auto-zoom for its whole duration. *Why an atomic rather than a second mutex:* it is only ever read and written while holding `inner`'s lock, so it is effectively part of that guarded state and cannot introduce a lock-order cycle.
 
 ### Used by
@@ -161,8 +159,8 @@ An audio input that fails to OPEN is not an error here - the take is still worth
 3. Snapshot settings via `settings::store::load` and write to `paths.settings()`. *Why snapshot at start:* the user might change settings mid-session; the export always uses the settings active at record time, ensuring reproducibility.
 4. `platform.system.primary_refresh_hz()`, capped to 60. *Why cap:* 60fps is the practical ceiling for current targets, and a 144 Hz display should not cost CPU for frames that are thrown away. The clamp is a recording policy and stays here, at the call site, not in the port.
 5. Create the `paused_totals: Arc<PauseTotals>` ledger. Build the three input streams through `platform.input` - `pointer(8, ledger)`, `hotkeys(arming_from_settings(&snap.hotkeys), ledger)`, `cursor_shapes(ledger)` - each given a clone of the SAME ledger so their stamp sites pause-adjust against one reading. Then start `spawn_mic_thread` and `spawn_system_thread`, each given the warning hook and its own level hook (`"mic"` / `"system"`), which is what feeds the HUD's live wave meter: one `audio-level` event per open source every ~50ms, straight from the capture that is writing the WAV, so a meter can only ever move for audio this take is really recording. The system thread is spawned only when `spec.system_audio` is set, and is handed `platform.audio.loopback_device()` rather than opening a device itself - `None` from the port reaches `SystemAudio::loopback` as the same `"no default output device"` it used to raise for itself. *Why the inputs come before the video pipeline:* building the encoder (first ffmpeg probe / Media Foundation setup) can take a moment. Starting inputs first ensures they capture from t=0 and do not miss that startup gap.
-6. Build a `CaptureRequest` (the same `paused_totals`, the take's `stop` flag and the `record-ended-early` hook) and call `platform.capture.start` - the slow part - wrapped in a `match` (not `?`). It hands back the boxed sink and a `CaptureGeometry`. `with_cursor` is hardcoded `false` - the OS cursor is NEVER baked into the pixels for any style, because it is captured as its own layer instead (`events::track::cursorlayer`); that is what makes the cursor style an editor decision rather than a record-time one. *Why the ledger goes to the capture too:* that is the C1 fix - the encoded video's own PTS is compressed by the same ledger the input streams subtract, so `video.mp4` and `sync.json` share one clock. *Why `match` not `?`:* on `Err`, `stop` is stored `true` (`SeqCst`) and `mic_thread`/`system_thread` are joined before returning the error - otherwise those threads' 50ms poll loops would never see a stop signal (it is only ever set from `Running`, which is never constructed on this path) and would run forever, leaking the thread and leaving the mic/loopback device open with its WAV never finalized. The three input streams need no equivalent handling: they are plain locals at this point, so returning early drops them, and their `Drop` impls already stop the underlying hooks.
-7. Build `ScreenInfo` from the `CaptureGeometry`, stamp `started_unix_ms`, and store everything in `Running`; assign to `*guard`.
+6. Build a `CaptureRequest` (the same `paused_totals`, the take's `stop` flag, the `record-ended-early` hook and `on_size` from `segments::log_sizes`) and call `platform.capture.start` - the slow part - wrapped in a `match` (not `?`). It hands back the boxed sink and a `CaptureGeometry`. `with_cursor` is hardcoded `false` - the OS cursor is NEVER baked into the pixels for any style, because it is captured as its own layer instead (`events::track::cursorlayer`); that is what makes the cursor style an editor decision rather than a record-time one. *Why the ledger goes to the capture too:* that is the C1 fix - the encoded video's own PTS is compressed by the same ledger the input streams subtract, so `video.mp4` and `sync.json` share one clock. *Why `match` not `?`:* on `Err`, `stop` AND `mic_stop` are stored `true` (`SeqCst`) and `mic_thread`/`system_thread` are joined before returning the error. *Why both:* the mic thread listens to `mic_stop` only, so with `stop` alone the join never returned, and as this runs on the main thread a window that had been closed since the list was read froze the whole app (`a_capture_that_cannot_start_returns_even_with_the_mic_on`). Without any join those threads' 50ms poll loops would never see a stop signal (it is only ever set from `Running`, which is never constructed on this path) and would run forever, leaking the thread and leaving the mic/loopback device open with its WAV never finalized. The three input streams need no equivalent handling: they are plain locals at this point, so returning early drops them, and their `Drop` impls already stop the underlying hooks.
+7. Build `ScreenInfo` from the `CaptureGeometry`, tell the pointer tracker what to follow (`PointerPort::follow`, `scaled` from `VideoSink::supports_switch`), stamp `started_unix_ms`, and store everything in `Running`; assign to `*guard`.
 
 ### Behaviors
 

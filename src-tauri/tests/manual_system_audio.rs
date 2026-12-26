@@ -1,5 +1,7 @@
 use cursor_zoom_lib::audio::capture::system_audio::SystemAudio;
+use cursor_zoom_lib::audio::track::TrackClock;
 use cursor_zoom_lib::domain::time::{Clock, SystemClock};
+use cursor_zoom_lib::session::record::pause_totals::PauseTotals;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 
@@ -15,9 +17,13 @@ fn record_two_seconds_of_system_audio() {
         platform.audio.loopback_device(),
         out.to_str().unwrap(),
         Arc::new(AtomicBool::new(false)),
-        started.clone(),
-        clock.clone(),
+        TrackClock {
+            clock: clock.clone(),
+            totals: Arc::new(PauseTotals::new()),
+            started: started.clone(),
+        },
         None,
+        Arc::new(|_| {}),
     )
     .unwrap();
     std::thread::sleep(std::time::Duration::from_secs(2));

@@ -79,6 +79,7 @@ pub struct TextItem {
     pub anim_in: TextAnim, pub anim_out: TextAnim,
     pub in_ms: u32, pub out_ms: u32,
     pub easing: String,
+    pub layer: u32,
 }
 ```
 
@@ -96,6 +97,7 @@ One animated text overlay on the timeline. `EditDoc.texts` is a `Vec<TextItem>` 
 - `anim_in` / `anim_out` - *the entry and exit animation; both default to `Fade`.*
 - `in_ms` / `out_ms` - *duration of the entry/exit animation, ms; both default to `420` (`default_anim_ms`).*
 - `easing` - *an M3 easing string - a named curve, `cubic(..)`, `spring(..)` or `keys(..)` - coerced on the way in by `edit::ops::region::valid_easing` (a later task), the same gate every other easing field goes through. Defaults to `"smooth"` (`default_text_easing`).*
+- `layer` - *the timeline row the item sits on, 0 being the first. Not written when 0, so a document that never uses rows is byte for byte what it was. It never changes the picture: texts draw in the order of the list, a later one over an earlier one, whatever their rows (`the_row_a_text_sits_on_never_changes_the_picture`).*
 
 ### Used by
 

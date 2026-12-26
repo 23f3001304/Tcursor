@@ -80,7 +80,7 @@ Back to upright and unprimed. Called by `Cursor::reset` (and so by `FrameRendere
 pub fn angle_deg(&self) -> f32
 ```
 
-The current lean in degrees, clockwise-positive - the sense `cursorxform::blit_transformed` rotates in, so the value goes straight into a `BusyPose`'s `angle_deg` with no sign flip.
+The current lean in degrees, clockwise-positive - the sense `stamp::Stamp::angle_deg` rotates in, so the value goes straight into a `BusyPose`'s `angle_deg` with no sign flip.
 
 ## Tilt::step
 

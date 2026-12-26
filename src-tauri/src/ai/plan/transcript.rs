@@ -1,7 +1,7 @@
-use crate::actions::model::{ActionEvent, ActionKind};
-use crate::events::model::{EventKind, EventLog};
-use crate::events::track::cursortype::{CursorTrack, CursorType};
-use crate::export::coordmap::to_frame;
+use crate::ai::context::moments::{collect, Moment, What};
+use crate::ai::context::take::Take;
+use crate::ai::context::thin;
+use crate::ai::llm::budget::tokens;
 
 pub(crate) fn region(x: i32, y: i32, w: u32, h: u32) -> &'static str {
     let col = if x < (w / 3) as i32 {
@@ -33,134 +33,67 @@ pub(crate) fn region(x: i32, y: i32, w: u32, h: u32) -> &'static str {
     }
 }
 
-fn fmt(ms: u32) -> String {
+pub(crate) fn fmt(ms: u32) -> String {
     format!("{:.1}", ms as f64 / 1000.0)
 }
-struct Moment {
-    t_ms: u32,
-    line: String,
-}
-fn mo(t_ms: u32, line: String) -> Moment {
-    Moment { t_ms, line }
-}
 
-pub(crate) fn sh(t: u32, shift: i64) -> u32 {
-    (t as i64 + shift).max(0) as u32
+pub fn frame_lines(times_ms: &[u32]) -> String {
+    times_ms
+        .iter()
+        .enumerate()
+        .map(|(i, &t)| format!("\nframe {} at {}s", i + 1, fmt(t)))
+        .collect()
 }
 
-pub fn serialize(
-    log: &EventLog,
-    actions: &[ActionEvent],
-    cursor: &CursorTrack,
-    typing: &[u32],
-    dur_ms: u32,
-    shift: i64,
-) -> String {
-    let (w, h) = (log.screen.w, log.screen.h);
-    let mut m: Vec<Moment> = Vec::new();
-
-    for ev in &log.events {
-        if ev.kind == EventKind::Down {
-            let t = sh(ev.t, shift);
-            let p = to_frame(&log.screen, ev.x, ev.y);
-            m.push(mo(
-                t,
-                format!(
-                    "{}s click ({},{}) {}",
-                    fmt(t),
-                    p.x,
-                    p.y,
-                    region(p.x, p.y, w, h)
-                ),
-            ));
-        }
-    }
-
-    for act in actions {
-        if let ActionKind::SetLayout(id) = act.kind {
-            let t = sh(act.t, shift);
-            m.push(mo(
-                t,
-                format!(
-                    "{}s layout -> {}",
-                    fmt(t),
-                    format!("{:?}", id).to_lowercase()
-                ),
-            ));
-        }
-    }
-
-    if !typing.is_empty() {
-        let (mut s, mut e) = (sh(typing[0], shift), sh(typing[0], shift));
-        for &ms in &typing[1..] {
-            let ms = sh(ms, shift);
-            if ms - e < 1000 {
-                e = ms;
-            } else {
-                m.push(mo(s, format!("{}-{}s typing", fmt(s), fmt(e))));
-                s = ms;
-                e = ms;
-            }
-        }
-        m.push(mo(s, format!("{}-{}s typing", fmt(s), fmt(e))));
-    }
-
-    let smp = &cursor.samples;
-    let mut ib: Option<u32> = None;
-    for i in 0..smp.len() {
-        let (t, ct) = smp[i];
-        let t = sh(t, shift);
-        if ct == CursorType::IBeam && ib.is_none() {
-            ib = Some(t);
-        } else if ct != CursorType::IBeam {
-            if let Some(start) = ib.take() {
-                let end = if i > 0 {
-                    sh(smp[i - 1].0, shift)
-                } else {
-                    start
-                };
-                m.push(mo(
-                    start,
-                    format!("{}-{}s text field", fmt(start), fmt(end)),
-                ));
-            }
-        }
-    }
-    if let Some(start) = ib {
-        let end = smp.last().map(|s| sh(s.0, shift)).unwrap_or(start);
-        m.push(mo(
-            start,
-            format!("{}-{}s text field", fmt(start), fmt(end)),
-        ));
-    }
-
-    let times: Vec<u32> = log.events.iter().map(|e| sh(e.t, shift)).collect();
-    for w in times.windows(2) {
-        if w[1] - w[0] >= 2000 {
-            m.push(mo(w[0], format!("{}-{}s idle", fmt(w[0]), fmt(w[1]))));
-        }
-    }
-
-    m.sort_by_key(|x| x.t_ms);
-    const CAP: usize = 120;
-    let capped = m.len() > CAP;
-    if capped {
-        m.truncate(CAP);
-    }
-
-    let mut lines = vec![format!(
+pub fn serialize(take: &Take, room: u32) -> String {
+    let screen = &take.log.screen;
+    let head = format!(
         "clip {}s, screen {}x{}",
-        fmt(dur_ms),
-        log.screen.w,
-        log.screen.h
-    )];
-    for x in &m {
-        lines.push(x.line.clone());
+        fmt(take.dur_ms),
+        screen.w,
+        screen.h
+    );
+    let write = |m: &[Moment]| {
+        std::iter::once(head.clone())
+            .chain(m.iter().map(line))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    write(&thin::fit(collect(take), |m| tokens(&write(m)) <= room))
+}
+
+fn line(m: &Moment) -> String {
+    let span = if m.from == m.to {
+        format!("{}s", fmt(m.from))
+    } else {
+        format!("{}-{}s", fmt(m.from), fmt(m.to))
+    };
+    let many = |n: u32, word: &str| {
+        if n > 1 {
+            format!(", {n} {word}")
+        } else {
+            String::new()
+        }
+    };
+    let what = match &m.what {
+        What::Clicks(at) => clicks(at),
+        What::Layout(name) => format!("layout -> {name}"),
+        What::Typing(n) => format!("typing{}", many(*n, "bursts")),
+        What::Quiet(n) => format!("quiet{}", many(*n, "stretches")),
+        What::Idle(n) => format!("idle{}", many(*n, "stretches")),
+        What::Field => "text field".into(),
+        What::Said(text) => format!("says \"{text}\""),
+    };
+    format!("{span} {what}")
+}
+
+fn clicks(at: &[(f32, f32, &'static str)]) -> String {
+    if let [(x, y, place)] = at {
+        return format!("click ({x:.2},{y:.2}) {place}");
     }
-    if capped {
-        lines.push(format!("(capped at {} moments)", CAP));
-    }
-    lines.join("\n")
+    let count = |p: &str| at.iter().filter(|c| c.2 == p).count();
+    let most = at.iter().map(|c| c.2).max_by_key(|p| count(p));
+    format!("{} clicks, mostly {}", at.len(), most.unwrap_or("center"))
 }
 
 #[cfg(test)]

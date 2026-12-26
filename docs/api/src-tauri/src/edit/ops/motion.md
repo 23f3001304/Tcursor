@@ -14,6 +14,19 @@ Places a NEW zoom: the id from `ids::next_zoom_id`, the span clamped to `region:
 
 The body `EditOp::AddZoom` and `EditOp::AddZoomFull` share verbatim - they differ only in `scale` (2.0 vs the caller's). Moved here from `api.rs` in M5 T4 as a pure move, with no behaviour change, to make room for the six caption variants under that file's 200-line cap; it lives in `motion.rs` rather than a file of its own because the curves it stamps are exactly what this module is for.
 
+## add_zooms
+
+```rust
+pub(crate) fn add_zooms(doc: &mut EditDoc, zooms: Vec<Zoom>)
+```
+
+Puts whole zooms on the timeline (`EditOp::AddZooms`), keeping everything they carry: ramps, target, row, webcam action. Each is cut to the clip and gets a fresh id from `ids::next_zoom_id`; its curves go through `valid_easing`. A zoom that is empty, or that overlaps one already there on any row (one just added counts), is left out, so automatic zooms never fight a zoom the user placed. Touching ends are not an overlap.
+
+### Used by
+
+- `api::apply` - `AddZooms`.
+- `src-tauri/src/edit/auto_zooms.rs` - `click_zooms`, on a copy of the document.
+
 ## for_zoom
 
 ```rust

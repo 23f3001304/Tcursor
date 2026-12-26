@@ -1,9 +1,9 @@
-use crate::events::model::{EventKind, MouseEvent, ScreenInfo};
+use crate::events::model::{MouseEvent, ScreenInfo};
 use crate::export::coordmap::to_frame;
 
-pub const REST_MS: u32 = 120;
-
-const LEAD_MS: u32 = 16;
+#[path = "path_segment.rs"]
+mod segment;
+use segment::{anchors, dist, segment, Pt, Seg};
 
 const PX_PER_PT: f32 = 3.0;
 const MIN_PTS: usize = 8;
@@ -11,24 +11,10 @@ const MAX_PTS: usize = 240;
 
 const SMOOTH_SPAN: f32 = 0.15;
 
+const MAX_STRAY: f32 = 0.05;
+
 pub fn rest_px(screen_w: u32) -> f32 {
     (screen_w as f32 / 480.0).max(3.0)
-}
-
-#[derive(Clone, Copy, Debug)]
-struct Pt {
-    t: u32,
-    x: f32,
-    y: f32,
-}
-
-#[derive(Clone, Copy, Debug)]
-struct Seg {
-    t0: u32,
-    t1: u32,
-    i0: usize,
-    i1: usize,
-    rest: bool,
 }
 
 pub struct PathModel {
@@ -37,11 +23,9 @@ pub struct PathModel {
     segs: Vec<Seg>,
     strokes: Vec<Option<Vec<(f32, f32)>>>,
     key: (f32, f32),
+    stray: f32,
 }
 
-fn dist(a: Pt, b: Pt) -> f32 {
-    ((a.x - b.x).powi(2) + (a.y - b.y).powi(2)).sqrt()
-}
 fn smoothstep(f: f32) -> f32 {
     f * f * (3.0 - 2.0 * f)
 }
@@ -52,7 +36,7 @@ fn lerp(a: (f32, f32), b: (f32, f32), f: f32) -> (f32, f32) {
 impl PathModel {
     pub fn new(events: &[MouseEvent], screen: &ScreenInfo) -> Self {
         let mut pts: Vec<Pt> = Vec::with_capacity(events.len());
-        let mut clicks: Vec<bool> = Vec::with_capacity(events.len());
+        let mut kept: Vec<&MouseEvent> = Vec::with_capacity(events.len());
         for e in events {
             if pts.last().is_some_and(|p| e.t < p.t) {
                 continue;
@@ -60,16 +44,16 @@ impl PathModel {
             let p = to_frame(screen, e.x, e.y);
             pts.push(Pt {
                 t: e.t,
-                x: p.x as f32,
-                y: p.y as f32,
+                x: p.x,
+                y: p.y,
             });
-            clicks.push(e.kind == EventKind::Down);
+            kept.push(e);
         }
         let mut arc = vec![0.0f32; pts.len()];
         for i in 1..pts.len() {
             arc[i] = arc[i - 1] + dist(pts[i - 1], pts[i]);
         }
-        let segs = segment(&pts, &clicks, rest_px(screen.w));
+        let segs = segment(&pts, &anchors(&kept), rest_px(screen.w));
         let strokes = vec![None; segs.len()];
         Self {
             pts,
@@ -77,6 +61,7 @@ impl PathModel {
             segs,
             strokes,
             key: (0.0, 0.0),
+            stray: screen.w as f32 * MAX_STRAY,
         }
     }
 
@@ -97,7 +82,8 @@ impl PathModel {
         }
         let u = ((t_ms.saturating_sub(s.t0)) as f32 / (s.t1 - s.t0) as f32).clamp(0.0, 1.0);
         let raw = self.progress(s, t_ms);
-        let f = raw + (smoothstep(u) - raw) * key.0;
+        let most = self.stray / (self.arc[s.i1] - self.arc[s.i0]).max(1.0);
+        let f = raw + ((smoothstep(u) - raw) * key.0).clamp(-most, most);
         if self.strokes[si].is_none() {
             self.strokes[si] = Some(self.build_stroke(s, key.0, key.1));
         }
@@ -173,7 +159,8 @@ impl PathModel {
         }
         out[0] = (p0.x, p0.y);
         out[n - 1] = (p1.x, p1.y);
-        let w = (smooth * SMOOTH_SPAN * n as f32).round() as usize;
+        let most = self.stray * (n - 1) as f32 / total.max(1.0);
+        let w = (smooth * SMOOTH_SPAN * n as f32).min(most).round() as usize;
         for _ in 0..2 {
             if w > 0 {
                 out = pinned_average(&out, w);
@@ -205,71 +192,6 @@ fn pinned_average(p: &[(f32, f32)], w: usize) -> Vec<(f32, f32)> {
             )
         })
         .collect()
-}
-
-fn segment(pts: &[Pt], clicks: &[bool], r: f32) -> Vec<Seg> {
-    let n = pts.len();
-    let mut rests: Vec<(usize, usize)> = Vec::new();
-    let mut i = 0;
-    while i < n {
-        let mut j = i;
-        while j + 1 < n && dist(pts[j + 1], pts[i]) <= r {
-            j += 1;
-        }
-        let end_t = if j + 1 < n { pts[j + 1].t } else { pts[j].t };
-        if end_t - pts[i].t >= REST_MS || clicks[i..=j].iter().any(|&c| c) {
-            rests.push((i, j));
-            i = j + 1;
-        } else {
-            i += 1;
-        }
-    }
-    let mut segs: Vec<Seg> = Vec::new();
-    let mut prev: Option<(usize, usize)> = None;
-    let push_move = |segs: &mut Vec<Seg>, i0: usize, i1: usize, t0: u32| {
-        if i1 > i0 {
-            segs.push(Seg {
-                t0,
-                t1: pts[i1].t,
-                i0,
-                i1,
-                rest: false,
-            });
-        }
-    };
-    for &(a, b) in &rests {
-        match prev {
-            None => push_move(&mut segs, 0, a, pts[0].t),
-            Some((_, pb)) => push_move(&mut segs, pb, a, move_start(pts, pb)),
-        }
-        segs.push(Seg {
-            t0: pts[a].t,
-            t1: u32::MAX,
-            i0: a,
-            i1: b,
-            rest: true,
-        });
-        prev = Some((a, b));
-    }
-    match prev {
-        None => {
-            if n > 0 {
-                push_move(&mut segs, 0, n - 1, pts[0].t)
-            }
-        }
-        Some((_, pb)) => push_move(&mut segs, pb, n - 1, move_start(pts, pb)),
-    }
-    for k in 0..segs.len() {
-        if segs[k].rest {
-            segs[k].t1 = segs.get(k + 1).map_or(u32::MAX, |m| m.t0);
-        }
-    }
-    segs
-}
-
-fn move_start(pts: &[Pt], pb: usize) -> u32 {
-    let next = pts.get(pb + 1).map_or(pts[pb].t, |p| p.t);
-    next - (next - pts[pb].t).min(LEAD_MS)
 }
 
 #[cfg(test)]

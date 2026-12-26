@@ -4,8 +4,8 @@ use crate::export::types::{FramePoint, Layout, RectF};
 
 pub fn to_frame(screen: &ScreenInfo, x: i32, y: i32) -> FramePoint {
     FramePoint {
-        x: x - screen.origin_x,
-        y: y - screen.origin_y,
+        x: (x - screen.origin_x) as f32,
+        y: (y - screen.origin_y) as f32,
     }
 }
 
@@ -37,11 +37,9 @@ pub fn corner_radius(layout: &Layout, iw: u32, ih: u32) -> f32 {
 
 pub fn to_base(p: FramePoint, sw: u32, sh: u32, layout: &Layout) -> FramePoint {
     let (ix, iy, iw, ih) = inset_rect(sw, sh, layout);
-    let bx = ix as f32 + (p.x as f32 / sw.max(1) as f32) * iw as f32;
-    let by = iy as f32 + (p.y as f32 / sh.max(1) as f32) * ih as f32;
     FramePoint {
-        x: bx.round() as i32,
-        y: by.round() as i32,
+        x: ix as f32 + (p.x / sw.max(1) as f32) * iw as f32,
+        y: iy as f32 + (p.y / sh.max(1) as f32) * ih as f32,
     }
 }
 
@@ -55,17 +53,15 @@ pub fn full_src(sw: u32, sh: u32) -> RectF {
 }
 
 pub fn to_panel(p: FramePoint, src: RectF, rect: RectF) -> FramePoint {
-    let bx = rect.x + ((p.x as f32 - src.x) / src.w.max(1.0)) * rect.w;
-    let by = rect.y + ((p.y as f32 - src.y) / src.h.max(1.0)) * rect.h;
     FramePoint {
-        x: bx.round() as i32,
-        y: by.round() as i32,
+        x: rect.x + ((p.x - src.x) / src.w.max(1.0)) * rect.w,
+        y: rect.y + ((p.y - src.y) / src.h.max(1.0)) * rect.h,
     }
 }
 
 pub fn crop(cam: Camera, ow: u32, oh: u32) -> (f32, f32, f32, f32) {
-    let cw = (ow as f32 / cam.scale).round().max(1.0);
-    let ch = (oh as f32 / cam.scale).round().max(1.0);
+    let cw = (ow as f32 / cam.scale).max(1.0);
+    let ch = (oh as f32 / cam.scale).max(1.0);
     let cx0 = (cam.cx - cw / 2.0).clamp(0.0, (ow as f32 - cw).max(0.0));
     let cy0 = (cam.cy - ch / 2.0).clamp(0.0, (oh as f32 - ch).max(0.0));
     (cx0, cy0, cw, ch)
@@ -91,7 +87,7 @@ mod tests {
             origin_y: 50,
         };
         let p = to_frame(&s, 300, 200);
-        assert_eq!((p.x, p.y), (200, 150));
+        assert_eq!((p.x, p.y), (200.0, 150.0));
     }
 
     #[test]
@@ -103,10 +99,10 @@ mod tests {
             screen_scale: 1.0,
             screen_radius_px: 1080.0 * 0.016,
         };
-        let c = to_base(FramePoint { x: 960, y: 540 }, 1920, 1080, &layout);
-        assert!((c.x - 960).abs() <= 1 && (c.y - 540).abs() <= 1);
-        let tl = to_base(FramePoint { x: 0, y: 0 }, 1920, 1080, &layout);
-        assert!(tl.x >= 60 && tl.y >= 60);
+        let c = to_base(FramePoint { x: 960.0, y: 540.0 }, 1920, 1080, &layout);
+        assert!((c.x - 960.0).abs() <= 1.0 && (c.y - 540.0).abs() <= 1.0);
+        let tl = to_base(FramePoint { x: 0.0, y: 0.0 }, 1920, 1080, &layout);
+        assert!(tl.x >= 60.0 && tl.y >= 60.0);
     }
 
     #[test]
@@ -118,10 +114,10 @@ mod tests {
             w: 800.0,
             h: 600.0,
         };
-        let c = to_panel(FramePoint { x: 960, y: 540 }, full_src(1920, 1080), r);
-        assert!((c.x - 500).abs() <= 1 && (c.y - 350).abs() <= 1);
-        let tl = to_panel(FramePoint { x: 0, y: 0 }, full_src(1920, 1080), r);
-        assert_eq!((tl.x, tl.y), (100, 50));
+        let c = to_panel(FramePoint { x: 960.0, y: 540.0 }, full_src(1920, 1080), r);
+        assert!((c.x - 500.0).abs() < 1e-3 && (c.y - 350.0).abs() < 1e-3);
+        let tl = to_panel(FramePoint { x: 0.0, y: 0.0 }, full_src(1920, 1080), r);
+        assert_eq!((tl.x, tl.y), (100.0, 50.0));
     }
 
     #[test]
@@ -134,15 +130,16 @@ mod tests {
             h: 611.0,
         };
         let (sw, sh) = (1920u32, 1080u32);
-        for (x, y) in [(0, 0), (1, 1), (960, 540), (1919, 1079), (123, 977)] {
+        for (x, y) in [
+            (0.0, 0.0),
+            (1.0, 1.0),
+            (960.0, 540.0),
+            (1919.5, 1079.0),
+            (123.0, 977.25),
+        ] {
             let got = to_panel(FramePoint { x, y }, full_src(sw, sh), r);
-            let old_x = r.x + (x as f32 / sw as f32) * r.w;
-            let old_y = r.y + (y as f32 / sh as f32) * r.h;
-            assert_eq!(
-                (got.x, got.y),
-                (old_x.round() as i32, old_y.round() as i32),
-                "at {x},{y}"
-            );
+            let want = (r.x + x / sw as f32 * r.w, r.y + y / sh as f32 * r.h);
+            assert_eq!((got.x, got.y), want, "at {x},{y}");
         }
     }
 
@@ -163,17 +160,28 @@ mod tests {
         };
         assert_eq!(
             (
-                to_panel(FramePoint { x: 96, y: 0 }, src, r).x,
-                to_panel(FramePoint { x: 96, y: 0 }, src, r).y
+                to_panel(FramePoint { x: 96.0, y: 0.0 }, src, r).x,
+                to_panel(FramePoint { x: 96.0, y: 0.0 }, src, r).y
             ),
-            (200, 100)
+            (200.0, 100.0)
         );
-        let c = to_panel(FramePoint { x: 960, y: 540 }, src, r);
+        let c = to_panel(FramePoint { x: 960.0, y: 540.0 }, src, r);
         assert!(
-            (c.x - 700).abs() <= 1 && (c.y - 412).abs() <= 1,
+            (c.x - 700.0).abs() < 1e-3 && (c.y - 412.5).abs() < 1e-3,
             "centre -> panel centre, got {c:?}"
         );
-        assert_eq!(to_panel(FramePoint { x: 1824, y: 1080 }, src, r).x, 1200);
+        assert_eq!(
+            to_panel(
+                FramePoint {
+                    x: 1824.0,
+                    y: 1080.0
+                },
+                src,
+                r
+            )
+            .x,
+            1200.0
+        );
     }
 
     #[test]

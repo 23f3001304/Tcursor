@@ -1,6 +1,6 @@
 # src-tauri/src/export/fx/fx_gpu_pipeline.rs
 
-The wgpu resources `GpuFx` is built from, split out of `fx_gpu.rs` so that file holds only the renderer. Nothing here keeps state: both functions are called once from `GpuFx::new` (and `r8_texture` again from `GpuFx::apply`, whenever the glass mask changes) and hand back finished GPU objects.
+The wgpu resources `FxPass` is built from. Nothing here keeps state: both functions are called once from `FxPass::new` (and `r8_texture` again from `FxPass::encode`, whenever the glass mask changes) and hand back finished GPU objects.
 
 ## build_pipeline
 

@@ -104,7 +104,7 @@ pub fn regions() -> Vec<ZoomRegion> {
         zoom_in_ms: ZI,
         zoom_out_ms: ZO,
         target_scale: 2.2,
-        anchor: FramePoint { x: 960, y: 540 },
+        anchor: FramePoint { x: 960.0, y: 540.0 },
         easing: Easing::Smooth,
         easing_out: Easing::Smooth,
         layer: 0,
@@ -122,14 +122,20 @@ pub fn regions() -> Vec<ZoomRegion> {
             start_ms: R2.0,
             end_ms: R2.1,
             target_scale: 1.8,
-            anchor: FramePoint { x: 1400, y: 760 },
+            anchor: FramePoint {
+                x: 1400.0,
+                y: 760.0,
+            },
             ..base
         },
         ZoomRegion {
             start_ms: R3.0,
             end_ms: R3.1,
             target_scale: 2.6,
-            anchor: FramePoint { x: 1500, y: 1000 },
+            anchor: FramePoint {
+                x: 1500.0,
+                y: 1000.0,
+            },
             ..base
         },
     ]

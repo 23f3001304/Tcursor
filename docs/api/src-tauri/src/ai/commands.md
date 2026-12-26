@@ -13,41 +13,42 @@ Tauri IPC surface for the AI director. `ai_propose` runs the whole propose pass 
 pub async fn list_ollama_models() -> Vec<OllamaModel>
 ```
 
-Locally-installed Ollama CHAT models, each paired with whether it can read images, for `AiPanel.tsx`'s Engine picker and its "Vision" badge.
+Locally-installed Ollama CHAT models, each paired with whether it can read images, for a model picker.
 
 ### Implementation
 
-`spawn_blocking` over `ollama::list_models` plus `vision::has_vision` per name, `.unwrap_or_default()`. No error variant: an unreachable Ollama, an unparseable response, or a join failure all resolve to an empty `Vec`, because this populates a dropdown rather than gating a run. `has_vision` caches per model, so the repeat calls a remount makes are free.
+`spawn_blocking` over `ollama::list_models` plus `vision::has_vision` per name, `.unwrap_or_default()`. No error variant: an unreachable Ollama, an unparseable response, or a join failure all resolve to an empty `Vec`, because this fills a list and gates nothing. `has_vision` caches per model, so repeat calls are free.
 
 ### Used by
 
-- `src/editor/panels/AiPanel.tsx` - fetched on mount to populate the Engine `Picker`; an empty list renders the honest "None found" state with a Retry, not a fabricated default.
+- `src/shared/ipc.ts::listOllamaModels` wraps it. Nothing calls that wrapper today.
 
 ## pick_model
 
 ```rust
-pub(crate) fn pick_model(requested: Option<String>, installed: &[String]) -> Result<String, String>
+pub(crate) fn pick_model(requested: Option<String>, installed: &[String]) -> Result<String, AiError>
 ```
 
-Pure (no I/O): `requested` if it is non-empty AND present in `installed`, else the first entry of `installed`, else an error naming the `ollama pull` that fixes it. Never a hardcoded name - Ollama 404s on a model that is not pulled, which was the "AI returned 404" bug. Extracted so the selection is unit-testable without a live Ollama.
+Pure (no I/O): `requested` if it is non-empty AND present in `installed`, else the first entry of `installed`, else `AiError::no_model`. Never a hardcoded name - Ollama 404s on a model that is not pulled, which was the "AI returned 404" bug. Extracted so the selection is unit-testable without a live Ollama.
 
 ## ai_propose
 
 ```rust
 #[tauri::command]
-pub async fn ai_propose(folder: String, model: Option<String>) -> Result<AiRun, String>
+pub async fn ai_propose(folder: String, model: Option<String>, ask: Option<AiAsk>) -> Result<AiRun, AiError>
 ```
 
-Look at the recording and return a reviewable list of proposed edits, applying NOTHING.
+Look at the recording and return a reviewable list of proposed edits, applying NOTHING. With an `ask` the list is what the user asked for and nothing else.
 
 ### Inputs
 
 - `folder` - absolute path to the project session directory. *Why `String`:* Tauri IPC round-trips it cleanly; `PathBuf` would need a custom deserializer.
 - `model` - the Ollama chat model to use. `None`, empty, or not installed falls back through `pick_model`.
+- `ask` - what the user typed, where the playhead is and what is picked. `None`, or an ask without words, looks over the whole recording.
 
 ### Returns
 
-`Ok(AiRun)` including when nothing was worth proposing: an empty `proposals` is an answer the sheet states in words. `Err(String)` with a message the user can act on, shown with a Retry.
+`Ok(AiRun)` including when nothing was worth proposing: an empty `proposals` is an answer the sheet states in words. `note` says so when there is something to say. `Err(AiError)` has a kind and a message the user can act on (`ai/error.md`).
 
 ### Implementation
 

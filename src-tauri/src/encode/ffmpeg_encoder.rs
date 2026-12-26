@@ -1,10 +1,22 @@
 use crate::capture::frame::Frame;
 use crate::encode::frame_sink::FrameSink;
-use crate::export::settings::Format;
 use crate::process::proc::ffcmd;
 use std::io::Write;
 use std::process::{Child, Stdio};
 use std::sync::OnceLock;
+
+const BT709: [&str; 10] = [
+    "-vf",
+    "scale=out_color_matrix=bt709:out_range=tv,setparams=color_primaries=bt709:color_trc=bt709",
+    "-colorspace",
+    "bt709",
+    "-color_primaries",
+    "bt709",
+    "-color_trc",
+    "bt709",
+    "-color_range",
+    "tv",
+];
 
 pub struct FfmpegFrameSink {
     child: Child,
@@ -33,7 +45,7 @@ fn write_or_skip(
     Ok(true)
 }
 
-fn probe_encoder(encoder: &str) -> bool {
+fn probe_encoder(encoder: &str, (w, h): (u32, u32)) -> bool {
     ffcmd("ffmpeg")
         .args([
             "-hide_banner",
@@ -42,7 +54,7 @@ fn probe_encoder(encoder: &str) -> bool {
             "-f",
             "lavfi",
             "-i",
-            "color=c=black:s=320x240:d=1",
+            &format!("color=c=black:s={w}x{h}:d=1"),
             "-frames:v",
             "1",
             "-c:v",
@@ -60,11 +72,27 @@ fn probe_encoder(encoder: &str) -> bool {
         .unwrap_or(false)
 }
 
-fn h264_encoder() -> &'static str {
+const SMALL: (u32, u32) = (320, 240);
+
+// Every hardware encoder takes a picture up to this size. Past it some refuse, and only at the start
+// of an export, so a larger one is tried out first.
+const SAFE: (u32, u32) = (4096, 2304);
+
+pub(crate) fn h264_encoder_for(size: (u32, u32)) -> &'static str {
+    let usual = h264_encoder();
+    let safe = size.0 <= SAFE.0 && size.1 <= SAFE.1;
+    if safe || usual == "libx264" || probe_encoder(usual, size) {
+        usual
+    } else {
+        "libx264"
+    }
+}
+
+pub(crate) fn h264_encoder() -> &'static str {
     static ENCODER: OnceLock<String> = OnceLock::new();
     ENCODER.get_or_init(|| {
         for encoder in ["h264_nvenc", "h264_qsv", "h264_amf", "h264_mf"] {
-            if probe_encoder(encoder) {
+            if probe_encoder(encoder, SMALL) {
                 return encoder.to_string();
             }
         }
@@ -94,47 +122,60 @@ pub fn prewarm() {
     }
 }
 
+fn capture_args(encoder: &str, (width, height): (u32, u32), fps: f64, vfr: bool) -> Vec<String> {
+    let size = format!("{width}x{height}");
+    let fr = format!("{fps:.4}");
+    let rate: [&str; 2] = if vfr {
+        ["-use_wallclock_as_timestamps", "1"]
+    } else {
+        ["-framerate", &fr]
+    };
+    let mode: &[&str] = if vfr {
+        &["-fps_mode", "passthrough"]
+    } else {
+        &[]
+    };
+    let quality: &[&str] = match encoder {
+        "libx264" => &["-preset", "veryfast", "-crf", "24"],
+        "h264_nvenc" => &[
+            "-preset", "p2", "-rc", "vbr", "-cq", "24", "-b:v", "12M", "-bf", "0",
+        ],
+        "h264_qsv" => &["-preset", "veryfast", "-b:v", "12M"],
+        "h264_amf" => &["-quality", "speed", "-b:v", "12M"],
+        _ => &["-b:v", "12M"],
+    };
+    let input = [
+        "-y",
+        "-f",
+        "rawvideo",
+        "-pixel_format",
+        "bgra",
+        "-video_size",
+        &size,
+    ];
+    let output = ["-i", "pipe:0", "-c:v", encoder, "-pix_fmt", "yuv420p"];
+    // Written in pieces of a second and turned into an ordinary file at the end, so a recording that
+    // is cut off can still be read.
+    let pieces = [
+        "-movflags",
+        "+hybrid_fragmented",
+        "-frag_duration",
+        "1000000",
+    ];
+    [&input[..], &rate, &output, &BT709, mode, quality, &pieces]
+        .concat()
+        .into_iter()
+        .map(String::from)
+        .collect()
+}
+
 impl FfmpegFrameSink {
     pub fn new(out_path: &str, width: u32, height: u32, fps: u32) -> std::io::Result<Self> {
-        Self::spawn(out_path, width, height, fps as f64, false, false)
+        Self::spawn(out_path, width, height, fps as f64, false)
     }
 
     pub fn new_vfr(out_path: &str, width: u32, height: u32) -> std::io::Result<Self> {
-        Self::spawn(out_path, width, height, 0.0, false, true)
-    }
-
-    pub fn new_medium(
-        out_path: &str,
-        width: u32,
-        height: u32,
-        fps: f64,
-        format: Format,
-        crf: u8,
-    ) -> std::io::Result<Self> {
-        let encoder = if matches!(format, Format::Mp4) {
-            h264_encoder()
-        } else {
-            ""
-        };
-        let args = crate::encode::ffmpeg_args::export_args(
-            format, encoder, width, height, fps, crf, out_path,
-        );
-        let child = ffcmd("ffmpeg")
-            .args(&args)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()?;
-        Ok(Self {
-            child,
-            width,
-            height,
-            warned: false,
-        })
-    }
-
-    pub fn new_hq(out_path: &str, width: u32, height: u32, fps: f64) -> std::io::Result<Self> {
-        Self::spawn(out_path, width, height, fps, true, false)
+        Self::spawn(out_path, width, height, 0.0, true)
     }
 
     fn spawn(
@@ -142,52 +183,11 @@ impl FfmpegFrameSink {
         width: u32,
         height: u32,
         fps: f64,
-        hq: bool,
         vfr: bool,
     ) -> std::io::Result<Self> {
-        let encoder = h264_encoder();
-        let size = format!("{width}x{height}");
-        let fr = format!("{fps:.4}");
-        let mut cmd = ffcmd("ffmpeg");
-        cmd.args([
-            "-y",
-            "-f",
-            "rawvideo",
-            "-pixel_format",
-            "bgra",
-            "-video_size",
-            &size,
-        ]);
-        if vfr {
-            cmd.args(["-use_wallclock_as_timestamps", "1"]);
-        } else {
-            cmd.args(["-framerate", &fr]);
-        }
-        cmd.args(["-i", "pipe:0", "-c:v", encoder, "-pix_fmt", "yuv420p"]);
-        if vfr {
-            cmd.args(["-fps_mode", "passthrough"]);
-        }
-        match (encoder, hq) {
-            ("libx264", true) => cmd.args(["-preset", "medium", "-crf", "18"]),
-            ("libx264", false) => cmd.args(["-preset", "veryfast", "-crf", "24"]),
-            ("h264_nvenc", true) => cmd.args([
-                "-preset", "p3", "-rc", "vbr", "-cq", "18", "-b:v", "0", "-bf", "0",
-            ]),
-            ("h264_nvenc", false) => cmd.args([
-                "-preset", "p2", "-rc", "vbr", "-cq", "24", "-b:v", "12M", "-bf", "0",
-            ]),
-            ("h264_qsv", true) => cmd.args(["-preset", "faster", "-global_quality", "20"]),
-            ("h264_qsv", false) => cmd.args(["-preset", "veryfast", "-b:v", "12M"]),
-            ("h264_amf", true) => cmd.args([
-                "-quality", "speed", "-rc", "cqp", "-qp_p", "20", "-qp_i", "20",
-            ]),
-            ("h264_amf", false) => cmd.args(["-quality", "speed", "-b:v", "12M"]),
-            ("h264_mf", true) => cmd.args(["-b:v", "20M"]),
-            ("h264_mf", false) => cmd.args(["-b:v", "12M"]),
-            (_, true) => cmd.args(["-crf", "20"]),
-            (_, false) => cmd.args(["-b:v", "12M"]),
-        };
-        let child = cmd
+        let args = capture_args(h264_encoder(), (width, height), fps, vfr);
+        let child = ffcmd("ffmpeg")
+            .args(&args)
             .arg(out_path)
             .stdin(Stdio::piped())
             .stdout(Stdio::null())

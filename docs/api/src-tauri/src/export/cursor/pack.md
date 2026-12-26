@@ -205,7 +205,7 @@ pub(crate) struct Meta { id: String, name: String, category: Option<String>, bus
 pub(crate) material: Option<String>,
 ```
 
-How the renderer TREATS a pack's sprites, as opposed to what they depict. Absent - the only state until 2026-09-14, and still the state of every pack but one - is a plain alpha blit. `"glass"` makes each sprite a LENS: the FX pass refracts the recorded frame through its silhouette and the sprite's own pixels are then blitted at `fx_lens::SPRITE_ALPHA`.
+How the renderer TREATS a pack's sprites, as opposed to what they depict. Absent - the only state until 2026-09-14, and still the state of every pack but one - is a plain alpha blit. `"glass"` makes each sprite a LENS: the FX pass refracts the recorded frame through its silhouette and the sprite is then stamped at `fx_lens::SPRITE_ALPHA`.
 
 Documented for pack authors in `assets/cursorpacks/README.md`, which also states the consequence: artwork for a glass pack should be a CLEAR lens with highlights and a rim, because whatever it paints opaquely is frame the lens cannot bend.
 
@@ -241,7 +241,7 @@ Whether `pack_id`'s sprites are lenses rather than pictures (`material: "glass"`
 
 ## cursorset
 
-Submodule (`cursor/pack/cursorset.rs`). Manages the per-type cursor sprite set: decodes each shape once at prep time, inverts RGB for dark themes, and dispatches per-frame draw calls with panel-proportional sizing. Key items: `SPRITES`, `CursorPrep`, `prep`, `sprite_for`, `posed` (the busy animation's per-frame sprite + transform), `draw`, `frame_placement` (the projection both cursor paths share), `invert_rgb` - full per-symbol docs in `cursor/pack/cursorset.md`.
+Submodule (`cursor/pack/cursorset.rs`). Manages the per-type cursor sprite set: decodes each shape once at prep time, inverts RGB for dark themes, and dispatches per-frame draw calls with panel-proportional sizing. Key items: `SPRITES`, `CursorPrep`, `prep`, `sprite_for`, `posed` (the busy animation's per-frame sprite + transform), `draw`, `frame_placement` (the projection both cursor paths share) - full per-symbol docs in `cursor/pack/cursorset.md`.
 
 ## pack_import
 

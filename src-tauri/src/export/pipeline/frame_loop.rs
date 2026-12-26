@@ -1,22 +1,21 @@
-use super::exporter_report;
-use crate::capture::frame::Frame;
-use crate::domain::time::Timestamp;
-use crate::export::gpu::pool::BufPool;
+use super::{exporter_report, Cancelled};
+use crate::export::gpu::frame::Pixels;
 use crate::export::pipeline::bg_pipe::BgPipe;
+use crate::export::pipeline::encoder::Encoder;
 use crate::export::pipeline::plan_walk::{join_at, PlanCursor};
-use crate::export::pipeline::{ScreenPipe, WebcamPipe};
+use crate::export::pipeline::{webcam_warning, ScreenPipe, WebcamPipe};
 use crate::export::remap::ClipSpan;
-use crate::export::render::FrameRenderer;
+use crate::export::render::{FrameRenderer, Shot};
 use anyhow::{anyhow, Result};
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::SyncSender;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 pub(super) struct Pipes {
     pub spipe: ScreenPipe,
     pub wpipe: Option<WebcamPipe>,
     pub bgpipe: Option<BgPipe>,
-    pub last_webcam: Option<(Vec<u8>, u32, u32)>,
+    pub last_webcam: Option<Vec<u8>>,
     pub wc_fail: Option<String>,
     pub wc_frames: u64,
     pub held: Option<(usize, Vec<u8>)>,
@@ -41,7 +40,7 @@ impl Pipes {
         if let Some(w) = &mut self.wpipe {
             match w.next() {
                 Ok(Some(next)) => {
-                    if let Some((old, _, _)) = self.last_webcam.take() {
+                    if let Some(old) = self.last_webcam.take() {
                         w.recycle(old);
                     }
                     self.last_webcam = Some(next);
@@ -66,12 +65,27 @@ impl Pipes {
         }
     }
 
+    // Stops the decoders. What it returns is what the viewer should know about the webcam.
+    pub fn close(self) -> Result<Option<String>> {
+        let had_webcam = self.wpipe.is_some();
+        self.spipe.join()?;
+        if let Some(e) = self.bgpipe.and_then(|b| b.join().err()) {
+            eprintln!("[EXPORT] background video: {e}");
+        }
+        let ended = self.wpipe.and_then(|w| w.join().err());
+        let fail = self.wc_fail.or(ended.map(|e| e.to_string()));
+        Ok(webcam_warning(had_webcam, fail.as_deref(), self.wc_frames))
+    }
+
     fn latch_clip(&mut self, prev_clip: usize) {
         self.clip_held = self.spipe.held().map(|b| (prev_clip, b.to_vec()));
     }
 
-    fn rewind(&mut self, d: &ClipDecode, clock: &Clock, first_k: u64) -> Result<()> {
-        let seek = first_k * 1000 / clock.out_fps;
+    // INVARIANT: decoding starts ahead of `first_k`. A seek begins with the first picture AFTER the
+    // instant, while the frame on screen at that instant is the last one before it.
+    fn rewind(&mut self, d: &ClipDecode, clock: &Clock, first_k: u64) -> Result<u64> {
+        let from = first_k.saturating_sub(clock.out_fps / 2);
+        let seek = from * 1000 / clock.out_fps;
         let next = ScreenPipe::spawn(
             &d.video,
             d.screen_bytes,
@@ -83,7 +97,7 @@ impl Pipes {
         )?;
         std::mem::replace(&mut self.spipe, next).join()?;
         self.rewind_webcam(d, clock, seek);
-        Ok(())
+        Ok(from)
     }
 
     fn rewind_webcam(&mut self, d: &ClipDecode, clock: &Clock, seek: u64) {
@@ -95,16 +109,10 @@ impl Pipes {
                 p,
                 clock.video_start + seek,
                 d.wc_dims,
-                d.wc_bytes,
                 d.depth,
                 clock.out_fps,
             ) {
-                Ok(w) => {
-                    if let Some((buf, _, _)) = self.last_webcam.take() {
-                        old.recycle(buf);
-                    }
-                    self.wpipe = Some(w);
-                }
+                Ok(w) => self.wpipe = Some(w),
                 Err(e) => {
                     self.wc_fail.get_or_insert_with(|| e.to_string());
                 }
@@ -127,7 +135,6 @@ pub(super) struct ClipDecode {
     pub screen_bytes: usize,
     pub screen_crop: Option<(u32, u32)>,
     pub wc_dims: (u32, u32),
-    pub wc_bytes: usize,
     pub depth: usize,
 }
 
@@ -140,16 +147,15 @@ pub(super) fn run(
     dec: &ClipDecode,
     video: &Path,
     clock: &Clock,
-    out_dims: (u32, u32),
-    out_pool: &BufPool,
-    tx: &SyncSender<Frame>,
+    want: Pixels,
+    encoder: &Encoder,
+    stop: &AtomicBool,
     on_progress: &impl Fn(u8),
 ) -> Result<(u64, Timing)> {
     let Clock {
         video_start,
         out_fps,
     } = *clock;
-    let ms = |k: u64| k * 1000 / out_fps;
     let (mut timing, start) = (Timing::default(), Instant::now());
     let (mut cursor, total, mut last_pct, mut sent) = (
         PlanCursor::new(plan.to_vec()),
@@ -165,14 +171,20 @@ pub(super) fn run(
         plan.len(),
         1000.0 / out_fps as f32,
         |r, j, _k, pose| {
+            if stop.load(Ordering::Relaxed) {
+                failed = Some(Cancelled.into());
+                return false;
+            }
             if let Some(join) = join_at(spans, plan, j) {
                 pipes.latch_clip(join.prev_clip);
                 if join.respawn {
-                    if let Err(e) = pipes.rewind(dec, clock, join.first_k) {
-                        failed = Some(e);
-                        return false;
+                    match pipes.rewind(dec, clock, join.first_k) {
+                        Ok(from) => cursor.rebase(from),
+                        Err(e) => {
+                            failed = Some(e);
+                            return false;
+                        }
                     }
-                    cursor.rebase(join.first_k);
                 }
             }
             let step = cursor
@@ -188,7 +200,6 @@ pub(super) fn run(
             pipes.feed_bg(r);
             timing.dec += d0.elapsed().as_micros();
             let c0 = Instant::now();
-            let mut out = out_pool.take();
             let Pipes {
                 spipe,
                 clip_held,
@@ -204,27 +215,31 @@ pub(super) fn run(
                 (Some(m), Some((c, prev))) if *c == m.prev_clip => Some(prev.as_slice()),
                 _ => None,
             };
-            let wc_ref = last_webcam.as_ref().map(|(b, w, h)| (b.as_slice(), *w, *h));
             let prev = pose
                 .mix
                 .as_ref()
                 .and_then(|m| held.as_ref().filter(|(i, _)| *i == m.prev_span))
                 .map(|(_, b)| b.as_slice());
             let to_hold = pose.hold.map(|i| (i, screen.to_vec()));
-            r.composite_at(pose, screen, prev, latched, wc_ref, &mut out);
+            let shot = Shot {
+                screen,
+                held: prev,
+                latched,
+                webcam: last_webcam.as_deref(),
+            };
+            let frame = match r.render_at(pose, shot, want) {
+                Ok(f) => f,
+                Err(e) => {
+                    failed = Some(e);
+                    return false;
+                }
+            };
             if let Some(h) = to_hold {
                 *held = Some(h);
             }
             timing.comp += c0.elapsed().as_micros();
             let s0 = Instant::now();
-            let ok = tx
-                .send(Frame {
-                    width: out_dims.0,
-                    height: out_dims.1,
-                    bgra: out,
-                    ts: Timestamp(video_start + ms(j as u64)),
-                })
-                .is_ok();
+            let ok = encoder.send(frame);
             timing.send += s0.elapsed().as_micros();
             if !ok {
                 return false;

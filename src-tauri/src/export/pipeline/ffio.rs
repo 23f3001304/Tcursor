@@ -58,6 +58,30 @@ pub fn probe_duration(video: &Path) -> Result<f64> {
         .unwrap_or(0.0))
 }
 
+// How long the pictures of a file last. A webcam file the app recorded stores no length, so it is
+// read off its last pictures.
+pub fn length_ms(video: &Path) -> u64 {
+    let stored = probe_duration(video).unwrap_or(0.0);
+    if stored > 0.0 {
+        return (stored * 1000.0).round() as u64;
+    }
+    let out = ffcmd("ffprobe")
+        .args(["-v", "error", "-select_streams", "v:0"])
+        .args(["-show_entries", "packet=pts_time", "-of", "csv=p=0"])
+        .arg(video)
+        .stderr(Stdio::null())
+        .output();
+    let Ok(out) = out else {
+        return 0;
+    };
+    let text = String::from_utf8_lossy(&out.stdout);
+    let time = |l: &str| l.trim().trim_end_matches(',').parse::<f64>().ok();
+    let mut last = text.lines().rev().filter_map(time);
+    let end = last.next().unwrap_or(0.0);
+    let step = last.next().map_or(0.0, |before| (end - before).max(0.0));
+    ((end + step) * 1000.0).round() as u64
+}
+
 pub(crate) struct StagedInput(std::path::PathBuf);
 
 impl StagedInput {
@@ -176,8 +200,7 @@ pub fn crop_to_alpha(bgra: &[u8], w: u32, h: u32) -> Option<(Vec<u8>, u32, u32, 
 }
 
 pub fn decode_cursor(png: &[u8], hot: (f32, f32)) -> Option<(Vec<u8>, u32, u32, (f32, f32), u32)> {
-    let (nw, nh) = png_dims(png)?;
-    let src = decode_image(png, nw, nh).ok()?;
+    let (src, nw, nh) = super::pngio::bgra(png)?;
     let (out, w, h, l, t) = crop_to_alpha(&src, nw, nh)?;
     let hx = (hot.0 * nw as f32 - l as f32) / w as f32;
     let hy = (hot.1 * nh as f32 - t as f32) / h as f32;

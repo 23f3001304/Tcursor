@@ -72,6 +72,14 @@ pub const POP_FROM: f32 = 0.86;
 
 The scale a `pop` animation starts from. It grows to 1 as `g` goes to 1, so the item never overshoots past its final size; a pop that went over 1 and settled back would need a spring and would fight the item's own easing.
 
+## MAX_W
+
+```rust
+pub const MAX_W: f32 = 0.88;
+```
+
+The widest a title block may be, as a fraction of the frame's width. The font is sized from the frame's HEIGHT, so in a 9:16 or 1:1 frame a normal title ran off both sides; past this width the font shrinks instead. A title that fits is not touched.
+
 ## LaidText
 
 ```rust
@@ -151,7 +159,7 @@ g     = min(e_in, e_out)
 
 ### The measurements, in order
 
-1. `font_px = max(oh * size.frac(), 8.0) * scale`, `sub_px = font_px * SUB_RATIO`. The minimum of 8 keeps text visible on a tiny export.
+1. `font_px = min(max(oh * size.frac(), 8.0), widest) * scale`, where `widest` is the font at which the block (text, plate padding, rule) is exactly `MAX_W` of the frame's width; `sub_px = font_px * SUB_RATIO`. The minimum of 8 keeps text visible on a tiny export.
 2. `text_w = max(main_chars * font_px * ADV, sub_chars * sub_px * ADV)` - the wider of the two lines.
 3. `block_w = text_w + plate padding + 2 * rule width`, `block_h = font_px * LINE_H + (sub ? sub_px * LINE_H : 0) + plate padding`.
 4. `bx`, `by` from `place(anchor_frac, span, block, margin)`, plus `item.offset` scaled by the frame (so a nudge is a fraction of the frame, not pixels) plus `shift`.
@@ -164,6 +172,7 @@ g     = min(e_in, e_out)
 ### Behaviors
 
 - `the_forty_eight_case_layout_table_is_pinned` - 48 cases across four kinds, both sub states, nine anchors, two aspects, four animation pairs and five instants, each flattened to twenty numbers and compared to a GENERATED table to 1e-3. The table is a text block rather than a nested array for three reasons: rustfmt cannot reflow it, it fits the test file's budget, and `src/editor/stage/text/textPreview.test.ts` holds the same 48 lines byte for byte. Regenerate with `cargo test --lib print_text_parity_table -- --ignored --nocapture`, which is the `#[ignore]`d test at the bottom of the file; never hand-write a row.
+- `a_long_title_is_made_to_fit_a_narrow_frame_and_left_alone_in_a_wide_one`.
 - `an_empty_text_lays_out_to_nothing_rather_than_a_bare_plate` - a whitespace-only main with no sub, and with a whitespace-only sub, both give `None` even in the `plate` style.
 - `typewriter_reveals_on_a_fixed_cadence` - a 40-character line over a 1200 ms in-ramp reveals 0, 10, 20 and 40 characters at 0, 300, 600 and 1200 ms, and still 40 at 3000 ms.
 - `outside_the_span_there_is_nothing_at_all` - `None` one millisecond before the start and exactly at the end (the span is half-open), `Some` in the middle.

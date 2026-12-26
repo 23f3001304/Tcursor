@@ -1,17 +1,16 @@
-use super::super::target::capture_window_size;
+use super::super::target::{self, monitor_at};
 use super::frames::{Cap, CapFlags, EncoderSpec, FrameTimes};
+use super::hold::BEAT;
+use super::watch::{self, SendWatch};
 use crate::domain::time::Clock;
-use crate::ports::capture::TargetId;
+use crate::ports::capture::{OnSize, TargetId};
 use crate::session::record::pause_totals::PauseTotals;
 use crate::session::record::video_sink::VideoStopped;
 use crate::session::record::Notify;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
+use std::time::Duration;
 use windows_capture::capture::{CaptureControl, GraphicsCaptureApiHandler};
-use windows_capture::encoder::{
-    AudioSettingsBuilder, ContainerSettingsBuilder, VideoEncoder, VideoSettingsBuilder,
-    VideoSettingsSubType,
-};
 use windows_capture::monitor::Monitor;
 use windows_capture::settings::{
     ColorFormat, CursorCaptureSettings, DirtyRegionSettings, DrawBorderSettings,
@@ -22,25 +21,11 @@ pub(crate) fn target_bitrate(w: u32, h: u32) -> u32 {
     (w as u64 * h as u64 * 12).clamp(8_000_000, 80_000_000) as u32
 }
 
-fn video_settings(w: u32, h: u32, fps: u32) -> VideoSettingsBuilder {
-    VideoSettingsBuilder::new(w, h)
-        .sub_type(VideoSettingsSubType::H264)
-        .bitrate(target_bitrate(w, h))
-        .frame_rate(fps)
-}
-
-pub(super) fn encoder(w: u32, h: u32, fps: u32, video_path: &str) -> anyhow::Result<VideoEncoder> {
-    Ok(VideoEncoder::new(
-        video_settings(w, h, fps),
-        AudioSettingsBuilder::default().disabled(true),
-        ContainerSettingsBuilder::default(),
-        video_path,
-    )?)
-}
-
 pub struct GpuRecorder {
     pub(super) control: CaptureControl<Cap, anyhow::Error>,
     pub(super) frame_ts: FrameTimes,
+    pub(super) watch: Arc<SendWatch>,
+    pub(super) path: String,
 }
 
 pub struct GpuStart {
@@ -50,6 +35,7 @@ pub struct GpuStart {
     pub ended: Notify,
     pub fps: u32,
     pub with_cursor: bool,
+    pub on_size: Option<OnSize>,
 }
 
 fn launch<T: TryIntoCaptureItemWithType + Send + 'static>(
@@ -65,7 +51,7 @@ fn launch<T: TryIntoCaptureItemWithType + Send + 'static>(
     let interval = MinimumUpdateIntervalSettings::Custom(std::time::Duration::from_micros(
         1_000_000 / cfg.fps.max(1) as u64,
     ));
-    Ok(Cap::start_free_threaded(Settings::new(
+    let control = Cap::start_free_threaded(Settings::new(
         item,
         cursor,
         DrawBorderSettings::WithoutBorder,
@@ -74,47 +60,48 @@ fn launch<T: TryIntoCaptureItemWithType + Send + 'static>(
         DirtyRegionSettings::Default,
         ColorFormat::Bgra8,
         flags,
-    ))?)
+    ))?;
+    let cap = Arc::downgrade(&control.callback());
+    watch::every(BEAT, move || {
+        let Some(cap) = cap.upgrade() else {
+            return false;
+        };
+        let beat = cap.try_lock().map(|mut c| c.beat());
+        beat.unwrap_or(true)
+    });
+    Ok(control)
 }
 
 pub(super) fn start_capture(
     cfg: &GpuStart,
     target_id: Option<&str>,
     flags: CapFlags,
-) -> anyhow::Result<(CaptureControl<Cap, anyhow::Error>, u32, u32)> {
+) -> anyhow::Result<CaptureControl<Cap, anyhow::Error>> {
     use windows_capture::window::Window;
 
     match TargetId::from_arg(target_id) {
         TargetId::Window(handle) => {
-            let hwnd = windows::Win32::Foundation::HWND(handle as usize as *mut _);
-            let (w, h) = capture_window_size(hwnd);
-            let win = Window::from_raw_hwnd(hwnd.0 as *mut _);
-            return Ok((launch(win, cfg, flags)?, w, h));
+            return launch(Window::from_raw_hwnd(handle as usize as *mut _), cfg, flags);
         }
         TargetId::Display(index) => {
-            if let Ok(monitor) = Monitor::from_index(index) {
-                let (w, h) = (
-                    monitor.width().unwrap_or(1920),
-                    monitor.height().unwrap_or(1080),
-                );
-                return Ok((launch(monitor, cfg, flags)?, w, h));
+            if let Some(monitor) = monitor_at(index) {
+                return launch(monitor, cfg, flags);
             }
         }
         TargetId::Primary => {}
     }
 
-    let monitor = Monitor::primary()?;
-    let (w, h) = (monitor.width()?, monitor.height()?);
-    Ok((launch(monitor, cfg, flags)?, w, h))
+    launch(Monitor::primary()?, cfg, flags)
 }
 
 impl GpuRecorder {
     pub fn start(
-        cfg: GpuStart,
+        mut cfg: GpuStart,
         target_id: Option<&str>,
         video_path: &str,
-    ) -> anyhow::Result<(Self, u32, u32)> {
+    ) -> anyhow::Result<Self> {
         let frame_ts: FrameTimes = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let live = Arc::new(SendWatch::default());
         let flags = CapFlags {
             enc: EncoderSpec {
                 fps: cfg.fps,
@@ -125,11 +112,31 @@ impl GpuRecorder {
             paused: cfg.paused.clone(),
             totals: cfg.totals.clone(),
             ended: cfg.ended.clone(),
+            watch: live.clone(),
             seed: None,
-            on_size: None,
+            on_size: cfg.on_size.take(),
         };
-        let (control, w, h) = start_capture(&cfg, target_id, flags)?;
-        Ok((Self { control, frame_ts }, w, h))
+        let control = start_capture(&cfg, target_id, flags)?;
+        watch::guard(&live, cfg.ended.clone());
+        Ok(Self {
+            control,
+            frame_ts,
+            watch: live,
+            path: video_path.to_string(),
+        })
+    }
+
+    pub fn ready_for(&self, target_id: Option<&str>) -> Result<(), String> {
+        if !target::exists(target_id) {
+            return Err("That window or display is no longer there. Still recording.".into());
+        }
+        target::unminimise(target_id);
+        let cap = self.control.callback();
+        let free = cap.try_lock_for(Duration::from_secs(3)).is_some();
+        if self.watch.is_stuck() || !free {
+            return Err(watch::ENCODER_STUCK.into());
+        }
+        Ok(())
     }
 
     pub fn frame_times(&self) -> FrameTimes {
@@ -137,18 +144,22 @@ impl GpuRecorder {
     }
 
     pub fn stop(self) -> VideoStopped {
-        let Self { control, frame_ts } = self;
-        let cap = control.callback();
-        let mut error = control
-            .stop()
-            .err()
-            .map(|e| format!("gpu capture stop: {e:?}"));
-        let enc = cap.lock().encoder.take();
-        if let Some(e) = enc {
-            if let Err(e) = e.finish() {
-                error.get_or_insert(format!("gpu encode finalize: {e:?}"));
-            }
-        }
+        let Self {
+            control,
+            frame_ts,
+            watch,
+            path,
+        } = self;
+        let seen = frame_ts.clone();
+        let error = watch::finish_or_give_up(path.as_ref(), &watch, move || {
+            let cap = control.callback();
+            let ended = control.stop().err();
+            let failed = cap.lock().close();
+            let empty = seen.lock().unwrap_or_else(|e| e.into_inner()).is_empty();
+            failed.or(ended
+                .filter(|_| empty)
+                .map(|e| format!("gpu capture stop: {e:?}")))
+        });
         let frame_ts = frame_ts.lock().unwrap_or_else(|e| e.into_inner()).clone();
         VideoStopped {
             frames: frame_ts.len() as u64,

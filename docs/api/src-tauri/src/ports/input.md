@@ -14,17 +14,25 @@ pub trait PointerPort: Send
 
 A running pointer tracker.
 
-## PointerPort::set_remap
+## PointerPort::follow
 
 ```rust
-fn set_remap(&self, remap: Option<Remap>)
+fn follow(&self, source: Source)
 ```
 
-Installs (or clears) the display remap every later sample is mapped through, after a mid-take display switch. `events.json` carries one `ScreenInfo` and the export subtracts that one origin, so without the remap a click on the second monitor would be drawn on the first monitor's picture hundreds of pixels away.
+Tells the tracker what is being recorded and where (`events::follow::Source`). Every later sample is mapped onto the take's one canvas, including after the recorded window moves or the capture switches to another display. `events.json` carries one `ScreenInfo` and the export subtracts that one origin, so without the mapping the cursor would be drawn somewhere else.
 
-`&self` and not `&mut self` because the state it writes lives behind the tracker's own lock, not in the handle, and the recorder holds the port behind a shared reference for the life of the take. `None` restores raw desktop coordinates, which is what a switch BACK to the take's own display wants: clearing the mapping rather than installing an identity one keeps the ordinary case free on the hook's hot path.
+`&self` and not `&mut self` because the state lives behind the tracker's own lock, and the recorder holds the port behind a shared reference for the life of the take.
 
-Only `PointerPort` has it. The other two streams have nothing a display switch changes.
+Only `PointerPort` has it. The other two streams have nothing a moving source changes.
+
+## PointerPort::so_far
+
+```rust
+fn so_far(&self) -> Vec<MouseEvent>
+```
+
+A copy of what was heard so far. The stream goes on. `record::keep::keeper` saves it every two seconds, so a crash costs seconds and not the take.
 
 ## PointerPort::stop
 
@@ -46,6 +54,14 @@ pub trait HotkeyPort: Send
 
 A running hotkey tracker.
 
+## HotkeyPort::so_far
+
+```rust
+fn so_far(&self) -> (Vec<ActionEvent>, Vec<u32>)
+```
+
+As `PointerPort::so_far`: the actions and the typing times.
+
 ## HotkeyPort::stop
 
 ```rust
@@ -61,6 +77,14 @@ pub trait CursorShapePort: Send
 ```
 
 A running cursor-shape tracker.
+
+## CursorShapePort::so_far
+
+```rust
+fn so_far(&self) -> CursorSamples
+```
+
+As `PointerPort::so_far`: the shapes and the pictures of the cursor.
 
 ## CursorShapePort::stop
 

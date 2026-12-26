@@ -2,13 +2,27 @@
 
 MODULE OVERVIEW: the AI director pipeline. It turns the raw artifacts of a recording into something a local model can reason about, asks that model what to change, and returns a list of PROPOSALS the user reviews - it applies nothing itself.
 
-Data flows in a straight line through three folders and one orchestrator: `plan::transcript` serialises the recording's logs into text, `frames::sample` picks the moments worth looking at and `frames::extract` pulls a JPEG for each from the preview proxy, `llm::vision` decides whether the chosen model can see them, `llm::prompt` supplies the matching system prompt, `llm::ollama` makes the one HTTP call, `plan::mapping` validates the reply into `EditOp`s that already exist, `plan::narrate` supplies a reason for anything the model left unexplained, `run` sequences all of it, and `commands` wraps `run` behind Tauri IPC. Only `run`, `commands`, `frames::extract` and the `llm` client touch the outside world; everything else is pure.
+Two ways in: look over the whole recording, or do what the user asked in their own words.
 
-The `llm/` and `plan/` split (2026-09-15) was the first step of the M4 plan; `frames/` and `run.rs` are its perception and orchestration halves.
+The flow is a straight line. `context` loads the recording and lists what happens in it and what is already edited; `frames` picks the moments worth looking at and pulls a picture of each; `brief` puts the instructions, the recording and the request together at a size the model can hold; `llm` makes the one HTTP call; `plan` checks the answer and turns it into `EditOp`s that already exist; `run` sequences it, and `commands` wraps `run` behind Tauri IPC. Only `run`, `commands`, `context::take`, `frames::extract` and the `llm` client touch the outside world; everything else is pure.
+
+The rule behind the design: the model names, the code decides. It answers with handles, times and sorts from lists it was given, and everything that can be computed (which items lie after ten seconds, where there is free space, what the op looks like) is computed here.
+
+## brief
+
+One request to the model, put together. See `ai/brief.md`.
 
 ## commands
 
 Tauri IPC surface: `ai_propose` (the propose pass, applying nothing), `list_ollama_models` (name plus vision flag, for the engine picker) and `pick_model`. The one-shot `ai_autoedit` command that used to apply-and-save the whole plan in one call was removed (bug-sweep-2 Task 7g): it had no frontend caller and blind-saved onto a pre-network-call doc snapshot, silently discarding any edits made during the LLM call.
+
+## context
+
+Submodule folder (`ai/context/`): the recording and the present edit, as the model is told about them. See `ai/context/mod.md`.
+
+## error
+
+What can go wrong, in plain words and with a kind. See `ai/error.md`.
 
 ## frames
 
@@ -16,12 +30,20 @@ Submodule folder (`ai/frames/`): which moments of the recording get a frame, and
 
 ## llm
 
-Submodule folder (`ai/llm/`): the Ollama client, the system prompt, and the vision check. See `ai/llm/mod.md`.
+Submodule folder (`ai/llm/`): the Ollama client, the system prompt, the size of the window, and what a model can do. See `ai/llm/mod.md`.
 
 ## plan
 
-Submodule folder (`ai/plan/`): the transcript, the schema, the validated mapping onto `EditOp`s, and the fallback reasons. See `ai/plan/mod.md`.
+Submodule folder (`ai/plan/`): the transcript, what the model may answer, the checked mapping onto `EditOp`s, and the fallback reasons. See `ai/plan/mod.md`.
 
 ## run
 
 Submodule (`ai/run.rs`): the whole propose pass, blocking. Full per-symbol docs in `ai/run.md`.
+
+## canned_tests
+
+Tests only. Answers a 12B model really gave to the requests in `live_tests.rs`, word for word, put through the same code and judged by the same checks. They show that a good answer still does what was asked after a change to the reading side, without a model. They cannot show that a changed prompt still gets good answers; only the live tests do. Every live request must have at least one here.
+
+## live_tests
+
+Tests only. Real requests to a real local model, ignored by default because they need Ollama and a chat model: `cargo test --lib ai::live_tests -- --ignored --nocapture`. Every request runs `TCURSOR_AI_RUNS` times (3) on a recording built by hand and passes only when it was right every time. `TCURSOR_AI_MODEL` names the model, `TCURSOR_AI_SHOW` prints the answers.

@@ -4,18 +4,22 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
 use crate::actions::matcher::arming_from_settings;
+use crate::audio::track::TrackClock;
 use crate::domain::time::{Clock, SystemClock};
+use crate::events::follow::Source;
 use crate::events::model::ScreenInfo;
 use crate::platform::Platform;
 use crate::ports::capture::{CaptureRequest, TargetId, VideoSink};
 use crate::ports::input::{CursorShapePort, HotkeyPort, PointerPort};
-use crate::session::paths::ProjectPaths;
+use crate::session::paths::{takes_dir, ProjectPaths};
 use crate::session::record::emit::TakeHooks;
+use crate::session::record::keep::claim::Claim;
+use crate::session::record::keep::keeper::{self, Keeper};
 use crate::session::record::pause_totals::PauseTotals;
 use crate::session::record::recorder_threads::{spawn_mic_thread, spawn_system_thread};
 use crate::session::record::segments::{self, SharedSegments};
 
-pub(super) struct Running {
+pub(crate) struct Running {
     pub stop: Arc<AtomicBool>,
     pub paused: Arc<AtomicBool>,
     pub paused_totals: Arc<PauseTotals>,
@@ -27,10 +31,6 @@ pub(super) struct Running {
     pub mouse: Box<dyn PointerPort>,
     pub keyboard: Box<dyn HotkeyPort>,
     pub cursor: Box<dyn CursorShapePort>,
-    pub events_path: PathBuf,
-    pub actions_path: PathBuf,
-    pub typing_path: PathBuf,
-    pub cursor_path: PathBuf,
     pub screen: ScreenInfo,
     pub started_unix_ms: u64,
     pub events_ms: u64,
@@ -38,11 +38,13 @@ pub(super) struct Running {
     pub system_start: Arc<AtomicU64>,
     pub folder: String,
     pub segments: SharedSegments,
+    pub keeper: Option<Keeper>,
+    pub claim: Option<Claim>,
 }
 
 #[derive(Default)]
 pub struct Recorder {
-    pub(super) inner: Mutex<Option<Running>>,
+    pub(in crate::session::record) inner: Arc<Mutex<Option<Running>>>,
     pub(super) stopping: AtomicBool,
 }
 
@@ -101,14 +103,18 @@ pub fn start_take(
         .input
         .hotkeys(arming_from_settings(&snap.hotkeys), paused_totals.clone());
     let cursor = platform.input.cursor_shapes(paused_totals.clone());
+    let audio_time = |started: &Arc<AtomicU64>| TrackClock {
+        clock: clock.clone(),
+        totals: paused_totals.clone(),
+        started: started.clone(),
+    };
     let mic_stop = Arc::new(AtomicBool::new(false));
     let mic_thread = spawn_mic_thread(
         spec.mic_id,
         paths.mic().to_string_lossy().into_owned(),
         mic_stop.clone(),
         paused.clone(),
-        clock.clone(),
-        mic_start.clone(),
+        audio_time(&mic_start),
         hooks.warn.clone(),
         hooks.mic_level,
     );
@@ -120,16 +126,17 @@ pub fn start_take(
                 paths.system().to_string_lossy().into_owned(),
                 stop.clone(),
                 paused.clone(),
-                clock.clone(),
-                system_start.clone(),
+                audio_time(&system_start),
                 hooks.warn,
                 hooks.system_level,
             )
         })
         .flatten();
 
+    let target = TargetId::from_arg(spec.target_id.as_deref());
+    let segments = segments::shared();
     let req = CaptureRequest {
-        target: TargetId::from_arg(spec.target_id.as_deref()),
+        target,
         output: paths.video(),
         fps,
         with_cursor: false,
@@ -139,11 +146,13 @@ pub fn start_take(
         paused: paused.clone(),
         totals: paused_totals.clone(),
         ended: hooks.ended,
+        on_size: Some(segments::log_sizes(segments.clone(), target, None)),
     };
     let (video, geometry) = match platform.capture.start(req) {
         Ok(v) => v,
         Err(e) => {
             stop.store(true, Ordering::SeqCst);
+            mic_stop.store(true, Ordering::SeqCst);
             if let Some(t) = mic_thread {
                 let _ = t.join();
             }
@@ -164,6 +173,12 @@ pub fn start_take(
         origin_x: geometry.origin_x,
         origin_y: geometry.origin_y,
     };
+    mouse.follow(Source {
+        target,
+        at: geometry,
+        canvas: screen,
+        scaled: video.supports_switch(),
+    });
     let started_unix_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
@@ -181,17 +196,15 @@ pub fn start_take(
         mouse,
         keyboard,
         cursor,
-        events_path: paths.events(),
-        actions_path: paths.actions(),
-        typing_path: paths.typing(),
-        cursor_path: paths.cursor(),
         screen,
         started_unix_ms,
         events_ms,
         mic_start,
         system_start,
         folder: folder.clone(),
-        segments: segments::shared(),
+        segments,
+        keeper: Keeper::start(recorder.inner.clone(), keeper::GAP),
+        claim: Claim::take(&paths.folder),
     });
     Ok(folder)
 }
@@ -232,9 +245,7 @@ pub fn start_recording(
     app: tauri::AppHandle,
 ) -> Result<String, String> {
     let spec = TakeSpec {
-        base: dirs_next::video_dir()
-            .unwrap_or_else(std::env::temp_dir)
-            .join("TCursor"),
+        base: takes_dir(),
         project_name,
         mic_id,
         target_id,

@@ -25,6 +25,7 @@ fn exports_latest_recording_to_final_mp4() {
         &paths,
         ExportSettings::default(),
         platform.system.as_ref(),
+        &Default::default(),
         |p| eprintln!("progress {p}"),
     )
     .expect("export failed");

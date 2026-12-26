@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use crate::actions::matcher::Arm;
 use crate::actions::model::ActionEvent;
+use crate::events::follow::Source;
 use crate::events::model::MouseEvent;
-use crate::events::remap::Remap;
 use crate::events::track::cursortracker::CursorSamples;
 use crate::ports::input::{CursorShapePort, HotkeyPort, InputPort, PointerPort};
 use crate::session::record::pause_totals::PauseTotals;
@@ -20,8 +20,12 @@ pub use pointer::Win32Pointer;
 pub struct Win32Input;
 
 impl PointerPort for Win32Pointer {
-    fn set_remap(&self, remap: Option<Remap>) {
-        Win32Pointer::set_remap(self, remap);
+    fn follow(&self, source: Source) {
+        Win32Pointer::follow(self, source);
+    }
+
+    fn so_far(&self) -> Vec<MouseEvent> {
+        Win32Pointer::so_far(self)
     }
 
     fn stop(self: Box<Self>) -> Vec<MouseEvent> {
@@ -30,12 +34,20 @@ impl PointerPort for Win32Pointer {
 }
 
 impl HotkeyPort for Win32Hotkeys {
+    fn so_far(&self) -> (Vec<ActionEvent>, Vec<u32>) {
+        Win32Hotkeys::so_far(self)
+    }
+
     fn stop(self: Box<Self>) -> (Vec<ActionEvent>, Vec<u32>) {
         Win32Hotkeys::stop(*self)
     }
 }
 
 impl CursorShapePort for Win32CursorShapes {
+    fn so_far(&self) -> CursorSamples {
+        Win32CursorShapes::so_far(self)
+    }
+
     fn stop(self: Box<Self>) -> CursorSamples {
         Win32CursorShapes::stop(*self)
     }

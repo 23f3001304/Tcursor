@@ -1,34 +1,16 @@
 # src-tauri/src/export/fx/click/hotkeycap.rs
 
-Renders keyboard-shortcut chord captions (the HOTKEY overlay, not the spoken-caption track - see `export/fx/caption/captionlayout.rs`) onto the BGRA frame. Captions are centered in the bottom band of the frame with a 1px drop shadow for legibility on any background. Used by both the CPU and GPU FX paths; caption rendering is always CPU-only. The module also handles the logic for which action maps to which caption string and when the caption expires. Renamed from `caption.rs` (ADDED-3, M5 T1): keeping that name would make every later spoken-caption file in this milestone ambiguous.
+Renders keyboard-shortcut chord captions (the HOTKEY overlay, not the spoken-caption track - see `export/fx/caption/captionlayout.rs`) onto the BGRA frame. Captions are centered in the bottom band of the frame with a 1px drop shadow for legibility on any background. Drawn on the CPU into the words layer (`render/words.rs`). The module also handles the logic for which action maps to which caption string and when the caption expires. Renamed from `caption.rs` (ADDED-3, M5 T1): keeping that name would make every later spoken-caption file in this milestone ambiguous.
 
 **The glyph loop no longer lives here.** This module used to own the embedded face and the BGRA blend as `pub(crate)` items (`FONT` and `put`) because the spoken-caption blit borrowed them; they, and the `ab_glyph` outline loop that used them, now live in `export/fx/glyph.rs`, which a third overlay (the animated text items) also draws through. This file keeps only the part that is its own: which chord to show, for how long, and where in the frame it sits. It no longer imports `ab_glyph` at all, and all four of its tests pass unchanged across the move, which is what makes the move provably behaviour free.
 
-## overlay
+## CAP_MS
 
 ```rust
-pub fn overlay(out: &mut [u8], ow: u32, oh: u32, actions: &[ActionEvent],
-    keys: &HotkeySettings, et: u32, enabled: bool)
+pub const CAP_MS: u32 = 1300;
 ```
 
-Top-level per-frame entry point: queries `caption_at` and, when a caption is active, delegates to `draw_caption`.
-
-### Inputs
-
-- `out: &mut [u8]` - the composited BGRA frame to draw onto. *Why mutable:* the caption is blended in place on top of the full composite.
-- `ow: u32`, `oh: u32` - output frame dimensions. *Why:* forwarded to `draw_caption` for centering and baseline positioning.
-- `actions: &[ActionEvent]` - the action event log for this recording. *Why:* `caption_at` scans this to find the most recent triggering action within the display window.
-- `keys: &HotkeySettings` - the user's configured key bindings. *Why:* the caption shows the actual bound chord (e.g. "Ctrl+1") not a generic label, so the display text is read from `keys` at render time.
-- `et: u32` - current frame event-time in milliseconds. *Why:* passed to `caption_at` to determine which action (if any) falls within the 1300 ms display window.
-- `enabled: bool` - whether caption overlay is on. *Why:* returns immediately when false, skipping both the action scan and the glyph render entirely.
-
-### Returns
-
-`()`. No-op when `enabled` is false or when `caption_at` returns `None`.
-
-### Used by
-
-- `src-tauri/src/export/fx/fx_state.rs` - `FxState::apply_post` calls `caption::overlay` as the final compositing step on both the CPU and GPU paths; it is the last thing written before the frame is sent to the encoder.
+How long a chord caption stays after its action.
 
 ## caption_at
 
@@ -43,7 +25,7 @@ Determines the caption string and its fade alpha for `et`, or `None` if no capti
 - `actions: &[ActionEvent]` - the action event log. *Why:* scanned for the most recent event within `life_ms` of `et`.
 - `keys: &HotkeySettings` - the user's hotkey bindings. *Why:* the caption text is taken from the bound chord string rather than a hard-coded label, so the caption always matches what the user actually pressed.
 - `et: u32` - query time in milliseconds. *Why:* defines the observation window `[et - life_ms, et]`.
-- `life_ms: u32` - caption display lifetime in milliseconds. *Why caller-supplied:* `overlay` passes the module-level constant `CAP_MS = 1300`; the parameter allows `caption_at` to be called in tests with shorter windows.
+- `life_ms: u32` - caption display lifetime in milliseconds. *Why caller-supplied:* `FrameRenderer::write_words` passes `CAP_MS`; the parameter allows `caption_at` to be called in tests with shorter windows.
 
 ### Returns
 

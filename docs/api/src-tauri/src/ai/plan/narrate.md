@@ -23,7 +23,7 @@ One line, ready to display. Never empty, never multi-line.
 
 ### Implementation
 
-`near_click` first, then a per-kind sentence: a zoom or a spotlight names the region when there is a click to name it from and falls back to the time when there is not; a layout switch says the person turned to the camera; a trim names the clip's ends; a cut and a speed-up name the time. *Why the fallbacks still carry a time:* "a moment worth a closer look" with no anchor is not a reason, it is filler.
+`near_click` first, then a per-kind sentence: a zoom or a spotlight names the region when there is a click to name it from and falls back to the time when there is not; a layout switch says the person turned to the camera; a trim names the clip's ends; a cut and a speed-up name the time; what was only made because the user asked (a text, a blur, a highlight, a removal, a change) says so with its time. *Why the fallbacks still carry a time:* "a moment worth a closer look" with no anchor is not a reason, it is filler.
 
 ### Behaviors
 

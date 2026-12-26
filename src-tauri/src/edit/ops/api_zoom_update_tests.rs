@@ -114,7 +114,7 @@ fn update_zoom_changes_fields_and_ignores_unknown() {
             doc.zooms[0].end_ms,
             doc.zooms[0].scale
         ),
-        (100, 500, 2.0)
+        (100, 500, 2.2)
     );
     apply(
         &mut doc,

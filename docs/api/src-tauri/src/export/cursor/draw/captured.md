@@ -27,7 +27,7 @@ Whether this frame draws the captured cursor instead of the synthetic one.
 
 ### Returns
 
-`true` only for `System` with a layer. That is the single gate: when it is true `composite_at` skips the synthetic path entirely, which is what makes the plain-arrow fallback apply *only* where there is no layer to composite.
+`true` only for `System` with a layer. That is the single gate: when it is true the renderer skips the synthetic path entirely, which is what makes the plain-arrow fallback apply *only* where there is no layer to composite.
 
 ## content_scale
 
@@ -61,7 +61,7 @@ Output pixels per SOURCE pixel for this frame's screen panel - the scale that ke
 pub struct CapturedCursors { sprites: HashMap<u32, CursorSprite>, layer: CursorLayer }
 ```
 
-The recording's cursor layer, decoded once per `FrameRenderer`: every captured bitmap as a `CursorSprite` (BGRA, so the existing blit can draw it), keyed by layer id, plus the timeline saying which was showing when.
+The recording's cursor layer, decoded once per `FrameRenderer`: every captured bitmap as a `CursorSprite` (BGRA, so it can be stamped like any other), keyed by layer id, plus the timeline saying which was showing when.
 
 Held as an `Option` field on `FrameRenderer` beside `cprep`, and built in `FrameRenderer::new` for the same reason: it is edit-independent, so a warm preview must not redo it on every doc change.
 
@@ -79,7 +79,7 @@ Load `cursor/layer.json` and decode each entry's PNG.
 
 ### Implementation
 
-Each PNG is decoded to RGBA8 (`normalize_to_color8 | ALPHA`, the same transformations `shell::brand_icon` uses, so paletted/16-bit/no-alpha inputs all normalize), swapped to BGRA in place, and wrapped in a `CursorSprite` whose `hot` is the entry's pixel hotspot re-expressed as a 0..1 fraction and whose `canvas_h` is the bitmap's own height. Those two choices are what let `cursordraw::draw_cursor` be reused verbatim - see `draw`.
+Each PNG is decoded with `pipeline::pngio::bgra` and wrapped by the private `sprite`, whose `hot` is the pixel hotspot as a 0..1 fraction and whose `canvas_h` is the bitmap height.
 
 ## CapturedCursors::sprite_at
 
@@ -92,32 +92,36 @@ The bitmap showing at EVENT time `t_ms` (`pose.ev_t`, the raw-stream clock - not
 ## CapturedCursors::draw
 
 ```rust
-pub fn draw(&self, out: &mut [u8], ow: u32, oh: u32, cur: FramePoint, cam: Camera, screen: &Panel, inset_w: f32, sw: u32, ev_t: u32)
+pub fn draw(&self, out: &mut Canvas, cur: FramePoint, cam: Camera, screen: &Panel, inset_w: f32, sw: u32, ev_t: u32)
 ```
 
-Per-frame draw, taking the same arguments as `cursorset::draw` (plus the source width) so `composite_at` can pick between the two without reshaping anything.
+Stamps the recorded bitmap for this frame.
 
 ### Inputs
 
-- `out`, `ow`, `oh` - the composited frame, BGRA.
-- `cur: FramePoint` - the cursor in base/output coordinates. In this mode it is the RAW recorded path: `CursorSettings::plain_os` is true for System-without-a-baked-cursor, so `smoothness_at` is 0.0 (no glide) and `idealize_at` is 0.0 (no straightening) - `Cursor::at` returns the interpolated sample verbatim.
-- `cam`, `screen`, `inset_w` - projected through `cursorset::frame_placement`, the helper both cursor paths share, so the panel scale and the clip box can never drift apart.
-- `sw: u32` - the source video's width, for `content_scale`. The synthetic path does not need it (its sprites are authored against the output canvas); the captured bitmaps are in source pixels, so they do.
-- `ev_t: u32` - event time, for `sprite_at`.
+- `out` - the frame's canvas.
+- `cur` - the raw recorded point: for System without a baked cursor `smoothness_at` and `idealize_at` are 0, so `Cursor::at` returns the sample itself.
+- `cam`, `screen`, `inset_w` - go through `cursorset::frame_placement`, shared with the synthetic path.
+- `sw` - the width of the source the panel shows, for `content_scale`.
+- `ev_t` - event time, for `sprite_at`.
 
 ### Implementation
 
-`frame_placement` yields the hotspot's on-screen point, the panel factor and the clip box, or `None` once the screen panel is more than half faded (no screen, no cursor). The sprite is then blitted through `cursordraw::draw_cursor` with `size_px = spr.canvas_h * content_scale(panel, inset_w, sw)`, an empty trail and `bounce = 1.0`.
-
-*Why that `size_px`:* `draw_cursor` derives `scale = size_px * bounce / canvas_h`, so asking for `canvas_h * s` pixels of height IS a scale of exactly `s`, and the hotspot fraction set in `load` lands the sprite's top-left at `point - hotspot * s`. At `s == 1` (source and panel the same width) that is the captured bitmap at 1:1, hotspot exactly on the recorded point.
+One stamp with the hotspot on the placed point, scale `content_scale(panel, inset_w, sw)` on both axes, no rotation, streak or bounce, alpha and clip from the placement. Nothing when the panel is gone or no sprite is known for `ev_t`.
 
 ### Behaviors
 
-- `the_sprite_lands_with_its_hotspot_on_the_raw_recorded_point` - at scale 1, top-left at `point - hotspot`, hotspot pixel on the point, nothing outside.
-- `a_source_twice_the_output_draws_the_cursor_at_half_size` - the same 4x4 cursor in the same 40px panel spans 4x4 from a 40px source and 2x2 from an 80px one, still hotspot-anchored on the recorded point.
-- `content_scale_is_the_source_to_panel_ratio_with_the_panel_shrink_applied_once` - the ratio table, including that a half-width panel halves (not quarters) the result.
-- `nothing_is_drawn_before_the_first_sample_or_with_the_panel_faded_out`, `a_recording_with_no_layer_falls_back_to_the_synthetic_arrow`, `only_system_with_a_layer_draws_the_captured_cursor`.
+- `content_scale_is_the_source_to_panel_ratio_with_the_panel_shrink_applied_once` - includes that a half-width panel halves the size.
+- `only_system_with_a_layer_draws_the_captured_cursor`.
+
+## sprite
+
+```rust
+fn sprite(png: &[u8], hx: u32, hy: u32) -> Option<CursorSprite>
+```
+
+Decodes one captured bitmap into a `CursorSprite`.
 
 ### Used by
 
-- `src-tauri/src/export/render/mod.rs` - `FrameRenderer::composite_at`
+- `src-tauri/src/export/render/fx_step.rs` - `FrameRenderer::draw_pointer`.

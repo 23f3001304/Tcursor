@@ -70,6 +70,14 @@ Spawns the poll thread and starts accumulating data immediately.
 
 - `stop_returns_tuple_with_empty_vecs_when_no_input` - starting with an empty arms list and immediately stopping yields two empty vecs; validates the round-trip without hardware input.
 
+## Win32Hotkeys::so_far
+
+```rust
+pub fn so_far(&self) -> (Vec<ActionEvent>, Vec<u32>)
+```
+
+Copies of the actions and the typing times so far.
+
 ## Win32Hotkeys::stop
 
 ```rust

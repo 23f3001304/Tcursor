@@ -9,12 +9,12 @@ The pipeline picks GPU-native Media Foundation by default (cures game-capture la
 ## VideoSink
 
 ```rust
-pub enum VideoSink { Gpu(GpuRecorder), Ffmpeg { thread, halt, stopper }, Dead(FrameTimes) }
+pub enum VideoSink { Gpu(GpuRecorder), Ffmpeg { thread, halt, stopper, frame_ts }, Dead(FrameTimes) }
 ```
 
 A live recording video pipeline. `Gpu` is the GPU-native path (`gpu::record::GpuRecorder`); `Ffmpeg` is the legacy WGC-readback -> `RecordingSession` -> `VfrSegments` path running on its own thread, kept as the manual + automatic fallback.
 
-`Dead` is neither: it is where a take lands when `switch` stopped the capture and its replacement never started. Nothing is recording and `video.mp4` has been finalized, but the variant still holds the shared `FrameTimes` the dead capture was pushing into - the same `Arc`, not a snapshot, so the last frames it wrote on its way out are in it too. `stop_and_collect` turns that into a `VideoStopped` with an error and a full timestamp list, so a failed switch costs the take its tail and nothing more. Without it, `switch` would have nothing to leave in `&mut self` after moving the recorder into `GpuRecorder::restart`, and a failed restart would take `sync.json` with it.
+`Dead` is neither: it is where a take lands when `switch` stopped the capture and its replacement never started. Nothing is recording and `video.mp4` has been finalized, but the variant still holds the shared `FrameTimes` the dead capture was pushing into - the same `Arc`, not a snapshot, so the last frames it wrote on its way out are in it too. `stop_and_collect` turns that into a `VideoStopped` with the full timestamp list, so a failed switch costs the take its tail and nothing more. Without it, `switch` would have nothing to leave in `&mut self` after moving the recorder into `GpuRecorder::restart`, and a failed restart would take `sync.json` with it.
 
 The enum is NOT the platform seam. It encodes a pipeline choice plus one failure state; the seam is `ports::capture::VideoSink`, which `Win32Sink` implements over this.
 
@@ -38,6 +38,7 @@ pub struct VideoStart {
     pub ended: Notify,
     pub fps: u32,
     pub with_cursor: bool,
+    pub on_size: Option<OnSize>,
 }
 ```
 
@@ -46,37 +47,58 @@ Everything both capture paths need beside the target and the output path.
 - `legacy: bool` - force the ffmpeg pipeline (the HUD's compatibility toggle). `CaptureRequest::prefer_compatibility` at the port.
 - `stop: Arc<AtomicBool>` - the take's shared "we are stopping" flag, `CaptureRequest::stop` at the port. Only the legacy path reads it, to tell a user Stop apart from the OS ending the capture on its own.
 - `totals: Arc<PauseTotals>` - the exact-span pause ledger both the video timestamps and every input stream subtract, so they cannot disagree about a pause.
-- `ended: Notify` - called if the OS ends the capture on its own, OR the capture's own dimensions change mid-record, so the app can run its normal Stop instead of leaving the HUD counting against a video that already stopped.
+- `on_size: Option<OnSize>` - frame size reports for the GPU path (`ports/capture.md`). The legacy path ignores it.
+- `ended: Notify` - called if the OS ends the capture on its own, so the app can run its normal Stop instead of leaving the HUD counting against a video that already stopped.
+
+## VideoStart::gpu
+
+```rust
+fn gpu(&mut self) -> GpuStart
+```
+
+The `GpuStart` for one GPU capture. It takes `on_size` out, so the hook goes to exactly one capture.
 
 ## start_video
 
 ```rust
-fn start_video(cfg: VideoStart, target_id: Option<&str>, video_path: &str) -> Result<(VideoSink, u32, u32, i32, i32), String>
+fn start_video(
+    mut cfg: VideoStart,
+    target_id: Option<&str>,
+    video_path: &str,
+) -> Result<(VideoSink, CaptureGeometry), String>
 ```
 
-Starts the video pipeline writing `video_path`. GPU-native unless `cfg.legacy` is set; on a `GpuRecorder::start` error it logs and falls back to ffmpeg, so recording never simply fails. Returns the sink plus the captured `(w, h, origin_x, origin_y)`, the origin read off the `CaptureGeometry` `target::get_target_bounds` returns.
+Restores a minimised window, reads the target's bounds and starts the pipeline writing `video_path`. GPU-native unless `cfg.legacy` is set; on a `GpuRecorder::start` error it logs and falls back to ffmpeg, so recording never simply fails. Returns the sink plus the geometry, with width and height rounded down to even.
 
 ## VideoSink::switch
 
 ```rust
-fn switch(&mut self, cfg: VideoStart, target_id: &str, on_size: SizeHook) -> Result<(), String>
+fn switch(&mut self, mut cfg: VideoStart, target_id: &str) -> Result<(), String>
 ```
 
-Moves a running capture to another display or window mid-take, keeping the encoder - so `video.mp4` stays one stream at one size and the editor never learns a second screen existed. `on_size` (`gpu::frames::SizeHook`) is told the replacement capture's first frame size; `switch_display` writes it into the switch record. The target's rectangle is not this function's business: `switch_display` asks `target::get_target_bounds` itself, before the restart, for the record and the `Remap`. `Err(NO_GPU)` on the legacy pipeline; `Err("display switch: ...")` when the restart itself failed, with the sink left as `Dead`.
+Moves a running capture to another display or window mid-take, keeping the encoder, so `video.mp4` stays one stream at one size. The replacement capture reports its frame size through `cfg.on_size`. `Err(NO_GPU)` on the legacy pipeline; an error from `GpuRecorder::ready_for`, with the running capture untouched, when the target is gone; and an error when the restart itself failed, with the sink left as `Dead`.
 
 ### Implementation
 
-1. Refuse anything but `Gpu`.
+1. Refuse anything but `Gpu`, and anything `ready_for` refuses.
 2. Take `frame_times()` off the live recorder and build the `Dead` stand-in from it, BEFORE anything is stopped.
-3. `std::mem::replace(self, dead)` to move the recorder out - `GpuRecorder::restart` consumes it - then `restart(gpu, Some(target_id), on_size)`, whose returned `(w, h)` estimate is dropped: the true size reaches the record through `on_size`. On success the new recorder goes back into `self`; on failure `self` stays `Dead` and the error is returned with the `display switch:` prefix.
+3. `std::mem::replace(self, dead)` to move the recorder out, because `GpuRecorder::restart` consumes it. On success the new recorder goes back into `self`; on failure `self` stays `Dead`, `ended` is called so the HUD stops and saves, and the same message is returned.
+
+## VideoSink::frame_times
+
+```rust
+fn frame_times(&self) -> Vec<u64>
+```
+
+The times of the pictures so far, whichever recorder is running. `Win32Sink` hands it on as the port's `frame_times`.
 
 ## VideoSink::stop_and_collect
 
 ```rust
-pub fn stop_and_collect(self) -> VideoStopped
+fn stop_and_collect(self) -> VideoStopped
 ```
 
-Stops the pipeline and finalizes `video.mp4`. GPU: delegates to `GpuRecorder::stop`. Ffmpeg: sets the halt flag, runs the stopper (WM_QUIT unblocks the WGC thread, closing the frame channel so `run()` ends), then joins the thread - a panicked thread becomes a `VideoStopped` with an `error` and no frames, rather than being propagated as a `Result`, so the caller's salvage path is identical in every failure mode. `Dead`: reads the timestamps a failed `switch` left behind and reports them with an error saying so; there is nothing left to stop or finalize.
+Stops the pipeline and finalizes `video.mp4`. GPU: delegates to `GpuRecorder::stop`. Ffmpeg: sets the halt flag, runs the stopper (WM_QUIT unblocks the WGC thread, closing the frame channel so `run()` ends), then joins the thread - a panicked thread becomes a `VideoStopped` with an `error` and no frames, rather than being propagated as a `Result`, so the caller's salvage path is identical in every failure mode. `Dead`: reads the timestamps a failed `switch` left behind; there is nothing left to stop or finalize. No error, because the user has been told and the file up to that point should open.
 
 ## Win32Capture
 
@@ -99,21 +121,18 @@ A live capture behind `ports::capture::VideoSink`, plus the stop flag its legacy
 ## video_start
 
 ```rust
-fn video_start(req: &CaptureRequest) -> VideoStart
+fn video_start(req: CaptureRequest) -> VideoStart
 ```
 
-A `VideoStart` from a port request: everything but the target and the output path. `prefer_compatibility` is `legacy`, and the rest are field-for-field clones of the shared `Arc`s, so the capture keeps subtracting the same pause ledger every input stream does.
+A `VideoStart` from a port request: everything but the target and the output path. `prefer_compatibility` is `legacy`, and the rest move over field for field, so the capture keeps subtracting the same pause ledger every input stream does.
 
 ## Win32Sink::switch
 
 ```rust
-fn switch(&mut self, req: CaptureRequest, on_first_frame: FirstFrameSize) -> Result<(), String>
+fn switch(&mut self, req: CaptureRequest) -> Result<(), String>
 ```
 
-Forwards to `VideoSink::switch`. Two conversions:
-
-- The target goes in as a string, because that signature takes `&str` and not `Option<&str>`. `TargetId::Primary` therefore goes in as `"primary"`, which `TargetId::from_arg` reads back as `Primary` at the one place that parses it (`gpu::record::start_capture`), landing on the same `Monitor::primary()` the `None` form does.
-- `FirstFrameSize` and `gpu::frames::SizeHook` are the same type (`Option<Box<dyn FnOnce(u32, u32) + Send>>`), so the hook passes straight through and the switch record is still corrected to the replacement capture's real first frame.
+Forwards to `VideoSink::switch`. The target goes in as a string, because that signature takes `&str`. `TargetId::Primary` goes in as `"primary"`, which `TargetId::from_arg` reads back as `Primary`.
 
 ## Win32Sink::stop
 
@@ -150,9 +169,20 @@ fn bounds(&self, target: &TargetId) -> CaptureGeometry
 ## Win32Capture::start
 
 ```rust
-fn start(&self, req: CaptureRequest) -> Result<(Box<dyn VideoSinkPort>, CaptureGeometry), String>
+fn start(
+    &self,
+    req: CaptureRequest,
+) -> Result<(Box<dyn VideoSinkPort>, CaptureGeometry), String>
 ```
 
-Clones the request's stop flag, builds a `VideoStart` from the request, and forwards to `start_video` with the output path as a string. The returned `(w, h, origin_x, origin_y)` becomes the `CaptureGeometry` the take's one `ScreenInfo` is built from; the sink is boxed with the flag.
+Clones the request's stop flag, builds a `VideoStart` from the request and forwards to `start_video`. The returned `CaptureGeometry` becomes the take's one `ScreenInfo`; the sink is boxed with the flag.
 
-The error is passed through as the `String` `start_video` already produces - no `anyhow` conversion, because this value flows to a Tauri command.
+The error is passed through as the `String` `start_video` already produces, because this value flows to a Tauri command.
+
+## Win32Capture::picture
+
+```rust
+fn picture(&self, target: &TargetId, max_w: u32) -> Option<TargetPicture>
+```
+
+`picture::of`.

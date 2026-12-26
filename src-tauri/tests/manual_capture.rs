@@ -10,7 +10,7 @@ use std::sync::Arc;
 #[ignore]
 fn record_two_seconds_of_primary_display() {
     let clock: Arc<dyn Clock> = Arc::new(SystemClock::new());
-    let mut src = WgcFrameSource::for_primary_display(clock, 30, true).unwrap();
+    let mut src = WgcFrameSource::for_target(clock, 30, true, None, (1920, 1080)).unwrap();
     let (w, h) = src.dimensions();
     let out = std::env::temp_dir().join("m1_capture.mp4");
     let mut sink: Box<dyn FrameSink> =

@@ -33,9 +33,7 @@ impl FrameRenderer {
                 self.layout.out_w,
                 self.layout.out_h,
             );
-            self.compositor.set_bg_dynamic(
-                background::video_source(&es.settings.background, &paths.folder).is_some(),
-            );
+            self.bg_rev += 1;
         }
         self.cursor
             .set_smoothness(es.settings.cursor.smoothness_at(self.os_cursor_in_video));
@@ -43,6 +41,8 @@ impl FrameRenderer {
             .set_idealize(es.settings.cursor.idealize_at(self.os_cursor_in_video));
         self.cursor
             .set_tilt(es.settings.cursor.tilt_at(self.os_cursor_in_video));
+        self.words = Default::default();
+        self.words_layer.clear();
         self.settings = es.settings;
         self.cfg = es.cfg;
         self.track = es.track;
@@ -61,6 +61,7 @@ impl FrameRenderer {
     }
 
     pub fn swap_bg(&mut self, buf: Vec<u8>) -> Vec<u8> {
+        self.bg_rev += 1;
         std::mem::replace(&mut self.bg, buf)
     }
 }

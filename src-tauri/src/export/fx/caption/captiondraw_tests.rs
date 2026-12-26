@@ -1,6 +1,20 @@
-use super::overlay;
+use super::{draw, shown_at};
 use crate::edit::captions::{Caption, CaptionWord};
 use crate::settings::captions::{CaptionAnim, CaptionPos, CaptionStyle};
+
+fn overlay(
+    out: &mut [u8],
+    w: u32,
+    h: u32,
+    caps: &[Caption],
+    style: &CaptionStyle,
+    accent: [u8; 3],
+    t: u32,
+) {
+    if let Some(s) = shown_at(caps, style, accent, (w, h), t) {
+        draw(out, w, h, &s);
+    }
+}
 
 fn cap() -> Caption {
     Caption {

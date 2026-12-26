@@ -35,18 +35,8 @@ fn progress_state(pct: Option<u8>) -> tauri::window::ProgressBarState {
 }
 
 fn decode_png(bytes: &[u8]) -> Option<tauri::image::Image<'static>> {
-    let mut decoder = png::Decoder::new(bytes);
-    decoder.set_transformations(
-        png::Transformations::normalize_to_color8() | png::Transformations::ALPHA,
-    );
-    let mut reader = decoder.read_info().ok()?;
-    let mut buf = vec![0u8; reader.output_buffer_size()];
-    let info = reader.next_frame(&mut buf).ok()?;
-    if info.color_type != png::ColorType::Rgba || info.bit_depth != png::BitDepth::Eight {
-        return None;
-    }
-    buf.truncate(info.buffer_size());
-    Some(tauri::image::Image::new_owned(buf, info.width, info.height))
+    let (px, w, h) = crate::export::pipeline::pngio::rgba(bytes)?;
+    Some(tauri::image::Image::new_owned(px, w, h))
 }
 
 #[cfg(test)]

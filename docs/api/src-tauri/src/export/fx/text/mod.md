@@ -4,7 +4,7 @@ The animated text overlay: the four looks, the shared pure layout the preview mi
 
 It is a folder rather than two loose files at the top of `export/fx/` for the reason `click`, `spot`, `lens` and `caption` are folders: that directory already holds more than four files, and an overlay's table, layout and blit belong together.
 
-Text is the one Batch 2 feature that is NOT per-pixel work, so it does not ride the FX pass and has no shader. It is a CPU `ab_glyph` blit through `export/fx/glyph.rs`, called from `FrameRenderer::fx_pass` AFTER `fx_state::render` and BEFORE `captiondraw::overlay`. That position is the ruling: after the effects, so a grade or a spotlight does not tint a title whose colour the user chose; before the captions, so nothing ever covers a caption (spec 4 fit point 1). The cursor is blitted after the whole seam returns and therefore stays on top of both.
+Text is the one Batch 2 feature that is NOT per-pixel work, so it does not ride the FX pass and has no shader. It is a CPU `ab_glyph` blit through `export/fx/glyph.rs`, called from `FrameRenderer::write_words` into the words layer, over the effect passes and BEFORE the spoken caption. That position is the ruling: after the effects, so a grade or a spotlight does not tint a title whose colour the user chose; before the captions, so nothing ever covers a caption (spec 4 fit point 1). The cursor is blitted after the whole seam returns and therefore stays on top of both.
 
 ## text_style
 
@@ -16,4 +16,4 @@ The shared pure function: where the block sits, how big it is and how far into i
 
 ## textdraw
 
-The CPU blit: the plate, the rule, the main run and the sub run, onto the composited BGRA frame, through the shared `glyph` module. Key item: `overlay(out, ow, oh, items, accent, t_ms)`, called from `FrameRenderer::fx_pass` after the effects and before the captions. It also carries a private `rrect_sd` that the controller replaces with Track 2a's shared one at integration (Shared file ledger, last row). See `textdraw.md`.
+The CPU blit: the plate, the rule, the main run and the sub run, onto the composited BGRA frame, through the shared `glyph` module. Key item: `draw(out, ow, oh, laid)`, called from `FrameRenderer::write_words` before the spoken caption. It also carries a private `rrect_sd` that the controller replaces with Track 2a's shared one at integration (Shared file ledger, last row). See `textdraw.md`.

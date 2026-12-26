@@ -3,6 +3,7 @@ use std::path::Path;
 
 use crate::events::track::cursorpixels::CapturedCursor;
 use crate::events::track::steady::{steady, SHAPE_HOLD_MS};
+use crate::process::replace::replace;
 use crate::session::paths::ProjectPaths;
 
 pub const MAX_CURSORS: usize = 64;
@@ -44,7 +45,7 @@ impl CursorLayer {
     }
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct CursorLayerBuilder {
     entries: Vec<(CursorEntry, Vec<u8>)>,
     track: Vec<(u32, u32)>,
@@ -81,13 +82,17 @@ impl CursorLayerBuilder {
     }
 
     pub fn save(&self, paths: &ProjectPaths) -> std::io::Result<()> {
+        self.save_from(paths, 0).map(|_| ())
+    }
+
+    pub fn save_from(&self, paths: &ProjectPaths, saved: usize) -> std::io::Result<usize> {
         std::fs::create_dir_all(paths.cursor_dir())?;
-        for (e, rgba) in &self.entries {
+        for (e, rgba) in self.entries.iter().skip(saved) {
             write_png(&paths.cursor_png(e.id), rgba, e.w, e.h)?;
         }
-        let json = serde_json::to_vec(&self.layer())
-            .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
-        std::fs::write(paths.cursor_layer(), json)
+        let json = serde_json::to_vec(&self.layer()).map_err(std::io::Error::other)?;
+        replace(&paths.cursor_layer(), |p| std::fs::write(p, json))?;
+        Ok(self.entries.len())
     }
 }
 

@@ -186,6 +186,7 @@ fn texts_move_to_the_output_clock_and_clips_are_consumed() {
         in_ms: 420,
         out_ms: 420,
         easing: "smooth".into(),
+        layer: 0,
     });
     d.texts.push(crate::edit::text::TextItem {
         id: "t1".into(),
@@ -204,4 +205,70 @@ fn texts_move_to_the_output_clock_and_clips_are_consumed() {
     assert_eq!((r.texts[0].start_ms, r.texts[0].end_ms), (700, 1350));
     assert_eq!((r.texts[0].in_ms, r.texts[0].out_ms), (420, 420));
     assert!(r.clips.is_empty());
+}
+
+fn reordered() -> TimeMap {
+    let clip = |id: &str, a, b| crate::edit::clip::Clip {
+        id: id.into(),
+        src_in_ms: a,
+        src_out_ms: b,
+        transition_in_ms: 0,
+    };
+    let clips = [clip("cl1", 6000, 10_000), clip("cl0", 0, 6000)];
+    TimeMap::build(&Trim::default(), &[], &[], &clips, 10_000)
+}
+
+#[test]
+fn a_block_stays_on_its_own_moments_when_the_clips_change_places() {
+    let mut d = EditDoc::default();
+    d.effects = vec![
+        spot("ends_at_the_join", 4000, 6000),
+        spot("ends_at_the_end", 8000, 10_000),
+        spot("across_the_join", 5000, 7000),
+        spot("whole", 0, 10_000),
+    ];
+    let r = remap_doc(&d, &reordered());
+    let got: Vec<(&str, u32, u32)> = r
+        .effects
+        .iter()
+        .map(|e| (e.id.as_str(), e.start_ms, e.end_ms))
+        .collect();
+    assert_eq!(
+        got,
+        vec![
+            ("ends_at_the_join", 8000, 10_000),
+            ("ends_at_the_end", 2000, 4000),
+            ("across_the_join", 0, 1000),
+            ("across_the_join", 9000, 10_000),
+            ("whole", 0, 10_000),
+        ]
+    );
+}
+
+#[test]
+fn a_word_cut_out_of_a_caption_leaves_the_others_lined_up_with_the_text() {
+    use crate::edit::captions::{Caption, CaptionWord};
+    let word = |s, e, t: &str| CaptionWord {
+        start_ms: s,
+        end_ms: e,
+        text: t.into(),
+    };
+    let mut d = EditDoc::default();
+    d.captions.push(Caption {
+        id: "c0".into(),
+        start_ms: 1000,
+        end_ms: 3000,
+        text: "hello there world".into(),
+        words: vec![
+            word(1200, 1800, "hello"),
+            word(2000, 2400, "there"),
+            word(2400, 3000, "world"),
+        ],
+    });
+    let r = remap_doc(&d, &map());
+    let c = &r.captions[0];
+    let lit = |t: u32| c.words.iter().rposition(|w| w.start_ms <= t).unwrap();
+    let words: Vec<&str> = c.words.iter().map(|w| w.text.as_str()).collect();
+    assert_eq!(words, vec!["hello", "there", "world"]);
+    assert_eq!(lit(c.start_ms), 1, "the first word heard is the second one");
 }

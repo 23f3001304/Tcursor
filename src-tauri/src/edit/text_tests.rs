@@ -27,6 +27,19 @@ fn a_text_with_only_the_required_fields_takes_the_spec_defaults() {
 }
 
 #[test]
+fn a_text_on_the_first_row_is_written_exactly_as_before_rows_existed() {
+    let old = r#"{"id":"t0","start_ms":100,"end_ms":2100,"kind":"title","text":"Hi",
+        "style":"clean","pos":"bottom_center","offset":[0.0,0.0],"size":"m","anim_in":"fade",
+        "anim_out":"fade","in_ms":420,"out_ms":420,"easing":"smooth"}"#;
+    let mut t: TextItem = serde_json::from_str(old).unwrap();
+    assert_eq!(t.layer, 0);
+    let before: serde_json::Value = serde_json::from_str(old).unwrap();
+    assert_eq!(serde_json::to_value(&t).unwrap(), before);
+    t.layer = 3;
+    assert_eq!(serde_json::to_value(&t).unwrap()["layer"], 3);
+}
+
+#[test]
 fn the_enums_are_snake_and_lower_case_on_the_wire() {
     assert_eq!(
         serde_json::to_string(&TextKind::LowerThird).unwrap(),
@@ -61,6 +74,7 @@ fn a_full_text_round_trips_through_a_doc_and_absent_sub_is_not_written() {
         in_ms: 300,
         out_ms: 500,
         easing: "spring(300.000,10.000,1.000)".into(),
+        layer: 2,
     };
     let mut doc = EditDoc::default();
     doc.texts = vec![t.clone()];

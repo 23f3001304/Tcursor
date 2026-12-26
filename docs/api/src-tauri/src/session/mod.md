@@ -1,10 +1,6 @@
 # src-tauri/src/session/mod.rs
 
-MODULE OVERVIEW: The `session` module orchestrates everything that happens between "start recording" and "stop recording". It owns the recording lifecycle (Tauri commands, thread management, managed state) and provides the supporting infrastructure those threads need: frame pacing, file paths, the frame-push loop, and the timing log that ties all tracks together. `recorder` is the top-level entry point, exposed as Tauri commands; it delegates thread spawning to `recorder_threads`, the frame-pump state machine to `recording_session`, constant-frame-rate logic to `pacing`, artifact paths to `paths`, and post-recording timing metadata to `sync`. Data flows outward: inputs arrive on dedicated threads, frames are encoded by `ffmpeg_encoder`, and at stop time all artifacts are written to the folder identified by `paths` and summarized in `sync.json`.
-
-## pacing
-
-Constant-frame-rate (CFR) capture helpers for game-mode recording. Decoupled from `RecordingSession` so the pacing algorithm is independently testable. Key items: `frames_due` (computes how many frame indices should exist at a given unpaused elapsed time), `emit_due` (emits all not-yet-sent frames due by the current active time, duplicating the last real frame as needed), `run_paced` (main CFR capture loop spinning at 2ms resolution with pause and stop support).
+MODULE OVERVIEW: The `session` module orchestrates everything that happens between "start recording" and "stop recording". It owns the recording lifecycle (Tauri commands, thread management, managed state) and provides the supporting infrastructure those threads need: file paths, the frame-push loop, and the timing log that ties all tracks together. `recorder` is the top-level entry point, exposed as Tauri commands; it delegates thread spawning to `recorder_threads`, the frame-pump state machine to `recording_session`, constant-frame-rate logic to `pacing`, artifact paths to `paths`, and post-recording timing metadata to `sync`. Data flows outward: inputs arrive on dedicated threads, frames are encoded by `ffmpeg_encoder`, and at stop time all artifacts are written to the folder identified by `paths` and summarized in `sync.json`.
 
 ## paths
 

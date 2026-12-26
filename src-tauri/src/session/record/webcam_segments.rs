@@ -14,17 +14,13 @@ pub fn mark_webcam_segment(
     segment: u32,
     recorder: tauri::State<'_, Recorder>,
 ) -> Result<(), String> {
-    if segment < 2 {
-        return Err("the first webcam segment is webcam.webm and is never marked".into());
-    }
     let guard = recorder.inner.lock().unwrap_or_else(|e| e.into_inner());
     let r = guard.as_ref().ok_or("not recording")?;
     let start_ms = recording_ms(r.clock.as_ref(), &r.paused_totals);
     let mut log = r.segments.lock().unwrap_or_else(|e| e.into_inner());
-    log.webcam.push(Segment {
-        path: webcam_segment_name(Some(segment)),
-        start_ms,
-    });
+    let path = webcam_segment_name(Some(segment));
+    log.webcam.retain(|s| s.path != path);
+    log.webcam.push(Segment { path, start_ms });
     Ok(())
 }
 

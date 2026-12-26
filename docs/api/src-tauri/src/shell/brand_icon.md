@@ -87,23 +87,8 @@ Pure: the `ProgressBarState` for a given percent - split out from `set_export_pr
 fn decode_png(bytes: &[u8]) -> Option<tauri::image::Image<'static>>
 ```
 
-Decode PNG `bytes` into a Tauri `Image`, entirely in-process via the `png` crate (already a dependency, used elsewhere for the preview PNG encoder - `export::preview::png_encode`) rather than enabling Tauri's own `image-png` feature just for this one call site. *Why:* Tauri's `Image::from_bytes`/`from_path` are gated behind `#[cfg(feature = "image-png")]` (or `"image-ico"`), which isn't enabled on the `tauri` dependency in `Cargo.toml` - turning it on would pull in the `image` crate's whole format-decoder stack as new transitive weight, where a few lines against a dependency this crate already builds gets the identical result (an RGBA `Image`) without touching the "no new deps" rule at all.
-
-### Inputs
-
-- `bytes: &[u8]` - raw PNG file bytes (`ICON_NORMAL` or `ICON_REC`).
-
-### Returns
-
-`Some(Image)` on success; `None` on any decode failure OR if the decoded frame isn't exactly RGBA8 after the transform below (shouldn't happen for the bundled icons - both are RGBA8 already - but fails closed rather than misinterpreting bytes as a different layout).
-
-### Implementation
-
-1. `png::Decoder::new(bytes)`, `set_transformations(normalize_to_color8() | ALPHA)` - forces RGBA8 output regardless of the source PNG's actual color type (palette/grayscale/RGB would otherwise decode to their own native layout, since the decoder's default `Transformations::IDENTITY` does no normalization).
-2. `read_info()` + `next_frame(&mut buf)` to get the pixel bytes and `OutputInfo` (width/height/color_type/bit_depth).
-3. Verify `color_type == Rgba` and `bit_depth == Eight`; return `None` otherwise.
-4. `Image::new_owned(buf, width, height)` - the `'static`, always-available constructor (unlike `from_bytes`, not feature-gated).
+Decodes PNG bytes (`ICON_NORMAL` or `ICON_REC`) into a Tauri `Image` with `export::pipeline::pngio::rgba`, so Tauri's `image-png` feature and its decoder stack are not needed. `None` when the bytes do not decode.
 
 ### Behaviors
 
-- `both_bundled_icons_decode_to_nonzero_rgba` - decodes `ICON_NORMAL` and `ICON_REC`, asserting non-zero dimensions and that `rgba().len() == width * height * 4` for both - also a regression check that the two committed PNG assets are well-formed.
+- `both_bundled_icons_decode_to_nonzero_rgba` - both icons decode to non-zero sizes with `width * height * 4` bytes.

@@ -91,7 +91,7 @@ fn ids_are_sequential_and_every_caption_carries_its_own_words() {
     let caps = group_words(&words, &lim);
     assert_eq!(
         caps.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(),
-        vec!["c0", "c1"]
+        vec!["cap0", "cap1"]
     );
     assert_eq!(caps[0].words.len(), 4);
     assert_eq!(caps[0].words[0], words[0]);

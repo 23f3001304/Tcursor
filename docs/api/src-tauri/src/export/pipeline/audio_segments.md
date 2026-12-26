@@ -1,6 +1,6 @@
 # src-tauri/src/export/pipeline/audio_segments.rs
 
-The audio half of the time remap (`docs/superpowers/specs/2026-09-13-time-remap-design.md`, section 4): the kept segments as one ffmpeg filter chain that trims each out of the mixed track, re-times a speed span with `atempo` (pitch preserved) and concatenates them in order. Pure string building, so `audio_segments_tests.rs` pins the exact commands; `audio_mux::mux_args` inserts the chain after its volume/mix step. The identity (one segment at 1x, or none) emits no chain, which keeps the no-cut mux command byte-identical to the pre-remap one.
+The audio half of the time remap (`docs/superpowers/specs/2026-09-13-time-remap-design.md`, section 4): the kept segments as one ffmpeg filter chain that trims each out of the mixed track, re-times a speed span with `atempo` (pitch preserved) and concatenates them in order. Pure string building, so `audio_segments_tests.rs` pins the exact commands; `audio_mux`'s `sound_args` inserts the chain after its volume/mix step. The identity (one segment at 1x, or none) emits no chain, which keeps the no-cut mux command byte-identical to the pre-remap one.
 
 ## AudioSeg
 
@@ -32,7 +32,13 @@ pub fn atempo_chain(factor: f64) -> String
 pub fn segment_chain(input: &str, segs: &[AudioSeg], output: &str) -> Option<String>
 ```
 
-The chain from `input` (a labelled stream, `[x]`) to `output` (`[a]`): `asplit` into one branch per segment, each `atrim=start:end,asetpts=PTS-STARTPTS[,atempo...][,afade...]`, then `concat=n=N:v=0:a=1`. Every branch of this multi-branch form opens and closes on a `RAMP_S` (20 ms) linear `afade` - in at the branch's own start, out at its own end - because a clip join and a cut join are the same discontinuity in the same `concat` and click the same way: one rule on every branch is simpler than telling the two kinds of join apart, and this function cannot tell them apart anyway without the map that built the segments. A branch shorter than two ramps (under 40 ms of OUTPUT audio, i.e. `(end_s - start_s) / factor < 2 * RAMP_S`) halves them instead, so the in-fade and the out-fade meet at the branch's midpoint rather than overlapping past it, and a branch with no OUTPUT length at all halves away to nothing: `d = RAMP_S.min(out / 2.0)` is exactly 0 when `out` is 0, and `ramp` then emits no `afade` clause rather than one of zero duration. A single re-timed segment skips the split, the concat AND the ramp - it has no join to declick, so ramping it would only shave real audio off both ends of an otherwise-untouched clip - and `None` for the identity does the same for a plain project; both keep their pre-remap, pre-ramp command exactly as it was, so a project with no cuts, no speed spans and no clips produces the mux command it always produced.
+The chain from `input` (a labelled stream, `[x]`) to `output` (`[a]`): `asplit` into one branch per segment, each `atrim=start:end,asetpts=PTS-STARTPTS[,atempo...],apad=whole_dur=L,atrim=end=L[,afade...]`, then `concat=n=N:v=0:a=1`.
+
+**Every branch is exactly as long as its pictures.** `L` (`exact_len`) is the branch's output length. `atempo` returns 20 to 60 ms less than it should for a slowed span, and a recorded track can end before the video does; without the pad, everything after such a branch played early, a little more at every slow span.
+
+**Every branch is ramped.** It opens and closes on a `RAMP_S` (20 ms) linear `afade`, because a clip join and a cut join are the same discontinuity in the same `concat` and click the same way. A branch shorter than two ramps halves them (`d = RAMP_S.min(out / 2.0)`), and a branch with no output length gets no `afade` at all.
+
+A single re-timed segment skips the split, the concat, the pad and the ramp: it has no join, and `-t` caps its length. `None` for the identity, so a project with no cuts, speed spans or clips keeps the mux command it always had.
 
 ## audio_segs
 
@@ -40,7 +46,9 @@ The chain from `input` (a labelled stream, `[x]`) to `output` (`[a]`): `asplit` 
 pub fn audio_segs(map: &TimeMap, out_fps: u64, trim_in_q_ms: u64) -> Vec<AudioSeg>
 ```
 
-The map's segments in trimmed-video seconds, in the map's own OUTPUT order (`map.segments()`'s order - the clip list's order, not source order) - the order `segment_chain`'s `concat` needs them in to play back correctly once clips reorder. `trim_in_q_ms` is the shift every segment is measured from (the caller passes `audio_origin_q`'s result), the same shift `audio_shift_ms` applies to each mux input. `start_s` is clamped at zero: a segment can start up to one output frame before `trim_in_q_ms` when its OWN first frame ceils to a later recording frame than the plan's overall minimum (`frame_bounds` ceils every non-first segment's start), and without the clamp that residual would ask ffmpeg's `atrim` for a small negative start. A segment with no frame at this rate contributes no audio either.
+The map's segments in trimmed-video seconds, in the map's own OUTPUT order (the clip list's order, not source order), which is the order `concat` needs. `trim_in_q_ms` is the shift every segment is measured from (`audio_origin_q`'s result), the same one `audio_shift_ms` applies to each mux input.
+
+Each segment is cut on the PICTURE's frames, not on the map's milliseconds: it starts at its first source frame (`frame_bounds`) and lasts as many output frames as `frame_plan` gives it (`floor((k_end - k_start) / factor) + 1`). A segment's picture is a whole number of frames, so sound cut at the raw boundaries drifted by up to a frame at every join. The last segment is clamped to its own clip end so it never reads past the kept range. `start_s` cannot go negative (`saturating_sub`). A segment with no frame at this rate contributes no audio either.
 
 ## audio_origin_q
 
@@ -52,6 +60,7 @@ The frame-floored clip time that output frame 0 is measured from, for both `audi
 
 ### Behaviours
 
+- `the_sound_of_every_segment_lasts_exactly_as_long_as_its_frames` - the lengths sum to the frame plan at 24, 30 and 60 fps.
 - `atempo_chains_stay_inside_ffmpegs_classic_range`.
 - `the_identity_emits_no_chain_so_the_mux_command_is_unchanged`.
 - `one_retimed_segment_needs_no_split_or_concat`.

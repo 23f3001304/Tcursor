@@ -1,18 +1,46 @@
+use crate::edit::model::EditDoc;
 use crate::export::render::{FrameRenderer, RenderMeta};
 use crate::export::types::Aspect;
 use crate::platform::Platform;
 use crate::ports::system::SystemPort;
 use crate::session::paths::ProjectPaths;
+use crate::settings::cursor::CursorStyle;
+use crate::settings::model::ThemeMode;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::sync::Mutex;
-use std::time::SystemTime;
+
+// INVARIANT: every setting `FrameRenderer::new` turns into pixels and `reload_edit` leaves alone is
+// listed here. One that is missing keeps its old look in the preview until the project is reopened.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Built {
+    aspect: Aspect,
+    cursor: (CursorStyle, String),
+    theme: ThemeMode,
+}
+
+impl Built {
+    fn of(doc: &EditDoc) -> Self {
+        Self {
+            aspect: doc.aspect,
+            cursor: (doc.settings.cursor.style, doc.settings.cursor.pack.clone()),
+            theme: doc.settings.ui.theme,
+        }
+    }
+}
+
+fn saved(paths: &ProjectPaths) -> Option<u64> {
+    let mut h = DefaultHasher::new();
+    std::fs::read(paths.edit()).ok()?.hash(&mut h);
+    Some(h.finish())
+}
 
 pub(crate) struct Cached {
     pub folder: String,
-    pub mtime: Option<SystemTime>,
-    pub aspect: Aspect,
+    pub saved: Option<u64>,
+    pub built: Built,
     pub renderer: FrameRenderer,
     pub meta: RenderMeta,
 }
@@ -75,38 +103,38 @@ impl PreviewSession {
     }
 }
 
-fn reuse(
-    mut c: Cached,
-    folder: &str,
-    mtime: Option<SystemTime>,
-    paths: &ProjectPaths,
-) -> Option<Cached> {
+fn reuse(mut c: Cached, folder: &str, saved: Option<u64>, paths: &ProjectPaths) -> Option<Cached> {
     if c.folder != folder {
         return None;
     }
-    if c.mtime == mtime {
+    if c.saved == saved {
         return Some(c);
     }
-    if c.aspect != crate::edit::seed::load_or_seed(paths).aspect {
+    let doc = crate::edit::seed::load_or_seed(paths);
+    if c.built != Built::of(&doc) {
         return None;
     }
     c.renderer.reload_edit(paths);
-    c.mtime = mtime;
+    c.meta.trim = doc.trim;
+    c.meta.audio_offset_ms = doc.settings.audio_offset_ms;
+    c.meta.mic_volume = doc.settings.audio_mic_volume;
+    c.meta.sys_volume = doc.settings.audio_sys_volume;
+    c.saved = saved;
     Some(c)
 }
 
 fn build(
     folder: &str,
-    mtime: Option<SystemTime>,
+    saved: Option<u64>,
     paths: &ProjectPaths,
     system: &dyn SystemPort,
 ) -> Result<Cached, String> {
-    let aspect = crate::edit::seed::load_or_seed(paths).aspect;
+    let built = Built::of(&crate::edit::seed::load_or_seed(paths));
     let (renderer, meta) = super::build_renderer(paths, system).map_err(|e| e.to_string())?;
     Ok(Cached {
         folder: folder.to_string(),
-        mtime,
-        aspect,
+        saved,
+        built,
         renderer,
         meta,
     })
@@ -121,12 +149,10 @@ pub(crate) fn with_warm<T>(
     let paths = ProjectPaths {
         folder: PathBuf::from(folder),
     };
-    let mtime = std::fs::metadata(paths.edit())
-        .and_then(|m| m.modified())
-        .ok();
+    let saved = saved(&paths);
     session.slot.with(
-        |c| reuse(c, folder, mtime, &paths),
-        || build(folder, mtime, &paths, system),
+        |c| reuse(c, folder, saved, &paths),
+        || build(folder, saved, &paths, system),
         |c| {
             session
                 .webcam

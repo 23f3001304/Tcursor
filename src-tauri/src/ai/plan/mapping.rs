@@ -1,227 +1,160 @@
+use crate::ai::context::items::Items;
 use crate::ai::plan::json::extract_json;
+use crate::ai::plan::ops::{add, alter, space};
 use crate::ai::plan::schema::*;
-use crate::edit::model::{EffectKind, ZoomTarget};
-use crate::edit::ops::api::EditOp;
-use crate::edit::ops::region::valid_layout;
+use crate::edit::model::EditDoc;
+use crate::edit::ops::textops::MAX_TEXT_CHARS;
 use serde::Deserialize;
 
+const NOTHING_FITS: &str =
+    "The AI suggested something that does not fit this recording. Try saying it another way.";
+
 #[derive(Deserialize)]
-struct PlanV2 {
+struct RawPlan {
     #[serde(default)]
     edits: Vec<serde_json::Value>,
+    #[serde(default)]
+    note: Option<String>,
 }
 
-#[derive(Deserialize)]
-struct RawEdit {
-    kind: String,
-    #[serde(default)]
-    at_ms: u32,
-    #[serde(default)]
-    dur_ms: u32,
-    #[serde(default)]
-    rect: Option<[f32; 4]>,
-    #[serde(default)]
-    layout: Option<String>,
-    #[serde(default)]
-    factor: Option<f32>,
-    #[serde(default)]
-    in_ms: u32,
-    #[serde(default)]
-    out_ms: u32,
-    #[serde(default)]
-    why: String,
+#[derive(Deserialize, Default, Clone)]
+#[serde(default)]
+pub(crate) struct RawEdit {
+    pub kind: String,
+    pub id: Option<String>,
+    pub what: String,
+    pub after: Option<f64>,
+    pub before: Option<f64>,
+    pub from: Option<f64>,
+    pub to: Option<f64>,
+    pub rect: Option<[f32; 4]>,
+    pub scale: Option<f64>,
+    pub glide: Option<f64>,
+    pub layout: Option<String>,
+    pub factor: Option<f64>,
+    pub style: Option<String>,
+    pub words: Option<String>,
+    pub sub: Option<String>,
+    pub place: Option<String>,
+    pub size: Option<String>,
+    pub strength: Option<f64>,
+    pub why: String,
 }
 
-pub fn proposals_from_json(raw: &str, dur_ms: u32, clicks: &[ClickAt]) -> Vec<AiProposal> {
-    let json = match extract_json(raw) {
-        Some(j) => j,
-        None => return Vec::new(),
-    };
-    let plan: PlanV2 = match serde_json::from_str(json) {
-        Ok(p) => p,
-        Err(_) => return Vec::new(),
-    };
-    let mut out: Vec<AiProposal> = plan
+pub struct Reading<'a> {
+    pub dur_ms: u32,
+    pub clicks: &'a [ClickAt],
+    pub doc: &'a EditDoc,
+    pub items: &'a Items,
+    pub asked: bool,
+    pub sees: bool,
+    pub gone: &'a [&'a str],
+}
+
+impl Reading<'_> {
+    // INVARIANT: a model that saw no picture cannot know where anything is. Its box counts only
+    // when it holds a click made while the edit shows, and leaves most of the frame out: a box
+    // around everything holds every click.
+    pub(crate) fn rect(&self, rect: Option<[f32; 4]>, from: u32, to: u32) -> Option<[f32; 4]> {
+        let r = rect.filter(sane_rect)?;
+        let around = from.saturating_sub(SNAP_MS)..=to.saturating_add(SNAP_MS);
+        let holds = |c: &ClickAt| {
+            around.contains(&c.t_ms)
+                && (r[0]..=r[0] + r[2]).contains(&c.x)
+                && (r[1]..=r[1] + r[3]).contains(&c.y)
+        };
+        let knows = r[2] * r[3] <= 0.5 && self.clicks.iter().any(holds);
+        (self.sees || knows).then_some(r)
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct Plan {
+    pub proposals: Vec<AiProposal>,
+    pub note: Option<String>,
+}
+
+pub fn read_plan(raw: &str, reading: &Reading) -> Option<Plan> {
+    let plan: RawPlan = serde_json::from_str(&extract_json(raw)?).ok()?;
+    let given = plan.edits.len();
+    let edits: Vec<(ProposalKind, RawEdit)> = plan
         .edits
         .into_iter()
         .filter_map(|v| serde_json::from_value::<RawEdit>(v).ok())
-        .filter_map(|e| one(&e, dur_ms, clicks))
+        .flat_map(|e| alter::each(e, reading.items))
+        .filter_map(|e| ProposalKind::parse(&e.kind).map(|k| (k, e)))
+        .filter(|(k, _)| reading.asked || !k.needs_asking())
         .collect();
-    out.sort_by_key(|p| p.at_ms);
-    out = drop_overlaps(out);
+    let gone: Vec<&str> = edits
+        .iter()
+        .filter(|(k, _)| *k == ProposalKind::Remove)
+        .filter_map(|(_, e)| e.id.as_deref().map(str::trim))
+        .collect();
+    let r = Reading {
+        gone: &gone,
+        ..*reading
+    };
+    let mut out: Vec<AiProposal> = edits
+        .iter()
+        .flat_map(|(kind, e)| {
+            let found = match kind {
+                ProposalKind::Remove => alter::remove(e, &r).into_iter().collect(),
+                ProposalKind::Change => alter::change(e, &r).into_iter().collect(),
+                _ => add::add(e, *kind, &r),
+            };
+            found.into_iter().map(|f| proposal(*kind, e, f))
+        })
+        .collect();
+    // INVARIANT: removals come first. The space they free is only free once they have run.
+    out.sort_by_key(|p| (p.kind != ProposalKind::Remove, p.at_ms));
+    out = space::drop_overlaps(out);
     for (i, p) in out.iter_mut().enumerate() {
         p.id = format!("p{i}");
     }
-    out
+    let note = if out.is_empty() && given > 0 {
+        Some(NOTHING_FITS.to_string())
+    } else {
+        plan.note.map(|n| tidy(&n, NOTE_MAX))
+    };
+    Some(Plan {
+        proposals: out,
+        note: note.filter(|n| !n.is_empty()),
+    })
 }
 
-fn one(e: &RawEdit, total: u32, clicks: &[ClickAt]) -> Option<AiProposal> {
-    let kind = ProposalKind::parse(&e.kind)?;
-    if !RENDERABLE_KINDS.contains(&kind) {
-        return None;
-    }
-    let why = tidy(&e.why);
-    let rect = e.rect.filter(sane_rect);
-    if kind == ProposalKind::Trim {
-        return trim(e, total, why);
-    }
-
-    let (mut at, dur) = span(kind, e.at_ms, e.dur_ms, total)?;
-    let mut keep_rect = rect;
-    let ops = match kind {
-        ProposalKind::Zoom => {
-            let snap = snap_to_click(at, clicks);
-            if let Some((t, ..)) = snap {
-                at = t;
-            }
-            let scale = rect.map_or(2.0, |r| (1.0 / r[2].max(r[3])).clamp(MIN_SCALE, MAX_SCALE));
-            let mut ops = vec![EditOp::AddZoomFull {
-                at_ms: at,
-                dur_ms: dur,
-                scale,
-            }];
-            let point = rect
-                .map(|r| (r[0] + r[2] / 2.0, r[1] + r[3] / 2.0))
-                .or_else(|| snap.map(|(_, x, y)| (x, y)));
-            if let Some((x, y)) = point {
-                ops.push(aim(x, y));
-            }
-            ops
-        }
-        ProposalKind::Layout => {
-            let name = valid_layout(e.layout.as_deref().unwrap_or(""));
-            if !matches!(name.as_str(), "presenter" | "camera" | "camera_only") {
-                return None;
-            }
-            vec![EditOp::AddLayoutSeg {
-                at_ms: at,
-                dur_ms: dur,
-                layout: name,
-                transition_out_ms: None,
-                easing_out: None,
-            }]
-        }
-        ProposalKind::Spotlight => {
-            let r = rect?;
-            let radius = (r[2].max(r[3]) / 2.0).clamp(0.05, 0.40);
-            vec![
-                EditOp::AddEffect {
-                    kind: EffectKind::Spotlight,
-                    start_ms: at,
-                    end_ms: at + dur,
-                },
-                EditOp::UpdateEffect {
-                    id: NEW_ID.into(),
-                    start_ms: None,
-                    end_ms: None,
-                    fade_in_ms: None,
-                    fade_out_ms: None,
-                    mode: None,
-                    dim: None,
-                    radius: Some(radius),
-                    feather: None,
-                    layer: None,
-                    rect: None,
-                    strength: None,
-                    roundness: None,
-                },
-            ]
-        }
-        ProposalKind::Cut => {
-            keep_rect = None;
-            vec![EditOp::AddCuts {
-                spans: vec![(at, at + dur)],
-            }]
-        }
-        ProposalKind::Speed => {
-            keep_rect = None;
-            let f = e
-                .factor
-                .filter(|f| f.is_finite() && (f - 1.0).abs() > 0.01)?;
-            vec![EditOp::SetSpeed {
-                start_ms: at,
-                end_ms: at + dur,
-                factor: f.clamp(0.25, 8.0),
-            }]
-        }
-        ProposalKind::Trim => unreachable!("returned above"),
-    };
-    Some(AiProposal {
+fn proposal(kind: ProposalKind, e: &RawEdit, f: add::Found) -> AiProposal {
+    AiProposal {
         id: String::new(),
         kind,
-        why,
-        at_ms: at,
-        dur_ms: dur,
-        rect: keep_rect,
-        ops,
-    })
-}
-
-fn aim(x: f32, y: f32) -> EditOp {
-    EditOp::UpdateZoom {
-        id: NEW_ID.into(),
-        start_ms: None,
-        end_ms: None,
-        scale: None,
-        target: Some(ZoomTarget::Fixed { x, y }),
-        easing: None,
-        zoom_in_ms: None,
-        zoom_out_ms: None,
-        layer: None,
-        smart_typing: None,
-        easing_out: None,
+        why: tidy(&e.why, WHY_MAX),
+        at_ms: f.from,
+        dur_ms: f.to - f.from,
+        rect: f.rect,
+        ops: f.ops,
     }
 }
 
-fn span(kind: ProposalKind, at: u32, raw_dur: u32, total: u32) -> Option<(u32, u32)> {
-    if at >= total || at.checked_add(raw_dur)? > total {
-        return None;
-    }
-    let (lo, hi) = match kind {
-        ProposalKind::Zoom | ProposalKind::Spotlight => (600, 6_000),
-        ProposalKind::Layout | ProposalKind::Speed => (1_000, total),
-        _ => (300, total),
-    };
-    let dur = raw_dur.clamp(lo.min(total), hi.min(total));
-    if dur == 0 || at.checked_add(dur)? > total {
-        return None;
-    }
-    Some((at, dur))
+pub(crate) fn ms(seconds: f64) -> Option<u32> {
+    let ms = (seconds * 1000.0).round();
+    (ms >= 0.0 && ms < u32::MAX as f64).then_some(ms as u32)
 }
 
-fn trim(e: &RawEdit, total: u32, why: String) -> Option<AiProposal> {
-    let op = if e.out_ms == 0 && e.in_ms > 0 && e.in_ms < total {
-        EditOp::SetTrim {
-            in_ms: e.in_ms,
-            out_ms: 0,
-        }
-    } else {
-        let (in_ms, out_ms) = (e.in_ms.min(e.out_ms), e.out_ms.min(total));
-        if out_ms <= in_ms {
-            return None;
-        }
-        EditOp::SetTrim { in_ms, out_ms }
-    };
-    Some(AiProposal {
-        id: String::new(),
-        kind: ProposalKind::Trim,
-        why,
-        at_ms: 0,
-        dur_ms: 0,
-        rect: None,
-        ops: vec![op],
-    })
+pub(crate) fn finite(v: Option<f64>) -> Option<f32> {
+    v.map(|v| v as f32).filter(|v| v.is_finite())
 }
 
-pub(crate) fn snap_to_click(at_ms: u32, clicks: &[ClickAt]) -> Option<(u32, f32, f32)> {
-    clicks
-        .iter()
-        .min_by_key(|c| c.t_ms.abs_diff(at_ms))
-        .filter(|c| c.t_ms.abs_diff(at_ms) <= SNAP_MS)
-        .map(|c| (c.t_ms.saturating_sub(PRE_ROLL_MS), c.x, c.y))
+pub(crate) fn words(v: Option<&str>) -> Option<String> {
+    let lines: Vec<String> = v?
+        .lines()
+        .map(|l| l.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|l| !l.is_empty())
+        .collect();
+    let text: String = lines.join("\n").chars().take(MAX_TEXT_CHARS).collect();
+    let text = text.trim_end().to_string();
+    (!text.is_empty()).then_some(text)
 }
 
-fn sane_rect(r: &[f32; 4]) -> bool {
+pub(crate) fn sane_rect(r: &[f32; 4]) -> bool {
     r.iter().all(|v| v.is_finite())
         && r[2] > 0.02
         && r[3] > 0.02
@@ -231,14 +164,14 @@ fn sane_rect(r: &[f32; 4]) -> bool {
         && r[1] + r[3] <= 1.001
 }
 
-fn tidy(why: &str) -> String {
-    let flat = why.split_whitespace().collect::<Vec<_>>().join(" ");
-    if flat.chars().count() <= WHY_MAX {
+fn tidy(line: &str, max: usize) -> String {
+    let flat = line.split_whitespace().collect::<Vec<_>>().join(" ");
+    if flat.chars().count() <= max {
         return flat;
     }
     let mut out = String::new();
     for w in flat.split(' ') {
-        if out.chars().count() + w.chars().count() + 1 > WHY_MAX {
+        if out.chars().count() + w.chars().count() + 1 > max {
             break;
         }
         if !out.is_empty() {
@@ -247,24 +180,11 @@ fn tidy(why: &str) -> String {
         out.push_str(w);
     }
     if out.is_empty() {
-        out.extend(flat.chars().take(WHY_MAX));
+        out.extend(flat.chars().take(max));
     }
     out
 }
 
-fn drop_overlaps(sorted: Vec<AiProposal>) -> Vec<AiProposal> {
-    let mut kept: Vec<AiProposal> = Vec::new();
-    for p in sorted {
-        if !kept
-            .iter()
-            .any(|k| k.kind == p.kind && p.at_ms < k.at_ms + k.dur_ms.max(1))
-        {
-            kept.push(p);
-        }
-    }
-    kept
-}
-
 #[cfg(test)]
 #[path = "mapping_tests.rs"]
-mod tests;
+pub(crate) mod tests;

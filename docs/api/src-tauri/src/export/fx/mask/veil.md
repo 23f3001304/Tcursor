@@ -53,7 +53,7 @@ Applies every mask in `masks` to the NV12 frame `buf`, in place.
 
 ### Used by
 
-- `src-tauri/src/export/render/composite.rs` (`veiled`, called by `FrameRenderer::composite_at`) - on a copy of each screen layer, before the blends and `composite_into`.
+- `src-tauri/src/export/render/composite.rs` (`veiled`, called by `FrameRenderer::render_at`) - on a copy of each screen layer, before the blends and the engine draws them.
 
 ## Plane
 
@@ -114,6 +114,14 @@ fn span(m: &PrivacyMask, p: &Plane) -> Span
 ```
 
 The samples of plane `p` that mask `m` can change: the rect grown by `max(feather_px, 1) + 1` source pixels on every side (the soft edge lies wholly outside the rect and reaches a full feather beyond it, and the extra pixel is margin for the sample-centre rounding), divided by `p.scale`, rounded outward and clamped to the plane. Empty when the mask lies wholly off the plane, which `blur` and `pixelate` check.
+
+## rows
+
+```rust
+fn rows<'a>(p: &'a mut Plane, s: Span) -> impl IndexedParallelIterator<Item = (usize, &'a mut [u8])>
+```
+
+The rows of a span with their row numbers, spread over the processor's cores. `blur`, `shrink` and `pixelate` all work row by row this way: a blur over a 1200x600 part of a 1440p recording went from 8.5 ms to 1.8 ms a frame, and a pixelated one from 6.5 ms to 0.6 ms.
 
 ## blend
 

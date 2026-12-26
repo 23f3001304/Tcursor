@@ -1,16 +1,21 @@
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
 pub fn generate_once<F: FnOnce() -> Result<(), String>>(out: &Path, gen: F) -> Result<(), String> {
-    static GEN: OnceLock<Mutex<()>> = OnceLock::new();
-    let _guard = GEN
-        .get_or_init(|| Mutex::new(()))
+    static MAKING: OnceLock<Mutex<HashMap<PathBuf, Arc<Mutex<()>>>>> = OnceLock::new();
+    let own = MAKING
+        .get_or_init(Default::default)
         .lock()
-        .unwrap_or_else(|e| e.into_inner());
+        .unwrap_or_else(|e| e.into_inner())
+        .entry(out.to_path_buf())
+        .or_default()
+        .clone();
+    let _guard = own.lock().unwrap_or_else(|e| e.into_inner());
     if out.exists() {
         return Ok(());
     }

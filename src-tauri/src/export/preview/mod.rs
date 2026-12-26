@@ -139,6 +139,7 @@ mod tests;
 
 pub mod bg_thumbs;
 pub mod compose;
+pub mod peaks;
 pub mod preprocess;
 pub mod preview_fx;
 pub mod preview_layouts;
@@ -147,3 +148,7 @@ pub mod segments_audio;
 pub mod segments_webcam;
 pub mod session;
 pub mod thumbs;
+
+#[cfg(test)]
+#[path = "take_tests.rs"]
+mod take_tests;

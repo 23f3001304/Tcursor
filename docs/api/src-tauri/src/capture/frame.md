@@ -23,8 +23,8 @@ One captured screen frame in BGRA8 format (Blue-Green-Red-Alpha, 4 bytes per pix
 ### Used by
 
 - `capture/windows_capture.rs` - constructs `Frame` values in the WGC callback after stripping row padding; sends them over the mpsc channel.
-- `capture/frame_source.rs` - `FrameSource::next_frame` and `drain_latest` deliver `Frame` values to the encoder; `FakeFrameSource` holds pre-loaded frames for tests.
+- `capture/frame_source.rs` - `FrameSource::next_frame` delivers `Frame` values to the encoder; `FakeFrameSource` holds pre-loaded frames for tests.
 - `encode/frame_sink.rs` - `FrameSink::push` receives `&Frame`; `FakeFrameSink` records `(width, height)` pairs for test assertions.
 - `encode/ffmpeg_encoder.rs` - `FfmpegFrameSink::push` writes `f.bgra` directly to ffmpeg's stdin.
-- `session/pacing.rs` and `session/recording_session.rs` - thread the `Frame` between source and sink in the encoder loop.
+- `session/recording_session.rs` - threads the `Frame` between source and sink in the encoder loop.
 - `export/exporter.rs` - reuses `Frame` during offline re-encode.

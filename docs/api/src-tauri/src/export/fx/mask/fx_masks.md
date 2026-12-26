@@ -76,7 +76,7 @@ A `Vec<MaskDraw>` sorted by `(layer, index)`, possibly empty.
 
 The box is then intersected with the screen panel's own projected rect, and a result thinner than one pixel in either axis is dropped entirely. That is what makes `a_rect_projected_off_the_panel_is_clipped_away` true: a mask placed over display A while display B is the live source projects outside the panel and draws nothing, rather than smearing onto whatever is at those coordinates now.
 
-*A note on the camera scale.* `coordmap::crop` rounds the crop box to whole pixels, so a 2.2x pose widens a span by `1920 / round(1920 / 2.2)` = 2.19931 on x and `1080 / round(1080 / 2.2)` = 2.19959 on y, not by a literal 2.2. That is the camera the export actually uses, and the generated table carries those numbers rather than the ideal ones.
+*A note on the camera scale.* `coordmap::crop` does not round the crop box, so a 2.2x pose widens a span by exactly 2.2.
 
 ### Behaviors
 
@@ -86,4 +86,4 @@ The box is then intersected with the screen panel's own projected rect, and a re
 
 ### Used by
 
-- `src-tauri/src/export/render/fx_step.rs` (`FrameRenderer::fx_pass`) - once per frame, the list handed to `fx_state::render`.
+- `src-tauri/src/export/render/fx_step.rs` (`FrameRenderer::fx_passes`) - once per frame, the list handed to `fx_state::passes`.

@@ -80,6 +80,14 @@ pub const MAX_LINES: usize = 2;
 
 How many lines one caption may hold. `layout` truncates past this rather than growing the pill.
 
+## FULL_LINE_W
+
+```rust
+pub const FULL_LINE_W: f32 = 0.96;
+```
+
+The widest a full line (`MAX_CHARS` characters and its padding) may be, as a fraction of the frame's width. `widest_font(ow)` turns it into a cap on the font. The cap is the same for every caption of a video, so the size never changes from one line to the next. At 16:9 it only bites above about 7% of the height, so the four size rungs look as they always did there.
+
 ## LaidCaption
 
 ```rust
@@ -202,7 +210,7 @@ A `LaidCaption`. An empty caption returns empty `lines`, an all-zero `pill` and 
 
 1. `p_in = ramp(t - start, animation_ms)` - the entry progress every animation is driven from.
 2. `alpha` - 0 outside `[start, end)` for EVERY kind; then 1 for `None`, else `min(p_in, ramp(end - t, animation_ms))`. Linear, as the pre-M5 fade was.
-3. `scale = Pop ? POP_FROM + (1 - POP_FROM) * ease_out(p_in) : 1`; `font_px = max(oh * style.height_frac(), 8) * scale`; `line_h = font_px * LINE_H`.
+3. `scale = Pop ? POP_FROM + (1 - POP_FROM) * ease_out(p_in) : 1`; `font_px = min(max(oh * style.height_frac(), 8), widest_font(ow)) * scale`; `line_h = font_px * LINE_H`.
 4. `rise = Rise ? line_h * RISE_LINES * (1 - ease_out(p_in)) : 0` - entry only, so the exit is a plain fade with the caption sitting still.
 5. `hi` = the LAST word whose `start_ms <= t_ms`, or `None` when `style.highlight` is off or no word has started. *Why the last started rather than the one strictly containing `t`:* a pause between two words would otherwise blink the highlight off mid-sentence.
 6. `reveal` - for `Words` with word timings, `words_shown` = how many words have started and `word_alpha` = that newest word's own `ramp`; `(None, 1)` otherwise, which is the fallback to `fade`.
@@ -220,7 +228,8 @@ A `LaidCaption`. An empty caption returns empty `lines`, an all-zero `pill` and 
 - `a_pop_relays_the_pill_out_around_the_scaled_font` - at `p_in = 0`, the font, the pill width and the pill height are all exactly 0.92 of their resting values.
 - `words_falls_back_to_the_fade_when_the_caption_has_no_word_timings` - `words_shown` is `None` and alpha is the plain fade.
 - `a_zero_length_animation_cuts_in_at_full_alpha_with_no_offset_or_scale` - `animation_ms = 0` for all four ramped kinds.
-- `a_fine_font_percent_overrides_the_size_rung_and_is_clamped` - 0 keeps the rung, 5% is 54 px at 1080, and 0.5% / 40% clamp to 1.5% / 8%.
+- `a_fine_font_percent_overrides_the_size_rung_and_is_clamped` - 0 keeps the rung, 5% is 54 px at 1080, and 0.5% clamps to 1.5%; 40% clamps to 8%, which `widest_font` then holds to 80 px at 1920x1080.
+- `a_full_line_stays_inside_every_frame_shape` (`captionlayout_fit_tests.rs`) - a 42-character line at every size, at 16:9, 1:1 and 9:16.
 - `the_caption_fades_out_symmetrically_and_is_gone_outside_its_span` - 0.5 at 60 ms from either end, 0 exactly at both ends.
 - `caption_at_picks_the_one_covering_the_instant_and_nothing_at_a_gap` - the exclusive end, the gap, and the empty track.
 - `the_highlight_index_tracks_the_word_being_spoken_and_holds_the_last_one_through_a_pause` - including `None` before the first word starts.

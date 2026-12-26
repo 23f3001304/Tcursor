@@ -10,13 +10,21 @@ Pure business logic for mutating an `EditDoc`; the single write point for all do
 
 Arrangement edit ops (T34), split out of `api.rs`. Key items: `apply_arrangement` - `api::apply` delegates `SetArrangement`/`ClearArrangement` here; `clamp_pose` (bounds a `PanelPose` on the way in); `double_option` (the `deserialize_with` that keeps an absent panel key distinct from an explicit `null`). Enforces the at-least-one-visible-panel rule.
 
+## batch
+
+Several edits as one. Key item: `flatten`, which turns an `EditOp::Batch` into the plain ops inside it, in order.
+
 ## captions
 
 ```rust
 pub mod captions;
 ```
 
-The caption track's edit ops (M5 T4) - re-time, retype, remove, merge, split, replace, clear. `api::apply` routes all six caption variants here in one arm.
+The caption track's edit ops (M5 T4) - add, re-time, retype, remove, merge, split, replace, clear. `api::apply` routes all seven caption variants here in one arm.
+
+## duplicate
+
+Copies of items at new places (`EditOp::Duplicate`). Key items: `CopyAt`, `duplicate`.
 
 ## metrics
 
@@ -30,10 +38,16 @@ Effect-region edit ops (`add/update/remove_effect`), split out of `api.rs` so ea
 
 The project's motion language applied to regions (M3), split out of `api.rs` the way `effects.rs` and `timeops.rs` are. Key items: `for_zoom` / `for_layout` / `for_camera` (what a NEWLY added region inherits from `doc.settings.motion`, replacing the `"smooth"` those add ops used to hardcode - a zoom's out ramp is returned as `Option` and stored only when it differs from its in ramp), `set_zoom_easing_out` (`UpdateZoom.easing_out`'s write: an EMPTY string clears back to "same as `easing`", and a value equal to `easing` collapses to unset), `apply_default` (`EditOp::ApplyMotionDefault` - stamp the project curve onto every zoom, layout segment and camera move as one undo step; curves only, never timing).
 
+`add_zooms` (`EditOp::AddZooms`) puts whole zooms on the timeline, leaving out any that would overlap one already there.
+
+## settle
+
+Keeps cuts, speed parts and captions from overlapping after an edit. Key item: `Before` (`of`, `settle`), used once per op or batch by `api::apply` and `edit::commands::apply_and_refit`.
+
 ## smart_zoom
 
-Smart typing duration for a manual zoom (owner, 2026-09-14). Key items: `smart_end` (pure: where a zoom starting at `start_ms` ends, given keystroke times on the same clock - a chain of keys each within `hold_ms` of the previous, the end one hold after the last), `typing_on_doc_clock` (`typing.json` shifted like the seed shifts every region, then through the doc's cuts and speed spans via `TimeMap::out_of`), `refit` (rewrites a smart zoom's `end_ms`; called by `edit::commands::apply_edit_op` after an `UpdateZoom` that switched the flag on or moved the start).
+Smart typing duration for a manual zoom (owner, 2026-09-14). Key items: `smart_end` (pure: where a zoom starting at `start_ms` ends, given keystroke times on the same clock - a chain of keys each within `hold_ms` of the previous, the end one hold after the last), `typing_on_doc_clock` (`typing.json` shifted like the seed shifts every region), `refit` (rewrites a smart zoom's `end_ms`; called by `edit::commands::apply_edit_op` after an `UpdateZoom` that switched the flag on or moved the start).
 
 ## timeops
 
-The cut and speed-span ops with their normalisation (`apply_time_op`, `normalize_cuts`, `normalize_speed`), kept apart from `api.rs`; `api::apply` tries them first.
+The cut and speed-span ops (`apply_time_op`, `normalize_cuts`), kept apart from `api.rs`; `api::apply` tries them first.

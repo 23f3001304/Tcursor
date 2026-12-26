@@ -1,6 +1,8 @@
 use crate::events::collector::EventCollector;
+use crate::events::follow::{Follow, Source};
 use crate::events::model::{Button, EventKind, MouseEvent};
-use crate::events::remap::Remap;
+use crate::platform::windows::capture::target::live_bounds;
+use crate::ports::capture::{CaptureGeometry, TargetId};
 use crate::session::record::pause_totals::PauseTotals;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
@@ -17,32 +19,64 @@ struct Sink {
     start: Instant,
     collector: EventCollector,
     ledger: Arc<PauseTotals>,
-    remap: Option<Remap>,
+    follow: Option<Follow>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Heard {
+    Hook,
+    Poll,
 }
 
 // INVARIANT: private to this file. `hook_proc` is a bare `extern "system" fn` with no user
 // pointer, so the callback has no other way to reach the collector.
 static SINK: Mutex<Option<Sink>> = Mutex::new(None);
 
-fn remapped(remap: Option<&Remap>, x: i32, y: i32) -> (i32, i32) {
-    remap.map_or((x, y), |r| r.apply(x, y))
-}
-
 // INVARIANT: the ONE stamp site. The hook thread and the 16 ms poll both reach the collector
 // through here, under the sink's lock, so push order is time order.
-fn stamp_push(sink: &mut Sink, kind: EventKind, x: i32, y: i32, button: Option<Button>) {
+fn stamp_push(
+    sink: &mut Sink,
+    heard: Heard,
+    kind: EventKind,
+    (x, y): (i32, i32),
+    button: Option<Button>,
+) {
     let raw = sink.start.elapsed().as_millis() as u64;
+    let (mut x, mut y) = (x, y);
+    if let Some(f) = &sink.follow {
+        // INVARIANT: the hook runs before the window under the pointer has followed it, so its
+        // moves would shake a pointer that drags a window. The poll reads both together.
+        if heard == Heard::Hook && kind == EventKind::Move && f.moving(raw) {
+            return;
+        }
+        (x, y) = f.place(x, y);
+    }
     let t = sink.ledger.stamp(raw);
-    let (x, y) = remapped(sink.remap.as_ref(), x, y);
     sink.collector.push(t, kind, x, y, button);
 }
 
-pub(crate) fn push_polled_move(x: i32, y: i32) {
-    if let Ok(mut g) = SINK.lock() {
-        if let Some(sink) = g.as_mut() {
-            stamp_push(sink, EventKind::Move, x, y, None);
+fn push_seen(x: i32, y: i32, seen: Option<(TargetId, CaptureGeometry)>) {
+    let mut g = SINK.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(sink) = g.as_mut() else {
+        return;
+    };
+    if let (Some(f), Some((target, at))) = (&mut sink.follow, seen) {
+        if f.target() == target {
+            f.seen(sink.start.elapsed().as_millis() as u64, at);
         }
     }
+    stamp_push(sink, Heard::Poll, EventKind::Move, (x, y), None);
+}
+
+pub(crate) fn push_polled_move(x: i32, y: i32, nth: u32) {
+    let target = SINK
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .and_then(|s| s.follow.as_ref().map(Follow::target));
+    // INVARIANT: asked with the lock free, because the mouse hook waits for it.
+    let seen = target.and_then(|t| live_bounds(&t, nth).map(|at| (t, at)));
+    push_seen(x, y, seen);
 }
 
 unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
@@ -59,7 +93,7 @@ unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -
         if let Some((kind, button)) = mapped {
             if let Ok(mut g) = SINK.lock() {
                 if let Some(sink) = g.as_mut() {
-                    stamp_push(sink, kind, info.pt.x, info.pt.y, button);
+                    stamp_push(sink, Heard::Hook, kind, (info.pt.x, info.pt.y), button);
                 }
             }
         }
@@ -72,7 +106,7 @@ fn run(move_min_interval_ms: u32, ledger: Arc<PauseTotals>, set_id: impl FnOnce(
         start: Instant::now(),
         collector: EventCollector::new(move_min_interval_ms),
         ledger,
-        remap: None,
+        follow: None,
     });
     unsafe {
         set_id(GetCurrentThreadId());
@@ -113,10 +147,17 @@ impl Win32Pointer {
         Self { thread, thread_id }
     }
 
-    pub fn set_remap(&self, remap: Option<Remap>) {
+    pub fn follow(&self, source: Source) {
         if let Some(sink) = SINK.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
-            sink.remap = remap;
+            sink.follow = Some(Follow::new(source));
         }
+    }
+
+    pub fn so_far(&self) -> Vec<MouseEvent> {
+        let sink = SINK.lock().unwrap_or_else(|e| e.into_inner());
+        sink.as_ref()
+            .map(|s| s.collector.so_far())
+            .unwrap_or_default()
     }
 
     pub fn stop(mut self) -> Vec<MouseEvent> {

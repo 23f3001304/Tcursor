@@ -24,7 +24,7 @@ None. All configuration is sourced from `tauri::generate_context!()` (the `tauri
 2. `.plugin(tauri_plugin_opener::init())` - register the opener plugin for OS-level file and URL opening. `.plugin(tauri_plugin_dialog::init())` - register the dialog plugin for native file/save dialogs.
 3. `.manage(session::record::recorder::Recorder::default())` - register the shared `Recorder` state. *Why a single managed instance:* the recorder is stateful (tracks recording lifecycle) and must be accessible from any IPC command handler without passing it explicitly. `.manage(export::preview::PreviewSession::default())` - register the warm preview-renderer cache (`PreviewSession`) so the preview/editor commands share one `FrameRenderer` instead of rebuilding it per call.
 4. `.on_window_event(|window, event| { ... })` - registered for all windows (there is only "main"). On `WindowEvent::CloseRequested`, checks `Recorder::is_busy()`; if a take is recording or its stop is still finalizing, calls `api.prevent_close()` and (once per close attempt, guarded by the module-level `CLOSING` static) spawns `session::record::close_guard::finish_and_close` to finalize the take and then close the window itself. *Why here, not left to the frontend alone:* this is the R6 fix for the Critical finding that closing the HUD mid-recording silently destroyed the take - it must hold even if the renderer is hung or the window is closed via the OS chrome / Alt+F4, neither of which run any HUD JS at all. See `close_guard.md`.
-5. `.invoke_handler(tauri::generate_handler![...])` - register all IPC command handlers, including (among many others) `start_recording`/`stop_recording`, `session::record::switch_display::switch_display` (changing the recorded display mid-take), `export_project`, `get_settings`/`set_settings`, the `edit`/`ai`/`export::preview`/`export::cursor` command groups, and `session::project::commands::open_project` / `list_recent_projects` / `get_launch_project`.
+5. `.invoke_handler(tauri::generate_handler![...])` - register all IPC command handlers, including (among many others) `start_recording`/`stop_recording`, `session::record::switch_display::switch_display` (changing the recorded display mid-take), `export_project` and `export::pipeline::run::cancel_export`, `commands::target_thumbnail`, `get_settings`/`set_settings`, the `edit`/`ai`/`export::preview`/`export::cursor` command groups (`click_zooms` and `audio_peaks` among them), and `session::project::commands::open_project` / `list_recent_projects` / `get_launch_project`.
 6. `.setup(|app| { ... Ok(()) })` - run startup side effects:
    a. `app.manage(Arc::new(platform::current()))` - build the ONE adapter bundle for this target and register it as managed state. *Why first, before anything else in `setup`:* the capture exclusion in step (d) is the first thing in the process that reaches an OS API through a port, and every command that resolves `State<'_, Arc<Platform>>` can fire the moment the webview loads. *Why `Arc` and not the bundle itself:* `run_export` and `with_warm_app` hand a port down into work that outlives the command, so the bundle has to be shareable as a handle. See `platform/mod.md`.
    b. `app.manage(session::project::commands::LaunchProject(session::project::commands::launch_project_from_argv(std::env::args())))` - resolve the cold-start file-association argv (a `.tcursor` path from a Windows double-click) into a project folder, if any, and register it as managed state read once by the frontend via `get_launch_project`. *Why here:* cheap and side-effect-free; must run before the frontend's first invoke.
@@ -55,7 +55,7 @@ Key items: `time::Timestamp` with `time::Clock` / `SystemClock`. (`ids`, `captur
 
 The operating-system boundary as traits and plain data: six ports across four files, with no Windows, macOS or Linux type anywhere under them. Every signature is shaped by a bug the recorder already fixed, and the doc comments say which.
 
-Key items: `capture::TargetId` / `CaptureRequest` / `CaptureGeometry` / `FirstFrameSize`, `capture::VideoSink` (`switch` / `stop` / `supports_switch`) and `capture::CapturePort` (`list_targets` / `bounds` / `start`), `input::PointerPort` / `HotkeyPort` / `CursorShapePort` / `InputPort`, `system::WindowHandle` / `SystemPort`, `audio::SystemAudioPort`.
+Key items: `capture::TargetId` / `CaptureRequest` / `CaptureGeometry` / `OnSize`, `capture::VideoSink` (`switch` / `stop` / `supports_switch`) and `capture::CapturePort` (`list_targets` / `bounds` / `start`), `input::PointerPort` / `HotkeyPort` / `CursorShapePort` / `InputPort`, `system::WindowHandle` / `SystemPort`, `audio::SystemAudioPort`.
 
 ## platform
 
@@ -65,9 +65,9 @@ Key items: `Platform` (capture, input, system, audio), `current`, `windows::Win3
 
 ## capture
 
-Screen frame acquisition. Defines the `FrameSource` abstraction and the Windows Graphics Capture implementation that feeds frames into the recording session.
+Screen frame data. Defines the `Frame` type and the `FrameSource` abstraction. The Windows capture that feeds them lives under `platform/windows/capture`.
 
-Key items: `frame_source::FrameSource` (trait + `FakeFrameSource`), `windows_capture::WgcFrameSource` (`for_primary_display`, `next_frame`, `drain_latest`), `frame::Frame`.
+Key items: `frame_source::FrameSource` (trait + `FakeFrameSource`), `frame::Frame`.
 
 ## encode
 
@@ -85,7 +85,7 @@ Key items: `audio_source::AudioSource`, `cpal_mic::CpalMic` (`open`, `default_in
 
 Recording orchestration and lifecycle: the Tauri `Recorder` state, the start/pause/resume/stop commands, the per-frame capture loop, project paths, and the A/V sync log. This is the heart of "record".
 
-Key items: `record::recorder::Recorder` with `start_recording` / `pause_recording` / `resume_recording` / `stop_recording` / `is_recording` / `is_busy` (the latter two read by `lib.rs`'s `CloseRequested` guard and `record::close_guard::finish_and_close`), `record::recording_session::RecordingSession` (`run`, `run_paced`), `paths::ProjectPaths`, `sync::SyncLog`, `pacing` (CFR game mode), `record::recorder_threads::save_inputs`, `project` (the `.tcursor` manifest, recents list, and `open_project`/file-association commands).
+Key items: `record::recorder::Recorder` with `start_recording` / `pause_recording` / `resume_recording` / `stop_recording` / `is_recording` / `is_busy` (the latter two read by `lib.rs`'s `CloseRequested` guard and `record::close_guard::finish_and_close`), `record::recording_session::RecordingSession` (`run`), `paths::ProjectPaths`, `sync::SyncLog`, `record::keep` (what survives a crash), `project` (the `.tcursor` manifest, recents list, and `open_project`/file-association commands).
 
 ## process
 
@@ -117,7 +117,7 @@ Key items: `keyboard::KeyboardTracker`, `matcher::KeyChord` / `ActionMatcher` / 
 
 The render pipeline: turns a raw recording plus edit.json into the final mp4 (decode -> compose scene -> draw overlays -> encode -> mux). The largest module; see `export/mod.rs` for the full submodule map.
 
-Key items: `run::run_export` (entry), `exporter::export`, `autozoom::generate`, `scene` / `compositor` / `gpu_compositor`, `coordmap`, `camera::CameraSim`, and the draw and fx layers.
+Key items: `run::run_export` (entry), `exporter::export`, `autozoom::generate`, `scene`, `gpu`, `coordmap`, `camera::CameraSim`, and the draw and fx layers.
 
 ## settings
 

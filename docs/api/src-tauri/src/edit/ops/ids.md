@@ -32,7 +32,22 @@ pub(crate) fn next_cam_id(doc: &EditDoc) -> String
 pub(crate) fn next_caption_id(doc: &EditDoc) -> String
 ```
 
-`"c<n>"` for `doc.captions`. The same prefix `asr::group::group_words` stamps on a freshly transcribed track, deliberately: a Split made after a transcription then keeps counting from where the track left off (`c12` after `c0..c11`) instead of minting a `c0` that already exists. The highest-suffix-plus-one rule is what makes that safe - it reads the ids that are actually there, not a counter.
+`"cap<n>"` for `doc.captions`. The same prefix `asr::group::group_words` stamps on a freshly transcribed track, deliberately: a Split made after a transcription then keeps counting from where the track left off (`cap12` after `cap0..cap11`) instead of minting a `cap0` that already exists. The highest-suffix-plus-one rule is what makes that safe - it reads the ids that are actually there, not a counter.
+
+Captions used to share `c<n>` with cuts. The editor selects by id alone, so a caption `c0` opened the cut `c0`.
+
+## separate_caption_ids
+
+```rust
+pub(crate) fn separate_caption_ids(doc: &mut EditDoc)
+```
+
+Gives a new id to every caption whose id is already taken by another item or by an earlier caption; everything else stays as it is. This is what repairs a project saved while captions and cuts shared a prefix: `EditDoc::load` calls it, so no schema version is needed, and the same file always gets the same names. A caption that still holds a `c<n>` id nobody else has keeps it.
+
+### Behaviors
+
+- `every_kind_of_item_has_a_prefix_of_its_own` - z, l, k, cap, t, cl, e, c, s.
+- `a_saved_caption_that_shares_an_id_is_renamed_and_nothing_else_changes`, `removing_or_updating_a_cut_or_a_caption_touches_only_that_one`, `a_new_cut_steps_past_captions_that_still_hold_cut_like_ids`, `captions_made_by_adding_splitting_or_replacing_never_share_an_id`.
 
 ## next_text_id
 
@@ -48,7 +63,7 @@ pub(crate) fn next_text_id(doc: &EditDoc) -> String
 pub(crate) fn next_clip_id(doc: &EditDoc) -> String
 ```
 
-`"cl<n>"` for `doc.clips`. The prefix is `cl`, not `c` - `c` is already taken twice over, by `next_cut_id` (`timeops.rs`) and `next_caption_id` above, and a clip sharing either prefix would let a collision on `c<n>` silently steal an id that `next_clip_id`'s own highest-suffix scan would never see, since it only ever looks at `doc.clips`.
+`"cl<n>"` for `doc.clips`. The prefix is `cl`, not `c` - `c` belongs to `next_cut_id` (`timeops.rs`), and a shared prefix would hand out an id that `next_clip_id`'s own highest-suffix scan would never see, since it only ever looks at `doc.clips`.
 
 ### Used by
 

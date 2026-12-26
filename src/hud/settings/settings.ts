@@ -72,6 +72,7 @@ export interface ZoomSettings {
   smart_follow: boolean;
   cam_zoom_default?: CamZoomAction | null;
   camera_smoothing_ms: number;
+  auto_apply?: boolean;
 }
 
 export interface MotionSettings {

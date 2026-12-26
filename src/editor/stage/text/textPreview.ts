@@ -12,6 +12,7 @@ export const MARGIN = 0.06;
 export const RULE_W = 0.006;
 export const SLIDE_FRAC = 0.04;
 export const POP_FROM = 0.86;
+export const MAX_W = 0.88;
 
 export interface LaidText {
   main: string;
@@ -93,13 +94,15 @@ export function layOne(
 
   const st = styleOf(item.style);
   const scale = anim === "pop" ? POP_FROM + (1 - POP_FROM) * g : 1;
-  const fontPx = Math.max(oh * TEXT_SIZE_FRACS[item.size], 8) * scale;
-  const subPx = fontPx * SUB_RATIO;
   const mainChars = [...main].length;
   const subChars = sub === null ? 0 : [...sub].length;
+  const ruleW = st.rule ? oh * RULE_W : 0;
+  const ems = Math.max(mainChars, subChars * SUB_RATIO) * ADV + (st.plate ? 2 * PAD_X : 0);
+  const widest = (ow * MAX_W - ruleW * 2) / ems;
+  const fontPx = Math.min(Math.max(oh * TEXT_SIZE_FRACS[item.size], 8), widest) * scale;
+  const subPx = fontPx * SUB_RATIO;
   const textW = Math.max(mainChars * fontPx * ADV, subChars * subPx * ADV);
   const padX = st.plate ? 2 * fontPx * PAD_X : 0;
-  const ruleW = st.rule ? oh * RULE_W : 0;
   const blockW = textW + padX + ruleW * 2;
   const blockH = fontPx * LINE_H + (sub === null ? 0 : subPx * LINE_H) + (st.plate ? 2 * fontPx * PAD_Y : 0);
 

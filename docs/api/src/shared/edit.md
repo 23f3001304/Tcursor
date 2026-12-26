@@ -16,7 +16,7 @@ Discriminated union describing what a zoom region focuses on.
 ### Used by
 
 - `src/shared/edit.ts` - field `Zoom.target`.
-- `src/shared/ipc.ts` - appears in `EditOp` variant `update_zoom`'s `target?` field.
+- `src/shared/editOps.ts` - the `target?` field of `update_zoom`.
 
 ## Zoom
 
@@ -46,7 +46,7 @@ One zoom segment within a recording.
 - `scale: number` - zoom multiplier (e.g., `2.0` = 2x zoom). *Why a raw float:* matches the Rust `f64` field; lets the exporter multiply the frame transform matrix directly.
 - `easing: string` - easing function name (e.g., `"ease_in_out"`) passed verbatim to the renderer. *Why a string rather than an enum:* allows new easing names to be added on the Rust side without a TS schema change.
 - `zoom_in_ms` / `zoom_out_ms: number` - independent ease-in and ease-out durations within the zoom's span, edited via `ZoomInspector`'s "Zoom in"/"Zoom out" fields (and its Subtle/Balanced/Punchy presets). *Why split from a single duration:* a punchy zoom-in paired with a slower zoom-out (or vice versa) is a distinct, common feel that one symmetric duration can't express.
-- `layer: number` - stacking index among zooms. Assigned by `layoutRegions` (`src/editor/timeline/model/layers.ts`) for timeline row placement, and read by `resolveCamAction` (`src/editor/stage/camera/camZoomAction.ts`) to pick which of several time-overlapping zooms' `cam_action` governs the webcam - the highest layer wins, ties going to the last one, mirroring the Rust `max_by_key`.
+- `layer: number` - stacking index among zooms. The timeline places the block on that row (`src/editor/timeline/model/blocks.ts`), and it is read by `resolveCamAction` (`src/editor/stage/camera/camZoomAction.ts`) to pick which of several time-overlapping zooms' `cam_action` governs the webcam - the highest layer wins, ties going to the last one, mirroring the Rust `max_by_key`.
 - `cam_action?: CamZoomAction | null` - per-zoom webcam override; absent or `null` inherits the global `ZoomSettings.cam_zoom_default`. Set via the `set_zoom_cam_action` op.
 - `smart_typing?: boolean` - smart typing duration: the end follows the typing after the start. Set through `update_zoom`'s `smart_typing`; the backend refits `end_ms` on that op and on every later start move (`ops::smart_zoom`), so the value on the wire is always a concrete `end_ms`. Absent on docs written before it, meaning fixed.
 - `easing_out?: string | null` - the ZOOM-OUT ramp's curve (M3). Absent or `null` means "the same curve as `easing`", which is what every doc written before this field existed carries and exactly today's behaviour. Rust omits the key entirely (`skip_serializing_if`) whenever the two ramps agree, so a project that never splits them writes the JSON it always did; `presetOf` (`src/editor/motion/presets.ts`) reads a missing value as "same as `easing`" for the same reason. Written through `update_zoom`'s `easing_out`.
@@ -55,18 +55,19 @@ One zoom segment within a recording.
 
 - `src/shared/edit.ts` - field `EditDoc.zooms`.
 - `src/shared/ipc.ts` - `getEdit` and `applyEditOp` return `EditDoc` which contains `zooms: Zoom[]`.
-- `src/editor/inspectors/ZoomInspector.tsx` - edits `scale`, `start_ms`/`end_ms`, `zoom_in_ms`/`zoom_out_ms`, `easing`, and `target` via `update_zoom` patches.
+- `src/editor/inspectors/zoom/ZoomInspector.tsx` - edits `scale`, `start_ms`/`end_ms`, `zoom_in_ms`/`zoom_out_ms`, `easing`, and `target` via `update_zoom` patches.
 - `src/editor/stage/camera/camZoomAction.ts` - `resolveCamAction` reads `layer` and `cam_action` to resolve the webcam's behavior during overlapping zooms.
 
 ## Cut
 
 ```ts
-export interface Cut { start_ms: number; end_ms: number }
+export interface Cut { id: string; start_ms: number; end_ms: number }
 ```
 
 A time range to remove from the exported video.
 
-- `start_ms: number` - start of the cut in playback milliseconds. *Why no id:* cuts are applied as a set by the exporter; they are not referenced individually by ops (use `add_cut` to append, `set_trim` to adjust the in/out points).
+- `id: string` - `update_cut` and `remove_cut` refer to a cut by it.
+- `start_ms: number` - start of the cut in playback milliseconds.
 - `end_ms: number` - end of the cut; frames in `[start_ms, end_ms)` are dropped from the export.
 
 ### Used by
@@ -142,8 +143,8 @@ A time range in which a specific output layout (screen-only, picture-in-picture,
 ### Used by
 
 - `src/shared/edit.ts` - field `EditDoc.layout`.
-- `src/shared/ipc.ts` - present in `EditDoc`; the `add_layout_seg` / `update_layout_seg` / `remove_layout_seg` `EditOp` variants add, patch, and delete segments by id.
-- `src/editor/inspectors/LayoutInspector.tsx` - edits a segment's fields (including `transition_ms`/`easing`) via `update_layout_seg`, and deletes it via `remove_layout_seg`.
+- `src/shared/editOps.ts` - `add_layout_seg`, `update_layout_seg` and `remove_layout_seg` add, change and delete segments by id.
+- `src/editor/inspectors/layout/LayoutInspector.tsx` - edits a segment's fields (including `transition_ms`/`easing`) via `update_layout_seg`, and deletes it via `remove_layout_seg`.
 - `src/editor/timeline/model/layoutTrack.ts` - `layoutAt` cross-fades between segments' resolved panel rects for the preview, honoring each segment's own `transition_ms`/`easing`.
 
 ## Trim
@@ -172,8 +173,9 @@ Output frame aspect ratio - mirrors Rust `export::types::Aspect`. `"source"` (th
 
 ### Used by
 
-- `src/shared/edit.ts` - field `EditDoc.aspect`; `EditOp` variant `set_aspect`.
-- `src/editor/stage/transport/Transport.tsx` - the aspect chip cycles through all 5 values and calls `set_aspect`.
+- `src/shared/edit.ts` - field `EditDoc.aspect`.
+- `src/shared/editOps.ts` - the `set_aspect` variant.
+- `src/editor/shell/top/videoShape.ts` - the names in the top bar's shape menu, which sends `set_aspect`.
 
 ## resolveTrim
 
@@ -194,9 +196,8 @@ Effective trim range against the clip's real duration - mirrors Rust `Trim::reso
 
 ### Used by
 
-- `src/editor/Editor.tsx` - clamps playback to the trim range and snaps the play-start to `inMs`.
-- `src/editor/timeline/lanes/TrimOverlay.tsx` - the dimmed head/tail regions and drag-handle positions.
-- `src/editor/hooks/doc/useTrimActions.ts` - resolves the current range once so `onTrimIn`/`onTrimOut` can reject a playhead click that would collapse or invert the trim.
+- `src/editor/Editor.tsx` - the range playback stays inside (`useEditorCallbacks` stops at its end and starts at its start).
+- `src/editor/timeline/model/blocks.ts` - the trim shown on the timeline.
 
 ## EditDoc
 
@@ -254,7 +255,7 @@ The kind of an editable effect region (mirrors the Rust `EffectKind`). `"blur"`,
 export const MASK_KINDS = ["blur", "pixelate", "highlight"] as const;
 ```
 
-The three mask `EffectKind`s, in the order the FX-lane "add mask" picker offers them. Mirrors the Rust `EffectKind::is_mask` split as a concrete list rather than a predicate, for UI that needs to enumerate rather than test.
+The three mask `EffectKind`s, in a fixed order. Mirrors the Rust `EffectKind::is_mask` split as a concrete list rather than a predicate, for UI that needs to enumerate rather than test.
 
 ## MaskKind
 
@@ -262,7 +263,7 @@ The three mask `EffectKind`s, in the order the FX-lane "add mask" picker offers 
 export type MaskKind = (typeof MASK_KINDS)[number];
 ```
 
-`"blur" | "pixelate" | "highlight"`, derived FROM the list rather than written out a second time, so adding a fourth mask kind to `MASK_KINDS` widens every signature that takes one without a second edit. The type `addMask(kind)` travels as, from the pill row through `slotProps` and `editorPanelsProps` to `useTimelineActions`.
+`"blur" | "pixelate" | "highlight"`, derived FROM the list rather than written out a second time, so adding a fourth mask kind to `MASK_KINDS` widens every signature that takes one without a second edit. 
 
 ## isMask
 
@@ -343,5 +344,5 @@ One webcam PiP keyframe on the Camera lane - a "Move mode" drag-and-drop point t
 
 - `src/shared/edit.ts` - field `EditDoc.camera_moves`.
 - `src/editor/stage/camera/cameraMoves.ts` - samples/interpolates between keyframes (`CamPose`) for the live preview.
-- `src/editor/inspectors/CameraMoveInspector.tsx` - the inspector shown when a keyframe is selected; every field maps to an `update_camera_move` patch.
-- `src/editor/timeline/lanes/CameraLane.tsx` - renders and drags keyframes on the timeline.
+- `src/editor/inspectors/camera/CameraMoveInspector.tsx` - the inspector shown when a keyframe is selected; every field maps to an `update_camera_move` patch.
+- `src/editor/timeline/model/blocks.ts` - turns keyframes into timeline blocks.

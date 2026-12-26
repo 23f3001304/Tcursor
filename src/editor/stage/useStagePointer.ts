@@ -13,7 +13,6 @@ export function useStagePointer({
   mapRef,
   timeRef,
   arranging,
-  aimMode,
   aimPoint,
   playing,
   canvasW,
@@ -21,7 +20,6 @@ export function useStagePointer({
   layout,
   track,
   tOut,
-  onZoomAt,
   onAimAt,
 }: {
   canvasRef: RefObject<HTMLCanvasElement | null>;
@@ -31,7 +29,6 @@ export function useStagePointer({
   mapRef: RefObject<TimeMap>;
   timeRef: RefObject<number>;
   arranging: boolean;
-  aimMode: boolean;
   aimPoint: [number, number] | null;
   playing: boolean;
   canvasW: number;
@@ -39,7 +36,6 @@ export function useStagePointer({
   layout: PreviewLayout | null;
   track: CamSample[];
   tOut: number;
-  onZoomAt: (x: number, y: number) => void;
   onAimAt: (x: number, y: number) => void;
 }) {
   const targetUnderPointer = (clientX: number, clientY: number) => {
@@ -55,11 +51,6 @@ export function useStagePointer({
       cam: camAt(trackRef.current, outOf(mapRef.current, timeRef.current)),
     });
   };
-  const onCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (arranging) return;
-    const t = targetUnderPointer(e.clientX, e.clientY);
-    if (t) (aimMode ? onAimAt : onZoomAt)(t[0], t[1]);
-  };
   const { liveAim, aimDrag, onReticleDown } = useReticleDrag(aimPoint, onAimAt, targetUnderPointer);
   const shownAim = liveAim ?? aimPoint;
   const reticle =
@@ -74,5 +65,5 @@ export function useStagePointer({
         })
       : null;
 
-  return { targetUnderPointer, onCanvasClick, reticle, aimDrag, onReticleDown };
+  return { targetUnderPointer, reticle, aimDrag, onReticleDown };
 }

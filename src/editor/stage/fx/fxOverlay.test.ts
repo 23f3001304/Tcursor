@@ -10,7 +10,7 @@ vi.mock("../../../shared/ipc", () => ({
   },
 }));
 
-const { requestFxOverlay } = await import("./fxOverlay");
+const { requestFxOverlay, shownClicks } = await import("./fxOverlay");
 const { resolveSpotlight, newSpotlightSimState } = await import("./spotlightPreview");
 
 const clickfx = {
@@ -40,12 +40,12 @@ const resolvedSpotlightOn = () =>
     0,
     newSpotlightSimState(),
   )!;
-const call = (fx: unknown, clicks: { t: number; x: number; y: number }[], now: number) =>
+const call = (fx: unknown, clicks: { t: number; x: number; y: number }[], now: number, out = now) =>
   requestFxOverlay(
     100,
     100,
     clicks as never,
-    now,
+    [now, out],
     [50, 50],
     resolvedSpotlightOn(),
     fx as never,
@@ -92,12 +92,18 @@ describe("requestFxOverlay (sweep-2: clicks fall back to the overlay for an unmi
     expect(sent[0].spotAlpha).toBe(1);
   });
 
+  it("moves the spotlight on the clock of the finished video, and the clicks on the recording's", async () => {
+    await call(clickfx, [{ t: 0, x: 0.5, y: 0.5 }], 300, 9000);
+    expect(sent[0].spotT).toBe(9);
+    expect(sent[0].hits[0][2]).toBeCloseTo(0.5);
+  });
+
   it("triggers a backend call from an unmirrored-style click ALONE, spotlight off (unlike a mirrored style)", async () => {
     const out = await requestFxOverlay(
       100,
       100,
       [{ t: 0, x: 0.5, y: 0.5 }] as never,
-      100,
+      [100, 100],
       null,
       null,
       clickfx,
@@ -115,7 +121,7 @@ describe("requestFxOverlay (sweep-2: clicks fall back to the overlay for an unmi
       100,
       100,
       [{ t: 0, x: 0.5, y: 0.5 }] as never,
-      100,
+      [100, 100],
       null,
       null,
       { ...clickfx, style: "ripple" },
@@ -128,7 +134,18 @@ describe("requestFxOverlay (sweep-2: clicks fall back to the overlay for an unmi
   });
 
   it("returns null with no backend call when nothing is active at all", async () => {
-    const out = await requestFxOverlay(100, 100, [] as never, 100, null, null, clickfx, identity, 1, null);
+    const out = await requestFxOverlay(
+      100,
+      100,
+      [] as never,
+      [100, 100],
+      null,
+      null,
+      clickfx,
+      identity,
+      1,
+      null,
+    );
     expect(out).toBeNull();
     expect(sent.length).toBe(0);
   });
@@ -143,4 +160,12 @@ describe("requestFxOverlay (sweep-2: clicks fall back to the overlay for an unmi
     nextResult = () => Promise.reject(new Error("ipc down"));
     await expect(call(clickfx, [{ t: 0, x: 0.5, y: 0.5 }], 100)).rejects.toThrow("ipc down");
   });
+});
+
+it("shows no click over a screen that a layout has faded away", () => {
+  const clicks = [{ t: 0, x: 0.5, y: 0.5 }];
+  const under = (screenAlpha?: number) =>
+    shownClicks(clicks, { screen: [0, 0, 1, 1], radius: 0, cam: null, canvas: [1920, 1080], screenAlpha });
+  expect([under(0), under(0.49)]).toEqual([[], []]);
+  expect([under(0.5), under(1), under(), shownClicks(clicks, null)]).toEqual(Array(4).fill(clicks));
 });

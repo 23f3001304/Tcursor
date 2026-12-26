@@ -17,8 +17,8 @@
 
 /* --- The recording voice wave (VoiceWave.tsx) -------------------------------------------------
    The one wave in the app that is filled rather than stroked, and the one that is not the app
-   accent: four closed mirrored lenses over a blue-to-violet ramp (--wave-a / --wave-b, defined per
-   theme in hud.css). Every layer takes the SAME ramp, so the deepening where two of them cross is
+   accent: four closed mirrored lenses over a blue-to-cyan ramp (--wave-a / --wave-b, set in
+   hud.css from the editor tokens). Every layer takes the SAME ramp, so the deepening where two of them cross is
    two translucent fills compositing and never a third colour painted in. No glow: at four
    overlapping layers a drop-shadow only muddies the crossings the shape is built to show.
    Geometry is entirely voiceWave.ts's; CSS here decides colour and nothing else. */
@@ -36,18 +36,6 @@
    meter must not imply capture, so the colour drains out of it and only the resting line is left. */
 .w-voice.stale .w-layer { fill: var(--e-line-strong, rgba(0, 0, 0, 0.16)); fill-opacity: 0.35; }
 .w-voice.stale .w-cap { fill: var(--e-dim); }
-
-/* --- Processing / export sweep (SweepWave.tsx) ------------------------------------------------ */
-.w-sweep { color: var(--e-primary, #ef4444); }
-.w-sweep.ai { color: var(--e-ai, #7c6cf0); }
-.w-sweep .w-dot { fill: currentColor; }
-.w-sweep .w-check { fill: none; stroke: var(--e-ok, #22c55e); stroke-width: 2.5px;
-  stroke-linecap: round; stroke-linejoin: round; }
-/* The director's sweep sits above the Stop pill, anchored to `.e-stagetoast` exactly the way the
-   pill is (that container is a flex row holding the stage, so anything in flow here would become
-   a sibling column of it). `bottom: 102px` clears the pill's own 60px offset plus its height. */
-.w-director { position: absolute; left: 0; right: 0; bottom: 102px; margin: 0 auto; width: fit-content;
-  z-index: 49; display: flex; justify-content: center; pointer-events: none; }
 
 /* --- Idle wave (IdleWave.tsx), the generic spinner's replacement ------------------------------ */
 .w-idle { color: currentColor; flex: none; }

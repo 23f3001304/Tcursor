@@ -80,6 +80,14 @@ export const POP_FROM = 0.86;
 
 The scale a `pop` starts from, growing to 1 so it never overshoots.
 
+## MAX_W
+
+```ts
+export const MAX_W = 0.88;
+```
+
+The widest a text block may be, as a fraction of the frame's width. The sizes are fractions of the frame's height, so without it a sentence in a tall frame ran off both sides. Mirrors Rust `textlayout::MAX_W`.
+
 ## LaidText
 
 ```ts
@@ -108,7 +116,7 @@ Lay one text item out at one instant on the output clock, or `null` if it should
 1. **Nothing to draw** - `null` outside the half-open span `[start_ms, end_ms)`, and `null` when the trimmed main AND the trimmed sub are both empty (nothing at all, not a bare plate).
 2. **The two ramps** - `p` and `q` are the clamped in and out progresses, `g = min(ease(p), ease(q))`, and **the governing animation is `anim_in` when `eIn <= eOut` and `anim_out` otherwise**, which is whichever ramp produced the minimum. `min` is what lets an in plus an out longer than the span simply never reach full instead of snapping.
 3. **What each animation does** - fade takes `alpha = g`; slide adds `shift = (1 - g) * oh * SLIDE_FRAC * dir`, where `dir` points at the anchor's own edge and is zero at the centre; pop scales from `POP_FROM`; typewriter is at full strength from its first frame and only fades at the very end. `reveal` keys on **`anim_in`**, not on the governing animation, so the out-ramp cannot un-type a finished line.
-4. **`scale` is applied to `fontPx` before the block is measured**, so a centre anchor grows about its centre and an edge anchor pins its edge. Nothing downstream re-applies it.
+4. **The size** is the item's rung of the frame's height, floored at 8 px and then shrunk, if it must be, until the whole block (the longer line, the plate's padding, the rule) fits `MAX_W` of the frame's width. **`scale` is applied to `fontPx` before the block is measured**, so a centre anchor grows about its centre and an edge anchor pins its edge. Nothing downstream re-applies it.
 5. **The rule is on the left** for a left or centre anchor and on the right for a right anchor, and reserves `2 * oh * RULE_W` of block width so the run clears it by one rule width.
 
 ### Inputs
@@ -128,6 +136,7 @@ Lay one text item out at one instant on the output clock, or `null` if it should
 - `returns null outside the span and for an empty item`.
 - `reveals a typewriter on the same fixed cadence` - 0, 10, 20, 40, 40 characters, the same five instants the Rust test uses.
 - `keeps array order and drops the ones that are not live`.
+- `is made to fit a ... frame` and `is left alone in a wide frame` (`textFit.test.ts`, ported from `textlayout_tests.rs`) - a 32-character title at every anchor of a tall and a square frame, and the untouched size on 1920x1080.
 
 ## laidTexts
 

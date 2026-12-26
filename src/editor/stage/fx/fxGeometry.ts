@@ -25,8 +25,8 @@ export function fxFrameGeometry(
   const dw = lay ? lay.screen[2] * fxW : fxW - 2 * pad,
     dh = lay ? lay.screen[3] * fxH : fxH - 2 * pad;
   const scale = Math.max(cam.scale, 0.01);
-  const cw = Math.max(1, Math.round(fxW / scale)),
-    ch = Math.max(1, Math.round(fxH / scale));
+  const cw = Math.max(1, fxW / scale),
+    ch = Math.max(1, fxH / scale);
   const camPxX = dx + cam.cx * dw,
     camPxY = dy + cam.cy * dh;
   const cx0 = Math.min(Math.max(camPxX - cw / 2, 0), Math.max(0, fxW - cw));

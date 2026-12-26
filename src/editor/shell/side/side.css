@@ -1,0 +1,98 @@
+/* The sidebar: a rail of sections, and one page that follows what you picked.
+
+   `.e-slab` is one shape drawn behind both, so the lit tile runs into the page with no seam.
+
+   One set of distances for every page. The title and everything under it start 16px from the page's
+   left edge and end 16px from its right edge (6px of padding plus the 10px the scrollbar always keeps).
+   Things that belong together sit 8px apart, groups 16px apart. The rail is 96px: an 80px tile with 8px
+   on each side. A page never sets its own outer padding or margin; `.e-group` and `.e-roll` do. */
+
+.e-side { position: relative; grid-area: 1 / 1 / 3 / 2; margin-top: 8px; display: grid; grid-template: minmax(0, 1fr) / 96px minmax(0, 1fr);
+  min-height: 0; container: side / size; z-index: 3; }
+.e-side::before { content: ""; position: absolute; inset: 0; border-radius: var(--e-r-xl); background: var(--e-side-glass);
+  backdrop-filter: blur(30px) saturate(1.5); box-shadow: 0 0 0 1px var(--e-slab-edge-2) inset, var(--e-drop); }
+.e-side.shut { grid-template-columns: 96px; }
+.e-slab { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 8px rgb(0 0 0 / .2)); pointer-events: none; }
+
+/* The buttons start at the top, level with the page beside them, and share the height, so every section is
+   always in sight. They never move: picking something lights the section it belongs to.
+   A name sits close under its own icon and at least three times as far from the next one. */
+.e-rail { --tile: clamp(44px, calc((100cqh - 16px - (var(--n) - 1) * 2px) / var(--n)), 80px); position: relative; display: flex; flex-direction: column; gap: clamp(2px, calc((100cqh - 16px - var(--n) * var(--tile)) / (var(--n) - 1)), 16px);
+  min-height: 0; padding: 8px 0; overflow: hidden; }
+.e-rail button { flex: none; display: grid; justify-items: center; align-content: center; gap: clamp(2px, calc(var(--tile) * .075), 6px); height: var(--tile); width: 80px; margin-left: 8px; padding: 0;
+  border: 0; border-radius: var(--e-r-lg); background: none; color: var(--e-mut); }
+.e-rail button[aria-current="true"] { color: var(--e-fg); }
+.e-rail-name { font-size: 11px; line-height: 14px; font-weight: 500; letter-spacing: .01em; transition: color 180ms; }
+.e-rail .e-tile { width: clamp(24px, calc(var(--tile) * .5), 40px); height: clamp(24px, calc(var(--tile) * .5), 40px); border-radius: 30%; }
+.e-rail .e-glyph { width: 66%; height: 66%; }
+
+/* Too short for both: the names go before they crowd the icons, and the page still says where you are. */
+@container side (max-height: 380px) {
+  .e-rail-name { display: none; }
+  .e-rail .e-tile { width: 32px; height: 32px; }
+}
+
+.e-tile { --c: 150 168 205; --on: var(--e-tile-grey); position: relative; display: grid; place-items: center; width: 40px; height: 40px;
+  border-radius: 12px; background: linear-gradient(rgb(var(--c) / .36), rgb(var(--c) / .16)); background-size: cover; background-position: center;
+  box-shadow: 0 1px 0 rgb(255 255 255 / .22) inset, 0 0 0 1px var(--e-slab-edge-2) inset, 0 4px 10px -2px rgb(0 0 0 / .3);
+  transition: box-shadow 260ms, filter 120ms; }
+.e-tile::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--on); opacity: 0; transition: opacity 220ms;
+  box-shadow: 0 1px 0 rgb(255 255 255 / .55) inset, 0 0 0 1px rgb(255 255 255 / .14) inset; }
+.t-background { --on: none; }
+.t-camera, .t-layout { --c: 50 205 140; --on: var(--e-tile-green); }
+.t-captions { --c: 255 170 60; --on: var(--e-tile-amber); }
+.t-sound { --c: 60 195 230; --on: var(--e-tile-cyan); }
+.t-zoom { --c: 100 136 255; --on: var(--e-tile-blue); }
+.t-speed { --c: 70 220 196; --on: var(--e-tile-teal); }
+.t-effects, .t-text, .t-blur, .t-pixelate, .t-highlight, .t-spotlight { --c: 255 90 140; --on: var(--e-tile-pink); }
+.e-tile .e-glyph { position: relative; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .28)); }
+.e-rail button:hover:not([aria-current="true"]) > .e-tile { filter: brightness(1.14); }
+[aria-current="true"] > .e-tile::before, .e-tile.lit::before { opacity: 1; }
+[aria-current="true"] > .e-tile { box-shadow: 0 8px 18px -4px rgb(var(--c) / .6); }
+[aria-current="true"] > .e-tile .e-glyph, .e-tile.lit .e-glyph, .t-background .e-glyph { fill: var(--e-on-fill); stroke: var(--e-on-fill); }
+.e-glyph .g-cut { fill: rgb(74 90 102); stroke: none; }
+.e-glyph .g-cut.soft { opacity: .3; }
+.e-glyph .g-ring { opacity: 0; }
+.e-glyph * { transform-box: fill-box; transform-origin: center; }
+
+.e-page { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.e-page-head { flex: none; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 8px 0 16px; }
+.e-page-head h2 { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; white-space: nowrap;
+  font-size: var(--e-text-title-size); line-height: 22px; font-weight: var(--e-text-title-weight); letter-spacing: -.005em; }
+.e-page-head .e-tile { flex: none; width: 24px; height: 24px; border-radius: 7px; }
+.e-page-time { color: var(--e-mut); font-size: 12px; white-space: nowrap; }
+.e-roll { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-gutter: stable; padding: 4px 6px 24px 16px;
+  mask: linear-gradient(transparent, black 4px, black calc(100% - 20px), transparent); }
+.e-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.e-roll > div > .e-group + .e-group { margin-top: 16px; }
+.e-roll h3 { margin: 0; font-size: 13px; line-height: 20px; font-weight: 600; }
+.e-more-inner > h3, .e-group > h3:not(:first-child) { margin-top: 8px; }
+.e-roll p { margin: 0; color: var(--e-mut); }
+
+.e-roll::-webkit-scrollbar, .e-scroll::-webkit-scrollbar { width: 10px; }
+.e-roll::-webkit-scrollbar-thumb, .e-scroll::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 5px; background: var(--e-line-strong) padding-box; }
+.e-roll::-webkit-scrollbar-thumb:hover, .e-scroll::-webkit-scrollbar-thumb:hover { background: var(--e-dim) padding-box; }
+
+.e-blank { display: grid; justify-items: center; gap: 14px; padding: 28px 8px; text-align: center; }
+.e-blank .e-tile { width: 56px; height: 56px; border-radius: 17px; }
+
+.e-side-edge { position: absolute; top: 12px; bottom: 12px; right: -8px; width: 10px; z-index: 4; cursor: ew-resize; touch-action: none; }
+.e-side-edge::after { content: ""; position: absolute; left: 3px; top: 50%; width: 3px; height: 36px; margin-top: -18px; border-radius: 2px;
+  background: var(--e-line-strong); transition: background-color 140ms; }
+.e-side-edge:hover::after, .e-side-edge:active::after { background: var(--e-mut); }
+
+@media (prefers-reduced-motion: no-preference) {
+  [aria-current="true"] > .e-tile .g-win { animation: e-win 900ms cubic-bezier(.3, 1.3, .5, 1); }
+  [aria-current="true"] > .e-tile .g-arrow { animation: e-tap 700ms ease-out; }
+  [aria-current="true"] > .e-tile .g-ring { animation: e-ring 700ms 140ms ease-out; }
+  [aria-current="true"] > .e-tile .g-head { animation: e-nod 800ms ease-in-out; }
+  [aria-current="true"] > .e-tile .g-say rect { animation: e-say 900ms ease-in-out calc(var(--i, 0) * 110ms); }
+  [aria-current="true"] > .e-tile .g-bars rect { animation: e-beat 640ms ease-in-out calc(var(--i, 0) * 70ms) 2; }
+  .e-glyph rect:nth-child(2) { --i: 1; } .e-glyph rect:nth-child(3) { --i: 2; } .e-glyph rect:nth-child(4) { --i: 3; } .e-glyph rect:nth-child(5) { --i: 4; }
+}
+@keyframes e-win { 40% { transform: scale(.78); } }
+@keyframes e-tap { 25% { transform: scale(.82); } 60% { transform: scale(1.06); } }
+@keyframes e-ring { 0% { opacity: .9; transform: scale(.2); } to { opacity: 0; transform: scale(1.5); } }
+@keyframes e-nod { 30% { transform: translateY(-1.4px); } 60% { transform: translateY(.8px); } }
+@keyframes e-say { 0%, to { opacity: 1; } 35% { opacity: .25; transform: scaleX(.6); } }
+@keyframes e-beat { 50% { transform: scaleY(.42); } }

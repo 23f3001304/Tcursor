@@ -13,10 +13,6 @@ export function playbackAction(map: TimeMap, tMs: number): PlaybackAction {
   return { seekTo: nextShown(map, tMs)?.clipStart ?? null, rate };
 }
 
-/** True when a jump from `prevMs` to `tMs` is the preview skipping a cut (the tick that triggered the
- *  seek saw a clip time at or just past the cut's start, and this tick landed on its end), so the
- *  trail and spotlight sims must NOT reset the way they do for a real seek: the export never saw
- *  those frames either and keeps its state across them. */
 export function isCutJump(map: TimeMap, prevMs: number, tMs: number, frameMs = FRAME_MS): boolean {
   const segs = map.segments;
   for (let i = 1; i < segs.length; i++) {
@@ -26,6 +22,13 @@ export function isCutJump(map: TimeMap, prevMs: number, tMs: number, frameMs = F
       return true;
   }
   return false;
+}
+
+export function skipsSource(map: TimeMap, prevMs: number, tMs: number): boolean {
+  const segs = map.segments;
+  const at = (ms: number) => segs.findIndex((s) => s.clipStart <= ms && ms < s.clipEnd);
+  const [from, to] = [at(prevMs), at(tMs)];
+  return from >= 0 && segs.some((s, i) => i > from && i <= to && s.clipStart !== segs[i - 1].clipEnd);
 }
 
 export const NATURAL_TICK_MAX_DELTA_MS = 500;

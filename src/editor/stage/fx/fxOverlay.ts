@@ -1,16 +1,20 @@
-import type { ClickSample } from "../../../shared/ipc";
+import type { ClickSample, PreviewLayout } from "../../../shared/ipc";
 import { previewFxOverlay, type FxOverlayParams } from "../../../shared/ipc";
 import type { ClickFxSettings } from "../../../hud/settings/settings";
 import type { ResolvedSpotlight } from "./spotlightPreview";
+import { HIDDEN_PANEL_ALPHA } from "../mask/maskPreview";
 import { activeRippleHits, overlayNeedsClicks } from "./ripplePreview";
 
 export type FxCamRect = { rect: [number, number, number, number]; radius: number } | null;
+
+export const shownClicks = (clicks: ClickSample[], lay: PreviewLayout | null): ClickSample[] =>
+  (lay?.screenAlpha ?? 1) < HIDDEN_PANEL_ALPHA ? [] : clicks;
 
 export async function requestFxOverlay(
   ow: number,
   oh: number,
   clicks: ClickSample[],
-  now: number,
+  [now, out]: [number, number],
   cursorPx: [number, number] | null,
   resolved: ResolvedSpotlight | null,
   clickfx: ClickFxSettings,
@@ -50,7 +54,7 @@ export async function requestFxOverlay(
     params.spotAlpha = resolved!.alpha;
     params.spotMode = resolved!.mode;
     params.spotTint = resolved!.tint;
-    params.spotT = now / 1000.0;
+    params.spotT = out / 1000;
     if (camRect) {
       params.camRect = camRect.rect;
       params.camRadius = camRect.radius;

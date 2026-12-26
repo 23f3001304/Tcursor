@@ -1,7 +1,14 @@
 import type { CSSProperties, RefObject, SyntheticEvent } from "react";
-import { IconAlertTriangle } from "@tabler/icons-react";
+import { StageNotice } from "./StageNotice";
 
-export const MEDIA_ERR = ["", "aborted", "network", "decode", "src not supported (asset protocol blocked?)"];
+const WHY: Record<number, string> = {
+  1: "Loading stopped before it finished.",
+  2: "The file could not be read from the disk.",
+  3: "The video is damaged or uses a format this computer cannot play.",
+  4: "The file is missing, or this computer cannot play it.",
+};
+export const mediaError = (code: number | undefined): string =>
+  WHY[code ?? 0] ?? "Something went wrong while opening the video.";
 
 const HIDDEN: CSSProperties = {
   position: "absolute",
@@ -89,16 +96,7 @@ export function StageMedia({
         />
       )}
       {audioSrc && <audio ref={audioRef} src={audioSrc} preload="auto" />}
-      {err && (
-        <div className="e-media-err" style={{ position: "absolute", inset: 0 }}>
-          <IconAlertTriangle size={22} />
-          <p className="e-media-err-title">Preview failed to load</p>
-          <p className="e-media-err-reason">{err}</p>
-          <button type="button" className="e-modal-btn" onClick={onRetry}>
-            Retry
-          </button>
-        </div>
-      )}
+      {err && <StageNotice title="The video did not open" text={err} onRetry={onRetry} />}
     </>
   );
 }

@@ -1,0 +1,47 @@
+/* The pictures on the pages of a picked thing: a movement, a spotlight look, a layout, a camera shape,
+   a text style, a place in the picture. Imported by shell/side/ItemPage.tsx. Distances are not set
+   here; `side.css` holds them for every page. */
+
+.e-ramp { width: 60px; height: 38px; fill: none; stroke: var(--e-zoom); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+.e-beam { --dark: rgb(6 8 14 / .76); --sheet: repeating-linear-gradient(rgb(20 30 60 / .5) 0 2px, transparent 2px 7px) 0 5px, linear-gradient(120deg, rgb(120 164 240), rgb(170 208 246) 55%, rgb(244 200 180));
+  background: var(--sheet); }
+.e-beam::before, .e-beam::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.e-beam::before { background: var(--dark); mask: radial-gradient(circle, transparent 12px, black 13px); }
+.beam-blur { background: linear-gradient(120deg, rgb(120 164 240), rgb(170 208 246) 55%, rgb(244 200 180)); }
+.beam-blur::before { background: rgb(6 8 14 / .48); }
+.beam-blur::after { background: var(--sheet); clip-path: circle(12.5px); }
+.beam-halo::after { inset: auto; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; box-sizing: border-box; border: 2px solid; border-radius: 50%; box-shadow: 0 0 10px 1px, 0 0 6px inset; }
+.beam-breathing::before { mask: none; background: radial-gradient(circle, transparent 8px, rgb(6 8 14 / .28) 9px 12px, rgb(6 8 14 / .52) 13px 16px, var(--dark) 17px); }
+.beam-nebula::before { background: radial-gradient(circle at 10% 90%, color-mix(in srgb, currentColor 85%, transparent), transparent 50%),
+  radial-gradient(circle at 92% 6%, color-mix(in srgb, currentColor 75%, transparent), transparent 46%), var(--dark); }
+.beam-vignette::before { mask: none; background: radial-gradient(ellipse 60% 74%, transparent 45%, rgb(6 8 14 / .88)); }
+
+.e-mini { position: relative; width: 64px; height: 36px; border-radius: 6px; background: var(--e-well-hi); overflow: hidden; }
+.e-mini i { position: absolute; border-radius: 3px; }
+.mini-scr { background: linear-gradient(var(--e-g-blue-1), var(--e-g-blue-2)); opacity: .75; }
+.mini-cam { background: linear-gradient(var(--e-g-green-1), var(--e-g-green-2)); box-shadow: 0 0 0 1px var(--e-well-hi); }
+
+.e-cam-form { width: 22px; height: 22px; background: linear-gradient(var(--e-g-green-1), var(--e-g-green-2)); }
+.form-circle { border-radius: 50%; }
+.form-rounded { border-radius: 7px; }
+.form-rect { border-radius: 2px; }
+.form-layout { border: 2px dashed var(--e-cam); border-radius: 7px; background: none; }
+
+.e-aa { display: grid; place-items: center; background: linear-gradient(rgb(63 80 92), rgb(33 42 51)); color: var(--e-on-fill); }
+.e-aa b { font-size: 15px; line-height: 20px; font-weight: 640; }
+.aa-clean b { text-shadow: 0 1px 4px rgb(0 0 0 / .8); }
+.aa-plate b { padding: 1px 6px; border-radius: 5px; background: rgb(0 0 0 / .62); }
+.aa-accent b { color: rgb(146 172 255); text-shadow: 0 1px 4px rgb(0 0 0 / .8); }
+.aa-bar b { padding-left: 6px; box-shadow: -3px 0 0 rgb(146 172 255); }
+
+.e-places { display: grid; grid-template: repeat(3, 1fr) / repeat(3, minmax(0, 1fr)); height: 108px; padding: 3px; border-radius: var(--e-r); background: var(--e-well); box-shadow: var(--e-well-edge); }
+.e-places button { display: grid; place-items: center; min-width: 0; padding: 0; border: 0; border-radius: 7px; background: none; transition: background-color 120ms; }
+.e-places button:hover { background: var(--e-fill); }
+.e-places button::before { content: ""; width: 6px; height: 6px; border-radius: 3px; background: var(--e-dim); }
+.e-places [aria-checked="true"]::before { width: 28px; height: 8px; border-radius: 4px; background: var(--e-pick); }
+
+.e-words { display: flex; flex-wrap: wrap; gap: 4px; }
+.e-words button { height: 28px; max-width: 100%; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; border-radius: var(--e-r-sm);
+  background: var(--e-fill); box-shadow: var(--e-lift); color: var(--e-fg); font-size: 13px; line-height: 20px; }
+.e-words button:hover { background: var(--e-fill-2); }

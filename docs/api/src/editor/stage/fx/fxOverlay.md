@@ -2,7 +2,7 @@
 
 Builds the backend FX-overlay request (spotlight + video-fx, and click ripples for an unmirrored style) from the current preview state and calls the `preview_fx_overlay` Tauri command, which renders it with the same renderer the export would use for that frame (`with_fx` → `select_fx`). Returning `null` early - FX disabled, or nothing active - skips the IPC round-trip entirely.
 
-**Click ripples are conditional on the active style (sweep-2).** They used to ALWAYS be part of this request, mapped through `mapFn` and sent as `hits`, refreshed only at this call's `FX_BUCKET_MS` cadence with single-flight gating - the highest-frequency element on screen getting the coarsest, laggiest update rate. `ripplePreview.ts`'s `stylesMirrored` styles (Ripple - the default - plus Shockwave and Pulse) now draw straight on the preview canvas every `useCompositeLoop` tick instead, and are EXCLUDED from this request (`overlayNeedsClicks` returns `false` for them). The other three click-fx styles (Glow/Neon/Particles) are NOT mirrored, so `overlayNeedsClicks` returns `true` for them and this request keeps building their `hits` exactly as before this pass - laggy at `FX_BUCKET_MS` cadence, but still visible in the live preview, not a silent regression to nothing.
+**Click ripples are conditional on the active style (sweep-2).** They used to ALWAYS be part of this request, mapped through `mapFn` and sent as `hits`, refreshed only at this call's `FX_BUCKET_MS` cadence with single-flight gating - the highest-frequency element on screen getting the coarsest, laggiest update rate. `ripplePreview.ts`'s `stylesMirrored` styles (Ripple - the default - plus Shockwave and Pulse) now draw straight on the preview canvas on every painted tick instead, and are EXCLUDED from this request (`overlayNeedsClicks` returns `false` for them). The other three click-fx styles (Glow/Neon/Particles) are NOT mirrored, so `overlayNeedsClicks` returns `true` for them and this request keeps building their `hits` exactly as before this pass - laggy at `FX_BUCKET_MS` cadence, but still visible in the live preview, not a silent regression to nothing.
 
 This file holds no effect *logic* otherwise: everything it does is resolve which spotlight/video-fx/click values to send.
 
@@ -15,6 +15,8 @@ This file holds no effect *logic* otherwise: everything it does is resolve which
 - `returns null with no backend call for a mirrored-style click ALONE, spotlight off` - the actual win: a Ripple/Shockwave/Pulse click no longer triggers this "hottest command" (`useCompositeLoop.md`) at all.
 - `excludes click hits for Pulse, mirrored client-side since the click-fx look pass` - Pulse joined `stylesMirrored` when the click styles were reworked, so it must not be drawn twice (once here, once on the canvas).
 - `returns null with no backend call when nothing is active at all` / `renders nothing at all when fx are disabled, spotlight included`.
+- `moves the spotlight on the clock of the finished video, and the clicks on the recording's`.
+- `rejects (does not resolve null) when the backend call fails`.
 
 ## FxCamRect
 
@@ -27,14 +29,24 @@ The active camera panel's rect in the same FX-render pixel space as everything e
 ### Used by
 
 - `src/editor/stage/fx/fxOverlay.ts` (`requestFxOverlay`) - the `camRect` parameter's type.
-- `src/editor/hooks/stage/useCompositeLoop.ts` - computes this from `frameLayout.cam` (the webcam PiP is a fixed, unzoomed overlay, so its rect is the layout fraction applied directly, not the zoom-crop projection `mapFn` uses).
+- `src/editor/hooks/stage/fxRequestTick.ts` - computes this with `fxCamRect` from `frameLayout.cam` (the webcam PiP is a fixed, unzoomed overlay, so its rect is the layout fraction applied directly, not the zoom-crop projection `mapFn` uses).
+
+## shownClicks
+
+```ts
+export const shownClicks: (clicks: ClickSample[], lay: PreviewLayout | null) => ClickSample[]
+```
+
+The clicks to draw this frame: all of them, or none while the screen panel is hidden (its opacity below `HIDDEN_PANEL_ALPHA`, the limit a mask uses too). A click happens on the screen, so over a full-frame webcam its ring would hang in the air. Mirrors `screen_shown` in the export's `fx_state_at`. `overlayDraw.ts` calls it once and hands the result to the mirrored ripples and to `requestFxOverlay`, so no style is left out. The spotlight stays, as in the export.
+
+- `shows no click over a screen that a layout has faded away`
 
 ## requestFxOverlay
 
 ```ts
 export async function requestFxOverlay(
   ow: number, oh: number,
-  clicks: ClickSample[], now: number,
+  clicks: ClickSample[], [now, out]: [number, number],
   cursorPx: [number, number] | null,
   resolved: ResolvedSpotlight | null,
   clickfx: ClickFxSettings,
@@ -47,7 +59,7 @@ export async function requestFxOverlay(
 ### Inputs
 
 - `ow`, `oh` - the overlay's render resolution (the caller may request less than the full canvas size to cut backend cost; the returned image upscales cleanly on blit).
-- `clicks`, `now` - the click track and current time; used to build hits ONLY when `overlayNeedsClicks(clickfx.style)` is true (`ripplePreview.ts`) - a mirrored style's clicks never reach this function's `hits` array at all.
+- `clicks`, `[now, out]` - the click track, and this moment on the clock of the recording and of the finished video. The spotlight's own movement (breathing, nebula) runs on `out`, as in the export, so it keeps its pace through a speed change. `now` is used to build hits ONLY when `overlayNeedsClicks(clickfx.style)` is true (`ripplePreview.ts`) - a mirrored style's clicks never reach this function's `hits` array at all.
 - `cursorPx` - the zoom-projected cursor position in the *same* `ow`x`oh` space, or `null`.
 - `resolved` - the spotlight **already resolved** by the caller's own `resolveSpotlight(...)` call for this exact frame; `null`/inactive skips the spotlight entirely. This function does not call `resolveSpotlight` itself - `resolveSpotlight` mutates a `SpotlightSimState` in place (region handoff/transition tracking), so it must run exactly once per composite tick, not once here and once in the caller's cache-key computation (that double call used to double-advance the same stateful sim for no benefit, since both calls always used the same `now`).
 - `clickfx` - the recording's click-FX settings (style/color/intensity/enabled/`spotlight_dim_camera`).

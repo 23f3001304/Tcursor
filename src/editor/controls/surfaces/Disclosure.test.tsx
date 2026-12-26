@@ -95,8 +95,8 @@ describe("Disclosure", () => {
     expect(localStorage.getItem("tcursor.panel.more.panelx")).toBe("0");
   });
 
-  it("labels itself More unless the caller says otherwise", () => {
+  it("labels itself Fine-tune unless the caller says otherwise", () => {
     show();
-    expect(head().textContent).toBe("More");
+    expect(head().textContent).toBe("Fine-tune");
   });
 });

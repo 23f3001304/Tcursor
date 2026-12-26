@@ -3,7 +3,7 @@ import type { Settings } from "../hud/settings/settings";
 export type ZoomTarget = "cursor" | { fixed: { x: number; y: number } };
 
 export type { CamZoomAction } from "../hud/settings/settings";
-export type { EditOp } from "./editOps";
+export type { CopyAt, EditOp } from "./editOps";
 export type { TextAnchor, TextAnim, TextItem, TextKind, TextSize } from "./editText";
 export { TEXT_SIZE_FRACS } from "./editText";
 export type { Clip } from "./editClips";

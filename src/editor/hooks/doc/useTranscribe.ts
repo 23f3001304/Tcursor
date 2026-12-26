@@ -12,6 +12,7 @@ export interface Transcribe {
   error: string | null;
   download: (id: string) => void;
   transcribe: () => void;
+  write: (modelId: string) => void;
 }
 
 export function useTranscribe(folder: string, onDone?: () => void): Transcribe {
@@ -21,6 +22,8 @@ export function useTranscribe(folder: string, onDone?: () => void): Transcribe {
   const [error, setError] = useState<string | null>(null);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
+  const writeAfter = useRef(false);
+  const startRef = useRef(() => {});
 
   const refreshModels = useCallback(() => {
     whisperModels()
@@ -50,8 +53,11 @@ export function useTranscribe(folder: string, onDone?: () => void): Transcribe {
       setPhase("idle");
       setPct(0);
       refreshModels();
+      if (writeAfter.current) startRef.current();
+      writeAfter.current = false;
     });
     on<string>("asr-download-error", (m) => {
+      writeAfter.current = false;
       setPhase("idle");
       setError(m);
     });
@@ -94,5 +100,15 @@ export function useTranscribe(folder: string, onDone?: () => void): Transcribe {
     });
   }, [folder]);
 
-  return { models, refreshModels, phase, pct, error, download, transcribe };
+  startRef.current = transcribe;
+  const write = useCallback(
+    (id: string) => {
+      if (models.find((m) => m.id === id)?.installed) return transcribe();
+      writeAfter.current = true;
+      download(id);
+    },
+    [models, transcribe, download],
+  );
+
+  return { models, refreshModels, phase, pct, error, download, transcribe, write };
 }

@@ -2,7 +2,7 @@
 
 Typed wrappers over Tauri's `invoke` for every backend command the frontend calls. Each export is a one-liner that maps a typed TypeScript call to the matching Rust `#[tauri::command]`. No logic lives here; this file is the boundary between the frontend and the Tauri process.
 
-Two surfaces are their own modules again, each a coherent subsystem rather than a slice of this list: the canvas-preview compositing IPC (camera curve, layout panel rects, click track, background art, exact frame, FX overlay) in `ipc/preview.ts`, and the speech-recognition IPC (the Whisper model table, its download and the transcribe run) in `ipc/asr.ts`. Both are re-exported from here with `export *`, so every caller still imports from `shared/ipc`.
+Three surfaces are their own modules again, each a coherent subsystem rather than a slice of this list: the canvas-preview compositing IPC (camera curve, layout panel rects, click track, background art, exact frame, FX overlay) in `ipc/preview.ts`, the speech-recognition IPC (the Whisper model table, its download and the transcribe run) in `ipc/asr.ts`, and the volume values of the audio tracks in `ipc/media.ts`. All are re-exported from here with `export *`, so every caller still imports from `shared/ipc`.
 
 ## listDisplays
 
@@ -16,7 +16,7 @@ export const listDisplays = () => invoke<DisplayInfo[]>("list_displays")
 
 ### Used by
 
-`useDevices` (`src/hud/hooks/useDevices.ts`) - calls on mount to populate the screen capture dropdown.
+`useDevices` (`src/hud/devices/useDevices.ts`) - calls on mount to populate the screen capture dropdown.
 
 ## listAudioInputs
 
@@ -30,7 +30,7 @@ export const listAudioInputs = () => invoke<AudioInfo[]>("list_audio_inputs")
 
 ### Used by
 
-`useDevices` (`src/hud/hooks/useDevices.ts`) - calls on mount to populate the microphone dropdown.
+`useDevices` (`src/hud/devices/useDevices.ts`) - calls on mount to populate the microphone dropdown.
 
 ## startRecording
 
@@ -52,7 +52,7 @@ export const startRecording = (projectName: string, micId: string | null, target
 
 ### Used by
 
-`useRecordingFlow` (`src/hud/hooks/useRecordingFlow.ts`) - called at the start of `toggle()`; the resolved folder is passed to `webcam.start()` and threaded through to `stopRecording`/`preprocessProject`/`onEdit`.
+`useRecordingFlow` (`src/hud/flow/useRecordingFlow.ts`) - called at the start of `toggle()`; the resolved folder is passed to `webcam.start()` and threaded through to `stopRecording`/`preprocessProject`/`onEdit`.
 
 ## pauseRecording
 
@@ -66,7 +66,7 @@ export const pauseRecording = () => invoke<void>("pause_recording")
 
 ### Used by
 
-`useRecordingFlow` (`src/hud/hooks/useRecordingFlow.ts`) - called from `togglePause()`.
+`useRecordingFlow` (`src/hud/flow/useRecordingFlow.ts`) - called from `togglePause()`.
 
 ## resumeRecording
 
@@ -80,7 +80,7 @@ export const resumeRecording = () => invoke<void>("resume_recording")
 
 ### Used by
 
-`useRecordingFlow` (`src/hud/hooks/useRecordingFlow.ts`) - called from `togglePause()`.
+`useRecordingFlow` (`src/hud/flow/useRecordingFlow.ts`) - called from `togglePause()`.
 
 ## stopRecording
 
@@ -94,7 +94,7 @@ export const stopRecording = () => invoke<{ folder: string; frames: number }>("s
 
 ### Used by
 
-`useRecordingFlow` (`src/hud/hooks/useRecordingFlow.ts`) - called at the start of the stop path in `toggle()`. The returned `folder` is passed to `preprocessProject`, then (once that finishes) to `onEdit`.
+`useRecordingFlow` (`src/hud/flow/useRecordingFlow.ts`) - called at the start of the stop path in `toggle()`. The returned `folder` is passed to `preprocessProject`, then (once that finishes) to `onEdit`.
 
 ## appendWebcam
 
@@ -114,7 +114,7 @@ export const appendWebcam = (folder: string, bytes: Uint8Array, segment = 1) => 
 
 ### Used by
 
-`useWebcamRecorder` (`src/hud/hooks/useWebcamRecorder.ts`) - called from the recorder's `ondataavailable` handler for every chunk, chained so appends land in order, with the segment index `start()` was given; `stop()` awaits the chain so the file is complete before the next segment opens (or before the editor does).
+`useWebcamRecorder` (`src/hud/flow/useWebcamRecorder.ts`) - called from the recorder's `ondataavailable` handler for every chunk, chained so appends land in order, with the segment index `start()` was given; `stop()` awaits the chain so the file is complete before the next segment opens (or before the editor does).
 
 ## markWebcamSegment
 
@@ -124,15 +124,15 @@ export const markWebcamSegment = (segment: number) => invoke<void>("mark_webcam_
 
 ### Inputs
 
-- `segment` (`number`) - the index of the segment that is about to start recording (2, 3...). `1` is rejected: the first segment is `webcam.webm`, which `sync.json` never lists.
+- `segment` (`number`) - the index of the webcam file whose recorder has just started: 1 for `webcam.webm`, 2, 3... for a camera switched to during the take.
 
 ### Returns
 
-`Promise<void>`. Rejects with `"not recording"` when no take is running, and with `"the first webcam segment is webcam.webm and is never marked"` for an index below 2.
+`Promise<void>`. Rejects with `"not recording"` when no take is running.
 
 ### Used by
 
-`useSourceSwitch` (`src/hud/hooks/useSourceSwitch.ts`) - `switchCamera`, called the moment the new camera's stream is live and immediately before `webcam.start(stream, folder, segment)`, so the stamp in `sync.json` is the instant the new recorder begins rather than the instant the picker was tapped.
+`useWebcamRecorder` (`src/hud/flow/useWebcamRecorder.ts`) - from the recorder's own `onstart`, so the stamp in `sync.json` is the instant the camera began.
 
 ## switchMic
 
@@ -150,7 +150,7 @@ export const switchMic = (deviceId: string | null) => invoke<void>("switch_mic",
 
 ### Used by
 
-`useSourceSwitch` (`src/hud/hooks/useSourceSwitch.ts`) - `switchMic`. Rust finalizes the running WAV and spawns a thread writing `mic_<n>.wav`; the HUD's level meter follows the new thread on the same `audio-level` event, so nothing in the pill changes.
+`useSourceSwitch` (`src/hud/flow/useSourceSwitch.ts`) - `switchMic`. Rust finalizes the running WAV and spawns a thread writing `mic_<n>.wav`; the HUD's level meter follows the new thread on the same `audio-level` event, so nothing in the pill changes.
 
 ## switchDisplay
 
@@ -168,7 +168,7 @@ export const switchDisplay = (targetId: string) => invoke<void>("switch_display"
 
 ### Used by
 
-`useSourceSwitch` (`src/hud/hooks/useSourceSwitch.ts`) - `switchDisplay`. Rust restarts the capture on the new target into the SAME encoder canvas and remaps mouse coordinates at capture time, so the take keeps one size and `events.json` keeps one `ScreenInfo`.
+`useSourceSwitch` (`src/hud/flow/useSourceSwitch.ts`) - `switchDisplay`. Rust restarts the capture on the new target into the SAME encoder canvas and remaps mouse coordinates at capture time, so the take keeps one size and `events.json` keeps one `ScreenInfo`.
 
 ## ExportResolution
 
@@ -227,11 +227,23 @@ export const exportProject = (folder: string, settings: ExportSettings) => invok
 
 ### Returns
 
-`Promise<void>` that resolves when the export pipeline has been *started*, not when it finishes. Progress and completion arrive asynchronously via three Tauri events: `export-progress` (payload `number`), `export-done` (payload `string` folder path), and `export-error` (payload `string` error message).
+`Promise<void>` that resolves when the export pipeline has been *started*, not when it finishes. It rejects with a sentence to show as it is when another video is being exported. The rest arrives as Tauri events: `export-progress` (payload `number`), then one of `export-done` (payload `string`, the file's path), `export-error` (payload `string`, the error message) or `export-cancelled` (no payload).
 
 ### Used by
 
 `Editor` (`src/editor/Editor.tsx`) - called from the `onExport` callback passed to `ExportDialog`, after resetting the lifted `exporting`/`pct`/`exportDone`/`exportError` state from `useEditorData`.
+
+## cancelExport
+
+```ts
+export const cancelExport = () => invoke<void>("cancel_export")
+```
+
+Asks the export that is running to stop. It resolves at once; `export-cancelled` says when the export has stopped. Without an export it does nothing.
+
+### Used by
+
+`useExportState` (`src/editor/hooks/doc/useExportState.ts`) - its `cancel`.
 
 ## getSettings
 
@@ -246,8 +258,7 @@ export const getSettings = () => invoke<Settings>("get_settings")
 ### Used by
 
 - `Hud` (`src/hud/Hud.tsx`) - reads on mount to apply the initial theme.
-- `Settings` (`src/hud/settings/SettingsPanel.tsx`) - reads on mount to seed the draft.
-- `Preferences` (`src/hud/preferences/Preferences.tsx`) - reads on mount to seed the draft.
+- `useHudSettings` (`src/hud/settings/useHudSettings.ts`) - on mount, and again when Settings opens.
 
 ## setSettings
 
@@ -265,8 +276,7 @@ export const setSettings = (settings: Settings) => invoke<void>("set_settings", 
 
 ### Used by
 
-- `Settings` (`src/hud/settings/SettingsPanel.tsx`) - called from `patch()` on every user interaction.
-- `Preferences` (`src/hud/preferences/Preferences.tsx`) - called from `patch()` on every user interaction.
+- `useHudSettings` (`src/hud/settings/useHudSettings.ts`) - on every change in Settings.
 
 ## getEdit
 
@@ -305,6 +315,22 @@ export const applyEditOp = (folder: string, op: EditOp) => invoke<EditDoc>("appl
 
 `Editor` (`src/editor/Editor.tsx`) - wrapped by the local `applyOp`, which records undo history and bumps `rev` around every call; the wrapped version is threaded as a prop into every inspector and panel, making this the editor's primary mutation entry point.
 
+## clickZooms
+
+```ts
+export const clickZooms = (folder: string) => invoke<Zoom[]>("click_zooms", { folder })
+```
+
+The zooms the app would add by itself, worked out from the clicks and typing in the recording. Nothing is changed by asking. Add all of them, or only some, with one `{ op: "add_zooms", zooms }`.
+
+### Inputs
+
+- `folder` (`string`) - project directory.
+
+### Returns
+
+`Promise<Zoom[]>` - in time order, never overlapping each other or a zoom already in the document. Empty when there is nothing to add.
+
 ## saveEdit
 
 ```ts
@@ -339,20 +365,20 @@ One installed Ollama chat model and whether it can read images - mirrors the Rus
 export const listOllamaModels = () => invoke<OllamaModel[]>("list_ollama_models")
 ```
 
-Installed Ollama models, for the AI panel's Engine picker.
+Installed Ollama models and whether each can read images.
 
 ### Returns
 
-`Promise<OllamaModel[]>` - chat models only (embedding-only models are filtered out on the Rust side). Never rejects: resolves to `[]` when Ollama isn't running, since this populates a dropdown rather than gating a run.
+`Promise<OllamaModel[]>` - chat models only (embedding-only models are filtered out on the Rust side). Never rejects: resolves to `[]` when Ollama isn't running.
 
 ### Used by
 
-`AiPanel` (`src/editor/panels/AiPanel.tsx`) - fetched on mount to populate the Engine picker and to badge the vision-capable entries; an empty list renders the "None found" state with a Retry rather than a fabricated default.
+Nothing calls it today.
 
 ## aiPropose
 
 ```ts
-export const aiPropose = (folder: string, model?: string) => invoke<AiRun>("ai_propose", { folder, model })
+export const aiPropose = (folder: string, model?: string, ask?: AiAsk) => Promise<AiRun>
 ```
 
 The director's v2 pass: frames plus the transcript to a local model, back a reviewable `AiRun`. Applies nothing.
@@ -361,10 +387,11 @@ The director's v2 pass: frames plus the transcript to a local model, back a revi
 
 - `folder` (`string`) - project directory.
 - `model` (`string`, optional) - Ollama model override. Omitted, empty, or naming a model that is not installed falls back to the first installed chat model; there is no hardcoded default (a missing model used to 404, which was the "AI returned 404" bug).
+- `ask` (`AiAsk`, optional) - what the user typed, the playhead and what is picked. Without it the whole recording is looked over.
 
 ### Returns
 
-`Promise<AiRun>` - the model name, whether it could see, how many frames it actually received, the elapsed ms, and the proposals (see `src/shared/aiRun.ts`). An empty `proposals` is a successful run with nothing to suggest, not a rejection. Rejects only when the user can do something about it: no models installed, Ollama unreachable, the model not pulled.
+`Promise<AiRun>` - the model name, whether it could see, how many frames it actually received, the elapsed ms, and the proposals (see `src/shared/aiRun.ts`). An empty `proposals` is a successful run with nothing to suggest, not a rejection. `note` says what was not done. Rejects with an `AiError` whose `kind` tells "no AI here" (`offline`, `no_model`) from `failed` and whose `message` can be shown as it is.
 
 ## setCapturable
 
@@ -661,12 +688,12 @@ export const ensureThumbs = (folder: string, count: number, height: number) =>
 ### Inputs
 
 - `folder` (`string`) - project directory.
-- `count` (`number`) - number of filmstrip thumbnails (the backend clamps 8..120).
+- `count` (`number`) - number of filmstrip thumbnails (the backend clamps 8..120), or `0` to let the backend choose by the length of the recording: one every 2 seconds, from 12 to 120.
 - `height` (`number`) - pixel height to generate them at (the backend clamps 16..240 and rounds down to even). Pass the height the lane actually draws at - `FILMSTRIP_HEIGHT` (`editor/timeline/model/filmstripPlan.ts`) - so a tile is never an upscaled smaller JPEG. The pair is the cache key: `folder/thumbs_<count>_<height>/`.
 
 ### Returns
 
-`Promise<string[]>` - thumbnail file paths (wrap each with `fileSrc`); one cached ffmpeg pass.
+`Promise<string[]>` - thumbnail file paths (wrap each with `fileSrc`), evenly spread over the whole recording: path `i` shows it at about `i * length / paths.length`. The last path can appear more than once, so do not use the path as a React key. One cached ffmpeg pass.
 
 ## ensureWaveform
 
@@ -739,7 +766,27 @@ export const preprocessProject = (folder: string) => invoke<void>("preprocess_pr
 
 ### Used by
 
-`useRecordingFlow` (`src/hud/hooks/useRecordingFlow.ts`) - called right after `stopRecording`/`webcam.stop()` resolve, awaited (via the events above) before `onEdit` opens the editor.
+`useRecordingFlow` (`src/hud/flow/useRecordingFlow.ts`) - called right after `stopRecording`/`webcam.stop()` resolve, awaited (via the events above) before `onEdit` opens the editor.
+
+## joinSegments
+
+```ts
+export const joinSegments = (folder: string) => invoke<void>("join_segments", { folder })
+```
+
+Joins the pieces of a take whose camera or microphone was switched while it ran. Returns at once when there is nothing to join.
+
+### Inputs
+
+- `folder` (`string`) - project directory.
+
+### Returns
+
+`Promise<void>`.
+
+### Used by
+
+- `src/editor/hooks/doc/useMediaAssets.ts` - before the camera and the sound are loaded.
 
 ## openProject
 
@@ -754,28 +801,6 @@ export const openProject = () => invoke<string>("open_project")
 ### Used by
 
 `Hud` (`src/hud/Hud.tsx`, `openExistingProject`) - called from the "Open Project" titlebar button; the returned folder is passed to `onEdit`, the same callback `App` wires to `stopRecording`'s result.
-
-## RecentProject
-
-```ts
-export interface RecentProject { folder: string; name: string; opened_unix_ms: number }
-```
-
-Mirrors the Rust `RecentProject`: one entry in the small "recently opened" list, persisted server-side alongside settings.
-
-## listRecentProjects
-
-```ts
-export const listRecentProjects = () => invoke<RecentProject[]>("list_recent_projects")
-```
-
-### Returns
-
-`Promise<RecentProject[]>` - most-recently-opened first.
-
-### Implementation
-
-Not yet consumed by any `.tsx` file (no recents UI exists yet); defined so the backend command surface is available when one is built.
 
 ## getLaunchProject
 

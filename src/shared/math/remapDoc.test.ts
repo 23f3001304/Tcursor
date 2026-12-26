@@ -1,34 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { EditDoc, EffectRegion, TextItem } from "../edit";
+import type { TextItem } from "../edit";
 import { identityMap, outDurMs } from "./remap";
-import { fixtureMap } from "./remap.fixture";
+import { emptyDoc as base, fixtureMap, spot } from "./remap.fixture";
 import { remapDoc } from "./remapDoc";
-
-const base = (): EditDoc => ({
-  version: 2,
-  trim: { in_ms: 0, out_ms: 0 },
-  cuts: [],
-  zooms: [],
-  speed: [],
-  layout: [],
-  effects: [],
-  camera_moves: [],
-  aspect: "16:9" as EditDoc["aspect"],
-  settings: {} as EditDoc["settings"],
-  captions: [],
-  texts: [],
-  clips: [],
-  clip_ms: 60_000,
-});
-const spot = (id: string, start_ms: number, end_ms: number): EffectRegion => ({
-  id,
-  kind: "spotlight",
-  start_ms,
-  end_ms,
-  fade_in_ms: 250,
-  fade_out_ms: 250,
-  layer: 0,
-});
 
 describe("remapDoc (parity with edit::remap_doc)", () => {
   it("moves regions to the output clock and keeps their durations and ids", () => {

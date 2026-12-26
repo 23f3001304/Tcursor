@@ -59,6 +59,33 @@ export function roundRect(
   ctx.closePath();
 }
 
+const RING_STEPS = 12;
+
+export function drawRing(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  ringPx: number,
+  [red, green, blue]: [number, number, number],
+) {
+  if (ringPx <= 0) return;
+  const steps = Math.min(RING_STEPS, Math.max(1, Math.ceil(ringPx)));
+  const wanted = (i: number) => (i < steps ? (ringPx * (1 - (i + 0.5) / steps)) / Math.max(ringPx, 1) : 0);
+  ctx.save();
+  roundRect(ctx, x, y, w, h, r);
+  ctx.clip();
+  ctx.strokeStyle = `rgb(${red}, ${green}, ${blue})`;
+  for (let i = steps - 1; i >= 0; i--) {
+    ctx.lineWidth = (2 * ringPx * (i + 1)) / steps;
+    ctx.globalAlpha = 1 - (1 - wanted(i)) / (1 - wanted(i + 1));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export interface ScreenPanelGeom {
   dx: number;
   dy: number;
@@ -94,14 +121,6 @@ export function drawScreenPanel(
   const frame = (c: CanvasRenderingContext2D, v: Frameable) =>
     c.drawImage(v, g.src[0] * vw, g.src[1] * vh, g.src[2] * vw, g.src[3] * vh, g.dx, g.dy, g.dw, g.dh);
   paintPanel(octx, g.alpha, layer, g.w, g.h, (c) => {
-    c.save();
-    c.shadowColor = "rgba(0,0,0,.5)";
-    c.shadowBlur = 34;
-    c.shadowOffsetY = 14;
-    roundRect(c, g.dx, g.dy, g.dw, g.dh, g.r);
-    c.fillStyle = "#000";
-    c.fill();
-    c.restore();
     c.save();
     roundRect(c, g.dx, g.dy, g.dw, g.dh, g.r);
     c.clip();

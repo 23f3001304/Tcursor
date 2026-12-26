@@ -1,10 +1,10 @@
 import { useRef } from "react";
 import { getCurrentWindow, LogicalSize, LogicalPosition } from "@tauri-apps/api/window";
+import { LEAST } from "../../shell/window/windowPlace";
 
 type Dir = "n" | "s" | "e" | "w" | "nw" | "ne" | "sw" | "se";
 const GRIPS: Dir[] = ["n", "s", "e", "w", "nw", "ne", "sw", "se"];
-const MIN_W = 880,
-  MIN_H = 560;
+const { w: MIN_W, h: MIN_H } = LEAST;
 
 export function ResizeEdges() {
   const win = getCurrentWindow();
@@ -17,6 +17,7 @@ export function ResizeEdges() {
     w: number;
     h: number;
   } | null>(null);
+  const held = useRef(0);
   const pending = useRef<{ w: number; h: number; x: number; y: number; move: boolean } | null>(null);
   const raf = useRef(0);
 
@@ -33,9 +34,11 @@ export function ResizeEdges() {
     if (e.button !== 0) return;
     e.preventDefault();
     (e.target as Element).setPointerCapture(e.pointerId);
+    const mine = ++held.current;
     const sf = await win.scaleFactor();
     const p = await win.outerPosition(),
       s = await win.outerSize();
+    if (mine !== held.current) return;
     drag.current = {
       dir,
       px: e.screenX,
@@ -71,6 +74,7 @@ export function ResizeEdges() {
   };
 
   const onUp = (e: React.PointerEvent) => {
+    held.current++;
     drag.current = null;
     try {
       (e.target as Element).releasePointerCapture(e.pointerId);

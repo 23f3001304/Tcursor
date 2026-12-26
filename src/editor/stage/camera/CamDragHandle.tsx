@@ -1,18 +1,13 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import type { LayoutPresets, PreviewLayout } from "../../../shared/ipc";
-import type { CameraMove, LayoutSeg } from "../../../shared/edit";
-import { cameraMovesKey, camMoveAt, liveCamPose, overrideCamPanel, type CamPose } from "./cameraMoves";
+import { cameraMovesKey, type CamPose } from "./cameraMoves";
 import { mapPointerToCamFraction } from "./camDragMapper";
-import { layoutAt } from "../../timeline/model/layoutTrack";
+import { maskFrameAt, type MaskFrameScene } from "../mask/maskFrame";
 import { isNaturalPlaybackTick } from "../transport/playback";
 import { attachPointerGesture } from "../pointerGesture";
 import { pastDragThreshold } from "../../util/dragThreshold";
 
 export function CamDragHandle({
-  layout,
-  layoutPresets,
-  layoutSegs,
-  cameraMoves,
+  scene,
   timeMs,
   playing,
   canvasW,
@@ -21,10 +16,7 @@ export function CamDragHandle({
   camDraftRef,
   dirtyRef,
 }: {
-  layout: PreviewLayout | null;
-  layoutPresets: LayoutPresets | null;
-  layoutSegs: LayoutSeg[];
-  cameraMoves: CameraMove[];
+  scene: MaskFrameScene;
   timeMs: number;
   playing: boolean;
   canvasW: number;
@@ -42,6 +34,7 @@ export function CamDragHandle({
     if (!isNaturalPlaybackTick(lastMsRef.current, timeMs, playingRef.current)) setDragPose(null);
     lastMsRef.current = timeMs;
   }, [timeMs]);
+  const { cameraMoves } = scene;
   const cameraMovesKeyRef = useRef(cameraMovesKey(cameraMoves));
   useEffect(() => {
     const key = cameraMovesKey(cameraMoves);
@@ -50,15 +43,7 @@ export function CamDragHandle({
   }, [cameraMoves]);
   useEffect(() => () => detachRef.current?.(), []);
 
-  const baseLayout = layoutAt(layoutSegs, layoutPresets, timeMs, [canvasW, canvasH]) ?? layout;
-  const livePose = baseLayout?.cam ? liveCamPose(baseLayout.cam, canvasW, canvasH) : null;
-  const sampledPose = camMoveAt(cameraMoves, timeMs, livePose);
-  const activePose = dragPose ?? sampledPose;
-  const panel = !baseLayout?.cam
-    ? null
-    : activePose
-      ? overrideCamPanel(baseLayout.cam, activePose, canvasW, canvasH)
-      : baseLayout.cam;
+  const panel = maskFrameAt(scene, timeMs, canvasW, canvasH, dragPose).layout?.cam ?? null;
   const handleRadiusPct = panel && panel[2] > 0 ? Math.min(50, (panel[4] / panel[2]) * 100) : 12;
 
   const onHandlePointerDown = (e: React.PointerEvent) => {
@@ -68,7 +53,7 @@ export function CamDragHandle({
     const start = {
       x: e.clientX,
       y: e.clientY,
-      size: (camDraftRef.current ?? sampledPose ?? livePose)?.size ?? 0.25,
+      size: camDraftRef.current?.size ?? panel?.[3] ?? 0.25,
     };
     let moved = false;
     const move = (ev: PointerEvent) => {
@@ -89,7 +74,7 @@ export function CamDragHandle({
   if (!panel) return null;
   return (
     <div
-      className={`e-camdrag${dragPose ? " drag" : ""}`}
+      className={`e-grab${dragPose ? " drag" : ""}`}
       style={{
         left: `${panel[0] * 100}%`,
         top: `${panel[1] * 100}%`,
@@ -97,7 +82,7 @@ export function CamDragHandle({
         height: `${panel[3] * 100}%`,
         borderRadius: `${handleRadiusPct}%`,
       }}
-      title="Drag to reposition the webcam"
+      title="Drag to move the camera"
       onPointerDown={onHandlePointerDown}
     />
   );

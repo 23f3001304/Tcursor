@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
+import { cancelExport } from "../../../shared/ipc";
 
 export function useExportState(onExportWarning?: (msg: string) => void) {
   const [exporting, setExporting] = useState(false);
@@ -28,11 +29,20 @@ export function useExportState(onExportWarning?: (msg: string) => void) {
         setExporting(false);
         setExportError(e.payload);
       }),
+      listen("export-cancelled", () => {
+        setExporting(false);
+        setPct(0);
+        setExportError(null);
+      }),
       listen<string>("export-warning", (e) => onExportWarningRef.current?.(e.payload)),
     ];
     return () => {
       subs.forEach((s) => s.then((f) => f()));
     };
+  }, []);
+
+  const cancel = useCallback(() => {
+    void cancelExport().catch((e) => onExportWarningRef.current?.(String(e)));
   }, []);
 
   return {
@@ -47,6 +57,7 @@ export function useExportState(onExportWarning?: (msg: string) => void) {
     exportPath,
     setExportPath,
     startExport,
+    cancel,
     exportStartedAt: exportStartRef.current,
   };
 }

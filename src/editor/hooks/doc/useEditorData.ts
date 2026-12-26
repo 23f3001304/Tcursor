@@ -9,12 +9,16 @@ import {
 } from "../../../shared/ipc";
 import type { EditDoc } from "../../../shared/edit";
 import type { CamSample, ClickSample, PreviewLayout, LayoutPresets } from "../../../shared/ipc";
+import type { Notice } from "../../stage/StageNotice";
 import { useCursorData } from "./useCursorData";
 import { useMediaAssets } from "./useMediaAssets";
 import { usePreviewBg } from "./usePreviewBg";
 
 export function useEditorData(folder: string, rev: number, quality: number) {
   const [doc, setDoc] = useState<EditDoc | null>(null);
+  const [saved, markSaved] = useState<EditDoc | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [opening, setOpening] = useState(0);
   const [track, setTrack] = useState<CamSample[]>([]);
   const [layout, setLayout] = useState<PreviewLayout | null>(null);
   const [layoutPresets, setLayoutPresets] = useState<LayoutPresets | null>(null);
@@ -25,14 +29,22 @@ export function useEditorData(folder: string, rev: number, quality: number) {
     let live = true;
     getEdit(folder)
       .then((d) => {
-        if (live) setDoc(d);
+        if (!live) return;
+        setDoc(d);
+        markSaved(d);
       })
-      .catch(() => {});
+      .catch((e) => {
+        const onRetry = () => {
+          setNotice(null);
+          setOpening((n) => n + 1);
+        };
+        if (live) setNotice({ title: "Your edits did not open", text: String(e), onRetry });
+      });
     void setCapturable(true);
     return () => {
       live = false;
     };
-  }, [folder]);
+  }, [folder, opening]);
   useEffect(() => {
     let live = true;
     cameraTrack(folder)
@@ -80,11 +92,14 @@ export function useEditorData(folder: string, rev: number, quality: number) {
 
   const bg = usePreviewBg(folder, doc);
   const cursor = useCursorData(folder, doc);
-  const media = useMediaAssets(folder, quality, setPlaying);
+  const media = useMediaAssets(folder, quality, setPlaying, saved?.settings);
 
   return {
     doc,
     setDoc,
+    markSaved,
+    notice,
+    setNotice,
     track,
     layout,
     layoutPresets,

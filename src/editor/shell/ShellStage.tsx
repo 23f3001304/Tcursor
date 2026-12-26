@@ -1,11 +1,26 @@
 import { Stage } from "../stage/Stage";
 import { Toast } from "./dialogs/Toast";
-import { DirectorOverlay } from "../director/DirectorOverlay";
-import type { ShellProps } from "./slotProps";
+import { useMenu } from "../menu/MenuHost";
+import type { MenuPoint } from "../menu/types";
+import { pictureMenu } from "../stage/pick/pictureMenu";
+import type { PicturePress } from "../stage/pick/thingAt";
+import { useTimeMs } from "../model/timeStore";
+import type { ShellProps } from "./shellProps";
 
 export function ShellStage({ p }: { p: ShellProps }) {
+  const timeMs = useTimeMs();
+  const menu = useMenu();
+  const { pick, openSection } = p.picks;
+  const onPress = ({ hit }: PicturePress) => {
+    pick(hit.id ? [hit.id] : [], "stage");
+    if (hit.camera) openSection("camera");
+  };
+  const onMenu = (press: PicturePress, at: MenuPoint) => {
+    onPress(press);
+    menu.open(at, pictureMenu(p, press, at));
+  };
   return (
-    <div className="e-stagetoast">
+    <div className="e-view">
       <Stage
         folder={p.folder}
         src={p.srcUrl}
@@ -37,32 +52,28 @@ export function ShellStage({ p }: { p: ShellProps }) {
         audioSrc={p.audioUrl}
         muted={p.muted}
         volume={p.volume / 100}
-        timeMs={p.timeMs}
+        timeMs={timeMs}
         playing={p.playing}
         moveMode={p.moveMode}
         aimPoint={p.aimPoint}
         aimMode={p.aimMode}
         arrangeSeg={p.arrangeSeg}
         sel={p.sel}
-        outline={p.stageOutline}
+        outline={p.plan.outline}
         camDraftRef={p.camDraftRef}
         onTime={p.onTime}
         onSeek={p.onSeek}
         onDuration={p.onDuration}
-        onZoomAt={p.zoomAt}
+        onPress={onPress}
+        onMenu={onMenu}
         onAimAt={p.aimAt}
         onApply={p.applyOp}
         onRetryMedia={p.retryMedia}
+        notice={p.notice}
       />
-      <Toast msg={p.toast} onDone={p.dismissToast} />
-      <DirectorOverlay
-        running={p.running}
-        planning={p.aiPlanning}
-        model={p.doc.settings.ai_model || undefined}
-        pointerRef={p.pointerRef}
-        progress={p.aiProgress}
-        onCancel={p.onCancelRun}
-      />
+      <div className="e-toasts">
+        <Toast msg={p.toast} onDone={p.dismissToast} />
+      </div>
     </div>
   );
 }

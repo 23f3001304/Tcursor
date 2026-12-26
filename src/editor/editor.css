@@ -1,628 +1,218 @@
-/* TCursor editor - full-screen post-record editor. Two themes, one red accent.
+/* TCursor editor: palettes, scale and the frame every part sits in.
 
-   === THE TWO PALETTE BLOCKS ==================================================================
-   Every colour the editor paints (this sheet plus stage/, timeline/, panels/, controls/,
-   inspectors/ and src/shared/wave.css) comes from an `--e-*` token declared TWICE below: once on
-   plain `.editor` (the dark palette, and the default - an editor that never sees a theme
-   attribute renders byte-for-byte as it always has) and once under `:root[data-theme="light"]`,
-   which `src/hud/preferences/applyTheme.ts` stamps on the document root from the Preferences
-   theme setting. The identical light values are repeated under `@media (prefers-color-scheme:
-   light)`, guarded by `:root:not([data-theme="dark"])`, so the "system" setting still resolves
-   with no JavaScript at all - which is what the editor actually needs on a cold start straight
-   into a project (`getLaunchProject`), where `Hud` - the only caller of `applyTheme` - never
-   mounts to set the attribute.
+   Every colour in the editor's sheets is an `--e-*` token from the blocks below: the dark palette on
+   `.editor` (the default), the light one under `:root[data-theme="light"]`, and the same light values
+   again for the "system" setting, which has to resolve with no script. `themeTokens.test.ts` holds the
+   three to the same names and keeps raw hex out of the other sheets. */
+.hud, .editor {
+  --e-bg: #0b0c10; --e-surface: #16181e; --e-surface-alt: #1b1d24; --e-raised: #2a2d36;
+  --e-raised-hi: #343843; --e-step: #ffffff;
+  --e-line: rgb(255 255 255 / .09); --e-line-strong: rgb(255 255 255 / .2); --e-divider: rgb(255 255 255 / .075);
+  --e-fg: #f3f3f6; --e-mut: #b9bcc6; --e-dim: #a4a8b3; --e-fg-max: #ffffff; --e-on-fill: #ffffff;
 
-   The two blocks MUST declare the same token names: `themeTokens.test.ts` fails if a token is
-   ever added to one and not the other, and `themeTokens.test.ts` also fails on a raw hex colour
-   anywhere in the editor's stylesheets outside these two blocks. Tokens that carry no colour
-   (the density ladder, the type scale, the control heights, the spacing grid, the radii) and the
-   legacy aliases (which are nothing but `var()` onto a token above) are theme-independent, so they
-   live in their own `.editor` block further down rather than being duplicated here.
-   ============================================================================================ */
-.editor {
-  /* === Elevation system (design/premium-pass Task D1) ===================================
-     Three planes only: bg (canvas/window ground) < surface (panels, timeline body, dialogs)
-     < raised (interactive controls, pills, cards-on-panels). Depth reads from the surface
-     STEP + a soft directional shadow, never from borders - the border doctrine below is the
-     single biggest lever against the "cheap UI" look this pass fixes. --e-surface-alt (Task D2)
-     is a 3%-lighter step off --e-surface - the reference step `controls.css` sizes its hover
-     against. It used to shade alternating timeline lanes too; those lanes now tint toward their
-     OWN accent instead (`timeline/timeline.css`), which gives each one an identity rather than
-     just a parity. "Higher plane = brighter" is the invariant BOTH themes keep. */
-  --e-bg: #0d0d0f; --e-surface: #141416; --e-surface-alt: #17171a; --e-raised: #1c1c1f;
-  /* The lightness step a raised control takes on hover - `--e-step` is the colour a plane mixes
-     TOWARD to read as one level up, so the same `color-mix(... var(--e-step) N%, ...)` recipe
-     works in both themes (white on the dark ground, black on the light one, where "up" from an
-     already-white --e-raised can only be a step down in lightness). */
-  --e-raised-hi: #232327; --e-step: #fff;
-  /* Hairlines exist ONLY on raised interactive elements (buttons/inputs/pills/chips), never
-     on flat containers (panel sections, lane rows, layout groups) - those separate from their
-     neighbor via the surface step or spacing alone. --e-line-strong is the focused/active/hover
-     state of the same hairline. */
-  --e-line: rgba(255,255,255,.07); --e-line-strong: rgba(255,255,255,.14);
-  /* A sparing full-bleed 1px divider (flat sections only, one per panel max) - a distinct,
-     quieter value from --e-line so a divider never reads as "a border someone forgot to delete". */
-  --e-divider: rgba(255,255,255,.05);
-  --e-shadow-1: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.24);   /* panel resting shadow */
-  --e-shadow-2: 0 2px 6px rgba(0,0,0,.5), 0 12px 40px rgba(0,0,0,.38);  /* popovers/dialogs/dragged */
-  --e-inset-hi: inset 0 1px 0 rgba(255,255,255,.04);   /* 1px inner top-light for raised controls */
-  /* The four small, bespoke drop shadows the controls carry. They are tokens rather than literals
-     because a dark ground takes a heavy black and a light one does not: at 40-50% black under a
-     14px thumb the light theme grows a smudge where the dark theme reads as a lift. */
-  --e-shadow-btn: 0 1px 2px rgba(0,0,0,.28);     /* the filled Export button */
-  --e-shadow-dot: 0 1px 2px rgba(0,0,0,.4);      /* colour swatches, the colour well */
-  --e-shadow-sw: 0 1px 2px rgba(0,0,0,.45);      /* the Switch's thumb */
-  --e-shadow-thumb: 0 1px 2px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.35);  /* the Slider's thumb */
+  --e-glass: linear-gradient(rgb(42 45 54 / .76), rgb(24 26 32 / .78));
+  --e-side-glass: linear-gradient(rgb(27 29 38 / .86), rgb(16 18 24 / .9));
+  --e-slab-1: rgb(42 45 54 / .76); --e-slab-2: rgb(24 26 32 / .78);
+  --e-slab-edge-1: rgb(255 255 255 / .26); --e-slab-edge-2: rgb(255 255 255 / .06);
+  --e-pop: linear-gradient(rgb(56 59 70 / .9), rgb(36 38 46 / .92));
+  --e-edge: 0 1px 0 rgb(255 255 255 / .16) inset, 0 0 0 1px rgb(255 255 255 / .07) inset;
+  --e-lift: 0 1px 0 rgb(255 255 255 / .14) inset, 0 0 0 1px rgb(255 255 255 / .06) inset, 0 1px 2px rgb(0 0 0 / .3);
+  --e-drop: 0 14px 24px -8px rgb(0 0 0 / .5), 0 2px 5px rgb(0 0 0 / .25);
+  --e-drop-pop: 0 28px 60px -12px rgb(0 0 0 / .72), 0 6px 16px rgb(0 0 0 / .3);
+  --e-well: rgb(0 0 0 / .24); --e-well-hi: rgb(0 0 0 / .36);
+  --e-well-edge: 0 1px 3px rgb(0 0 0 / .35) inset, 0 1px 0 rgb(255 255 255 / .05);
+  --e-fill: rgb(255 255 255 / .07); --e-fill-2: rgb(255 255 255 / .12); --e-fill-3: rgb(255 255 255 / .2);
+  --e-slot: linear-gradient(rgb(255 255 255 / .24), rgb(255 255 255 / .14)); --e-slot-edge: 0 1px 0 rgb(255 255 255 / .22) inset, 0 2px 6px rgb(0 0 0 / .35);
+  --e-knob: linear-gradient(#ffffff, #dfe2ea); --e-knob-edge: 0 2px 5px rgb(0 0 0 / .4);
+  --e-pick: #ffffff; --e-halo: 0 0 0 1.5px rgb(138 166 255 / .75), 0 0 28px rgb(80 124 255 / .38);
+  --e-play: #ff5145; --e-play-face: linear-gradient(#ffffff, #d9dce6); --e-play-ink: #15161b;
+  --e-backdrop: blur(72px) saturate(1.5) brightness(.66);
+  --e-wash: linear-gradient(rgb(10 11 15 / .2), rgb(10 11 15 / .5));
 
-  --e-fg: #fafafa; --e-mut: #a1a1aa; --e-dim: #71717a;
-  /* The one foreground that is pure contrast rather than the body value: the brand tile's glyph,
-     which sits on --e-raised and is meant to read at full strength. */
-  --e-fg-max: #fff;
-  /* The label/glyph colour ON a saturated fill (Export, Play, Run, the Switch's engaged thumb,
-     the danger button) or on a tile's own black caption scrim. White in BOTH themes, because
-     those grounds are the accent and the scrim - neither of which changes with the theme. */
-  --e-on-fill: #fff;
-  --e-primary: #ef4444; --e-primaryh: #dc2626;
-  --e-zoom: #7c7ce6; --e-fx: #d99a2b; --e-layout: #2f9e8f; --e-cam: #e05d9e; --e-ai: #7c6cf0; --e-ok: #22c55e;
-  --e-speed: #3f8fd6;   /* the Time lane's speed pills - the one lane accent the palette was missing */
-  /* The Clips lane. The palette's one neutral accent: a clip pill is the recording's own material,
-     not an effect laid over it, so it takes a grey rather than a hue. */
-  --e-clip: #8a93a6;
-  /* The Text lane. A new hue rather than a reuse: text sits between FX (amber) and Captions
-     (--e-wave blue) in the lane stack and had to be legible against both, and every other accent
-     already names a lane. Orchid is the widest gap left on the wheel - 26 degrees off --e-ai's
-     violet and 57 off --e-cam's pink - and it reads as authored rather than as status. */
-  --e-text: #a970d8;
-  /* The camera accent one step brighter, for `.e-camdrag`'s hover/drag border - the same
-     +10/+37/+24 step off --e-cam in either theme, so the hover reads as one notch hotter rather
-     than as a different pink. */
-  --e-cam-hi: #ea82b6;
-  /* Destructive confirm (the modal's danger button) - a distinct red from --e-primary, which is
-     the app's identity rather than a warning. */
-  --e-danger: #e5484d; --e-dangerh: #d93a3f;
-  --e-err-fg: #f7b4b4;   /* error prose in the AI panel - never a box, just the sentence */
-  /* The wave motif's own blue (benchmark (d)), used by exactly one thing: the horizon wave on
-     empty and first-run states. Not an interactive accent and never paired with one - those
-     states have no content to compete with, which is the whole reason it can be a second hue. */
-  --e-wave: #4c8dd9;
-  --e-ring: rgba(250,250,250,.7);
-  --e-glow-primary: 0 0 24px rgba(239,68,68,.20);      /* soft accent glow */
-  /* The neutral plate behind a cursor glyph (`.e-glyph-plate`, panels.css). One value in BOTH
-     themes on purpose: a pack ships either a cream cursor or an ink-black one, and the plate is
-     the constant mid-grey that keeps both legible whatever the panel behind it is doing. */
-  --e-plate: #55555b;
-  /* The stage: the well the preview frame floats in, and the frame's own ground (which is what
-     the "Preparing preview" and media-error states are read against - the canvas is
-     `display:none` until a proxy exists, so this colour is the page behind them). */
-  --e-stage-well: radial-gradient(120% 100% at 50% 26%, #0b0b0e, #050506);
-  --e-frame: #0b0b0d;
-  /* The trimmed-out region's hatch (TrimOverlay) - a PATTERN fill, exempt from the
-     no-gradients-on-chrome rule, alternating a scrim band with a barely-tinted one so the
-     excluded time reads as textured rather than as a flat black slab. */
-  --e-trimdim: repeating-linear-gradient(45deg,
-    rgba(0,0,0,.55) 0, rgba(0,0,0,.55) 8px,
-    rgba(255,255,255,.04) 8px, rgba(255,255,255,.04) 16px);
+  --e-primary: #5b80fa; --e-primaryh: #7394ff;
+  --e-zoom: #8aa6ff; --e-fx: #ff9dbb; --e-layout: #6fe6b1; --e-cam: #6fe6b1; --e-ai: #8aa6ff; --e-ok: #5fd99a;
+  --e-speed: #7ee9d5; --e-clip: #b4b9c6; --e-text: #ff9dbb; --e-cam-hi: #9af2ca; --e-cap: #ffc46a; --e-sound: #7fe3f3;
+  --e-danger: #dd4a41; --e-dangerh: #ea5b52; --e-err-fg: #ffb0a8; --e-wave: #5f9be6;
+  --e-ring: rgb(243 243 246 / .7); --e-glow-primary: 0 0 24px rgb(80 124 255 / .3); --e-plate: #55555b;
+
+  --e-shadow-1: 0 1px 2px rgb(0 0 0 / .35), 0 4px 14px rgb(0 0 0 / .24);
+  --e-shadow-2: 0 6px 16px rgb(0 0 0 / .3), 0 28px 60px -12px rgb(0 0 0 / .72);
+  --e-inset-hi: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 0 0 1px rgb(255 255 255 / .06);
+  --e-shadow-btn: 0 1px 2px rgb(0 0 0 / .4); --e-shadow-dot: 0 1px 2px rgb(0 0 0 / .4);
+  --e-shadow-sw: 0 2px 5px rgb(0 0 0 / .4); --e-shadow-thumb: 0 2px 6px rgb(0 0 0 / .5);
+  --e-stage-well: none; --e-frame: #0b0b0d;
+  --e-stage-drop: 0 0 0 1px rgb(255 255 255 / .12), 0 30px 70px -14px rgb(0 0 0 / .75), 0 6px 18px rgb(0 0 0 / .35);
+
+  --e-g-ink-1: #ffffff; --e-g-ink-2: #b9c3d6; --e-g-green-1: #7df0b8; --e-g-green-2: #25b378; --e-g-amber-1: #ffd479; --e-g-amber-2: #f7972a;
+  --e-g-pink-1: #ff9dbb; --e-g-pink-2: #ee4478; --e-g-cyan-1: #8beaf7; --e-g-cyan-2: #22a5cc; --e-g-blue-1: #9db6ff; --e-g-blue-2: #4a74f5;
+  --e-g-teal-1: #9df5e3; --e-g-teal-2: #2fbfa6;
 }
 
-/* === Light palette =============================================================================
-   Mirrors the HUD's own light elevation (src/hud/hud.css) so the two surfaces of the app agree:
-   --hover becomes the recessed --e-bg, today's --bg the mid --e-surface, today's --surface (white)
-   the popped-up --e-raised. The shadows are hud.css's light values verbatim; --e-inset-hi keeps
-   its top-light and adds a hairline inset ring (see the note on it below).
+:root[data-theme="light"] .hud, :root[data-theme="light"] .editor {
+  --e-bg: #e9ebf0; --e-surface: #f6f7fa; --e-surface-alt: #fbfcfd; --e-raised: #ffffff;
+  --e-raised-hi: #eef0f5; --e-step: #0b0d14;
+  --e-line: rgb(18 22 36 / .12); --e-line-strong: rgb(18 22 36 / .26); --e-divider: rgb(18 22 36 / .09);
+  --e-fg: #14161c; --e-mut: #424754; --e-dim: #565b69; --e-fg-max: #05060a; --e-on-fill: #ffffff;
 
-   The accents keep their HUES and move darker, because a 500-weight accent that clears 4.5:1 on
-   #141416 lands at 2-3.5:1 on #fafafa (see the ratios in themeTokens.test.ts's sibling report):
-     --e-primary  #ef4444 -> #dc2626   white-on-fill 3.76 -> 4.83, and the Trim pill's own accent
-                                       LABEL 3.76 -> 4.83 (it is body text, not a graphic)
-     --e-primaryh #dc2626 -> #b91c1c   so hover still darkens rather than brightening
-     --e-zoom     #7c7ce6 -> #4b4bc8   3.26 -> 5.95 on its own lane band
-     --e-fx       #d99a2b -> #945e00   2.24 -> 4.87  (the palette's lightest accent, worst hit)
-     --e-layout   #2f9e8f -> #12766a   2.98 -> 4.90
-     --e-cam      #b83280 from #e05d9e 3.06 -> 4.92
-     --e-ai       #7c6cf0 -> #5b4cc4   3.62 -> 5.71, and white-on-Run 3.99 -> 6.41
-     --e-ok       #22c55e -> #1a7f3c   2.09 -> 4.56  (it is the "done" LINE of the director log)
-     --e-speed    #3f8fd6 -> #2069a8   3.13 -> 5.16
-     --e-clip     #8a93a6 -> #4f5668   the Clips lane's pills, the recording's own material rather than an effect
-     --e-wave     #4c8dd9 -> #356fae   3.13 -> 4.67
-     --e-danger   #e5484d -> #c9282e   white-on-fill 3.91 -> 5.49
-     --e-err-fg   #f7b4b4 -> #b42318   2.3 -> 6.57 (a pale red is unreadable on white)
-   Hue drift is under 6 degrees on every one of them, so a lane keeps its identity.
-   Everything else - --e-on-fill, --e-plate, --e-cam-hi - is over an accent, a scrim or the video
-   and is therefore deliberately IDENTICAL in both themes.
-   ============================================================================================ */
-:root[data-theme="light"] .editor {
-  --e-bg: #e6e7eb; --e-surface: #f3f3f5; --e-surface-alt: #f7f7f9; --e-raised: #ffffff;
-  --e-raised-hi: #ececf0; --e-step: #000;
-  --e-line: rgba(0,0,0,.13); --e-line-strong: rgba(0,0,0,.26);
-  --e-divider: rgba(0,0,0,.09);
-  --e-shadow-1: 0 1px 2px rgba(0,0,0,.10), 0 4px 16px rgba(0,0,0,.12);
-  --e-shadow-2: 0 2px 6px rgba(0,0,0,.14), 0 12px 40px rgba(0,0,0,.18);
-  /* hud.css's light top-light, plus a hairline inset RING the dark theme has no need for: on
-     the light palette --e-raised is #ffffff against a #f3f3f5 surface, a 5% step, so a raised
-     control with no border (the border doctrine removed them) would otherwise have no edge at
-     all. The HUD gets that edge from an explicit `border: 1px solid var(--e-line)`; here it
-     rides along with the one token every raised control already carries. */
-  --e-inset-hi: inset 0 1px 0 rgba(255,255,255,.6), inset 0 0 0 1px rgba(0,0,0,.09);
-  --e-shadow-btn: 0 1px 2px rgba(0,0,0,.12);
-  --e-shadow-dot: 0 1px 2px rgba(0,0,0,.14);
-  --e-shadow-sw: 0 1px 2px rgba(0,0,0,.16);
-  --e-shadow-thumb: 0 1px 2px rgba(0,0,0,.16), 0 2px 6px rgba(0,0,0,.12);
+  --e-glass: linear-gradient(rgb(255 255 255 / .86), rgb(246 247 251 / .84));
+  --e-side-glass: linear-gradient(rgb(240 243 249 / .9), rgb(232 236 244 / .88));
+  --e-slab-1: rgb(255 255 255 / .92); --e-slab-2: rgb(255 255 255 / .78);
+  --e-slab-edge-1: rgb(255 255 255 / 1); --e-slab-edge-2: rgb(18 22 36 / .1);
+  --e-pop: linear-gradient(rgb(255 255 255 / .95), rgb(245 247 251 / .95));
+  --e-edge: 0 1px 0 rgb(255 255 255 / .9) inset, 0 0 0 1px rgb(18 22 36 / .08) inset;
+  --e-lift: 0 1px 0 rgb(255 255 255 / .9) inset, 0 0 0 1px rgb(18 22 36 / .07) inset, 0 1px 2px rgb(18 22 36 / .12);
+  --e-drop: 0 14px 28px -10px rgb(24 30 52 / .3), 0 2px 5px rgb(24 30 52 / .1);
+  --e-drop-pop: 0 28px 60px -14px rgb(24 30 52 / .42), 0 6px 16px rgb(24 30 52 / .14);
+  --e-well: rgb(18 24 44 / .075); --e-well-hi: rgb(18 24 44 / .12);
+  --e-well-edge: 0 1px 2px rgb(18 24 44 / .12) inset, 0 1px 0 rgb(255 255 255 / .7);
+  --e-fill: rgb(18 24 44 / .06); --e-fill-2: rgb(18 24 44 / .1); --e-fill-3: rgb(18 24 44 / .16);
+  --e-slot: linear-gradient(#ffffff, #f6f7fb); --e-slot-edge: 0 0 0 1px rgb(18 22 36 / .06), 0 2px 5px rgb(24 30 52 / .16);
+  --e-knob: linear-gradient(#ffffff, #f1f3f8); --e-knob-edge: 0 0 0 .5px rgb(18 22 36 / .14), 0 2px 5px rgb(24 30 52 / .28);
+  --e-pick: #2f56d8; --e-halo: 0 0 0 1.5px rgb(58 98 230 / .7), 0 0 24px rgb(80 124 255 / .24);
+  --e-play: #e23a30; --e-play-face: linear-gradient(#2a2d36, #14161c); --e-play-ink: #ffffff;
+  --e-backdrop: blur(72px) saturate(1.35) brightness(1.1);
+  --e-wash: linear-gradient(rgb(238 240 246 / .5), rgb(238 240 246 / .68));
 
-  --e-fg: #101013; --e-mut: #3b3b43; --e-dim: #5a5a64;
-  --e-fg-max: #000000;
-  --e-on-fill: #fff;
-  --e-primary: #dc2626; --e-primaryh: #b91c1c;
-  --e-zoom: #4b4bc8; --e-fx: #945e00; --e-layout: #12766a; --e-cam: #b83280; --e-ai: #5b4cc4; --e-ok: #1a7f3c;
-  --e-speed: #2069a8;
-  --e-clip: #4f5668;
-  --e-text: #853caf;
-  --e-cam-hi: #c25798;
-  --e-danger: #c9282e; --e-dangerh: #b02026;
-  --e-err-fg: #b42318;
-  --e-wave: #356fae;
-  --e-ring: rgba(16,16,19,.75);
-  --e-glow-primary: 0 0 24px rgba(220,38,38,.18);
-  --e-plate: #55555b;
-  /* The well stays a step DOWN from --e-bg, the same relationship it has in the dark theme, so
-     the preview frame still sits in something rather than floating on the window ground. */
-  --e-stage-well: radial-gradient(120% 100% at 50% 26%, #dcdde2, #cfd0d6);
-  --e-frame: #d9dadf;
-  --e-trimdim: repeating-linear-gradient(45deg,
-    rgba(0,0,0,.22) 0, rgba(0,0,0,.22) 8px,
-    rgba(0,0,0,.10) 8px, rgba(0,0,0,.10) 16px);
+  --e-primary: #2f56d8; --e-primaryh: #2447bd;
+  --e-zoom: #2f56d8; --e-fx: #c02a5e; --e-layout: #0f7a4f; --e-cam: #0f7a4f; --e-ai: #2f56d8; --e-ok: #14773f;
+  --e-speed: #0d7566; --e-clip: #4f5668; --e-text: #c02a5e; --e-cam-hi: #14935f; --e-cap: #92560a; --e-sound: #0c6f8c;
+  --e-danger: #c9282e; --e-dangerh: #b02026; --e-err-fg: #b42318; --e-wave: #2a6bb0;
+  --e-ring: rgb(20 22 28 / .75); --e-glow-primary: 0 0 24px rgb(58 98 230 / .2); --e-plate: #55555b;
+
+  --e-shadow-1: 0 1px 2px rgb(24 30 52 / .1), 0 4px 16px rgb(24 30 52 / .1);
+  --e-shadow-2: 0 6px 16px rgb(24 30 52 / .14), 0 28px 60px -14px rgb(24 30 52 / .42);
+  --e-inset-hi: inset 0 1px 0 rgb(255 255 255 / .8), inset 0 0 0 1px rgb(18 22 36 / .07);
+  --e-shadow-btn: 0 1px 2px rgb(24 30 52 / .16); --e-shadow-dot: 0 1px 2px rgb(24 30 52 / .2);
+  --e-shadow-sw: 0 2px 5px rgb(24 30 52 / .28); --e-shadow-thumb: 0 2px 6px rgb(24 30 52 / .26);
+  --e-stage-well: transparent; --e-frame: #dfe2ea;
+  --e-stage-drop: 0 0 0 1px rgb(18 22 36 / .1), 0 26px 56px -16px rgb(24 30 52 / .45), 0 6px 18px rgb(24 30 52 / .16);
+
+  --e-g-ink-1: #5d6679; --e-g-ink-2: #343b4b; --e-g-green-1: #1fae74; --e-g-green-2: #0f7d50; --e-g-amber-1: #ee9d1c; --e-g-amber-2: #c56c08;
+  --e-g-pink-1: #f0588a; --e-g-pink-2: #c92a62; --e-g-cyan-1: #22a5cc; --e-g-cyan-2: #0f7698; --e-g-blue-1: #4f79f7; --e-g-blue-2: #2b50cf;
+  --e-g-teal-1: #26b09a; --e-g-teal-2: #0d7c6b;
 }
 
-/* The same light palette for the "system" setting, resolved without JavaScript. Same specificity
-   as the block above (:root + one compound + .editor), and it carries the same values, so which
-   of the two wins when both match is immaterial; `:not([data-theme="dark"])` is what keeps it off
-   an explicitly dark editor. */
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .editor {
-    --e-bg: #e6e7eb; --e-surface: #f3f3f5; --e-surface-alt: #f7f7f9; --e-raised: #ffffff;
-    --e-raised-hi: #ececf0; --e-step: #000;
-    --e-line: rgba(0,0,0,.13); --e-line-strong: rgba(0,0,0,.26);
-    --e-divider: rgba(0,0,0,.09);
-    --e-shadow-1: 0 1px 2px rgba(0,0,0,.10), 0 4px 16px rgba(0,0,0,.12);
-    --e-shadow-2: 0 2px 6px rgba(0,0,0,.14), 0 12px 40px rgba(0,0,0,.18);
-    --e-inset-hi: inset 0 1px 0 rgba(255,255,255,.6), inset 0 0 0 1px rgba(0,0,0,.09);
-    --e-shadow-btn: 0 1px 2px rgba(0,0,0,.12);
-    --e-shadow-dot: 0 1px 2px rgba(0,0,0,.14);
-    --e-shadow-sw: 0 1px 2px rgba(0,0,0,.16);
-    --e-shadow-thumb: 0 1px 2px rgba(0,0,0,.16), 0 2px 6px rgba(0,0,0,.12);
+  :root:not([data-theme="dark"]) .hud, :root:not([data-theme="dark"]) .editor {
+    --e-bg: #e9ebf0; --e-surface: #f6f7fa; --e-surface-alt: #fbfcfd; --e-raised: #ffffff;
+    --e-raised-hi: #eef0f5; --e-step: #0b0d14;
+    --e-line: rgb(18 22 36 / .12); --e-line-strong: rgb(18 22 36 / .26); --e-divider: rgb(18 22 36 / .09);
+    --e-fg: #14161c; --e-mut: #424754; --e-dim: #565b69; --e-fg-max: #05060a; --e-on-fill: #ffffff;
 
-    --e-fg: #101013; --e-mut: #3b3b43; --e-dim: #5a5a64;
-    --e-fg-max: #000000;
-    --e-on-fill: #fff;
-    --e-primary: #dc2626; --e-primaryh: #b91c1c;
-    --e-zoom: #4b4bc8; --e-fx: #945e00; --e-layout: #12766a; --e-cam: #b83280; --e-ai: #5b4cc4; --e-ok: #1a7f3c;
-    --e-speed: #2069a8;
-    --e-clip: #4f5668;
-    --e-text: #853caf;
-    --e-cam-hi: #c25798;
-    --e-danger: #c9282e; --e-dangerh: #b02026;
-    --e-err-fg: #b42318;
-    --e-wave: #356fae;
-    --e-ring: rgba(16,16,19,.75);
-    --e-glow-primary: 0 0 24px rgba(220,38,38,.18);
-    --e-plate: #55555b;
-    --e-stage-well: radial-gradient(120% 100% at 50% 26%, #dcdde2, #cfd0d6);
-    --e-frame: #d9dadf;
-    --e-trimdim: repeating-linear-gradient(45deg,
-      rgba(0,0,0,.22) 0, rgba(0,0,0,.22) 8px,
-      rgba(0,0,0,.10) 8px, rgba(0,0,0,.10) 16px);
+    --e-glass: linear-gradient(rgb(255 255 255 / .86), rgb(246 247 251 / .84));
+    --e-side-glass: linear-gradient(rgb(240 243 249 / .9), rgb(232 236 244 / .88));
+    --e-slab-1: rgb(255 255 255 / .92); --e-slab-2: rgb(255 255 255 / .78);
+    --e-slab-edge-1: rgb(255 255 255 / 1); --e-slab-edge-2: rgb(18 22 36 / .1);
+    --e-pop: linear-gradient(rgb(255 255 255 / .95), rgb(245 247 251 / .95));
+    --e-edge: 0 1px 0 rgb(255 255 255 / .9) inset, 0 0 0 1px rgb(18 22 36 / .08) inset;
+    --e-lift: 0 1px 0 rgb(255 255 255 / .9) inset, 0 0 0 1px rgb(18 22 36 / .07) inset, 0 1px 2px rgb(18 22 36 / .12);
+    --e-drop: 0 14px 28px -10px rgb(24 30 52 / .3), 0 2px 5px rgb(24 30 52 / .1);
+    --e-drop-pop: 0 28px 60px -14px rgb(24 30 52 / .42), 0 6px 16px rgb(24 30 52 / .14);
+    --e-well: rgb(18 24 44 / .075); --e-well-hi: rgb(18 24 44 / .12);
+    --e-well-edge: 0 1px 2px rgb(18 24 44 / .12) inset, 0 1px 0 rgb(255 255 255 / .7);
+    --e-fill: rgb(18 24 44 / .06); --e-fill-2: rgb(18 24 44 / .1); --e-fill-3: rgb(18 24 44 / .16);
+    --e-slot: linear-gradient(#ffffff, #f6f7fb); --e-slot-edge: 0 0 0 1px rgb(18 22 36 / .06), 0 2px 5px rgb(24 30 52 / .16);
+    --e-knob: linear-gradient(#ffffff, #f1f3f8); --e-knob-edge: 0 0 0 .5px rgb(18 22 36 / .14), 0 2px 5px rgb(24 30 52 / .28);
+    --e-pick: #2f56d8; --e-halo: 0 0 0 1.5px rgb(58 98 230 / .7), 0 0 24px rgb(80 124 255 / .24);
+    --e-play: #e23a30; --e-play-face: linear-gradient(#2a2d36, #14161c); --e-play-ink: #ffffff;
+    --e-backdrop: blur(72px) saturate(1.35) brightness(1.1);
+    --e-wash: linear-gradient(rgb(238 240 246 / .5), rgb(238 240 246 / .68));
+
+    --e-primary: #2f56d8; --e-primaryh: #2447bd;
+    --e-zoom: #2f56d8; --e-fx: #c02a5e; --e-layout: #0f7a4f; --e-cam: #0f7a4f; --e-ai: #2f56d8; --e-ok: #14773f;
+    --e-speed: #0d7566; --e-clip: #4f5668; --e-text: #c02a5e; --e-cam-hi: #14935f; --e-cap: #92560a; --e-sound: #0c6f8c;
+    --e-danger: #c9282e; --e-dangerh: #b02026; --e-err-fg: #b42318; --e-wave: #2a6bb0;
+    --e-ring: rgb(20 22 28 / .75); --e-glow-primary: 0 0 24px rgb(58 98 230 / .2); --e-plate: #55555b;
+
+    --e-shadow-1: 0 1px 2px rgb(24 30 52 / .1), 0 4px 16px rgb(24 30 52 / .1);
+    --e-shadow-2: 0 6px 16px rgb(24 30 52 / .14), 0 28px 60px -14px rgb(24 30 52 / .42);
+    --e-inset-hi: inset 0 1px 0 rgb(255 255 255 / .8), inset 0 0 0 1px rgb(18 22 36 / .07);
+    --e-shadow-btn: 0 1px 2px rgb(24 30 52 / .16); --e-shadow-dot: 0 1px 2px rgb(24 30 52 / .2);
+    --e-shadow-sw: 0 2px 5px rgb(24 30 52 / .28); --e-shadow-thumb: 0 2px 6px rgb(24 30 52 / .26);
+    --e-stage-well: transparent; --e-frame: #dfe2ea;
+    --e-stage-drop: 0 0 0 1px rgb(18 22 36 / .1), 0 26px 56px -16px rgb(24 30 52 / .45), 0 6px 18px rgb(24 30 52 / .16);
+
+    --e-g-ink-1: #5d6679; --e-g-ink-2: #343b4b; --e-g-green-1: #1fae74; --e-g-green-2: #0f7d50; --e-g-amber-1: #ee9d1c; --e-g-amber-2: #c56c08;
+    --e-g-pink-1: #f0588a; --e-g-pink-2: #c92a62; --e-g-cyan-1: #22a5cc; --e-g-cyan-2: #0f7698; --e-g-blue-1: #4f79f7; --e-g-blue-2: #2b50cf;
+    --e-g-teal-1: #26b09a; --e-g-teal-2: #0d7c6b;
   }
 }
 
-/* Theme-INDEPENDENT tokens + the editor shell itself. Nothing below carries a colour of its own:
-   the aliases are pure `var()` onto a palette token (so they re-resolve per theme on their own),
-   and the type/spacing/radius rungs are geometry. Kept out of the palette blocks above so those
-   two stay a strict mirror of each other. */
+/* The scale. Type is 17/22 for a page title, 13/20 for everything you read or press, 12/16 for the
+   quiet second line; space is a 4px grid; corners are 6, 9, 10, 14, 16 from a chip to a panel. */
+.hud, .editor {
+  /* The lit icon tiles of the sidebar are the same objects in both themes. */
+  --e-tile-grey: linear-gradient(rgb(143 155 179), rgb(76 86 108));
+  --e-tile-green: linear-gradient(rgb(61 203 138), rgb(18 128 85));
+  --e-tile-amber: linear-gradient(rgb(255 182 63), rgb(221 112 9));
+  --e-tile-cyan: linear-gradient(rgb(69 196 222), rgb(20 118 160));
+  --e-tile-blue: linear-gradient(rgb(134 164 255), rgb(58 98 230));
+  --e-tile-teal: linear-gradient(rgb(79 211 186), rgb(25 138 118));
+  --e-tile-pink: linear-gradient(rgb(255 127 166), rgb(217 47 102));
+  --e-solid: linear-gradient(rgb(74 113 243), rgb(48 86 217)); --e-solid-hi: linear-gradient(rgb(86 124 250), rgb(54 93 227));
+  --e-solid-edge: 0 1px 0 rgb(255 255 255 / .34) inset, 0 0 0 1px rgb(255 255 255 / .08) inset, 0 6px 16px -4px rgb(58 98 230 / .6), 0 1px 2px rgb(0 0 0 / .3);
+  --e-red: linear-gradient(rgb(208 68 58), rgb(178 42 34));
+
+  --e-text-title-size: 17px; --e-text-title-weight: 600;
+  --e-text-body-size: 13px; --e-text-body-weight: 420;
+  --e-text-label-size: 12px; --e-text-label-weight: 560; --e-text-label-ls: 0;
+  --e-text-value-size: 13px; --e-text-value-weight: 560;
+  --e-text-hint-size: 12px; --e-text-hint-weight: 420; --e-text-hint-lh: 16px;
+  --e-text-small-size: 12px; --e-text-micro-size: 12px;
+
+  --e-ctl-xs: 24px; --e-ctl-sm: 28px; --e-ctl: 32px; --e-ctl-md: 34px; --e-ctl-lg: 36px;
+  --e-sp-1: 8px; --e-sp-2: 12px; --e-sp-3: 16px; --e-sp-4: 20px;
+  --e-r-xs: 6px; --e-r-sm: 9px; --e-r: 10px; --e-r-lg: 14px; --e-r-xl: 16px;
+
+  --e-card: var(--e-surface); --e-soft: var(--e-fill); --e-border: var(--e-line); --e-border2: var(--e-divider);
+  --e-focus: var(--e-line-strong); --e-shadow-raise: var(--e-shadow-1); --e-shadow-pop: var(--e-shadow-2);
+}
+
 .editor {
-  /* === Density (laptop pass, 2026-09-15) ======================================================
-     ONE unitless multiplier that every type, spacing, radius and control-height rung below is a
-     `calc()` of, so they step down TOGETHER rather than one sheet at a time. `shell/density.ts`
-     computes it from the viewport (1 at the 1440x900 window the design was tuned at, which is
-     also the largest window `App.openEditor` ever opens, down to a 0.86 floor) and `Editor.tsx`
-     writes it - with the stepped sizes under it - as an inline custom property on `.editor`. The
-     values declared here are the full-size defaults, so the sheet renders correctly with no
-     JavaScript at all (a cold first paint, a test that mounts a panel on its own).
+  /* Five rail icons of 72px, the panel title and one control are what the sidebar must always have room
+     for, so the timeline gives way before it does. */
+  --e-side: clamp(340px, var(--e-side-set, min(28vw, 480px)), max(340px, min(560px, 100vw - 520px)));
+  --e-item: clamp(244px, 21vw, 300px);
+  --e-tracks: var(--e-tracks-set, clamp(204px, var(--e-tracks-fit, 300px), 30vh));
+  --e-tall: clamp(140px, var(--e-tracks), max(140px, 100vh - 466px));
 
-     What deliberately does NOT scale: 1px hairlines and dividers, icon `size` props, the 1.5px
-     strokes on the stage overlays drawn over the video, and the two controls whose geometry is
-     mirrored by pointer math in TypeScript - `.e-slider-*` (Slider.tsx's `THUMB`) and `.sw`
-     (Switch.tsx's inline thumb `left`). Scaling either of those would desync the maths. */
-  --e-density: 1;
-  /* The stepped sizes, in px rather than as a multiple of the scale: a column width is a design
-     decision at each step, not a proportion. `density.ts` is the source of truth for all of them
-     and `ClassicShell`/`Timeline` read the same function, so Motion's width springs and the lane
-     gutter's inline row heights can never disagree with the stylesheet. */
-  --e-rail-w: 56px; --e-rail-btn: 42px;
-  --e-panel-w: 320px; --e-side-w: 360px;
-  --e-gutter-w: 72px;
-  --e-film-h: 80px; --e-row-h: 32px; --e-audio-h: 22px; --e-row-gap: 6px; --e-tracks-h: 230px;
-
-  /* Type scale - five rungs plus the two micro rungs the panels and the timeline had been
-     spelling as literals: panel title / body+controls / overline section label / tabular value
-     readout / hint+lede, then `small` (the panel lede, log lines, text buttons) and `micro` (row
-     labels, lane names, pill labels, chips). Every font-size in the editor's sheets maps onto one
-     of these; a handful of genuinely bespoke sizes (Transport's time readout, the inspector's
-     hero number) stay where they are written but are `calc()`d off the same scale. */
-  --e-text-title-size: calc(14px * var(--e-density));  --e-text-title-weight: 600;
-  --e-text-body-size: calc(12.5px * var(--e-density)); --e-text-body-weight: 450;
-  --e-text-label-size: calc(10.5px * var(--e-density)); --e-text-label-weight: 600; --e-text-label-ls: .08em;
-  --e-text-value-size: calc(12.5px * var(--e-density)); --e-text-value-weight: 560;
-  --e-text-hint-size: calc(12px * var(--e-density));   --e-text-hint-weight: 400;  --e-text-hint-lh: 1.45;
-  --e-text-small-size: calc(11.5px * var(--e-density));
-  --e-text-micro-size: calc(11px * var(--e-density));
-
-  /* Control heights - the five rungs the sheets had been writing as 24/28/32/34/38: the readout
-     and switch floor, chips and icon buttons, the bar's tools, a field or picker, the hero Play
-     button. A row that is not a control (a list row's `min-height`) keeps its own `calc()`.
-     `--e-ctl-xs` is the ONE rung that does NOT scale: it is controls.css's rule 4, the 24px floor
-     for anything you can click, drag or type into, and a hit target is the last thing a smaller
-     screen should take away. `--e-ctl-sm` is clamped to it for the same reason - at the 0.86 floor
-     28px lands on 24.08, so the clamp is a guarantee rather than a change. */
-  --e-ctl-xs: 24px;
-  --e-ctl-sm: max(var(--e-ctl-xs), calc(28px * var(--e-density)));
-  --e-ctl: calc(32px * var(--e-density));
-  --e-ctl-md: calc(34px * var(--e-density));
-  --e-ctl-lg: calc(38px * var(--e-density));
-
-  /* Spacing grid - 16 panel padding, 12 between fields, 8 label->control, 20 between sections.
-     Applied at the panel-SHELL level by this task; the per-row audit inside each panel/inspector
-     is a later task's job (it touches component files this sweep intentionally leaves alone). */
-  --e-sp-1: calc(8px * var(--e-density)); --e-sp-2: calc(12px * var(--e-density));
-  --e-sp-3: calc(16px * var(--e-density)); --e-sp-4: calc(20px * var(--e-density));
-
-  /* --- Legacy tokens: kept defined (editor.css itself and several controls' inline styles still
-     reference them by name) but MAPPED onto the system above instead of left as a second parallel
-     palette. Read var(--e-card) as "the surface plane", var(--e-soft) as "the raised plane", etc.
-       --e-card    (floating panels: modals/toolbars/popovers/toasts) -> the surface plane.
-       --e-soft    (hover/base fill on raised interactive elements)   -> the raised plane.
-       --e-border  (border on raised interactive elements)            -> --e-line.
-       --e-border2 (hairline dividers between flat sections)          -> --e-divider.
-       --e-lift    (1px inner top-highlight)                          -> --e-inset-hi.
-       --e-shadow-raise / --e-shadow-pop (resting / floating shadow)  -> --e-shadow-1 / --e-shadow-2.
-       --e-focus   (ad-hoc per-component focus ring)                  -> --e-line-strong, superseded
-                   by the one global :focus-visible rule below wherever that rule can reach.
-     A `var()` alias needs no per-theme copy: it is substituted at computed-value time against
-     whichever palette block won on this element. */
-  --e-card: var(--e-surface); --e-soft: var(--e-raised);
-  --e-border: var(--e-line); --e-border2: var(--e-divider);
-  --e-focus: var(--e-line-strong);
-  --e-shadow-raise: var(--e-shadow-1);
-  --e-shadow-pop: var(--e-shadow-2);
-  --e-lift: var(--e-inset-hi);
-  --e-r-sm: calc(8px * var(--e-density)); --e-r: calc(10px * var(--e-density));
-  --e-r-lg: calc(14px * var(--e-density)); --e-r-xl: calc(18px * var(--e-density));
-  /* (`--e-side-w` and `--e-panel-w` are declared with the rest of the stepped sizes at the top of
-     this block. Both used to be fixed: the sidebar stepped down at two viewport widths via media
-     queries here, and the panel column was a flat 320 at every size on the argument that the
-     panels are designed against that width. The density ladder keeps that argument honest rather
-     than contradicting it - at the `tight` step the column is 288px AND the type is at 0.86, so
-     the panel holds MORE design-px of content than a 320px column at full scale, not less.) */
-  position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column;
+  position: fixed; inset: 0; z-index: 100; overflow: hidden;
   background: var(--e-bg); color: var(--e-fg);
-  font-family: "Inter Variable", -apple-system, "Segoe UI", system-ui, sans-serif;
-  letter-spacing: -0.013em; -webkit-font-smoothing: antialiased; -webkit-user-select: none;
-  overflow: hidden;
+  font: var(--e-text-body-weight) 13px/20px "Google Sans Flex Variable", "Segoe UI Variable Text", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none;
 }
-/* Only inherit the family - NOT the `font` shorthand, which sets font-size:inherit and (being
-   higher-specificity than the per-button classes) would clobber every button's own size,
-   rendering them all at the inherited 16px. Family-only lets each button keep its declared size. */
-.editor button { font-family: inherit; cursor: pointer; }
-/* One focus ring for every interactive element in the editor (Task D1 border doctrine),
-   replacing the ad-hoc per-component outlines this sweep removes. Chromium (WebView2) clips the
-   outline to the target's own border-radius automatically, so no radius override is needed here;
-   a component with a genuinely different focus treatment (e.g. an SVG drag handle that substitutes
-   a stroke/fill change) can still out-specificity this with its own :focus-visible rule.
+.editor *, .editor *::before, .editor *::after { box-sizing: border-box; }
+.editor button { font-family: inherit; }
+.editor input, .editor textarea { font-family: inherit; }
+.editor :focus-visible { outline: 2px solid var(--e-primary); outline-offset: 2px; }
 
-   The micro-interaction pass took it to the accent (2026-09-14). A `--e-line-strong` hairline is
-   the same value the resting borders use, so a focused control read as "slightly outlined" rather
-   than as focused; the ring is now 2px of `--e-primary` with a soft accent halo behind it, which
-   is the one colour in the editor that means "this is the thing". Two deliberate choices:
-     - it stays an OUTLINE, not a box-shadow ring. Every raised control in the app already owns
-       its `box-shadow` (`--e-inset-hi` + `--e-shadow-btn`/`--e-shadow-1` on the play button, the
-       chips, the Switch thumb), and this rule out-specificities all of them - a box-shadow here
-       would flatten whichever control currently holds focus. An outline composes instead.
-     - the halo is a `drop-shadow()` filter, for the same reason: it is the only way to put soft
-       light around a control without touching the box-shadow the control already owns. It mirrors
-       `--e-glow-primary` (the palette's soft accent glow) rather than using it, because that token
-       is a box-shadow list and cannot be fed to `drop-shadow()`; it is deliberately tighter (6px
-       against 24px) because this one sits on a 2px ring rather than behind a whole button. The
-       filter applies only while focus-visible is on, and every focusable element in the editor
-       positions its own absolute children against itself, so the stacking context it creates
-       changes nothing about how they lay out.
-   This ring is NOT gated by `interface_effects`: the ripples and the magnetic pull are flourishes
-   a user may switch off, a visible keyboard focus is not. */
-.editor :focus-visible {
-  outline: 2px solid var(--e-primary);
-  outline-offset: 2px;
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--e-primary) 38%, transparent));
-}
+.e-light { position: absolute; inset: 0; overflow: hidden; }
+.e-light i { position: absolute; inset: -12%; background-size: cover; background-position: center; filter: var(--e-backdrop); }
+.e-light::after { content: ""; position: absolute; inset: 0; background: var(--e-wash); }
 
-.e-bar { height: calc(52px * var(--e-density)); flex: none; display: flex; align-items: center;
-  gap: calc(11px * var(--e-density)); padding: 0 calc(14px * var(--e-density));
-  border-bottom: 1px solid var(--e-border2); }
-.e-brand { display: flex; align-items: center; gap: calc(9px * var(--e-density));
-  font-size: var(--e-text-title-size); font-weight: var(--e-text-title-weight); }
-/* Decorative brand icon, not an interactive control - border doctrine: flat elements get no
-   border, separation comes from the raised-plane fill alone. */
-.e-mark { width: calc(20px * var(--e-density)); height: calc(20px * var(--e-density));
-  box-sizing: border-box; border-radius: calc(6px * var(--e-density)); background: var(--e-soft);
-  display: flex; align-items: center; justify-content: center; color: var(--e-fg-max); }
-.e-proj { color: var(--e-dim); font-size: var(--e-text-hint-size); font-weight: var(--e-text-hint-weight); }
-.e-sp { flex: 1; }
-.e-gst { width: var(--e-ctl); height: var(--e-ctl); border: none; background: transparent; color: var(--e-mut);
-  border-radius: var(--e-r-sm); display: flex; align-items: center; justify-content: center;
-  transition: background .14s ease, color .14s ease; }
-.e-gst:hover { background: var(--e-soft); color: var(--e-fg); }
-.e-gst:disabled { opacity: .35; cursor: default; }
-.e-export { position: relative; overflow: hidden; height: calc(33px * var(--e-density));
-  padding: 0 calc(15px * var(--e-density)); border: none; border-radius: calc(9px * var(--e-density));
-  background: var(--e-primary); color: var(--e-on-fill); letter-spacing: -0.01em;
-  font-size: var(--e-text-value-size); font-weight: var(--e-text-value-weight);
-  display: flex; align-items: center; gap: 6px;
-  box-shadow: var(--e-shadow-btn), var(--e-inset-hi);
-  transition: background .14s ease, transform .1s ease, box-shadow .14s ease; }
-.e-export:hover { background: var(--e-primaryh);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--e-primary) 32%, transparent), var(--e-glow-primary), var(--e-inset-hi); }
-.e-export svg { opacity: .92; }
-.e-export:disabled { opacity: .55; cursor: default; box-shadow: none; }
-/* The progress sliver runs along the bottom of the (accent-filled) button, so it is the same
-   "on a fill" white every glyph on that button is, just at 40%. */
-.e-export-bar { position: absolute; left: 0; bottom: 0; height: 2px;
-  background: color-mix(in srgb, var(--e-on-fill) 40%, transparent); }
-.e-bar > *:not(button) { pointer-events: none; } /* empty bar area drags the window; buttons stay clickable */
-.e-bardiv { width: 1px; height: calc(20px * var(--e-density)); background: var(--e-border); margin: 0 3px; flex: none; }
-.e-gst.close:hover { background: var(--e-primary); color: var(--e-on-fill); }
+.e-app { position: relative; height: 100%; display: grid;
+  grid-template: 48px minmax(190px, 1fr) auto / var(--e-side) minmax(0, 1fr); gap: 0 8px; padding: 0 8px 8px; }
+.e-app.narrow { --e-side: 96px; }
+.e-app.item:not(.narrow) { --e-side: clamp(340px, var(--e-side-set, min(28vw, 480px)), max(340px, min(560px, 100vw - 484px - var(--e-item)))); }
+.e-loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--e-mut); }
 
-/* Animated panel slot: owns the fixed width so the inner panel just fills it. popLayout pulls the
-   exiting panel out of flow, so the slot must not shrink underneath it. Surface plane, no border
-   (border doctrine) - separation from the canvas is the surface step + resting shadow only. */
-.e-body { flex: 1; display: flex; min-height: 0;
-  padding: calc(10px * var(--e-density)); gap: calc(10px * var(--e-density)); }
-/* The rail's own rules (.e-rail, .e-ric*) moved to stage/stage.css with the stage and transport
-   rules the same pass restyled - see that file's header. */
-.e-panel-slot { width: var(--e-panel-w); flex: none; display: flex; min-height: 0; border-radius: var(--e-r-lg);
-  overflow: hidden; box-shadow: var(--e-inset-hi), var(--e-shadow-1); }
-.e-panel-slot > .e-panel, .e-panel-slot > .e-insp { width: 100%; flex: 1; min-height: 0; }
-/* Properties sidebar: the selected clip's inspector, on the right of the stage and NEVER in place of
-   the left panel (owner's call, 2026-09-13). It is mounted only while something is selected (owner's
-   call, 2026-09-14) and animates its own width in and out, so `width` here is just the resting size
-   Motion drives towards; `max-width` is what absorbs the arrival spring's overshoot, and `overflow`
-   is what keeps the content from spilling while the column is still narrow. Same surface plane as
-   the panel slot.
-   `.e-props-frost` is the inner element that frosts in (blur/opacity/scale) while the column widens:
-   it holds the sidebar's full width from the first frame, so the inspector's text never reflows
-   mid-animation - the column slides over finished content rather than typesetting it live.
-   Both read the SAME `--e-side-w` (see the token's note up top), so a narrow window shrinks the
-   two together and the frost still holds one whole fixed width from frame one. `max-width` is also
-   what caps the inline `width: 360` Motion animates to (`ClassicShell`'s `SIDE_W`). */
-.e-props-side { width: var(--e-side-w); max-width: var(--e-side-w); flex: none; display: flex; min-height: 0; overflow: hidden;
-  border-radius: var(--e-r-lg); background: var(--e-surface); box-shadow: var(--e-inset-hi), var(--e-shadow-1); }
-.e-props-frost { width: var(--e-side-w); flex: none; display: flex; min-height: 0; }
-.e-props-frost > .e-panel-slot { width: 100%; }
-/* The two media queries that used to step `--e-side-w` (1180 -> 320px, 1020 -> 288px) are gone:
-   `density.ts` owns that ladder now and steps it EARLIER (1420 -> 320, 1400 -> 288, 1100 -> 240),
-   because on a laptop the sidebar is competing with a 1246px-wide editor window, not a 1440px one.
-   It also has to be JS: `ClassicShell` springs the column's width to the same number. */
-.e-panel { width: var(--e-panel-w); flex: none; overflow-y: auto;
-  padding: var(--e-sp-3); background: var(--e-surface); }
-.e-panel h2 { font-size: var(--e-text-title-size); font-weight: var(--e-text-title-weight); margin: 0 0 6px; }
-.e-lede { font-size: var(--e-text-hint-size); font-weight: var(--e-text-hint-weight); color: var(--e-dim);
-  line-height: var(--e-text-hint-lh); margin: 0 0 var(--e-sp-4); }
-/* Reusable panel primitives (consumed by the property-panel wave). */
-.e-switchrow { display: flex; align-items: center; justify-content: space-between; gap: var(--e-sp-2);
-  min-height: var(--e-ctl); font-size: var(--e-text-body-size); font-weight: var(--e-text-body-weight); color: var(--e-fg); }
-/* Sparing full-bleed divider between panel sections (border doctrine) + the 20px section rhythm. */
-.e-sec { border-top: 1px solid var(--e-border2); margin-top: var(--e-sp-4); padding-top: var(--e-sp-3); }
-/* The insert-element library's own rules (.e-libpill and friends) moved to panels/panels.css. */
-/* Camera-move pill fill (Task D2: the same accent-tinted-raised treatment as e-zblk/e-fxblk/e-layblk).
-   `--pill-accent` (Task D4) joins the other three lane pills' own custom property so `.e-libicon`
-   above can read one shared variable name for all four insert-palette cards' icon color. */
-.e-camkfpill { --pill-accent: var(--e-cam); border-radius: 7px; border: 1px solid var(--e-line);
-  background: color-mix(in srgb, var(--e-cam) 12%, var(--e-raised));
-  box-shadow: var(--e-inset-hi), var(--e-shadow-1); }
-/* The AI Director panel's own rules (.e-run, .e-ai-*, .e-sum, .e-picker-shell/-empty, .e-errline)
-   moved to panels/panels.css. */
+.e-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 30px; padding: 0 11px;
+  border: 0; border-radius: var(--e-r-sm); background: none; color: var(--e-fg); font: inherit; white-space: nowrap;
+  transition: background-color 120ms, box-shadow 120ms, color 120ms; }
+.e-btn.sq { width: 30px; padding: 0; }
+.e-btn svg { opacity: .8; flex: none; }
+.e-btn:hover:not(:disabled) { background: var(--e-fill-2); box-shadow: var(--e-lift); }
+.e-btn:hover svg { opacity: 1; }
+.e-btn:disabled { color: color-mix(in srgb, var(--e-fg) 36%, transparent); }
+.e-btn[aria-pressed="true"] { background: var(--e-fill-2); box-shadow: var(--e-lift); }
+.e-btn.solid { padding: 0 15px; color: var(--e-on-fill); font-weight: 600; background: var(--e-solid); box-shadow: var(--e-solid-edge); }
+.e-btn.solid svg { opacity: 1; }
+.e-btn.solid:hover:not(:disabled) { background: var(--e-solid-hi); box-shadow: var(--e-solid-edge); }
+.e-btn.solid:disabled { opacity: .5; color: var(--e-on-fill); }
+.e-btn.soft { width: 100%; height: 36px; border-radius: var(--e-r); background: var(--e-fill); box-shadow: var(--e-lift); }
+.e-btn.soft:hover:not(:disabled) { background: var(--e-fill-2); }
+.e-btn.red { color: var(--e-on-fill); font-weight: 600; background: var(--e-red); box-shadow: var(--e-solid-edge); }
 
-/* The stage and the transport's own rules (.e-stagewrap, .e-stage, .e-canvas, the empty and
-   media-error states, .e-transport and every control in it) moved to stage/stage.css. The
-   floating stage toolbar (.e-ftool*) is gone entirely with the component it painted. */
-/* Move-mode drag handle: sits directly over the PiP rect (positioned in JS from the same
-   fractions the composite loop draws with), sized/positioned as a % of .e-stage - which
-   exactly matches the canvas' own displayed rect (no separate letterbox math needed here).
-   --e-cam echoes the Camera timeline lane's keyframe-diamond accent for visual continuity.
-   The black separator ring and the white inner hairline are NOT theme colours and stay literal:
-   this handle is drawn over the composited VIDEO, whose brightness is the recording's business,
-   so the ring exists to hold the accent edge off arbitrary pixels in either theme. */
-.e-camdrag { position: absolute; z-index: 10; cursor: move; touch-action: none;
-  border-radius: 10%; border: 2px solid var(--e-cam);
-  box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.08);
-  background: color-mix(in srgb, var(--e-cam) 8%, transparent);
-  transition: box-shadow .14s ease, border-color .14s ease, background .14s ease; }
-.e-camdrag:hover { border-color: var(--e-cam-hi); background: color-mix(in srgb, var(--e-cam) 14%, transparent);
-  box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.45),
-    0 0 0 3px color-mix(in srgb, var(--e-cam) 20%, transparent); }
-.e-camdrag.drag { cursor: grabbing; border-color: var(--e-cam-hi); background: color-mix(in srgb, var(--e-cam) 18%, transparent);
-  box-shadow: 0 0 0 1px rgba(0,0,0,.4), var(--e-shadow-pop),
-    0 0 0 3px color-mix(in srgb, var(--e-cam) 28%, transparent); }
-/* Arrange mode (T34): the selected layout segment's two panels, framed over the live composite and
-   dragged directly. Positioned as a % of .e-stage - the canvas' own displayed rect - which is also
-   why hit-testing is the DOM's job here (no second copy of the panel geometry in JS). --e-layout
-   is the Layout timeline lane's accent, matching how .e-camdrag borrows --e-cam. The wrapper is
-   inert so the guides/keyframe dots never eat a pointer; only the frames opt back in. */
-.e-arrange { position: absolute; inset: 0; z-index: 11; pointer-events: none; }
-.e-apanel { position: absolute; pointer-events: auto; cursor: move; touch-action: none; box-sizing: border-box;
-  border: 1.5px solid var(--e-layout); background: color-mix(in srgb, var(--e-layout) 5%, transparent);
-  box-shadow: 0 0 0 1px rgba(0,0,0,.35); transition: background .14s ease; }
-.e-apanel:hover { background: color-mix(in srgb, var(--e-layout) 11%, transparent); }
-.e-apanel.drag { cursor: grabbing; background: color-mix(in srgb, var(--e-layout) 16%, transparent); }
-.e-ahandle { position: absolute; width: 11px; height: 11px; border-radius: 3px; box-sizing: border-box;
-  background: var(--e-card); border: 1px solid var(--e-line-strong); box-shadow: 0 1px 3px rgba(0,0,0,.5); }
-.e-ahandle.tl { left: -6px; top: -6px; cursor: nwse-resize; }
-.e-ahandle.tr { right: -6px; top: -6px; cursor: nesw-resize; }
-.e-ahandle.bl { left: -6px; bottom: -6px; cursor: nesw-resize; }
-.e-ahandle.br { right: -6px; bottom: -6px; cursor: nwse-resize; }
-/* Cam-only hide affordance - the screen can only be hidden from the inspector, so a stage can
-   never be blanked by one stray click with nothing left to grab. */
-.e-ax { position: absolute; right: -9px; top: -9px; width: 18px; height: 18px; padding: 0; cursor: pointer;
-  display: flex; align-items: center; justify-content: center; border-radius: 999px;
-  border: 1px solid var(--e-line-strong); background: var(--e-card); color: var(--e-mut); }
-.e-ax:hover { color: var(--e-fg); border-color: var(--e-fg); }
-.e-aguide { position: absolute; background: var(--e-layout); }
-.e-aguide.x { top: 0; bottom: 0; width: 1px; }
-.e-aguide.y { left: 0; right: 0; height: 1px; }
-/* Camera keyframes inside the segment: dimmed, non-interactive - they refine the webcam WITHIN
-   this arrangement (T27 semantics), they are not part of it. */
-.e-akf { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 2px;
-  transform: rotate(45deg); background: var(--e-cam); opacity: .38; }
-/* Top-centre, not bottom: the Toast pill and the AI director's status pill both live bottom-centre
-   over the stage (.e-stagetoast), and this hint can be on screen for as long as the mode is. */
-/* The pill's fill stays a literal dark scrim in BOTH themes (and so is not a token): it floats
-   over the composited video, where a light fill would vanish into a bright recording. --e-dim
-   happens to be the same value in both palettes, so the pill is theme-invariant end to end.
-   It WRAPS rather than ellipsising (width audit, 2026-09-14): arrange mode is only ever on while a
-   layout clip is selected, which is exactly when the 360px properties sidebar is also open, so at
-   the minimum window this pill's 88% is a couple of hundred px and the sentence was being cut to
-   "Keyframes refine the web...". A hint nobody can finish reading is not a hint. */
-.e-ahint { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); margin: 0;
-  padding: 4px 10px; border-radius: var(--e-r-lg); max-width: 88%; box-sizing: border-box;
-  background: rgba(13,13,15,.72); color: var(--e-dim); text-align: center; line-height: 1.35;
-  font-size: var(--e-text-hint-size); font-weight: var(--e-text-hint-weight); white-space: normal; }
-
-/* Zoom aim reticle: a crosshair-ring on the stage marking the selected Region zoom's target.
-   Positioned in JS from the same fractions the compositor crops with (mapZoomTargetToCanvasPoint),
-   as a % of .e-stage - which is the canvas' own displayed rect. Inert until aim mode is on, so it
-   never steals the plain click-to-add-a-zoom gesture. --e-zoom is the zoom lane's accent. */
-.e-zreticle { position: absolute; z-index: 9; width: 30px; height: 30px; margin: -15px 0 0 -15px;
-  border-radius: 50%; pointer-events: none; border: 1.5px solid var(--e-zoom);
-  box-shadow: 0 0 0 1px rgba(0,0,0,.45), 0 0 12px rgba(0,0,0,.4);
-  background: color-mix(in srgb, var(--e-zoom) 10%, transparent); }
-.e-zreticle i { position: absolute; inset: -8px; }
-.e-zreticle i::before, .e-zreticle i::after { content: ""; position: absolute; background: var(--e-zoom); }
-.e-zreticle i::before { left: 50%; top: 0; bottom: 0; width: 1.5px; margin-left: -.75px; }
-.e-zreticle i::after { top: 50%; left: 0; right: 0; height: 1.5px; margin-top: -.75px; }
-.e-zreticle.aim { pointer-events: auto; cursor: grab; background: color-mix(in srgb, var(--e-zoom) 18%, transparent);
-  box-shadow: 0 0 0 1px rgba(0,0,0,.45), 0 0 0 4px color-mix(in srgb, var(--e-zoom) 22%, transparent),
-    0 0 14px rgba(0,0,0,.45); }
-.e-zreticle.drag { cursor: grabbing; }
-/* AI review outline (StageOutline.tsx): the region a proposal named, while it is being previewed.
-   Same basis as the reticle above - percentages of .e-stage, projected through the live crop - and
-   the same inertness, because it marks something rather than offering anything. The dim is one
-   huge spread shadow rather than four elements, clipped by .e-stage's own overflow; it is a
-   literal black in both themes for the reason the modal scrim below is (dimming is a shadow, not
-   a colour), while the edge itself is --e-ai, the director's own hue. */
-.e-outline { position: absolute; z-index: 9; pointer-events: none; border: 1px solid var(--e-ai);
-  border-radius: 3px; box-shadow: 0 0 0 9999px rgba(0,0,0,.22); }
-/* "Aim on stage" lives with the rest of the inspector surface, in inspectors/inspectors.css. */
-
-/* Undo/redo feedback pill - bottom-center of the stage (see Toast.tsx). Editor.tsx wraps Stage in
-   this relative-positioned box so the pill anchors to the stage area, not the whole editor. */
-.e-stagetoast { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; }
-/* `max-width` + wrapping guard against a longer message (Task 11 reuses this pill for the
-   `export-warning` IPC event's raw string, not just the short "Undid"/"Redid") - a short message
-   still renders as the same compact single-line pill it always has (fit-content stays under the
-   cap), this only kicks in once text is long enough to actually need it. */
-/* Flat floating notification, not an interactive control - border doctrine: no border, the
-   surface fill + popover-depth shadow alone signal it floats above the stage. */
-.e-toast { position: absolute; left: 0; right: 0; bottom: 22px; margin: 0 auto; width: fit-content;
-  max-width: min(420px, calc(100% - 32px));
-  padding: 7px 14px; border-radius: var(--e-r-lg); background: var(--e-card);
-  box-shadow: var(--e-shadow-pop); font-size: var(--e-text-body-size); font-weight: var(--e-text-body-weight);
-  color: var(--e-fg); pointer-events: none; z-index: 5;
-  white-space: normal; text-align: center; line-height: 1.4; }
-
-/* The timeline's own rules (`.e-timeline`, the ruler, the filmstrip, the lane stack and its
-   pills, the trim/cut/range overlays and the playhead) moved to `timeline/timeline.css` in the
-   timeline-readability pass - imported by `Timeline.tsx`, the way `panels.css` rides along with
-   `PanelHeader.tsx`. Nothing timeline-shaped is defined in this file any more. */
-
-/* Modal confirm dialog (ConfirmDialog) - a scrim + centered card, used e.g. by the Move-mode guard.
-   The scrim was also `backdrop-filter: blur(2px)` - the same technique already removed from
-   `.e-ftool` above for the identical WebView2 per-frame-blur cost + double-blur-over-a-blurred-
-   toolbar glitch (that fix's comment calls this exact scrim out as the other half of the bug).
-   Global identity constraint also keeps backdrop-filter out of the app entirely - a flat scrim
-   reads the same "dim the world behind the dialog" without either cost.
-   The scrim is a literal black in BOTH themes (so it is not a token): dimming is a shadow, not a
-   surface, and a light-theme scrim that tried to be light would have nothing left to dim with. */
-.e-modal-scrim { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
-  background: rgba(0,0,0,.5); }
-/* Flat dialog card, not itself an interactive control - border doctrine: surface plane, no border,
-   the popover-depth shadow alone signals it floats above everything. */
-.e-modal { width: calc(340px * var(--e-density)); max-width: calc(100vw - 40px); padding: var(--e-sp-3); background: var(--e-card);
-  border-radius: var(--e-r-lg); box-shadow: var(--e-shadow-pop); }
-.e-modal-title { margin: 0 0 8px; font-size: var(--e-text-title-size); font-weight: var(--e-text-title-weight); color: var(--e-fg); }
-.e-modal-body { margin: 0 0 16px; font-size: var(--e-text-body-size); font-weight: var(--e-text-body-weight);
-  line-height: 1.5; color: var(--e-mut); }
-.e-modal-dontask { display: flex; align-items: center; gap: 8px; margin-bottom: 16px;
-  font-size: var(--e-text-hint-size); color: var(--e-mut); cursor: pointer; user-select: none; }
-.e-modal-dontask input { accent-color: var(--e-primary); cursor: pointer; }
-/* Wraps (width audit, 2026-09-14): the export dialog's done state puts three buttons in this row
-   ("Export again", "Show in folder", "Done"), which is within a few px of a 400px dialog's inner
-   width - one longer label and the last button would have been pushed off the card's edge. */
-.e-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.e-modal-btn { height: var(--e-ctl-md); padding: 0 calc(14px * var(--e-density)); border-radius: var(--e-r-sm); border: 1px solid var(--e-border);
-  background: var(--e-soft); color: var(--e-fg); font-size: var(--e-text-body-size); font-weight: var(--e-text-body-weight); cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  transition: background .12s ease, border-color .12s ease; }
-.e-modal-btn:hover { border-color: var(--e-mut); }
-.e-modal-btn.primary { background: var(--e-fg); color: var(--e-bg); border-color: var(--e-fg); }
-.e-modal-btn.primary.danger { background: var(--e-danger); border-color: var(--e-danger); color: var(--e-on-fill); }
-.e-modal-btn.primary.danger:hover { background: var(--e-dangerh); border-color: var(--e-dangerh); }
-
-/* Export dialog (ExportDialog + ExportProgress) - reuses the modal scrim/card/actions above. */
-.e-export-modal { width: calc(400px * var(--e-density)); }
-.e-export-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-.e-export-head .e-modal-title { margin: 0; }
-.e-export-row { margin-bottom: 14px; }
-.e-export-row label { display: block; margin-bottom: 6px; font-size: var(--e-text-body-size); font-weight: var(--e-text-body-weight); color: var(--e-mut); }
-.e-export-hint { margin: 6px 0 0; font-size: var(--e-text-hint-size); color: var(--e-dim); }
-.e-export-progress { padding: 8px 0 4px; }
-.e-export-progress-row { display: flex; align-items: center; gap: 8px; font-size: var(--e-text-body-size); font-weight: var(--e-text-body-weight); margin-bottom: 12px; }
-.e-export-pct { margin-left: auto; color: var(--e-mut); font-variant-numeric: tabular-nums;
-  font-size: var(--e-text-value-size); font-weight: var(--e-text-value-weight); }
-/* The fill bar (`.e-export-bar-track`/`.e-export-bar-fill`) is gone: `ExportProgress` draws a
-   `SweepWave` whose dot sits at the percentage and whose amplitude decays to flat at 100%. */
-.e-export-eta { margin: 10px 0 0; font-size: var(--e-text-hint-size); color: var(--e-dim); text-align: center; }
-.e-export-outcome { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 10px 0 4px; gap: 4px; }
-/* `.e-export-icon.done` is gone with the success icon it coloured: the done view ends the sweep
-   instead, and `SweepWave`'s checkmark takes --e-ok from `wave.css`. */
-.e-export-icon.error { color: var(--e-primary); }
-.e-export-outcome-title { margin: 6px 0 0; font-size: var(--e-text-title-size); font-weight: var(--e-text-title-weight); }
-.e-export-outcome-body { margin: 0 0 12px; font-size: var(--e-text-hint-size); color: var(--e-mut); max-width: calc(320px * var(--e-density)); word-break: break-word; }
-.e-export-outcome .e-modal-actions { margin-top: 10px; width: 100%; }
-
-/* Project settings dialog (EditorSettingsDialog) - reuses the modal scrim/card + .e-export-head
-   above; taller than the other modals (three sections + shortcuts row + recording note), so it
-   scrolls internally instead of overflowing the viewport on a short window. */
-.e-settings-modal { width: calc(420px * var(--e-density)); max-height: min(78vh, 640px); overflow-y: auto; }
-/* Same custom scrollbar as `.e-picker-menu` (below) - `.e-modal`'s background is `--e-card` too,
-   so the thumb's inset border reuses that value. Was unstyled (native scrollbar) until this pass. */
-.e-settings-modal::-webkit-scrollbar { width: 11px; }
-.e-settings-modal::-webkit-scrollbar-track { background: transparent; }
-.e-settings-modal::-webkit-scrollbar-thumb { background: var(--e-dim); border-radius: 999px;
-  border: 3px solid var(--e-card); background-clip: padding-box; min-height: 40px; }
-.e-settings-modal:hover::-webkit-scrollbar-thumb { background: var(--e-mut); background-clip: padding-box; }
-
-/* Shortcuts overlay (ShortcutsOverlay) - reuses the modal scrim/card above. */
-.e-shortcuts-modal { width: calc(300px * var(--e-density)); }
-.e-shortcuts-group { margin: 14px 0 0; font-size: var(--e-text-label-size); font-weight: var(--e-text-label-weight);
-  letter-spacing: var(--e-text-label-ls); text-transform: uppercase; color: var(--e-dim); }
-.e-shortcuts-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-/* `min-height`, not `height` (width audit, 2026-09-14): a description that needs two lines in a
-   300px dialog - "Choose a range on the ruler" is already most of one - grew out of a fixed 32px
-   row and overlapped its neighbours. The key never shrinks or wraps; the description is what gives. */
-.e-shortcuts-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  min-height: var(--e-ctl); padding: 2px; }
-.e-shortcuts-label { min-width: 0; font-size: var(--e-text-body-size); font-weight: var(--e-text-body-weight); color: var(--e-mut); }
-.e-shortcuts-key { flex: none; font: inherit; font-size: var(--e-text-label-size); font-weight: var(--e-text-label-weight);
-  letter-spacing: 0.01em; color: var(--e-fg); white-space: nowrap;
-  padding: 3px 7px; border-radius: var(--e-r-sm); background: var(--e-soft); border: 1px solid var(--e-border); }
-
-/* Invisible resize grips for the frameless window (decorations:false → no OS border).
-   Edges are 6px; corners 13px and stacked above edges so the diagonal cursor wins. */
 .e-rz { position: absolute; z-index: 200; }
 .e-rz-n { top: 0; left: 0; right: 0; height: 6px; cursor: ns-resize; }
 .e-rz-s { bottom: 0; left: 0; right: 0; height: 6px; cursor: ns-resize; }
@@ -634,96 +224,6 @@
 .e-rz-ne { top: 0; right: 0; cursor: nesw-resize; }
 .e-rz-sw { bottom: 0; left: 0; cursor: nesw-resize; }
 
-.e-timeline { position: relative; }
-
-/* Zoom inspector (left panel while a timeline block is selected). */
-.e-insp { display: flex; flex-direction: column; }
-/* PanelHeader's own rules (.e-phead*, .e-hicons) moved to panels/panels.css in the panel pass.
-   `.e-hicon` itself stays here: the settings dialog's sections use it too. */
-.e-hicon { width: var(--e-ctl-sm); height: var(--e-ctl-sm); display: flex; align-items: center; justify-content: center;
-  border: none; background: transparent; color: var(--e-dim); border-radius: var(--e-r-sm); cursor: pointer;
-  transition: background .14s ease, color .14s ease; }
-.e-hicon:hover { background: var(--e-soft); color: var(--e-fg); }
-/* Section header: the overline rung - uppercase micro-label, distinct from control labels (.e-fl)
-   so the panel has hierarchy. */
-.e-sechead { font-size: var(--e-text-label-size); font-weight: var(--e-text-label-weight);
-  letter-spacing: var(--e-text-label-ls); text-transform: uppercase; color: var(--e-dim); margin: 0; }
-/* Section title row (label/lede + a trailing reset icon or action button) - EditorSettingsDialog's
-   per-section reset pattern, one level down from .e-phead-top (no h2, smaller icon target). */
-.e-secrow { display: flex; align-items: center; justify-content: space-between; gap: var(--e-sp-1); margin-bottom: 4px; }
-/* Full-width neutral secondary action (e.g. "Reset Defaults") - never red. Raised interactive
-   control: hairline border + inset top-light per the border doctrine. */
-.e-ghostbtn { width: 100%; box-sizing: border-box; padding: calc(14px * var(--e-density)); border: 1px solid var(--e-border); border-radius: var(--e-r);
-  background: var(--e-soft);
-  color: var(--e-mut); font-size: var(--e-text-body-size); font-weight: var(--e-text-body-weight);
-  display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; box-shadow: var(--e-lift);
-  transition: background .14s ease, color .14s ease, border-color .14s ease, transform .14s ease, box-shadow .14s ease; }
-.e-ghostbtn:hover { color: var(--e-fg); border-color: var(--e-mut);
-  transform: translateY(-1px); box-shadow: var(--e-lift), var(--e-shadow-raise); }
-.e-ghostbtn:active { transform: translateY(0); }
-/* Spacing grid (Task D4 row audit): 8px label->control (.e-field's own gap), 12px between fields
-   (.e-field's margin-bottom, and .e-field2's gap for a horizontal pair) - was 7px/16px/10px, three
-   ad-hoc values the grid explicitly calls out to kill on sight. */
-.e-field { display: flex; flex-direction: column; gap: var(--e-sp-1); margin-bottom: var(--e-sp-2); }
-.e-fl { font-size: var(--e-text-hint-size); font-weight: var(--e-text-hint-weight); color: var(--e-mut);
-  display: flex; justify-content: space-between; align-items: center; }
-.e-fl b { color: var(--e-fg); font-variant-numeric: tabular-nums;
-  font-size: var(--e-text-value-size); font-weight: var(--e-text-value-weight); }
-.e-field2 { display: flex; gap: var(--e-sp-2); }
-.e-field2 .e-field { flex: 1; }
-/* Slider, Switch and the slider readout moved to controls/controls.css in the panel pass;
-   AudioPanel's `.e-hintrow` moved to panels/panels.css and the inspector captions to
-   inspectors/inspectors.css with the rest of their rules. */
-.e-seg { display: flex; gap: 4px; background: var(--e-soft); border-radius: var(--e-r-sm); padding: 3px; }
-.e-seg button { flex: 1; height: calc(30px * var(--e-density)); border: none; background: transparent; color: var(--e-mut);
-  border-radius: var(--e-r-sm); font-size: var(--e-text-body-size); font-weight: var(--e-text-body-weight); transition: background .14s ease, color .14s ease; }
-.e-seg button.on { background: var(--e-card);
-  color: var(--e-fg); box-shadow: var(--e-inset-hi), var(--e-shadow-1); }
-/* `.e-del` (the inspectors' Remove) lives in inspectors/inspectors.css - it is a quiet ghost now,
-   not a filled red slab, and no panel outside the inspectors uses it. */
-
-/* Custom inset rounded-pill scrollbar for the scrolling rail panel (WebView2 = Chromium). */
-.e-panel::-webkit-scrollbar { width: 11px; }
-.e-panel::-webkit-scrollbar-track { background: transparent; }
-.e-panel::-webkit-scrollbar-thumb { background: var(--e-dim); border-radius: 999px;
-  border: 3px solid var(--e-bg); background-clip: padding-box; min-height: 40px; }
-.e-panel:hover::-webkit-scrollbar-thumb { background: var(--e-mut); background-clip: padding-box; }
-
-/* Picker, Swatches and ColorInput moved to controls/controls.css; the pack grid, the wallpaper
-   grid, the background asset card and the import affordance moved to panels/panels.css, where
-   they now share one tile idiom (`.e-tile`) instead of three near-identical card rules. */
-
-/* AI director choreography (Task 25): the fake pointer that visibly performs each edit, the
-   cancel scrim, and the Stop pill - z-index sits above panels/timeline (<30) but below modals
-   (100), and the scrim (48) < the Stop pill (49) < the pointer (50). */
-.e-director-ptr { position: fixed; top: 0; left: 0; z-index: 50; pointer-events: none;
-  width: 20px; height: 22px; }
-.e-director-ring { position: absolute; left: 2px; top: 2px; transform: translate(-50%, -50%);
-  border-radius: 50%; background: var(--e-ai); pointer-events: none; }
-.e-director-glyph { position: absolute; left: 0; top: 0; filter: drop-shadow(0 1px 3px rgba(0,0,0,.5)); }
-.e-director-scrim { position: fixed; inset: 0; z-index: 48; background: transparent; pointer-events: all; cursor: default; }
-/* Stage-bottom toast slot (Task 11, ux audit #17): was `position:fixed; bottom:74px`, a fixed
-   viewport offset that floated the pill over the timeline's FX lane once the timeline grew past
-   ~74px of lanes. Absolute + anchored to `.e-stagetoast` (same slot `.e-toast` uses) instead sits
-   it at the bottom of the STAGE - above the transport bar - no matter how tall the timeline gets.
-   `bottom: 60px` (not 22px, `.e-toast`'s own offset) - undo/redo isn't gated off while the
-   director runs (a Ctrl+Z just queues behind the run, `useEditHistory.ts`), so the two pills could
-   in principle both be mounted at once; stacked instead of sharing one slot, they're both still
-   fully readable if that ever lines up rather than overlapping illegibly. */
-/* Unlike `.e-toast` above, this pill is clickable (Stop) - border doctrine: an interactive
-   pill stays on the raised plane with its hairline border + inset top-light, not the flat
-   surface treatment a passive notification gets. */
-/* Capped and wrapping, like `.e-toast` above (width audit, 2026-09-14): the label is a whole
-   sentence ("Asking <model>... first runs can take a while - Esc to stop"), which as one `nowrap`
-   line is about 340px - wider than the stage on a narrow window, where a `fit-content` pill simply
-   spilled sideways over the timeline and the sidebar. The radius drops from a 999px capsule to the
-   panel radius for the same reason: a two-line pill with capsule ends reads as a mistake. */
-.e-director-stop { position: absolute; left: 0; right: 0; bottom: 60px; margin: 0 auto; width: fit-content; z-index: 49;
-  max-width: min(420px, calc(100% - 32px)); box-sizing: border-box;
-  padding: 7px 14px; border-radius: var(--e-r-lg); background: var(--e-soft); border: 1px solid var(--e-border);
-  box-shadow: var(--e-inset-hi), var(--e-shadow-2); font-size: var(--e-text-body-size); font-weight: var(--e-text-body-weight);
-  color: var(--e-fg); pointer-events: all; text-align: center; line-height: 1.4;
-  cursor: pointer; white-space: normal; }
-
-/* (The wallpaper grid and the colour picker's own rules now live in panels/panels.css and
-   controls/controls.css respectively - see the note above the AI-director block.) */
+@media (prefers-reduced-motion: reduce) {
+  .editor *, .editor *::before, .editor *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+}

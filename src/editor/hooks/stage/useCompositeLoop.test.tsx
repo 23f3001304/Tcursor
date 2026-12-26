@@ -80,6 +80,50 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("useCompositeLoop's memory of the pointer", () => {
+  const cut = { id: "c0", start_ms: 2000, end_ms: 3000 };
+  const drive = (playing: boolean, times: number[]) => {
+    const media = [fakeMedia(), fakeMedia(), fakeMedia()];
+    const refs = loopRefs(buildTimeMap({ in_ms: 0, out_ms: 0 }, [cut], [], [], 6000), media);
+    refs.canvasRef.current = { getContext: () => null } as unknown as HTMLCanvasElement;
+    refs.playRef.current = playing;
+    mount(refs);
+    return times.map((ms) => {
+      const sim = refs.spotSimRef.current;
+      refs.trailRef.current.push({ ms: 0, x: 0, y: 0 });
+      media[0].currentTime = ms / 1000;
+      refs.timeRef.current = ms;
+      refs.dirtyRef.current = true;
+      tick();
+      return [refs.trailRef.current.length, refs.spotSimRef.current === sim];
+    });
+  };
+
+  it("keeps the trail while it plays on and drops it on a seek", () => {
+    expect(drive(true, [16, 32, 1500, 1516])).toEqual([
+      [1, true],
+      [2, true],
+      [0, false],
+      [1, true],
+    ]);
+  });
+
+  it("drops the trail at a cut, as the export does, and keeps the spotlight going", () => {
+    expect(drive(true, [1980, 1990, 3000]).slice(1)).toEqual([
+      [1, true],
+      [0, true],
+    ]);
+  });
+
+  it("drops the trail when an edit repaints the same moment", () => {
+    expect(drive(false, [100, 200, 200])).toEqual([
+      [1, true],
+      [2, true],
+      [0, true],
+    ]);
+  });
+});
+
 describe("useCompositeLoop's output clock", () => {
   it("re-derives the clock from the element when an edit rebuilds the map under a playing take", () => {
     const media = [fakeMedia(), fakeMedia(), fakeMedia()];

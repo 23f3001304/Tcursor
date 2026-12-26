@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { snapToStep } from "./Slider";
+import { snapToStep } from "./sliderMath";
 
 export function parseSliderInput(text: string, min: number, max: number, step: number): number | null {
   const m = /-?\d*\.?\d+/.exec(text.replace(/\s+/g, ""));

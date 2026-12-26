@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { saveEdit } from "../../../shared/ipc";
 import type { EditDoc } from "../../../shared/edit";
 
 const LIMIT = 100;
@@ -25,10 +24,9 @@ export interface RecordToken {
 }
 
 export function useEditHistory(
-  folder: string,
   docRef: RefObject<EditDoc | null>,
   setDoc: (d: EditDoc) => void,
-  bumpRev: () => void,
+  save: (d: EditDoc) => Promise<void>,
   enqueue: <T>(fn: () => Promise<T>) => Promise<T>,
   onSwap?: (kind: "undo" | "redo") => void,
 ) {
@@ -75,14 +73,11 @@ export function useEditHistory(
       setDoc(next);
       docRef.current = next;
       lastAt.current = 0;
-      try {
-        await saveEdit(folder, next);
-      } catch {}
-      bumpRev();
+      await save(next);
       sync();
       onSwap?.(kind);
     },
-    [docRef, folder, setDoc, bumpRev, onSwap],
+    [docRef, setDoc, save, onSwap],
   );
 
   const undo = useCallback(() => enqueue(() => swap(undoStack, redoStack, "undo")), [swap, enqueue]);

@@ -1,4 +1,5 @@
 import { memo, useRef, useState } from "react";
+import { usePicturePress } from "./pick/usePicturePress";
 import { useStagePointer } from "./useStagePointer";
 import { ArrangeOverlay } from "./arrange/ArrangeOverlay";
 import { CamDragHandle } from "./camera/CamDragHandle";
@@ -6,7 +7,8 @@ import { MaskOverlay } from "./mask/MaskOverlay";
 import { ZoomReticle } from "./ZoomReticle";
 import { StageOutline } from "./StageOutline";
 import { StageEmpty } from "./StageEmpty";
-import { MEDIA_ERR, StageMedia } from "./StageMedia";
+import { mediaError, StageMedia } from "./StageMedia";
+import { StageNotice } from "./StageNotice";
 import { useStageEngine } from "./useStageEngine";
 import type { StageProps } from "./stageProps";
 import { stageFrameStyle, useFrameSize, useViewMode } from "./transport/viewMode";
@@ -43,7 +45,7 @@ export const Stage = memo(function Stage(p: StageProps) {
     onTimeRef,
   } = useStageEngine(p, { screen, screenB, webcam, audio, canvas }, canvasW, canvasH);
 
-  const { onCanvasClick, reticle, aimDrag, onReticleDown } = useStagePointer({
+  const { targetUnderPointer, reticle, aimDrag, onReticleDown } = useStagePointer({
     canvasRef: canvas,
     screenRef: screen,
     layoutRef,
@@ -51,7 +53,6 @@ export const Stage = memo(function Stage(p: StageProps) {
     mapRef,
     timeRef,
     arranging,
-    aimMode: p.aimMode,
     aimPoint: p.aimPoint,
     playing: p.playing,
     canvasW,
@@ -59,9 +60,10 @@ export const Stage = memo(function Stage(p: StageProps) {
     layout: p.layout,
     track: p.track,
     tOut,
-    onZoomAt: p.onZoomAt,
     onAimAt: p.onAimAt,
   });
+
+  const press = usePicturePress(p, { canvasW, canvasH, tOut, arranging, aimUnder: targetUnderPointer });
 
   const view = useViewMode();
   const [frameW, frameH] = useFrameSize(wrap);
@@ -73,23 +75,18 @@ export const Stage = memo(function Stage(p: StageProps) {
         data-ui-fx="off"
         style={stageFrameStyle(view, canvasW, canvasH, frameW, frameH)}
       >
-        {!p.src && !err && <StageEmpty />}
+        {!p.src && !err && !p.notice && <StageEmpty />}
+        {p.notice && !err && <StageNotice {...p.notice} />}
         <canvas
           ref={canvas}
           className="e-canvas"
           width={canvasW}
           height={canvasH}
-          onClick={onCanvasClick}
-          title={
-            arranging
-              ? "Drag the panel frames to arrange this layout"
-              : p.aimMode
-                ? "Click to aim this zoom"
-                : "Click to add a zoom here"
-          }
+          {...press}
+          title={p.aimMode && !arranging ? "Click where this zoom should look" : undefined}
           style={{
-            display: p.src ? "block" : "none",
-            cursor: arranging ? "default" : p.aimMode ? "crosshair" : "zoom-in",
+            visibility: p.src && !p.notice ? "visible" : "hidden",
+            cursor: p.aimMode && !arranging ? "crosshair" : "default",
           }}
         />
         <StageOutline
@@ -111,10 +108,7 @@ export const Stage = memo(function Stage(p: StageProps) {
         )}
         {p.moveMode && !arranging && (
           <CamDragHandle
-            layout={p.layout}
-            layoutPresets={arrange.presets}
-            layoutSegs={p.layoutSegs}
-            cameraMoves={p.cameraMoves}
+            scene={{ ...p, layoutPresets: arrange.presets }}
             timeMs={tOut}
             playing={p.playing}
             canvasW={canvasW}
@@ -134,7 +128,7 @@ export const Stage = memo(function Stage(p: StageProps) {
             onHandleDown={mask.onHandleDown}
           />
         )}
-        {p.arrangeSeg && arrange.panels && (
+        {arranging && p.arrangeSeg && arrange.panels && (
           <ArrangeOverlay
             seg={p.arrangeSeg}
             panels={arrange.panels}
@@ -174,7 +168,7 @@ export const Stage = memo(function Stage(p: StageProps) {
             v.currentTime = Math.max(0, timeRef.current / 1000);
             if (playRef.current) v.play().catch(() => {});
           }}
-          onScreenError={(e) => setErr(MEDIA_ERR[e.currentTarget.error?.code ?? 0] || "load failed")}
+          onScreenError={(e) => setErr(mediaError(e.currentTarget.error?.code))}
           onWebcamLoadedData={() => {
             dirtyRef.current = true;
           }}

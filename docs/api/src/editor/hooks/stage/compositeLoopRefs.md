@@ -11,7 +11,7 @@ export interface CompositeLoopRefs {
   screenRef; screenBRef; webcamRef; audioRef; canvasRef;   // the hidden media and the canvas
   playRef; timeRef; onTimeRef; onSeekRef;          // the clock
   trackRef; layoutRef; layoutPresetsRef; layoutSegsRef; cameraMovesRef; zoomsRef; zoomSettingsRef;
-  dragPoseRef; arrangingRef; clicksRef; effectsRef; clickfxRef; gradeRef;
+  dragPoseRef; arrangeSegRef; clicksRef; effectsRef; clickfxRef; gradeRef;
   captionsRef; textsRef; capStyleRef; accentRef;   // the caption and text draws
   kindsRef; cursorRef; spritesRef; trailRef;
   dirtyRef; bgRef; spotSimRef; mapRef;

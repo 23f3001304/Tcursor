@@ -34,7 +34,17 @@ Since a kept instant now short-circuits before any arithmetic, the `FRAME_MS` to
 export function isCutJump(map: TimeMap, prevMs: number, tMs: number, frameMs = FRAME_MS): boolean
 ```
 
-True when a jump from `prevMs` to `tMs` is the preview skipping a cut: the tick that triggered the seek saw a clip time within two frames of the cut's start and this tick landed within two frames of its end. The composite loop's "discontinuous jump" reset (trail and spotlight sims) stands down for it, because the export never saw those frames either and keeps its state across them; any other long jump is a seek and resets as before.
+True when a jump from `prevMs` to `tMs` is the preview skipping a cut: the tick that triggered the seek saw a clip time within two frames of the cut's start and this tick landed within two frames of its end. The composite loop keeps its spotlight state over such a jump, because the export never saw those frames either and keeps its own; any other long jump is a seek and resets it.
+
+## skipsSource
+
+```ts
+export function skipsSource(map: TimeMap, prevMs: number, tMs: number): boolean
+```
+
+True when source is left out between two instants that are both shown: a cut, or a change to a clip that does not follow on. False inside one part and over a change of speed. The export starts the pointer afresh at exactly those places (Rust `plan_boundaries`, then `snap_cursor`), so the loop empties the trail and stands the pointer up there: it moves to another place in no time, and a trail between the two would draw a line nobody made.
+
+- `is true over a cut and over a change of clip, false inside a part and over a change of speed`
 
 ## NATURAL_TICK_MAX_DELTA_MS
 

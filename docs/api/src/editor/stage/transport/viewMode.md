@@ -2,7 +2,7 @@
 
 How the composited frame sits in the stage area: Fit (the long-standing behaviour), Fill and 100%. The choice is session-only UI state - nothing is written to `edit.json`, nothing is read back at startup, and reopening the editor starts at Fit again.
 
-**Why a module store and not `useState`.** The control (`ViewPicker`, in the transport's right group) and the thing it sizes (`Stage`) are siblings whose only shared parent is `shell/ClassicShell.tsx`. A prop channel through the shell is the textbook answer and is what this should become the day anything else needs to read the mode; until then the store keeps the pair working without widening `Transport`'s prop list or the shell's. It is deliberately tiny: one `let`, one `Set` of subscribers, and a `useSyncExternalStore` reader.
+**Why a module store and not `useState`.** The control (the more menu, `shell/top/moreMenu.tsx`) and the thing it sizes (`stage/Stage.tsx`) are far apart, and the store saves passing the mode through the shell. It is deliberately tiny: one `let`, one `Set` of subscribers, and a `useSyncExternalStore` reader.
 
 ## ViewMode
 
@@ -18,7 +18,7 @@ export type ViewMode = "fit" | "fill" | "native"
 export const VIEW_MODES: { id: ViewMode; label: string; title: string }[]
 ```
 
-The three options in the order `ViewPicker` renders them, with the short chip label ("Fit", "Fill", "100%") and the sentence that becomes each button's `title`.
+The three options in menu order, labelled "Whole picture", "Fill the window" and "Actual size", each with a longer `title`.
 
 ## setViewMode
 
@@ -34,7 +34,7 @@ Sets the mode and notifies every mounted reader. A no-op when the mode is unchan
 export function useViewMode(): ViewMode
 ```
 
-Subscribes the calling component to the store (`useSyncExternalStore`). Used by `Stage` (to size its box) and by `ViewPicker` (to mark the active option).
+Subscribes the calling component to the store (`useSyncExternalStore`). Used by `Stage` (to size its box) and by `Editor`.
 
 ## stageFrameStyle
 

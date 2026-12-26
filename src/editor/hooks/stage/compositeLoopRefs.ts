@@ -17,6 +17,7 @@ import type { Caption, CameraMove, EffectRegion, LayoutSeg, TextItem, Zoom } fro
 import type { CamPose } from "../../stage/camera/cameraMoves";
 import type { StageBgState } from "../../stage/canvas/stageBg";
 import type { ClipDissolve } from "../../stage/clips/clipDissolve";
+import type { Trail } from "../../stage/cursor/cursorTrail";
 import type { SpotlightSimState } from "../../stage/fx/spotlightPreview";
 import type { TimeMap } from "../../../shared/math/remap";
 import type { ExactFrame } from "./useExactFrame";
@@ -40,7 +41,7 @@ export interface CompositeLoopRefs {
   zoomsRef: RefObject<Zoom[]>;
   zoomSettingsRef: RefObject<ZoomSettings>;
   dragPoseRef: RefObject<CamPose | null>;
-  arrangingRef: RefObject<boolean>;
+  arrangeSegRef: RefObject<LayoutSeg | null>;
   clicksRef: RefObject<ClickSample[]>;
   effectsRef: RefObject<EffectRegion[]>;
   clickfxRef: RefObject<ClickFxSettings>;
@@ -52,7 +53,7 @@ export interface CompositeLoopRefs {
   kindsRef: RefObject<CursorKindSample[]>;
   cursorRef: RefObject<CursorSettings>;
   spritesRef: RefObject<CursorSpritesState>;
-  trailRef: RefObject<[number, number][]>;
+  trailRef: RefObject<Trail>;
   dirtyRef: RefObject<boolean>;
   bgRef: RefObject<StageBgState | null>;
   spotSimRef: RefObject<SpotlightSimState>;

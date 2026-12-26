@@ -37,13 +37,6 @@ export const TEXT_STYLE_OPTIONS: { value: string; label: string }[] = [
 export const TEXT_KIND_OPTIONS: { value: TextKind; label: string }[] = [
   { value: "title", label: "Title" },
   { value: "lower_third", label: "Lower third" },
-  { value: "stat", label: "Stat" },
+  { value: "stat", label: "Big number" },
   { value: "callout", label: "Callout" },
-];
-
-export const TEXT_PILLS: { kind: TextKind; name: string; hint: string }[] = [
-  { kind: "title", name: "Title", hint: "A line across the middle of the frame" },
-  { kind: "lower_third", name: "Lower Third", hint: "A name and a role in the corner" },
-  { kind: "stat", name: "Big Stat", hint: "One number and its caption" },
-  { kind: "callout", name: "Callout", hint: "A short line that types itself in" },
 ];

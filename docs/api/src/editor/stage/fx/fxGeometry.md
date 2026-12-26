@@ -42,7 +42,7 @@ Builds that geometry for one frame. Mirrors `drawPreview`'s whole-frame zoom cro
 
 1. `fxW`/`fxH` = the canvas times `fxScale`, rounded, floored at 1.
 2. The screen panel's rect in FX px comes from `lay.screen`; when `lay` is `null` (before the layout has loaded) it falls back to the same `0.045`-of-the-short-side padding `drawPreview` uses.
-3. The crop is `fxW/scale` x `fxH/scale`, centred on `(cam.cx, cam.cy)` **within the panel** and clamped to stay inside the frame. `cw`/`ch` are **rounded**, matching the export's `coordmap::crop` - leaving them fractional made the crop a sub-pixel different size, so every projected centre drifted slightly against the export. `scale` is floored at `0.01`, so a degenerate zoom cannot divide by zero.
+3. The crop is `fxW/scale` x `fxH/scale`, centred on `(cam.cx, cam.cy)` **within the panel** and clamped to stay inside the frame. `cw`/`ch` stay **fractional**, like the export's `coordmap::crop` and `drawPreview`'s own crop: snapping them to whole pixels magnified the effects by a slightly different zoom than the picture under them, and made them tremble while a zoom moved. `scale` is floored at `0.01`, so a degenerate zoom cannot divide by zero.
 4. `map` applies the panel rect, then the crop, in that order.
 
 ### Behaviors
@@ -50,6 +50,7 @@ Builds that geometry for one frame. Mirrors `drawPreview`'s whole-frame zoom cro
 - `renders at fxScale and reports the screen panel's height fraction`
 - `maps panel-local 0..1 onto the screen panel's rect when unzoomed`
 - `projects through the zoom crop, magnifying around the camera centre` - the camera centre is a fixed point and offsets scale by the zoom factor.
+- `magnifies by the zoom itself, not by a crop snapped to whole pixels`
 - `clamps the crop inside the frame instead of sampling off its edge`
 - `falls back to a padded full frame before the layout has loaded`
 - `treats a degenerate zoom scale as no zoom rather than dividing by zero`

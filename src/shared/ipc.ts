@@ -1,8 +1,8 @@
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import type { DisplayInfo, AudioInfo } from "../hud/devices/selectDevices";
 import type { Settings } from "../hud/settings/settings";
-import type { EditDoc, EditOp } from "./edit";
-import type { AiRun } from "./aiRun";
+import type { EditDoc, EditOp, Zoom } from "./edit";
+import { toAiError, type AiAsk, type AiRun } from "./aiRun";
 
 export const listDisplays = () => invoke<DisplayInfo[]>("list_displays");
 export const listAudioInputs = () => invoke<AudioInfo[]>("list_audio_inputs");
@@ -47,10 +47,12 @@ export const DEFAULT_EXPORT_SETTINGS: ExportSettings = {
 };
 export const exportProject = (folder: string, settings: ExportSettings) =>
   invoke<void>("export_project", { folder, settings });
+export const cancelExport = () => invoke<void>("cancel_export");
 export const getSettings = () => invoke<Settings>("get_settings");
 export const setSettings = (settings: Settings) => invoke<void>("set_settings", { settings });
 export const getEdit = (folder: string) => invoke<EditDoc>("get_edit", { folder });
 export const applyEditOp = (folder: string, op: EditOp) => invoke<EditDoc>("apply_edit_op", { folder, op });
+export const clickZooms = (folder: string) => invoke<Zoom[]>("click_zooms", { folder });
 export const saveEdit = (folder: string, doc: EditDoc) => invoke<void>("save_edit", { folder, doc });
 
 export interface OllamaModel {
@@ -60,7 +62,10 @@ export interface OllamaModel {
 
 export const listOllamaModels = () => invoke<OllamaModel[]>("list_ollama_models");
 
-export const aiPropose = (folder: string, model?: string) => invoke<AiRun>("ai_propose", { folder, model });
+export const aiPropose = (folder: string, model?: string, ask?: AiAsk) =>
+  invoke<AiRun>("ai_propose", { folder, model, ask }).catch((e: unknown) => {
+    throw toAiError(e);
+  });
 
 export interface CursorSpriteDto {
   kind: string;
@@ -174,17 +179,13 @@ export const osCursorInVideo = (folder: string) => invoke<boolean>("os_cursor_in
 
 export const preprocessProject = (folder: string) => invoke<void>("preprocess_project", { folder });
 
+export const joinSegments = (folder: string) => invoke<void>("join_segments", { folder });
+
 export const openProject = () => invoke<string>("open_project");
-
-export interface RecentProject {
-  folder: string;
-  name: string;
-  opened_unix_ms: number;
-}
-
-export const listRecentProjects = () => invoke<RecentProject[]>("list_recent_projects");
 
 export const getLaunchProject = () => invoke<string | null>("get_launch_project");
 
+export * from "./ipc/takes";
 export * from "./ipc/preview";
+export * from "./ipc/media";
 export * from "./ipc/asr";

@@ -1,6 +1,6 @@
 # src/editor/stage/StageOutline.tsx
 
-The one thing the AI review sheet draws outside the AI panel: a thin accent box around the region a proposal named, while that proposal is being previewed.
+The one thing the AI review sheet draws outside the AI panel: a white box around the region a proposal named, while that proposal is being previewed.
 
 ## StageOutline
 
@@ -20,8 +20,8 @@ export function StageOutline({ rect, canvasW, canvasH, layout, track, tOut }: {
 
 **Always mounted, conditionally filled.** `Stage` renders it unconditionally and passes `rect: null` for "nothing" - that is what keeps the `AnimatePresence` exit alive, so the outline fades out instead of blinking away. Reduced motion drops both the fade and the enter.
 
-**The dim is a shadow.** `box-shadow: 0 0 0 9999px` punches the region out of a 22% black wash, clipped by `.e-stage`'s own `overflow: hidden` - one element rather than four, and a literal black in both themes for the same reason the modal scrim is one (dimming is a shadow, not a colour). The edge itself is `--e-ai`, the director's own hue.
+**The dim is a shadow.** One `box-shadow` with a 9999px spread darkens everything but the region, cut off by the `.e-over.cut` wrapper, which has the picture's rounded corners. The edge is the same white line on a dark hairline that every mark over the video has.
 
 ### Used by
 
-- `src/editor/stage/Stage.tsx` - from the `outline` prop, which `ClassicShell` fills from `ShellProps.stageOutline`.
+- `src/editor/stage/Stage.tsx` - from the `outline` prop, which `ShellStage` fills from `ShellProps.stageOutline`.

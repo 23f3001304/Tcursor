@@ -1,0 +1,61 @@
+/* The Add box: one picture per effect, shown on your own wallpaper. Everything in it starts 12px from
+   the box's edge and the pictures sit 8px apart. */
+
+.e-add { display: flex; flex-direction: column; width: 376px; max-height: calc(100vh - 16px); padding: 8px; }
+.e-add.gone { opacity: 0 !important; pointer-events: none; }
+.e-menu.e-add > input { flex: none; width: auto; margin: 4px 4px 8px; }
+.e-things { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden auto; }
+.e-things > p { grid-column: 1 / -1; }
+.e-thing { display: grid; align-content: start; padding: 4px 4px 8px; border: 0; border-radius: var(--e-r-lg); background: none; color: var(--e-fg); font: inherit; text-align: left; touch-action: none;
+  transition: background-color 120ms; }
+.e-thing.lit { background: var(--e-fill-2); }
+.e-thing strong { margin-top: 4px; padding: 0 4px; font-weight: 560; }
+.e-thing small { padding: 0 4px; color: var(--e-mut); font-size: 12px; line-height: 16px; }
+.e-thing:active .e-art { transform: scale(.96); }
+.e-chipart { position: fixed; z-index: 160; left: 0; top: 0; width: 104px; pointer-events: none; transition: opacity 120ms; }
+
+.e-art { position: relative; display: block; height: 64px; border-radius: var(--e-r); overflow: hidden; color: var(--e-on-fill);
+  background: var(--e-picture, none) center / cover, linear-gradient(135deg, rgb(43 78 168), rgb(20 26 48));
+  box-shadow: 0 1px 0 rgb(255 255 255 / .3) inset, 0 0 0 1px rgb(255 255 255 / .08) inset, 0 5px 14px -4px rgb(0 0 0 / .55); transition: transform 260ms cubic-bezier(.2, 1.4, .4, 1); }
+.e-art :is(i, b) { position: absolute; }
+.e-art i { left: 16px; top: 24px; width: 46px; height: 5px; border-radius: 3px; background: rgb(255 255 255 / .85); }
+.e-art i + i { top: 36px; width: 30px; }
+.a-zoom i { left: 24px; transform-origin: 20px 0; transition: transform 420ms cubic-bezier(.2, 1.1, .3, 1); }
+.a-zoom b { inset: 12px 20px; border-radius: 6px; box-shadow: 0 0 0 1.5px rgb(255 255 255), 0 0 0 99px rgb(5 6 10 / .32); }
+:is(.a-title, .a-stat, .a-callout, .a-layout, .a-camera) i { opacity: 0; }
+:is(.a-title, .a-stat) b { inset: 0; display: grid; place-items: center; font-size: 24px; font-weight: 680; text-shadow: 0 2px 8px rgb(0 0 0 / .5); }
+.a-stat b { font-size: 27px; letter-spacing: -.02em; }
+.a-callout b { left: 50%; bottom: 12px; padding: 0 8px; border-radius: 6px; translate: -50% 0; background: rgb(10 11 14 / .8); font-size: 12px; line-height: 20px; font-weight: 560; }
+.a-lower_third i { left: 16px; top: auto; bottom: 23px; width: 40px; }
+.a-lower_third i + i { top: auto; bottom: 14px; width: 26px; opacity: .7; }
+.a-lower_third b { left: 8px; bottom: 13px; width: 3px; height: 16px; border-radius: 2px; background: rgb(255 255 255); }
+:is(.a-blur, .a-pixelate) b { inset: 12px 30px 12px 9px; border-radius: 7px; background: rgb(255 255 255 / .12); backdrop-filter: blur(5px); }
+.a-pixelate b { backdrop-filter: none; background: conic-gradient(rgb(255 255 255 / .7) 25%, rgb(255 255 255 / .25) 0 50%, rgb(255 255 255 / .54) 0 75%, rgb(255 255 255 / .13) 0) 0 0 / 16px 16px; }
+.a-highlight b { inset: 16px 22px 16px 9px; border-radius: 6px; box-shadow: 0 0 0 99px rgb(5 6 10 / .62); }
+.a-spotlight b { inset: 0; background: radial-gradient(circle 21px at 40px 32px, transparent 90%, rgb(5 6 10 / .72)); }
+.a-speed b { inset: 0; display: grid; place-items: center; font-size: 20px; font-weight: 680; letter-spacing: -.02em; text-shadow: 0 2px 8px rgb(0 0 0 / .5);
+  background: repeating-linear-gradient(115deg, transparent 0 10px, rgb(255 255 255 / .1) 10px 14px); }
+.a-cut b { inset: 0 34%; border-inline: 2px solid rgb(255 255 255 / .9); background: repeating-linear-gradient(135deg, rgb(5 6 10 / .72) 0 4px, rgb(5 6 10 / .45) 4px 8px); }
+.a-quiet b { inset: 12px 10px; background: repeating-linear-gradient(90deg, rgb(255 255 255 / .9) 0 2px, transparent 2px 5px);
+  clip-path: polygon(0 20%, 14% 0, 30% 30%, 36% 46%, 64% 46%, 70% 30%, 86% 0, 100% 20%, 100% 80%, 86% 100%, 70% 70%, 64% 54%, 36% 54%, 30% 70%, 14% 100%, 0 80%); }
+.a-layout b { inset: 12px 44px 12px 10px; border-radius: 6px; background: rgb(255 255 255 / .85); box-shadow: 40px 0 0 -4px rgb(255 255 255 / .55); }
+.a-camera b { right: 12px; bottom: 10px; width: 24px; height: 24px; border-radius: 12px; background: rgb(255 255 255 / .9); box-shadow: -38px -18px 0 -4px rgb(255 255 255 / .32); }
+
+@media (max-height: 800px) {
+  .e-art { height: 48px; }
+}
+@media (max-height: 640px) {
+  .e-art { height: 40px; }
+  .e-thing { padding-bottom: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lit :is(.a-title, .a-stat) b { animation: e-art-rise 700ms cubic-bezier(.2, 1.2, .4, 1); }
+  .lit :is(.a-callout b, .a-lower_third b, .a-lower_third i, .a-blur b, .a-pixelate b) { animation: e-art-wipe 700ms cubic-bezier(.3, 0, .2, 1); }
+  .lit .a-zoom i { transform: scale(1.5); }
+  .lit .a-highlight b { animation: e-art-draw 700ms cubic-bezier(.2, 1.2, .4, 1); }
+  .lit .a-spotlight b { animation: e-art-roam 1400ms ease-in-out infinite; }
+}
+@keyframes e-art-rise { from { transform: translateY(18px); opacity: 0; filter: blur(6px); } }
+@keyframes e-art-wipe { from { clip-path: inset(0 100% 0 0); } }
+@keyframes e-art-draw { from { transform: scale(1.35); opacity: 0; } }
+@keyframes e-art-roam { 50% { background-position: 26px 0; } }

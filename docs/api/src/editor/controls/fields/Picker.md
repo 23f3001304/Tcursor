@@ -28,30 +28,12 @@ export function Picker<T extends string>({ value, options, onChange, ariaLabel, 
 ### Props
 
 - `ariaLabel?: string` - (Task 26) sets `aria-label` on the toggle button and the `role="listbox"`
-  menu. Every call site in the codebase passes this.
+  menu. Every call site passes this.
 - `options[].title?: string` (Task 11) - optional per-option hover text, set as the `title` attribute
   on both the closed button (for the currently-selected option) and each open-menu option button.
-  *Why:* `AiPanel`'s Engine picker shows a short derived `label` (`engineDisplayName`) but still
-  wants the full raw model id reachable on hover - `title` carries it without shortening `label`
-  itself. Every other existing call site simply omits it (`title` is `undefined`), unaffected.
-- `options[].badge?: string` (M4) - one short word rendered after the label as an `.e-picker-badge`
-  chip, in BOTH the closed button (for the selected option) and every open-menu row. *Why a prop
-  rather than letting the caller pass a node as `label`:* the chip has to sit inside the button's
-  own flex row to keep the label's ellipsis working, and the same string has to render in two
-  places the caller cannot reach. *Why it exists:* `AiPanel` badges a vision-capable engine
-  "Vision" - whether a model can actually LOOK at the recording is the one thing its name cannot
-  say, and it changes what a run will do. Omitted everywhere else, so no other picker changes.
-- `label?: string` (Batch 2b) - overrides the text shown on the CLOSED button only. The menu, the
-  `aria-selected` marks and `onChange` all still run off `value`, so the picker still reports one
-  of its own options as selected and nothing about picking changes. *Why it exists:* the colour
-  grade needs a "Custom" state that is NOT a value - spec 3.1 says picking a look writes three
-  absolute numbers the user may then bend, and once bent the button should stop claiming to be
-  that look while the menu still shows which one it started from. *Why an override rather than a
-  synthetic option:* every option in the menu is a clickable row, so a "Custom" entry would be
-  selectable and would have to be ignored on click, and it would sit in the list forever. *Why not
-  a falsy `value`:* the component already falls back to the raw `value` string when it matches no
-  option, which would render `custom` rather than `Custom` and would break `aria-selected`.
-  Omitted everywhere except `GradeSection`, so no other picker changes.
+  Zoom's camera choice uses it.
+- `options[].badge?: string` - one short word shown after the label as an `.e-picker-badge` chip, both on the closed button and in the menu. It is a prop, not part of `label`, so the label can still ellipsize. No caller passes it today.
+- `label?: string` - overrides the text on the closed button only, for example "Kind: Title" or "Curve: Soft". The menu, the selected mark and `onChange` still run off `value`.
 
 ### Behavior (Task 26 additions)
 

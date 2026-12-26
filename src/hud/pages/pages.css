@@ -1,0 +1,37 @@
+/* What the pages behind the first screen need beyond the editor's own page styles: the picker's
+   pictures, the list of recordings, the settings tabs and the table of shortcuts. */
+.h-tabs { flex: none; padding: 0 var(--h-pad) 8px; }
+.h-tabs .e-segment { padding: 0 4px; }
+.hud .e-roll > div > .e-group:last-child { padding-bottom: 8px; }
+
+.h-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
+.h-target { display: grid; align-content: start; min-width: 0; padding: 0; border: 0; border-radius: var(--e-r); background: none; color: inherit; font: inherit; text-align: left; }
+.h-target:hover .h-shot { filter: brightness(1.08); }
+.h-shot { position: relative; display: block; aspect-ratio: 16 / 9; margin-bottom: 6px; border-radius: var(--e-r); background: var(--e-well); box-shadow: var(--e-lift); }
+.h-shot img, .h-shot .h-blank { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: contain; }
+.h-shot b { position: absolute; inset: -3px; border: 2px solid var(--e-pick); border-radius: 13px; box-shadow: 0 4px 14px rgb(0 0 0 / .28); }
+.h-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 560; }
+.h-target small { font-size: 12px; line-height: 16px; color: var(--e-mut); }
+
+.h-takes { display: flex; flex-direction: column; gap: 8px; }
+.h-take { flex: none; display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px; border: 0; border-radius: var(--e-r-lg);
+  background: var(--e-glass); box-shadow: var(--e-edge); color: inherit; font: inherit; text-align: left; transition: filter 120ms; }
+.h-take:hover:not(:disabled) { filter: brightness(1.1); }
+.h-take:disabled { opacity: .6; }
+.h-poster { flex: none; display: grid; place-items: center; width: 96px; height: 54px; border-radius: var(--e-r-sm); overflow: hidden; background: var(--e-well); color: var(--e-mut);
+  box-shadow: 0 0 0 1px var(--e-line); }
+.h-poster img { width: 100%; height: 100%; object-fit: cover; }
+.h-empty { display: grid; justify-items: center; gap: 4px; margin: auto; padding: 0 24px 24px; text-align: center; }
+.h-empty svg { margin-bottom: 8px; color: var(--e-mut); }
+.h-empty b { font-weight: 600; }
+.h-foot { flex: none; padding: 0 var(--h-pad) var(--h-pad); }
+
+.h-keys { border-radius: var(--e-r-lg); background: var(--e-glass); box-shadow: var(--e-edge); }
+.h-keys > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 6px 6px 6px 12px; }
+.h-keys > div + div { border-top: 1px solid var(--e-divider); }
+.h-keys small { display: block; font-size: 12px; line-height: 16px; }
+.h-keys button { flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 84px; height: 32px; padding: 0 5px; border: 0; border-radius: var(--e-r-sm);
+  background: var(--e-well); box-shadow: var(--e-well-edge); color: var(--e-fg); font: inherit; font-size: 12px; }
+.h-keys button.asking { padding: 0 10px; background: var(--e-solid); box-shadow: var(--e-solid-edge); color: var(--e-on-fill); }
+.h-keys kbd { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--e-r-xs); background: var(--e-slot); box-shadow: var(--e-slot-edge);
+  font: inherit; font-size: 12px; line-height: 16px; font-weight: 560; }

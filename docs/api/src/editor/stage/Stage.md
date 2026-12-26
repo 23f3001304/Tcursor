@@ -4,9 +4,9 @@ The preview stage: one live composited preview, and nothing else. The screen (a 
 
 ## Stage
 
-**Look pass (2026-09-14).** Two changes, both from the owner's read that the centre was busy and the preview was not dominant enough. First, the floating toolbar that used to sit over the preview's top edge (`StageToolbar`, `.e-ftool`) is **gone** - not moved: its aspect cycle was a second copy of `Transport`'s own chip and its Cursor/Captions/Camera buttons were second copies of three `Rail` buttons, so relocating it would only have moved four duplicate controls somewhere else. Nothing floats over the preview now. Second, the frame itself: `.e-stagewrap`'s padding drops from 26px to 12px and `.e-stage` trades its 70px black halo for a `--e-line` hairline plus `--e-shadow-1` (see `stage.css`, which is where the stage/transport/rail rules now live).
+**The frame.** `.e-stagewrap` fills the space the shell gives the picture and centres `.e-stage`, the largest box of the chosen shape that fits. The canvas rounds its own corners instead of being cut by the frame, so a handle on the very edge of the picture stays whole.
 
-**View modes.** `useViewMode()` (`viewMode.ts`) supplies Fit (default), Fill or 100%, and `stageFrameStyle(view, canvasW, canvasH, ...useFrameSize(wrap))` turns it into the stage's inline box; `wrap` is a new ref on `.e-stagewrap`, measured by one `ResizeObserver`, and the wrapper takes a `fill` class in that mode. The control is `ViewPicker`, in the transport's right group. Fit is exactly the behaviour this file always had, and the stage box remains the canvas' displayed box in every mode - the invariant every on-stage overlay depends on. See `viewMode.md` for the geometry and for why the mode is a small module store rather than lifted state.
+**View modes.** `useViewMode()` (`viewMode.ts`) supplies Fit (default), Fill or 100%, and `stageFrameStyle(view, canvasW, canvasH, ...useFrameSize(wrap))` turns it into the stage's inline box; `wrap` is a new ref on `.e-stagewrap`, measured by one `ResizeObserver`, and the wrapper takes a `fill` class in that mode. The control is "Picture size" in the More menu. Fit is exactly the behaviour this file always had, and the stage box remains the canvas' displayed box in every mode - the invariant every on-stage overlay depends on. See `viewMode.md` for the geometry and for why the mode is a small module store rather than lifted state.
 
 **Time remap.** `map: TimeMap` is a new prop (from `SlotProps`); `layoutSegs`, `cameraMoves`, `zooms` and `effects` now arrive from `outDoc` (the output clock) while `timeMs` stays clip time. The stage derives `tOut = outOf(map, timeMs)` once per render and reads the camera track (`camAt`) for the zoom reticle and click targeting, the Move-mode handle and `useStageInvalidation` (video-background sync, camera-draft discard) at `tOut`; the composite loop gets the same map through `mapRef`. The cursor-style resolution is `stageCursor`, below, unchanged.
 
@@ -20,11 +20,11 @@ export const Stage: React.MemoExoticComponent<(props: StageProps) => JSX.Element
 
 Composites and shows the current preview frame, driven by the native `<video>`'s clock while playing and by `timeMs` while paused.
 
-**Empty state.** With no `src` and no error, renders `<StageEmpty />` - the wave motif's horizon line with the brand dot landing on it, over "Preparing preview". Its own component (`StageEmpty.tsx`) rather than the inline `Spin` branch it replaced, because this file sits at its line cap; `Stage` still renders one element for it. The recoverable media-error card (`StageMedia`'s `.e-media-err`) is unchanged and still wins over this.
+**Empty state.** With no `src` and no error, renders `<StageEmpty />`: a quiet moving bar over "Preparing the preview". The canvas stays in the layout, only invisible, because its own size is what gives the frame its size: the frame stands at full size while the preview is made and nothing jumps when it arrives. The recoverable media-error card (`StageMedia`'s `StageNotice`) wins over this, and so does `notice`, the same card for an edit file that cannot be read or written; the picture is hidden while that one is up.
 
 ### Props
 
-One prop object, `StageProps`, declared in `stageProps.ts` and documented there - it is the contract `ClassicShell` fills from `SlotProps`, and both this component and `useStageEngine` take it whole rather than re-listing forty fields twice. `Stage` reads it as `p.x` and passes it straight down.
+One prop object, `StageProps`, declared in `stageProps.ts` and documented there - it is the contract `ShellStage` fills from `ShellProps`, and both this component and `useStageEngine` take it whole rather than re-listing forty fields twice. `Stage` reads it as `p.x` and passes it straight down.
 
 ### Behavior
 
@@ -41,8 +41,6 @@ One prop object, `StageProps`, declared in `stageProps.ts` and documented there 
 **Mask drag box (batch 2a).** Delegated entirely to `MaskOverlay` (see `mask/MaskOverlay.md`) and `useMaskDrag` (`mask/useMaskDrag.md`), rendered while `mask.box && !arranging && !p.moveMode`. It is the FOURTH exclusive stage pointer mode beside aim, Move and arrange, and it is gated the same way they are: the hook itself is handed `null` unless this mode owns the pointer, and this JSX guard is the visible half of that. No drag logic lives in this file - the box is one sibling element and the engine returns everything it draws.
 
 **Move-mode drag.** Delegated to `CamDragHandle` (see `CamDragHandle.md`), rendered only while `moveMode` is on (passed `playing` as a new prop, see below). `Stage` keeps just one half of the draft lifecycle: its `[timeMs]` effect clears the shared `camDraftRef`, which must happen even when Move mode is off and the handle is unmounted - UNLESS the change is just the composite loop's own natural playback progress (`isNaturalPlaybackTick`, `./transport/playback.ts`), not an actual seek/scrub (bug-sweep-2 Task 8, M6; redesigned in review round 1, Important 3 - the original `camDraggingRef`/`draggingRef`-gated version only protected the draft WHILE a drag was actively in progress, so the very next tick after releasing the pointer still nulled it - "Add keyframe at playhead" could still write frame-centre if pressed even slightly after letting go). `lastCamTimeRef` tracks the previous `timeMs` this effect saw; `playRef` (from `useSyncRefs`) supplies the CURRENT `playing` without needing it in the effect's own dependency array (which stays `[timeMs]`-only, matching the pre-existing pattern).
-
-**Frame-tool strip: removed.** `StageToolbar` and its `.e-ftool` rules are deleted - see "Look pass" above for why relocating four duplicate controls was not the fix.
 
 **Raw→proxy swap.** `onLoadedMetadata` reports the duration, restores `currentTime` from the ref, and resumes playback if it was playing - so swapping `src` from the raw capture to the proxy doesn't snap the playhead to 0.
 

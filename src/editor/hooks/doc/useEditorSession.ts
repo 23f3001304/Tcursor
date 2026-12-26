@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { applyEditOp, getEdit } from "../../../shared/ipc";
+import { applyEditOp, getEdit, saveEdit } from "../../../shared/ipc";
 import type { EditDoc, EditOp } from "../../../shared/edit";
 import { createQueue } from "../../util/opQueue";
 import { useUndoToast } from "../../shell/dialogs/Toast";
@@ -9,24 +9,41 @@ import { useEditHistory } from "./useEditHistory";
 import { useExportState } from "./useExportState";
 import { useDocSettings } from "./useDocSettings";
 
+const UNSAVED = "That change was not saved";
+
 export function useEditorSession(folder: string, quality: number, vidDurMs: number) {
   const [rev, setRev] = useState(0);
   const { msg: toast, onSwap, push: pushToast, dismiss: dismissToast } = useUndoToast();
   const enqueue = useRef(createQueue()).current;
   const data = useEditorData(folder, rev, quality);
-  const { doc, setDoc } = data;
+  const { doc, setDoc, markSaved, setNotice } = data;
   const exportState = useExportState(pushToast);
   const docRef = useRef(doc);
   docRef.current = doc;
 
   const dur = vidDurMs > 0 ? vidDurMs : (doc?.trim.out_ms ?? 0);
   const { map, outDoc } = useTimeMap(doc, dur);
-  const bumpRev = useCallback(() => setRev((r) => r + 1), []);
+  const bumpRev = useCallback(() => {
+    markSaved(docRef.current);
+    setRev((r) => r + 1);
+  }, [markSaved]);
+  const save = useCallback(
+    async (d: EditDoc): Promise<void> => {
+      try {
+        await saveEdit(folder, d);
+        setNotice(null);
+        bumpRev();
+      } catch (e) {
+        const again = async () => void (docRef.current && (await save(docRef.current)));
+        setNotice({ title: UNSAVED, text: String(e), onRetry: () => void enqueue(again) });
+      }
+    },
+    [folder, enqueue, setNotice, bumpRev],
+  );
   const { record, unrecord, undo, redo, canUndo, canRedo } = useEditHistory(
-    folder,
     docRef,
     setDoc,
-    bumpRev,
+    save,
     enqueue,
     onSwap,
   );
@@ -39,27 +56,33 @@ export function useEditorSession(folder: string, quality: number, vidDurMs: numb
           const d = await applyEditOp(folder, op);
           setDoc(d);
           docRef.current = d;
-          if (!op.op.endsWith("_effect")) setRev((r) => r + 1);
+          setNotice(null);
+          if (!op.op.endsWith("_effect")) bumpRev();
           return d;
-        } catch {
+        } catch (e) {
           if (token) unrecord(token);
+          const onRetry = () => void applyOp(op);
+          setNotice({ title: UNSAVED, text: String(e), onRetry });
           return null;
         }
       }),
-    [enqueue, docRef, record, unrecord, folder, setDoc, setRev],
+    [enqueue, record, unrecord, folder, setDoc, setNotice, bumpRev],
   );
   const reloadDoc = useCallback(() => {
     void enqueue(async () => {
-      if (docRef.current) record(docRef.current);
-      const d = await getEdit(folder).catch(() => null);
-      if (d) {
+      try {
+        const d = await getEdit(folder);
+        if (docRef.current) record(docRef.current);
         setDoc(d);
         docRef.current = d;
-        setRev((r) => r + 1);
+        setNotice(null);
+        bumpRev();
+      } catch (e) {
+        setNotice({ title: "Your edits did not open", text: String(e), onRetry: reloadDoc });
       }
     });
-  }, [enqueue, docRef, record, folder, setDoc, setRev]);
-  const { saveDocSettings, onAutoModel } = useDocSettings(folder, docRef, setDoc, record, setRev, enqueue);
+  }, [enqueue, record, folder, setDoc, setNotice, bumpRev]);
+  const { saveDocSettings } = useDocSettings(docRef, setDoc, record, save, enqueue);
 
   return {
     ...data,
@@ -78,7 +101,6 @@ export function useEditorSession(folder: string, quality: number, vidDurMs: numb
     canRedo,
     exportState,
     saveDocSettings,
-    onAutoModel,
     toast,
     pushToast,
     dismissToast,

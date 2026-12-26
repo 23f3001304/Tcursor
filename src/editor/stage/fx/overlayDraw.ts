@@ -1,4 +1,5 @@
 import { fxFrameGeometry } from "./fxGeometry";
+import { shownClicks } from "./fxOverlay";
 import { drawMirroredRipples, overlayNeedsClicks } from "./ripplePreview";
 import { drawCaptions } from "./captionDraw";
 import { drawTexts } from "../text/textDraw";
@@ -31,9 +32,10 @@ export function drawOverlays(
     mapCanvas,
   } = fxFrameGeometry(c.width, c.height, frameLayout, cam, FX_SCALE);
   const cpos = mapFn(cam.curx, cam.cury);
+  const clicks = shownClicks(r.clicksRef.current, frameLayout);
   drawMirroredRipples(
     ctx,
-    r.clicksRef.current,
+    clicks,
     t,
     cf.enabled,
     cf.style,
@@ -95,8 +97,8 @@ export function drawOverlays(
       resolvedSpot,
       plan,
       cf,
-      clicks: r.clicksRef.current,
-      t,
+      clicks,
+      clock: [t, tOut],
     },
   );
 }

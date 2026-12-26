@@ -13,20 +13,9 @@ Union of the five layout modes the HUD can be in. Used as `Record` keys througho
 ### Used by
 
 - `src/hud/settings/settings.ts` - `AppearanceSettings` is indexed by this type
-- `src/hud/settings/SettingsAppearance.tsx` - selects which knobs to render for the active mode
-- `src/hud/components/LayoutPreview.tsx` - picks the preview geometry
+- `src/hud/settings/tabs/LayoutTab.tsx` - selects which knobs to render for the active mode
+- `src/hud/preview/scene.ts` - picks the preview geometry
 - `src/hud/Hud.tsx` - drives the active layout mode
-
-## MODES
-
-```ts
-export const MODES: [ModeKey, string][] = [
-  ["screen", "Screen"], ["camera", "Camera"], ["presenter", "Presenter"],
-  ["screen_only", "Screen only"], ["camera_only", "Camera only"],
-]
-```
-
-Ordered `[value, display-label]` pairs for the mode segmented control. The visual left-to-right order is exactly the array order, so reordering here changes the UI without touching any component.
 
 ## Knob
 
@@ -54,7 +43,7 @@ Ranges by knob:
 
 ### Used by
 
-- `src/hud/settings/SettingsAppearance.tsx` - renders one range input per active knob
+- `src/hud/settings/tabs/LayoutTab.tsx` - renders one range input per active knob
 
 ## MODE_SLIDERS
 
@@ -66,7 +55,7 @@ Per-mode ordered list of which knobs are active. Derived from the design matrix:
 
 ### Used by
 
-- `src/hud/settings/SettingsAppearance.tsx` - filters the slider list for the selected mode
+- `src/hud/settings/tabs/LayoutTab.tsx` - filters the slider list for the selected mode
 
 ## MODE_HAS_SHAPE
 
@@ -78,7 +67,7 @@ Whether the cam-shape picker (circle / rounded / rect) is visible for a given mo
 
 ### Used by
 
-- `src/hud/settings/SettingsAppearance.tsx` - conditionally renders the shape picker row
+- `src/hud/settings/tabs/LayoutTab.tsx` - conditionally renders the shape picker row
 
 ## MODE_HAS_CORNER
 
@@ -90,7 +79,7 @@ Whether the cam-corner picker (BL / BR / TL / TR) is visible. Only `screen` mode
 
 ### Used by
 
-- `src/hud/settings/SettingsAppearance.tsx` - conditionally renders the corner picker row
+- `src/hud/settings/tabs/LayoutTab.tsx` - conditionally renders the corner picker row
 
 ## SHAPES
 
@@ -173,7 +162,7 @@ Factory defaults for all five modes, shipped as code rather than a config file s
 
 ### Used by
 
-- `src/hud/settings/SettingsAppearance.tsx` - reset-to-defaults button
+- `src/hud/settings/tabs/LayoutTab.tsx` - reset-to-defaults button
 - `src/hud/Hud.tsx` - initial settings hydration fallback
 - `src/editor/panels/layout/layoutPresets.ts` - `resetLayout` (one layout back to its default) and `BUILTIN_PRESET` (the Layouts panel's undeletable "Default" row IS this constant)
 - `src/editor/panels/layout/LayoutsPanel.tsx` / `CameraPanel.tsx` - the `?? DEFAULT_APPEARANCE` guard for a doc saved before a field existed

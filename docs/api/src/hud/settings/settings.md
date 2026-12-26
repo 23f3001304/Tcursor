@@ -14,7 +14,7 @@ Shape of the webcam overlay mask. `"circle"` clips to a perfect circle; `"rounde
 
 - `src/hud/settings/settings.ts` - `ModeAppearance.cam_shape`
 - `src/hud/preferences/appearanceFields.ts` - `SHAPES` constant, `MODE_HAS_SHAPE` map
-- `src/hud/settings/SettingsAppearance.tsx` - renders the shape picker
+- `src/hud/settings/tabs/LayoutTab.tsx` - renders the shape picker
 
 ## CamCorner
 
@@ -28,7 +28,7 @@ Which corner of the screen panel anchors the floating camera bubble. Only meanin
 
 - `src/hud/settings/settings.ts` - `ModeAppearance.cam_corner`
 - `src/hud/preferences/appearanceFields.ts` - `CORNERS` constant, `MODE_HAS_CORNER` map
-- `src/hud/settings/SettingsAppearance.tsx` - renders the corner picker
+- `src/hud/settings/tabs/LayoutTab.tsx` - renders the corner picker
 
 ## CamAspect
 
@@ -96,9 +96,9 @@ All visual layout parameters for one recording mode. All numeric fields are norm
 
 - `src/hud/settings/settings.ts` - `AppearanceSettings` holds one per mode
 - `src/hud/preferences/appearanceFields.ts` - `DEFAULT_APPEARANCE` typed as `AppearanceSettings`
-- `src/hud/settings/SettingsAppearance.tsx` - reads and mutates per-mode appearance
+- `src/hud/settings/tabs/LayoutTab.tsx` - reads and mutates per-mode appearance
 - `src/editor/panels/camera/CameraPanel.tsx` - reads and mutates `cam_aspect`/`cam_ring` for the "screen" mode's webcam PiP
-- `src/hud/components/LayoutPreview.tsx` - renders a thumbnail of the current layout
+- `src/hud/preview/Frame.tsx` - renders a thumbnail of the current layout
 
 ## AppearanceSettings
 
@@ -118,7 +118,7 @@ Holds one `ModeAppearance` for each of the five layout modes. The keys match `Mo
 
 - `src/hud/settings/settings.ts` - `Settings.appearance`
 - `src/hud/preferences/appearanceFields.ts` - `DEFAULT_APPEARANCE`
-- `src/hud/settings/SettingsAppearance.tsx` - indexed by the active `ModeKey`
+- `src/hud/settings/tabs/LayoutTab.tsx` - indexed by the active `ModeKey`
 - `src/editor/panels/layout/LayoutsPanel.tsx` - indexed by the picked layout, and snapshotted whole into a `LayoutPreset`
 
 ## LayoutPreset
@@ -165,20 +165,17 @@ General UI appearance settings.
 
 - `theme: ThemeMode` - color scheme selection.
 - `accent: [number, number, number]` - RGB triplet (0-255) for the accent color applied as `--accent`. *Why a tuple:* compact JSON representation; formatted to `rgb()` at display time by `applyTheme`.
-- `animated_brand: boolean` (Task 39) - the living-brand feel knob: whether `TcursorMark` (`src/shared/brand/TcursorMark.tsx`) flows/pulses for its recording/exporting/directing states, in the HUD titlebar and the editor's `TopBar`. `false` and the OS `prefers-reduced-motion` both fall the mark back to its static idle rendering (the setting and the OS preference are independent gates - either alone is enough to disable the animation).
-- `interface_effects: boolean` (micro-interaction pass, 2026-09-14) - the editor's own micro-interactions: the click ripple under every pointerdown in the chrome, and the magnetic pull the Play button and the Trim pills exert on a nearby pointer (`src/editor/effects/`). Mirrors Rust `InterfaceSettings::interface_effects`, which defaults it `true` so a config written before the field existed still loads with the feature on. Off, the ripple overlay unmounts entirely and the magnetic hook adds no listener; `prefers-reduced-motion` is an independent gate, as with `animated_brand`. Nothing here reaches the **export** - the recording's own click effects are `ClickFxSettings`.
-- `ai_choreography: boolean` (M4 T5) - the AI Director's pointer replay after the review sheet's Apply: the editor's fake pointer walks the applied edits (`src/editor/director/useAiRun.ts`). Mirrors Rust `InterfaceSettings::ai_choreography`, which defaults it `false`: the edits are already applied by then, this only performs them. Read doc-scoped (`doc.settings.ui`) and edited in the editor's Interface section (`src/editor/shell/settings/InterfaceSection.tsx`), not the HUD's.
+- `animated_brand: boolean` - stored in the settings, but no code reads it.
+- `interface_effects: boolean` - the click ripple under every press in the editor (`src/editor/effects/`). Mirrors Rust `InterfaceSettings::interface_effects`, which defaults it `true` so a config written before the field existed loads with it on. Off, the ripple overlay unmounts. `prefers-reduced-motion` is an independent gate. It never reaches the export; the recording's own click effects are `ClickFxSettings`.
+- `ai_choreography: boolean` - stored in the settings, but no code reads it. Mirrors Rust `InterfaceSettings::ai_choreography`, which defaults it `false`.
 
 ### Used by
 
 - `src/hud/settings/settings.ts` - `Settings.ui`
-- `src/editor/director/useAiRun.ts` - reads `doc.settings.ui.ai_choreography` after an apply to decide whether the pointer replay runs
-- `src/editor/shell/settings/InterfaceSection.tsx` - the "Replay applied edits with the pointer" switch and `DEFAULT_INTERFACE_RESET`
+- `src/editor/shell/settings/projectDefaults.ts` - `DEFAULT_EXTRAS`
 - `src/hud/preferences/applyTheme.ts` - consumes `theme`/`accent`
-- `src/hud/settings/SettingsInterface.tsx` - renders theme, accent, the animated-brand switch (Task 39) and the interface-effects switch
+- `src/hud/settings/tabs/GeneralTab.tsx` - renders theme, the ripple switch and the accent colour
 - `src/editor/effects/InterfaceEffects.tsx` - reads `interface_effects` through `getSettings()` on mount and on every window focus
-- `src/hud/Hud.tsx` - reads `animated_brand` (mirrored into its own `animatedBrand` state) to gate the titlebar mark
-- `src/editor/Editor.tsx` - reads `doc.settings.ui.animated_brand` to gate `TopBar`'s `brandState`
 
 ## CursorStyle
 
@@ -191,7 +188,7 @@ Controls how the cursor is rendered in the recording. `"system"` uses the OS cur
 ### Used by
 
 - `src/hud/settings/settings.ts` - `CursorSettings.style`
-- `src/hud/settings/SettingsCursor.tsx` - renders the style picker
+- `src/hud/settings/tabs/CursorTab.tsx` - renders the style picker
 
 ## CursorSettings
 
@@ -224,7 +221,7 @@ Cursor rendering and animation parameters. Mirrors the Rust `CursorSettings` (`s
 ### Used by
 
 - `src/hud/settings/settings.ts` - `Settings.cursor`
-- `src/hud/settings/SettingsCursor.tsx` - renders style/size/blur/tilt/bounce controls (not `pack`, `smoothness`, or `path_idealize` - those are editor-only, see `CursorPanel`)
+- `src/hud/settings/tabs/CursorTab.tsx` - renders style/size/blur/tilt/bounce controls (not `pack`, `smoothness`, or `path_idealize` - those are editor-only, see `CursorPanel`)
 - `src/editor/panels/cursor/CursorPanel.tsx` - renders the pack picker + import button, plus the `smoothness`/`path_idealize` sliders, in addition to the same style/size/blur/tilt/bounce controls
 
 ## ClickFxStyle
@@ -238,7 +235,7 @@ Which click-effect animation plays at each click site.
 ### Used by
 
 - `src/hud/settings/settings.ts` - `ClickFxSettings.style`
-- `src/hud/settings/SettingsClickFx.tsx` - renders the style picker
+- `src/hud/settings/tabs/CursorTab.tsx` - renders the style picker
 
 ## SpotlightMode
 
@@ -251,7 +248,7 @@ Rendering variant for the spotlight dimmer overlay.
 ### Used by
 
 - `src/hud/settings/settings.ts` - `ClickFxSettings.spotlight_mode`
-- `src/hud/settings/SettingsClickFx.tsx` - renders the spotlight-mode picker
+- `src/hud/settings/tabs/CursorTab.tsx` - renders the spotlight-mode picker
 
 ## VideoFxMode
 
@@ -264,7 +261,7 @@ Full-screen video effect overlay applied to the recording.
 ### Used by
 
 - `src/hud/settings/settings.ts` - `ClickFxSettings.video_fx_mode`
-- `src/hud/settings/SettingsClickFx.tsx` - renders the video-fx picker
+- `src/hud/settings/tabs/CursorTab.tsx` - renders the video-fx picker
 
 ## CamZoomAction
 
@@ -299,12 +296,14 @@ export interface ZoomSettings {
   smart_follow: boolean;
   cam_zoom_default?: CamZoomAction | null;
   camera_smoothing_ms: number;
+  auto_apply?: boolean;
 }
 ```
 
 Configuration for the auto-zoom feature.
 
-- `enabled` - whether auto-zoom is active.
+- `enabled` - the old switch for automatic zooms. Nothing reads it any more (`auto_apply` took over); it stays so old settings keep loading.
+- `auto_apply?` - add zooms from clicks by itself when a recording ends. Off by default, and off when missing.
 - `target_scale` - zoom magnification factor.
 - `hold_ms` - how long the zoom holds after the last trigger activity before releasing.
 - `smoothness` - easing strength for the zoom transition.
@@ -319,7 +318,7 @@ Configuration for the auto-zoom feature.
 ### Used by
 
 - `src/hud/settings/settings.ts` - `Settings.zoom`
-- `src/hud/settings/SettingsZoom.tsx` - renders all zoom controls (not `cam_zoom_default` - not yet exposed by any settings UI)
+- `src/hud/settings/tabs/ZoomTab.tsx` - renders all zoom controls (not `cam_zoom_default` - not yet exposed by any settings UI)
 - `src/shared/ipc.ts` - serialized into Tauri commands
 - `src/editor/stage/camera/camZoomAction.ts` - `resolvedCamDefault` reads `cam_zoom_default` to compute the global webcam-during-zoom behavior
 - `src/editor/shell/settings/ZoomDefaultsSection.tsx` - renders the editor's own copy of the zoom-defaults controls, including `camera_smoothing_ms`
@@ -363,7 +362,7 @@ Configuration for click effects and the spotlight overlay.
 ### Used by
 
 - `src/hud/settings/settings.ts` - `Settings.clickfx`
-- `src/hud/settings/SettingsClickFx.tsx` - renders all click-fx and spotlight controls (does not yet expose `spotlight_dim_camera` - only `src/editor/panels/EffectsPanel.tsx` does, as of this field's introduction)
+- `src/hud/settings/tabs/CursorTab.tsx` - renders all click-fx and spotlight controls (does not yet expose `spotlight_dim_camera` - only `src/editor/panels/EffectsPanel.tsx` does, as of this field's introduction)
 - `src/editor/panels/EffectsPanel.tsx` - renders the "Dim webcam" toggle bound to `spotlight_dim_camera`
 - `src/editor/hooks/stage/useCompositeLoop.ts` - reads `spotlight_dim_camera` to thread `dimCamera` into `requestFxOverlay`
 
@@ -436,7 +435,7 @@ Maps each hotkey action to its key-binding string. Each field is the key combo s
 ### Used by
 
 - `src/hud/settings/settings.ts` - `Settings.hotkeys`
-- `src/hud/settings/SettingsHotkeys.tsx` - renders the hotkey binding editor
+- `src/hud/settings/tabs/KeysTab.tsx` - renders the hotkey binding editor
 
 ## BackgroundKind
 
@@ -520,7 +519,7 @@ Top-level interface aggregating all settings groups. Serialized to/from JSON by 
 - `audio_offset_ms: number` - A/V sync correction in milliseconds; positive shifts audio later relative to video.
 - `background: BackgroundSettings` - the recording's background (mesh/solid/gradient) and its blur.
 - `audio_mic_volume` / `audio_sys_volume: number` - per-source playback gain (0..1) for the mixed preview/export audio, set by the editor's Audio panel.
-- `ai_model: string` - the user's chosen Ollama model override for the AI director (`""` = no explicit choice; the backend picks an installed model itself). Set by `AiPanel`'s Engine picker.
+- `ai_model: string` - the Ollama model for the AI (`""` = no choice; the backend picks an installed one). `usePlan` sends it with `aiPropose`. No control sets it today.
 - `layout_presets: LayoutPreset[]` - the user's saved layout looks, newest last. Serde-defaulted on the Rust side, so a config written before presets existed arrives as `[]`. The editor's Layouts panel is the only reader and writer; it read-modify-writes the whole `Settings` so every other field here survives a preset edit.
 - `captions: CaptionStyle` - the caption look plus its ASR inputs. Distinct from `clickfx.captions`, the OLD hotkey-chord toggle, which keeps its own name and meaning.
 

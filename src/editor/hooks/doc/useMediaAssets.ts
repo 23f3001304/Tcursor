@@ -1,23 +1,56 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  audioPeaks,
   DEFAULT_PROXY_HEIGHT,
+  detectSilences,
   ensurePreviewAudio,
   ensureProxy,
   ensureThumbs,
-  ensureWaveform,
   fileSrc,
   getProjectManifest,
+  joinSegments,
 } from "../../../shared/ipc";
+import type { AudioPeaks } from "../../../shared/ipc";
+import type { EditDoc } from "../../../shared/edit";
 import { planProxySrc } from "../../model/editorData";
-import { FILMSTRIP_COUNT, FILMSTRIP_HEIGHT } from "../../timeline/model/filmstripPlan";
 
-export function useMediaAssets(folder: string, quality: number, setPlaying: (p: boolean) => void) {
+const AS_MANY_AS_FIT = 0;
+const THUMB_HEIGHT = 80;
+
+export interface Sound {
+  mic: AudioPeaks | null;
+  system: AudioPeaks | null;
+}
+const SILENT: Sound = { mic: null, system: null };
+const NO_SPANS: [number, number][] = [];
+const MIX_SETTLE_MS = 300;
+
+export function useMediaAssets(
+  folder: string,
+  quality: number,
+  setPlaying: (p: boolean) => void,
+  saved: EditDoc["settings"] | undefined,
+) {
   const [thumbs, setThumbs] = useState<string[]>([]);
-  const [waves, setWaves] = useState<{ system: string; mic: string }>({ system: "", mic: "" });
-  const [wavesReady, setWavesReady] = useState(false);
+  const [sound, setSound] = useState(SILENT);
+  const [silences, setSilences] = useState(NO_SPANS);
   const [audioUrl, setAudioUrl] = useState("");
   const [srcUrl, setSrcUrl] = useState("");
   const [manifest, setManifest] = useState({ ready: false, preprocessed: false });
+  const [joined, setJoined] = useState("");
+  const whole = joined === folder;
+
+  useEffect(() => {
+    let live = true;
+    joinSegments(folder)
+      .catch(() => {})
+      .then(() => {
+        if (live) setJoined(folder);
+      });
+    return () => {
+      live = false;
+    };
+  }, [folder]);
 
   useEffect(() => {
     let live = true;
@@ -36,32 +69,65 @@ export function useMediaAssets(folder: string, quality: number, setPlaying: (p: 
 
   useEffect(() => {
     let live = true;
-    setWavesReady(false);
-    ensureThumbs(folder, FILMSTRIP_COUNT, FILMSTRIP_HEIGHT)
+    ensureThumbs(folder, AS_MANY_AS_FIT, THUMB_HEIGHT)
       .then((p) => {
         if (live) setThumbs(p.map(fileSrc));
-      })
-      .catch(() => {});
-    Promise.all([
-      ensureWaveform(folder, "system").catch(() => ""),
-      ensureWaveform(folder, "mic").catch(() => ""),
-    ])
-      .then(([s, m]) => {
-        if (live) setWaves({ system: s ? fileSrc(s) : "", mic: m ? fileSrc(m) : "" });
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (live) setWavesReady(true);
-      });
-    ensurePreviewAudio(folder)
-      .then((p) => {
-        if (live) setAudioUrl(p ? fileSrc(p) : "");
       })
       .catch(() => {});
     return () => {
       live = false;
     };
   }, [folder]);
+
+  useEffect(() => {
+    setSound(SILENT);
+    setSilences(NO_SPANS);
+    if (!whole) return;
+    let live = true;
+    detectSilences(folder)
+      .then((got) => {
+        if (live) setSilences(got);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [folder, whole]);
+
+  const opened = whole && saved !== undefined;
+  const { audio_offset_ms: offset, audio_mic_volume: mic, audio_sys_volume: system } = saved ?? {};
+  useEffect(() => {
+    if (!opened) return;
+    let live = true;
+    for (const which of ["mic", "system"] as const)
+      audioPeaks(folder, which)
+        .then((got) => {
+          if (live) setSound((s) => ({ ...s, [which]: got }));
+        })
+        .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [folder, opened, offset]);
+
+  const mixedRef = useRef("");
+  useEffect(() => {
+    if (!opened) return;
+    let live = true;
+    const mix = () => {
+      mixedRef.current = folder;
+      ensurePreviewAudio(folder)
+        .then((p) => {
+          if (live) setAudioUrl(p ? fileSrc(p) : "");
+        })
+        .catch(() => {});
+    };
+    const wait = setTimeout(mix, mixedRef.current === folder ? MIX_SETTLE_MS : 0);
+    return () => {
+      live = false;
+      clearTimeout(wait);
+    };
+  }, [folder, opened, offset, mic, system]);
 
   const proxyReadyRef = useRef(false);
   const lastFolderRef = useRef(folder);
@@ -96,5 +162,6 @@ export function useMediaAssets(folder: string, quality: number, setPlaying: (p: 
     };
   }, [folder, quality, manifest, reloadTick]);
 
-  return { thumbs, waves, wavesReady, audioUrl, srcUrl, retryMedia };
+  const webcamSrc = whole ? fileSrc(`${folder}\\webcam.webm`) : "";
+  return { thumbs, sound, silences, audioUrl, srcUrl, webcamSrc, retryMedia };
 }

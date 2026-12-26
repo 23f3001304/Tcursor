@@ -3,7 +3,7 @@ import type { EffectRegion, LayoutSeg } from "../../../shared/edit";
 import type { LayoutPresetDto, LayoutPresets, PreviewLayout } from "../../../shared/ipc";
 import type { ZoomSettings } from "../../../hud/settings/settings";
 import { camAt } from "../camera/camera";
-import { activeCamDraft, frameCamLayout } from "../camera/frameCam";
+import { frameCamLayout } from "../camera/frameCam";
 import { layoutAt } from "../../timeline/model/layoutTrack";
 import { maskFrameAt, type MaskFrameScene } from "./maskFrame";
 import { maskDraws } from "./maskPreview";
@@ -105,7 +105,7 @@ function painterFrame() {
     T,
     cam.scale,
     SCENE.cameraMoves,
-    activeCamDraft(null, false),
+    null,
     SCENE.zooms,
     SCENE.zoomSettings,
     W,

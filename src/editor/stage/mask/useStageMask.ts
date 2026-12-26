@@ -2,6 +2,12 @@ import { useMemo, type RefObject } from "react";
 import { maskFrameAt } from "./maskFrame";
 import { useMaskDrag } from "./useMaskDrag";
 import type { StageProps } from "../stageProps";
+import type { EffectRegion } from "../../../shared/edit";
+
+export function pickedMask(effects: EffectRegion[], sel: string | null, tOut: number): EffectRegion | null {
+  const pieces = effects.filter((e) => e.id === sel && e.kind !== "spotlight");
+  return pieces.find((e) => e.start_ms <= tOut && tOut < e.end_ms) ?? pieces[0] ?? null;
+}
 
 export function useStageMask(
   p: StageProps,
@@ -11,11 +17,11 @@ export function useStageMask(
   dirtyRef: RefObject<boolean>,
   arranging: boolean,
 ) {
-  const selMask = p.effects.find((e) => e.id === p.sel && e.kind !== "spotlight") ?? null;
+  const selMask = pickedMask(p.effects, p.sel, tOut);
   const off = p.moveMode || arranging || p.aimMode;
-  // INVARIANT: the drag pose passed here is null because the overlay is off in exactly the two
-  // states that make the painter's `activeCamDraft` non-null - move mode and arranging, both in
-  // `off` above. Anything else in this frame must stay identical to drawCompositeFrame's.
+  // INVARIANT: the overlay is off (`off` above) in the two states where the painter does not draw
+  // this frame: move mode, which adds a drag pose, and arranging, which draws one layout alone.
+  // In every other state this frame must stay identical to drawCompositeFrame's.
   const frame = useMemo(
     () => maskFrameAt(p, tOut, canvasW, canvasH, null),
     // eslint-disable-next-line react-hooks/exhaustive-deps

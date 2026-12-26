@@ -11,6 +11,7 @@ import { useMediaPlayback } from "../hooks/stage/useMediaPlayback";
 import { useSyncRefs } from "../hooks/stage/useSyncRefs";
 import { clipDissolves, preseekAt } from "./clips/clipDissolve";
 import { outOf } from "../../shared/math/remap";
+import type { Trail } from "./cursor/cursorTrail";
 import { stageCursor } from "./stageCursor";
 import type { StageProps } from "./stageProps";
 
@@ -36,7 +37,8 @@ export function useStageEngine(p: StageProps, el: StageElements, canvasW: number
     dirtyRef,
     onApply: p.onApply,
   });
-  const arranging = p.arrangeSeg !== null;
+  const arrangeSeg = p.playing ? null : p.arrangeSeg;
+  const arranging = arrangeSeg !== null;
   const mask = useStageMask(p, canvasW, canvasH, tOut, dirtyRef, arranging);
   const dissolves = useMemo(() => clipDissolves(p.map, p.clips), [p.map, p.clips]);
   const preseekMs = useMemo(() => preseekAt(dissolves, p.map, tOut), [dissolves, p.map, tOut]);
@@ -62,12 +64,12 @@ export function useStageEngine(p: StageProps, el: StageElements, canvasW: number
     cameraMoves: p.cameraMoves,
     zooms: p.zooms,
     zoomSettings: p.zoomSettings,
-    arranging,
+    arrangeSeg,
     map: p.map,
     dissolves,
     motionEasing: p.motionEasing,
   });
-  const trailRef = useRef<[number, number][]>([]);
+  const trailRef = useRef<Trail>([]);
   const spritesRef = useCursorSprites(p.cursorSprites, captured, () => {
     dirtyRef.current = true;
   });

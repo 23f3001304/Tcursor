@@ -61,6 +61,7 @@ export interface TextItem {
   anim_in: TextAnim; anim_out: TextAnim;
   in_ms: number; out_ms: number;
   easing: string;
+  layer?: number;
 }
 ```
 
@@ -70,6 +71,7 @@ One animated text overlay on the timeline - mirrors Rust `TextItem`. Held in `Ed
 - `offset: [number, number]` - *added to the anchor's resolved position, as fractions of output width/height, `-0.5..0.5`.*
 - `in_ms` / `out_ms: number` - *duration of the entry/exit animation, ms.*
 - `easing: string` - *an M3 easing string, same free-form convention as `Zoom.easing`.*
+- `layer?: number` - *the timeline row. Left out by Rust when it is 0, so read it as `layer ?? 0`. It never changes what is drawn: a later text in the list is on top.*
 
 ### Used by
 

@@ -19,7 +19,7 @@ export interface MotionPreset {
 One named feel: a pair of curve strings plus its labels.
 
 - `id` - the stable key stored in `MotionSettings.preset` and used by `presetPatch`. A closed union, so a typo in a call site is a compile error rather than a silent fall through to Soft.
-- `name` - what the picker shows ("Snappy", "Soft", ...).
+- `name` - what the picker shows: Snappy, Smooth (`soft`), Calm (`cinematic`), Steady (`mechanical`), Bouncy. Three of them are the names of a zoom's movements (`inspectors/zoom/movement.md`), so the same feel has one name everywhere. The ids did not change, because projects store them.
 - `easing` - the ramp INTO a region (zoom-in, a layout's entry fade, a camera move's blend).
 - `easing_out` - the ramp OUT of one (zoom-out, a layout's exit fade). Equal to `easing` for every preset except Cinematic, which is the only asymmetric feel in the table.
 - `feel` - the one-line description under the picker, and the option's hover title.
@@ -30,16 +30,17 @@ One named feel: a pair of curve strings plus its labels.
 export const PRESETS: MotionPreset[]
 ```
 
-The five, in the order the picker shows them: Snappy, Soft, Cinematic, Mechanical, Bouncy. The strings are the spec's table verbatim, and they are CANONICAL as written: `presetOf` compares against them literally, and Rust's `valid_easing` re-emits exactly these forms, so a pair that round-trips through the doc names the same preset it started as.
+The five, in the order the picker shows them: `snappy`, `soft`, `cinematic`, `mechanical`, `bouncy`. The strings are the spec's table verbatim, and they are CANONICAL as written: `presetOf` compares against them literally, and Rust's `valid_easing` re-emits exactly these forms, so a pair that round-trips through the doc names the same preset it started as.
 
-**Soft is the bare word `"smooth"`, not the `keys(...)` curve the spec's table gives.** The spec itself says Soft matches `"smooth"`, and writing the word rather than a curve that agrees with it to within 1e-3 buys two things: every region in every project ever recorded already carries `"smooth"`, so they all read back as Soft rather than Custom (and "Apply to all regions" stays an optional sweep instead of a mandatory migration); and the shipped camera trajectory stays bit-identical, which the jank probe's fingerprint (`0x58da_34b7_41e9_0fd3`) pins. `MotionSettings::default()` on the Rust side mirrors this exactly.
+**`soft` is the bare word `"smooth"`, not the `keys(...)` curve the spec's table gives.** The spec itself says `soft` matches `"smooth"`, and writing the word rather than a curve that agrees with it to within 1e-3 buys two things: every region in every project ever recorded already carries `"smooth"`, so they all read back as `soft` rather than Custom (and "Apply to all regions" stays an optional sweep instead of a mandatory migration); and the shipped camera trajectory stays bit-identical, which the jank probe's fingerprint (`0x58da_34b7_41e9_0fd3`) pins. `MotionSettings::default()` on the Rust side mirrors this exactly.
 
 Four of the five are `keys(...)` strings, which only parse once the evaluator lands (`src/editor/motion/keys.ts` and `export/keys.rs`, other agents' work). That is fine and intended: nothing in this file parses a curve - it carries strings - and Soft, the default, needs no parser at all.
 
 ### Used by
 
-- `src/editor/shell/settings/MotionSection.tsx` - the preset row
-- `src/editor/motion/PresetRow.tsx` and the three inspectors (the graph agent's work) - the same table, per region
+- `src/editor/shell/settings/MovementFields.tsx` - the project's own movement
+- `src/editor/motion/MotionField.tsx` - the curve of one picked thing
+- `src/editor/inspectors/zoom/movement.ts` - a zoom's three movements
 
 ## presetOf
 

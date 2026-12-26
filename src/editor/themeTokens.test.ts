@@ -12,14 +12,24 @@ const SRC = `${node.process.cwd().replace(/\\/g, "/")}/src`;
 const read = (rel: string) => fs.readFileSync(`${SRC}/${rel}`, "utf8");
 
 const SHEETS = [
-  "editor/editor.css",
+  "editor/ask/box/ask.css",
   "editor/controls/controls.css",
+  "editor/editor.css",
   "editor/effects/effects.css",
-  "editor/inspectors/inspectors.css",
+  "editor/inspectors/items.css",
+  "editor/menu/menu.css",
   "editor/motion/motion.css",
-  "editor/panels/panels.css",
+  "editor/panels/pages.css",
+  "editor/shell/dialogs/dialogs.css",
+  "editor/shell/shell.css",
+  "editor/shell/side/side.css",
   "editor/stage/stage.css",
+  "editor/timeline/add/add.css",
   "editor/timeline/timeline.css",
+  "hud/hud.css",
+  "hud/pages/pages.css",
+  "hud/preview/preview.css",
+  "hud/take/take.css",
   "shared/wave.css",
 ];
 
@@ -70,10 +80,10 @@ function tokensOf(body: string): Map<string, string> {
   return out;
 }
 
-function editorSheetsOnDisk(dir = "editor"): string[] {
+function sheetsOnDisk(dir: string): string[] {
   const out: string[] = [];
   for (const e of fs.readdirSync(`${SRC}/${dir}`, { withFileTypes: true })) {
-    if (e.isDirectory()) out.push(...editorSheetsOnDisk(`${dir}/${e.name}`));
+    if (e.isDirectory()) out.push(...sheetsOnDisk(`${dir}/${e.name}`));
     else if (e.name.endsWith(".css")) out.push(`${dir}/${e.name}`);
   }
   return out;
@@ -109,8 +119,10 @@ describe("editor palette: the light theme answers for every token", () => {
 });
 
 describe("editor stylesheets: colour only ever enters through a token", () => {
-  it("scans every stylesheet that exists under src/editor", () => {
-    expect(editorSheetsOnDisk().sort()).toEqual(SHEETS.filter((s) => s.startsWith("editor/")).sort());
+  it("scans every stylesheet that exists under src/editor and src/hud", () => {
+    expect([...sheetsOnDisk("editor"), ...sheetsOnDisk("hud")].sort()).toEqual(
+      SHEETS.filter((s) => !s.startsWith("shared/")).sort(),
+    );
   });
 
   it.each(SHEETS)("%s has no raw hex colour outside the palette blocks", (sheet) => {

@@ -1,6 +1,6 @@
 # src/shared/math/remap.fixture.ts
 
-The parity fixture shared by `remap.test.ts`, `remapClips.test.ts`, `remapDoc.test.ts` and `stage/transport/playback.test.ts`. Test-only; not imported by app code.
+The parity fixture shared by `remap.test.ts`, `remapClips.test.ts`, `remapDoc.test.ts`, `remapPieces.test.ts` and `stage/transport/playback.test.ts`. Test-only; not imported by app code.
 
 ## fixtureParts
 
@@ -54,3 +54,19 @@ crosses_boundary: (3999,4000) false (8000==8000 contiguous)  (4999,5000) true  (
 base fixture crosses_boundary: (499,500) true  (999,1000) false  (1499,1500) false
                   (1999,2000) true  (3499,3500) false  (7499,7500) false  (0,0) false
 ```
+
+## emptyDoc
+
+```ts
+export const emptyDoc = (): EditDoc
+```
+
+A document with nothing on its timeline, for the tests of `remapDoc`.
+
+## spot
+
+```ts
+export const spot = (id: string, start_ms: number, end_ms: number): EffectRegion
+```
+
+A spotlight with 250 ms fades, the `spot` of `remap_doc_tests.rs`.

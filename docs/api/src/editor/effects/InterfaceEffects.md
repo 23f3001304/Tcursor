@@ -16,18 +16,18 @@ None. Everything it needs it reads: the setting from `getSettings()`, the pointe
 
 ### Where it mounts, and why it portals
 
-Mounted from `src/App.tsx` **beside** `<Editor>` (see [App](../../App.md)), never from inside the editor tree - `Editor.tsx` and `shell/ClassicShell.tsx` belong to another agent's surface, and the feature should own no part of them. It is rendered only while the view is the editor; the HUD has its own motion language and no ripples.
+Mounted from `src/App.tsx` **beside** `<Editor>` (see [App](../../App.md)), never from inside the editor tree, so the editor itself knows nothing about it. It is rendered only while the view is the editor; the HUD has its own motion language and no ripples.
 
 But it **portals** its overlay into the live `.editor` element, for two reasons that both matter:
 
 1. **Tokens.** The `--e-*` palette is declared on `.editor` and custom properties inherit only to descendants. A sibling of `.editor` would resolve `--e-line-strong` and `--e-primary` to nothing and paint an invisible ring.
-2. **Z-order.** `.e-modal-scrim` is `z-index: 100` *inside* `.editor`'s own stacking context (`.editor` is `position: fixed; z-index: 100`). A **sibling** of `.editor` could not sit under that scrim at any z-index - it would either be under the whole editor or over its modals. As a **child** at `z-index: 99` the overlay clears the panels, the timeline and the director layers (all < 51) and still passes under a modal, which is what the brief asked for.
+2. **Z-order.** `.e-modal-scrim` is `z-index: 100` *inside* `.editor`'s own stacking context (`.editor` is `position: fixed; z-index: 100`). A **sibling** of `.editor` could not sit under that scrim at any z-index - it would either be under the whole editor or over its modals. As a **child** at `z-index: 99` the overlay clears the panels and the timeline and still passes under a modal, which is what the brief asked for.
 
 The portal target is resolved in an effect (`document.querySelector(".editor")`) after the first commit - `Editor` is a sibling in the same commit, so its root is in the DOM by then. It is re-queried whenever the flag flips back on, which covers the editor having been closed and reopened while the effects were off. Until it resolves, the component renders `null`; the pointer listener is a separate effect and does not wait for it.
 
 ### Reading the setting
 
-`getSettings()` on mount, and again on every window `focus`. Preferences is a separate surface, so focus returning to this window is exactly when a flip over there becomes visible here - no event to subscribe to, no reload. The resolved value is published through [effectsFlag](effectsFlag.md) (which is how `useMagnetic`, three levels down someone else's tree, hears about it) as well as held in local state.
+`getSettings()` on mount, and again on every window `focus`. Preferences is a separate surface, so focus returning to this window is when a change made there shows up here. The value is kept in local state and published through [effectsFlag](effectsFlag.md).
 
 `s.ui.interface_effects !== false` rather than a plain read, so a backend that does not send the field yet resolves to **on** rather than to `undefined`. A rejected `getSettings()` leaves whatever the flag already says.
 
@@ -35,7 +35,7 @@ The portal target is resolved in an effect (`document.querySelector(".editor")`)
 
 One `pointerdown` on `window`, `{ capture: true, passive: true }`.
 
-**Capture phase on purpose.** The timeline's pills and the stage's handles all `stopPropagation()` their own `pointerdown`; a bubble-phase listener would simply never hear those. Capture hears everything, and the opt-out attribute - not propagation - is what decides which surfaces stay silent. See [ripples](ripples.md) for `suppressesRipple` / `rippleTone` and the two surfaces that opt out.
+**Capture phase on purpose.** Draggable things such as the stage's handles `stopPropagation()` their own `pointerdown`; a bubble-phase listener would simply never hear those. Capture hears everything, and the opt-out attribute - not propagation - is what decides which surfaces stay silent. See [ripples](ripples.md) for `suppressesRipple` / `rippleTone` and the surface that opts out.
 
 Off unmounts the overlay and clears the ripple list, and the effect returns before registering anything: **zero listeners**, not a listener that early-returns.
 

@@ -47,7 +47,7 @@ Resolves the frame for `tOut`, which is OUT-time - the same value `drawComposite
 - `s: MaskFrameScene` - the document and the settings the resolution reads. *Why a whole scene rather than seven arguments:* the painter reads the same seven through one ref bundle, and a bundle on this side keeps the two call sites comparable at a glance.
 - `tOut: number` - the playhead in out-time.
 - `canvasW`, `canvasH` - the backing-store size of `.e-canvas`, which is what `layoutAt` fits panels into and what `frameCamLayout` measures the camera panel against. `Stage` derives both from `p.layout?.canvas`, so the overlay and the painter get the same numbers.
-- `drag: CamPose | null` - the live camera-drag pose, `frameCamLayout`'s `drag`. *Why a parameter when the only caller passes `null`:* it is what makes this function the painter's resolution rather than an approximation of it, and the test can drive it. The caller's `INVARIANT` block says why `null` is right there: the overlay is gated off in move mode and while arranging, which are exactly the two states that make the painter's `activeCamDraft` non-null.
+- `drag: CamPose | null` - the live camera-drag pose, `frameCamLayout`'s `drag`. `CamDragHandle` passes its own; the mask overlay passes `null`, and the `INVARIANT` block there says why: the overlay is gated off in move mode and while arranging, which are the two states in which the painter draws a different frame.
 
 ### Returns
 
@@ -57,15 +57,16 @@ Resolves the frame for `tOut`, which is OUT-time - the same value `drawComposite
 
 1. `cam = camAt(s.track, tOut)`.
 2. `base = layoutAt(s.layoutSegs, s.layoutPresets, tOut, [canvasW, canvasH]) ?? s.layout` - the layout-segment blend, falling back to the plain project layout exactly as the painter's `?? r.layoutRef.current` does.
-3. `layout = frameCamLayout(base, tOut, cam.scale, s.cameraMoves, drag, s.zooms, s.zoomSettings, canvasW, canvasH)` - the camera keyframe or, absent one, the zoom action's shrink.
+3. `layout = frameCamLayout(base, tOut, cam.scale, s.cameraMoves, drag, s.zooms, s.zoomSettings, canvasW, canvasH)` - the zoom's action on the webcam, then the camera keyframe or the drag.
 
 *Why `cam.scale` is read before `frameCamLayout` and passed into it:* the camera panel shrinks as a function of how far the zoom has travelled, so the two are not independent. The painter has the same ordering.
 
 ### Behaviors
 
 - `resolves the layout and the camera drawCompositeFrame resolves for the same instant` - the test composes `camAt`, `layoutAt` and `frameCamLayout` itself, exactly as `compositeFrame.ts` does, and asserts `maskFrameAt` deep-equals the result on a scene with a presenter layout segment and a 2.2x zoom live at the playhead. It first asserts the fixture is not degenerate: the sampled scale really is 2.2 and the resolved screen panel really does differ from the fallback layout's.
-- `lands on the painted rectangle, not on the identity-camera one` - `maskDraws` through this frame equals `maskDraws` through the painter's, and is 2.2x wider than the same call with the camera flattened to identity - the factor the box was out by before. Against the old inputs entirely (the raw `p.layout` AND an identity camera) the span is out by 2.2 x 0.7 and the left edge by more than a hundred canvas pixels. Both ratios are checked to two decimals, not more: `fxFrameGeometry` rounds its crop to whole pixels.
+- `lands on the painted rectangle, not on the identity-camera one` - `maskDraws` through this frame equals `maskDraws` through the painter's, and is 2.2x wider than the same call with the camera flattened to identity - the factor the box was out by before. Against the old inputs entirely (the raw `p.layout` AND an identity camera) the span is out by 2.2 x 0.7 and the left edge by more than a hundred canvas pixels.
 
 ### Used by
 
 - `src/editor/stage/mask/useStageMask.ts` - once per render, memoised on the document, the layout inputs, the playhead and the canvas size.
+- `src/editor/stage/camera/CamDragHandle.tsx` - the webcam panel its box sits on.

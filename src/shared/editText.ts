@@ -36,4 +36,5 @@ export interface TextItem {
   in_ms: number;
   out_ms: number;
   easing: string;
+  layer?: number;
 }

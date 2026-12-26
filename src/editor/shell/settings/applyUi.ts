@@ -1,4 +1,4 @@
-import type { InterfaceSettings, Settings } from "../../../hud/settings/settings";
+import type { InterfaceSettings, Settings, ZoomSettings } from "../../../hud/settings/settings";
 import { applyTheme } from "../../../hud/preferences/applyTheme";
 import { getSettings, setSettings } from "../../../shared/ipc";
 
@@ -11,12 +11,17 @@ export interface AppSettingsIo {
   setSettings: (s: Settings) => Promise<void>;
 }
 
-export function mirrorUiToApp(
-  ui: InterfaceSettings,
+export interface AppPatch {
+  ui?: Partial<InterfaceSettings>;
+  zoom?: Partial<ZoomSettings>;
+}
+
+export function mirrorToApp(
+  patch: AppPatch,
   io: AppSettingsIo = { getSettings, setSettings },
 ): Promise<void> {
   return io
     .getSettings()
-    .then((s) => io.setSettings({ ...s, ui: { ...s.ui, theme: ui.theme, accent: ui.accent } }))
+    .then((s) => io.setSettings({ ...s, ui: { ...s.ui, ...patch.ui }, zoom: { ...s.zoom, ...patch.zoom } }))
     .catch(() => {});
 }

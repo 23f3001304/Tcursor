@@ -9,12 +9,22 @@ import type {
   TextAnim,
   TextKind,
   TextSize,
+  Zoom,
   ZoomTarget,
 } from "./edit";
 
+export interface CopyAt {
+  id: string;
+  start_ms: number;
+  layer?: number;
+}
+
 export type EditOp =
+  | { op: "batch"; ops: EditOp[] }
+  | { op: "duplicate"; items: CopyAt[] }
   | { op: "add_zoom"; at_ms: number; dur_ms: number }
   | { op: "add_zoom_full"; at_ms: number; dur_ms: number; scale: number }
+  | { op: "add_zooms"; zooms: Zoom[] }
   | {
       op: "update_zoom";
       id: string;
@@ -63,7 +73,7 @@ export type EditOp =
   | { op: "remove_layout_seg"; id: string }
   | { op: "set_arrangement"; id: string; screen?: PanelPose | null; cam?: PanelPose | null }
   | { op: "clear_arrangement"; id: string }
-  | { op: "add_effect"; kind: EffectKind; start_ms: number; end_ms: number }
+  | { op: "add_effect"; kind: EffectKind; start_ms: number; end_ms: number; layer?: number }
   | {
       op: "update_effect";
       id: string;
@@ -102,7 +112,7 @@ export type EditOp =
       roundness?: number;
     }
   | { op: "remove_camera_move"; id: string }
-  | { op: "add_text"; at_ms: number; dur_ms: number; kind: TextKind }
+  | { op: "add_text"; at_ms: number; dur_ms: number; kind: TextKind; layer?: number }
   | {
       op: "update_text";
       id: string;
@@ -120,6 +130,7 @@ export type EditOp =
       in_ms?: number;
       out_ms?: number;
       easing?: string;
+      layer?: number;
     }
   | { op: "remove_text"; id: string }
   | { op: "split_at"; at_ms: number }
@@ -127,6 +138,7 @@ export type EditOp =
   | { op: "update_clip"; id: string; src_in_ms?: number; src_out_ms?: number; transition_in_ms?: number }
   | { op: "remove_clip"; id: string }
   | { op: "apply_motion_default" }
+  | { op: "add_caption"; start_ms: number; end_ms: number; text: string }
   | { op: "update_caption"; id: string; start_ms?: number; end_ms?: number; text?: string }
   | { op: "remove_caption"; id: string }
   | { op: "merge_captions"; id: string }

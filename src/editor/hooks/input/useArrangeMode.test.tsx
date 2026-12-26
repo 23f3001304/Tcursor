@@ -22,12 +22,14 @@ const DOC = {
 } as unknown as EditDoc;
 
 let api: ReturnType<typeof useArrangeMode>;
+let select: (id: string | null) => void;
 const timeMsRef = { current: 0 };
 let seeks: number[] = [];
 let root: Root, container: HTMLDivElement;
 
 function Harness() {
   const [sel, setSel] = useState<string | null>(null);
+  select = setSel;
   api = useArrangeMode(DOC, sel, { setSel, timeMsRef, onSeek: (ms) => seeks.push(ms) });
   return null;
 }
@@ -37,7 +39,7 @@ const esc = () =>
   });
 const click = (id: string | null) =>
   act(() => {
-    api.onSel(id);
+    select(id);
   });
 
 beforeEach(() => {
@@ -58,15 +60,6 @@ afterEach(() => {
 
 describe("useArrangeMode", () => {
   it("starts off, and a pill click enters for that segment", () => {
-    expect(api.arrangeOn).toBe(false);
-    click("s1");
-    expect(api.arrangeOn).toBe(true);
-    expect(api.arrangeSeg?.id).toBe("s1");
-  });
-
-  it("RE-CLICKING the same pill after Escape re-enters, even though `sel` never changed", () => {
-    click("s1");
-    esc();
     expect(api.arrangeOn).toBe(false);
     click("s1");
     expect(api.arrangeOn).toBe(true);

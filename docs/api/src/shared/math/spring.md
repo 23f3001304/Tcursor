@@ -1,16 +1,14 @@
 # src/shared/math/spring.ts
 
-TS mirror of the Rust `export::spring` module - the same damped-harmonic-oscillator math, because the export is the source of truth and this only drives the live preview and the curve cards. Every change here needs the matching change there (and vice versa); `spring.test.ts` pins the shared parity table on this side and `export::spring_tests::parity_table_matches_the_ts_mirror` pins it on the other.
-
-**The semantics are documented once**, in `docs/api/src-tauri/src/export/spring.md` - in particular *why* `p` is remapped onto the spring's own settle time, and the consequence that the drawn shape depends on the damping ratio alone. Do not restate the reasoning here; it will drift.
+The spring easing for the preview, a copy of the Rust `export::spring`. The export is the reference, so a change here needs the same change there. The meaning of the curve is explained in `docs/api/src-tauri/src/export/spring.md`.
 
 ## SPRING_RANGE
 
 ```ts
-export const SPRING_RANGE = { stiffness: [1, 2000], damping: [0, 200], mass: [0.1, 10] } as const;
+export const SPRING_RANGE = { stiffness: [1, 2000], damping: [0, 200], mass: [0.1, 10] }
 ```
 
-Mirrors Rust's `STIFFNESS`/`DAMPING`/`MASS` consts. What `SpringControls` bounds its sliders with, so the UI cannot author a value the wire would clamp.
+The limits the Rust side clamps to.
 
 ## SPRING_DEFAULT
 
@@ -18,7 +16,7 @@ Mirrors Rust's `STIFFNESS`/`DAMPING`/`MASS` consts. What `SpringControls` bounds
 export const SPRING_DEFAULT: [number, number, number] = [100, 10, 1];
 ```
 
-Mirror of Rust's `types::SPRING_DEFAULT` - what the bare wire word `"spring"` means (Motion's own default spring, `zeta = 0.5`).
+What the bare word `"spring"` means.
 
 ## zeta
 
@@ -26,15 +24,15 @@ Mirror of Rust's `types::SPRING_DEFAULT` - what the bare wire word `"spring"` me
 function zeta(stiffness: number, damping: number, mass: number): number
 ```
 
-`c / (2*sqrt(k*m))`, inputs clamped and result floored at `ZETA_MIN` (0.05). Mirror of Rust's `zeta`.
+The damping ratio, with inputs clamped and a floor of 0.05.
 
 ## settleU
 
 ```ts
-const settleU = (z: number) => number
+const settleU: (z: number) => number
 ```
 
-`w0 * t` at which the slowest mode has decayed to 1e-3 - the instant `p = 1` maps to. Mirror of Rust's `settle_u`, including the continuity at `z = 1`.
+The time at which the spring has settled to within 0.001. `p = 1` maps to it.
 
 ## resp
 
@@ -42,7 +40,7 @@ const settleU = (z: number) => number
 function resp(z: number, u: number): number
 ```
 
-The unit-step response at `u = w0 * t`, three branches (underdamped / critical / overdamped). Mirror of Rust's `resp`.
+The step response, for the under, critically and over damped cases.
 
 ## spring
 
@@ -50,12 +48,11 @@ The unit-step response at `u = w0 * t`, three branches (underdamped / critical /
 export function spring(stiffness: number, damping: number, mass: number, p: number): number
 ```
 
-The easing curve. Exact `0` at `p <= 0` (and for a non-finite `p`) and exact `1` at `p >= 1`; underdamped parameters overshoot past 1 on the way, critical and overdamped ones are monotone.
+Exactly 0 at `p <= 0` (and for a `p` that is not finite) and exactly 1 at `p >= 1`. A lightly damped spring goes past 1 on the way.
 
 ### Used by
 
-- `src/editor/timeline/model/layoutTrack.ts` - `ease` dispatches every spring wire-name here, so the preview's layout blends match the export's.
-- `src/editor/inspectors/curves.ts` - `springPath` samples this to draw the Spring card, so the card cannot lie about the curve.
+- `editor/timeline/model/layoutTrack.ts`.
 
 ## parseSpring
 
@@ -63,15 +60,19 @@ The easing curve. Exact `0` at `p <= 0` (and for a non-finite `p`) and exact `1`
 export function parseSpring(s: string | undefined | null): [number, number, number] | null
 ```
 
-Parses `spring(stiffness,damping)` or `spring(stiffness,damping,mass)`, mass defaulting to 1, values clamped into `SPRING_RANGE`. Malformed or wrong-arity input is `null`. Note the **bare word `"spring"` is not a match** - it has no parens; use `springOf` when you want either form.
+Reads `spring(k,c)` or `spring(k,c,m)`, clamped. `null` for anything else, including the bare word.
 
 ## formatSpring
 
 ```ts
-export const formatSpring = (stiffness: number, damping: number, mass = 1) => string
+export const formatSpring: (stiffness: number, damping: number, mass = 1) => string
 ```
 
-The canonical wire string, byte-identical to Rust's `format_spring` (fixed 3-decimal fields, always all three). *Why byte-identical matters:* `valid_easing` re-emits what it parses, so a value this writes survives the round trip through the backend unchanged - otherwise every slider drag would come back as a different string and the inspector would re-render.
+Three decimals and all three values, the same text Rust writes, so the value comes back unchanged from the backend.
+
+### Used by
+
+- `editor/motion/bounce.ts`.
 
 ## springOf
 
@@ -79,10 +80,16 @@ The canonical wire string, byte-identical to Rust's `format_spring` (fixed 3-dec
 export function springOf(easing: string | undefined | null): [number, number, number] | null
 ```
 
-The parameters an easing wire-name means, or `null` when it is not a spring at all: the bare word `"spring"` resolves to `SPRING_DEFAULT`, `spring(...)` carries its own. The single place the UI and `ease` both ask "is this a spring, and which one" - so a new spring spelling only has to be taught here.
+The values of any spring name, the bare word included, or `null` when the easing is not a spring.
 
-### Behaviors worth knowing
+### Used by
 
-- `matches the Rust parity table to 1e-4` (unit test): the contract with the Rust side, four parameter sets x nine values of `p`. Rust computes in `f32` and this in `f64`; the closed form has no iteration, so they agree well inside the tolerance.
-- `has exact endpoints on every branch`, `overshoots more the lower the damping ratio, and not at all past critical`, `is monotone when critically damped or overdamped`, `depends on the damping ratio alone, so the same zeta is the same curve` (unit tests) - the same four properties `spring_tests.rs` asserts, so a divergence fails on both sides.
-- `round-trips and defaults mass`, `clamps out-of-range values and rejects malformed input`, `resolves the bare word to SPRING_DEFAULT and leaves other curves alone` (unit tests).
+- `editor/motion/MotionField.tsx` and `editor/timeline/model/layoutTrack.ts`.
+
+### Behaviours
+
+- `matches the Rust parity table to 1e-4`
+- `has exact endpoints on every branch`
+- `overshoots more the lower the damping ratio, and not at all past critical`
+- `is monotone when critically damped or overdamped`
+- `round-trips and defaults mass`

@@ -1,0 +1,24 @@
+# src/editor/timeline/useLine.ts
+
+Creates the timeline engine and keeps it fed from React.
+
+## useLook
+
+```ts
+export const useLook = (line: Engine | null): Look
+```
+
+Follows the engine's `Looks` store.
+
+## useLine
+
+```ts
+export function useLine(p: ShellProps, blocks: readonly Block[], draw: (line: Engine) => void):
+  { canvas: RefObject<HTMLCanvasElement>; line: Engine | null; off: Set<TrackId> }
+```
+
+The engine is made once. Its events go through a ref, so they always use the latest props. It is also put in `p.line` so keys and other panels can reach it. `off` is the muted sound tracks and hidden captions.
+
+### Used by
+
+- `Timeline.tsx`.

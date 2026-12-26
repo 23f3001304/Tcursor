@@ -16,6 +16,7 @@ export const POP_FROM = 0.92;
 
 export const MAX_CHARS = 42;
 export const MAX_LINES = 2;
+export const FULL_LINE_W = 0.96;
 
 const HEIGHT_FRAC: Record<CaptionStyle["size"], number> = { s: 0.03, m: 0.038, l: 0.048 };
 
@@ -46,6 +47,8 @@ export function heightFrac(style: CaptionStyle): number {
   if (style.font_pct > 0) return Math.min(Math.max(style.font_pct / 100, 0.015), 0.08);
   return HEIGHT_FRAC[style.size];
 }
+
+const widestFont = (ow: number): number => (ow * FULL_LINE_W) / (MAX_CHARS * ADV + 2 * PAD_X);
 
 export function wrapLines(text: string, max: number): string[] {
   const out: string[] = [];
@@ -90,7 +93,7 @@ export function layoutCaption(
   const live = cap.start_ms <= tMs && tMs < cap.end_ms;
   const alpha = !live ? 0 : anim === "none" ? 1 : Math.min(pIn, ramp(cap.end_ms - tMs, ms));
   const scale = anim === "pop" ? POP_FROM + (1 - POP_FROM) * easeOut(pIn) : 1;
-  const fontPx = Math.max(oh * heightFrac(style), 8) * scale;
+  const fontPx = Math.min(Math.max(oh * heightFrac(style), 8), widestFont(ow)) * scale;
   const lineH = fontPx * LINE_H;
   const rise = anim === "rise" ? lineH * RISE_LINES * (1 - easeOut(pIn)) : 0;
   let hi: number | null = null;

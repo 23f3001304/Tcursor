@@ -2,7 +2,7 @@
 
 The four text looks, mirrored from `src-tauri/src/export/fx/text/text_style.rs`, plus the option tables the Text surfaces pick from.
 
-It sits in `panels/` rather than in `stage/text/` because the Add pills and the inspector dropdowns are its other readers and it is the one place a fifth look would be added; the preview layout imports `styleOf` from here rather than keeping a second copy, so there is exactly one table on the TypeScript side.
+It sits in `panels/` rather than in `stage/text/` because the text page and the timeline's menus also read it and it is the one place a fifth look would be added; the preview layout imports `styleOf` from here rather than keeping a second copy, so there is exactly one table on the TypeScript side.
 
 ## TextStyle
 
@@ -54,7 +54,7 @@ Look a name up, falling back to `clean` for anything unknown - the same coercion
 export const TEXT_STYLE_OPTIONS: { value: string; label: string }[];
 ```
 
-The Style dropdown's rows, in the table's own order, with the wire name as the value. A plain `Picker`, not a gallery of swatches: four looks do not earn a visual chooser, and the stage shows the result immediately (`classic-layout-kept-shell-vetoed`).
+The four looks in the table's own order, with the wire name as the value: the style cards on the text page (`inspectors/text/TextInspector.md`) and the Style menu on the timeline.
 
 ## TEXT_KIND_OPTIONS
 
@@ -62,14 +62,4 @@ The Style dropdown's rows, in the table's own order, with the wire name as the v
 export const TEXT_KIND_OPTIONS: { value: TextKind; label: string }[];
 ```
 
-The Kind dropdown's rows. `kind` is what `add_text` SEEDS from (the text, the sub, the size, the anchor and the style each kind starts with) and it stays on the item afterwards as a label, so changing it later renames the inspector's header without re-seeding anything the user has since edited.
-
-## TEXT_PILLS
-
-```ts
-export const TEXT_PILLS: { kind: TextKind; name: string; hint: string }[];
-```
-
-The four Add pills in the Effects panel, one per kind: name, one-line hint, and the kind the pill seeds. `EffectPills.tsx` pairs each with an icon and builds both the click handler (`onAddText(kind)`) and the drag payload (`text:<kind>`) from it, so a fifth kind is one row here plus one icon rather than a fifth copied block of JSX.
-
-The names are the user's words rather than the wire's: "Big Stat" for `stat`, "Lower Third" for `lower_third`.
+The rows of the Kind picker. `stat` reads "Big number", the word the sidebar's title uses for it. `kind` is what `add_text` SEEDS from (the text, the sub, the size, the anchor and the style each kind starts with) and it stays on the item afterwards as a label, so changing it later renames the page without re-seeding anything the user has since edited.

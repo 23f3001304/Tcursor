@@ -53,10 +53,10 @@ export function useMoveModeGuard(
   const moveOffDialog = (
     <ConfirmDialog
       open={pending}
-      title="Turn off Move mode?"
+      title="Stop moving the camera?"
       danger
-      body={`Your ${n} camera keyframe${n === 1 ? "" : "s"} will be removed so the static webcam controls take over again.`}
-      confirmLabel="Remove & turn off"
+      body={`The camera has ${n === 1 ? "1 spot" : `${n} spots`} it moves to. Turning this off removes ${n === 1 ? "it" : "them"} and keeps the camera in one place.`}
+      confirmLabel={n === 1 ? "Remove the spot" : `Remove ${n} spots`}
       dontAskLabel="Don't ask again"
       onConfirm={confirm}
       onCancel={() => setPending(false)}

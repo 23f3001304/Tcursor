@@ -50,6 +50,13 @@ export function useMediaPlayback({
   }, [playing, src, screenRef, webcamRef, audioRef]);
 
   useEffect(() => {
+    const av = audioRef.current;
+    if (!av) return;
+    av.currentTime = Math.max(0, timeRef.current / 1000);
+    if (playRef.current) av.play().catch(() => {});
+  }, [audioSrc, audioRef, playRef]);
+
+  useEffect(() => {
     if (audioRef.current) {
       audioRef.current.muted = muted;
       audioRef.current.volume = Math.max(0, Math.min(1, volume));

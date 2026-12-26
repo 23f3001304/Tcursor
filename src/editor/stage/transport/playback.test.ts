@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { clipOf, identityMap, outOf } from "../../../shared/math/remap";
 import { clipsFixtureMap, fixtureMap, fractionalFixtureMap } from "../../../shared/math/remap.fixture";
-import { isCutJump, isNaturalPlaybackTick, NATURAL_TICK_MAX_DELTA_MS, playbackAction } from "./playback";
+import {
+  isCutJump,
+  isNaturalPlaybackTick,
+  NATURAL_TICK_MAX_DELTA_MS,
+  playbackAction,
+  skipsSource,
+} from "./playback";
 
 describe("playbackAction", () => {
   it("jumps to the end of a cut and runs at 1x outside every span", () => {
@@ -57,6 +63,17 @@ describe("isCutJump", () => {
     expect(isCutJump(fixtureMap(), 990, 3000)).toBe(false);
     expect(isCutJump(fixtureMap(), 100, 2000)).toBe(false);
     expect(isCutJump(identityMap(10_000), 990, 2000)).toBe(false);
+  });
+});
+
+describe("skipsSource (Rust plan_boundaries)", () => {
+  it("is true over a cut and over a change of clip, false inside a part and over a change of speed", () => {
+    const m = fixtureMap();
+    expect([skipsSource(m, 990, 2000), skipsSource(m, 999, 2030)]).toEqual([true, true]);
+    expect([skipsSource(m, 700, 900), skipsSource(m, 2990, 3010)]).toEqual([false, false]);
+    expect(skipsSource(clipsFixtureMap(), 8995, 505)).toBe(true);
+    expect(skipsSource(clipsFixtureMap(), 7995, 8005)).toBe(false);
+    expect(skipsSource(identityMap(10_000), 990, 2000)).toBe(false);
   });
 });
 

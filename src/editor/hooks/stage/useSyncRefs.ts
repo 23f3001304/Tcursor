@@ -39,7 +39,7 @@ export function useSyncRefs({
   cameraMoves,
   zooms,
   zoomSettings,
-  arranging,
+  arrangeSeg,
   map,
   dissolves,
   motionEasing,
@@ -65,7 +65,7 @@ export function useSyncRefs({
   cameraMoves: CameraMove[];
   zooms: Zoom[];
   zoomSettings: ZoomSettings;
-  arranging: boolean;
+  arrangeSeg: LayoutSeg | null;
   map: TimeMap;
   dissolves: ClipDissolve[];
   motionEasing: string;
@@ -112,8 +112,8 @@ export function useSyncRefs({
   zoomsRef.current = zooms;
   const zoomSettingsRef = useRef(zoomSettings);
   zoomSettingsRef.current = zoomSettings;
-  const arrangingRef = useRef(arranging);
-  arrangingRef.current = arranging;
+  const arrangeSegRef = useRef(arrangeSeg);
+  arrangeSegRef.current = arrangeSeg;
   const mapRef = useRef(map);
   mapRef.current = map;
   const dissolvesRef = useRef(dissolves);
@@ -143,7 +143,7 @@ export function useSyncRefs({
     cameraMovesRef,
     zoomsRef,
     zoomSettingsRef,
-    arrangingRef,
+    arrangeSegRef,
     mapRef,
     dissolvesRef,
     motionEasingRef,

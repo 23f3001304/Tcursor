@@ -1,0 +1,41 @@
+/* The sheets that open over the whole editor: project settings, shortcuts, and a question.
+
+   The veil and the sheet are siblings, so the glass keeps blurring the editor while both fade. A sheet
+   keeps the sidebar's distances: 16px inset, 8px inside a group, 16px between groups. In a scrolling
+   sheet the scrollbar takes 10 of the 16px on the right, as it does on a page. */
+
+.e-dlg { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; }
+.e-dlg-veil { position: absolute; inset: 0; background: rgb(8 10 16 / .46); }
+.e-dlg-box { position: relative; display: flex; flex-direction: column; max-width: calc(100vw - 48px); max-height: calc(100vh - 64px);
+  border-radius: var(--e-r-xl); background: var(--e-pop); backdrop-filter: blur(26px) saturate(1.5); box-shadow: var(--e-edge), var(--e-drop-pop);
+  color: var(--e-fg); }
+.e-dlg > .e-dlg-box:focus-visible { outline: 0; }
+.e-dlg-box.ask { width: 340px; padding: 16px; }
+.e-dlg-box.form { width: 420px; }
+.e-dlg-box.wide { width: 620px; }
+
+.e-dlg-head { flex: none; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 12px 0 16px; }
+.e-dlg-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.005em; }
+.ask > .e-dlg-head { height: auto; padding: 0 0 4px; }
+.e-dlg p { margin: 0; color: var(--e-mut); text-wrap: pretty; }
+.e-dlg h3 { margin: 0; font-size: 13px; line-height: 20px; font-weight: 600; }
+.ask > .e-swrow { margin-top: 16px; }
+.e-dlg-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.e-dlg-acts .e-btn { width: 100%; height: 36px; padding: 0 12px; border-radius: var(--e-r); }
+
+.e-dlg-body { min-height: 0; overflow: hidden auto; scrollbar-gutter: stable; padding: 4px 6px 16px 16px;
+  mask: linear-gradient(transparent, rgb(0 0 0) 4px, rgb(0 0 0) calc(100% - 16px), transparent); }
+.e-dlg-body > .e-group + .e-group { margin-top: 16px; }
+.e-dlg-body .e-more-inner > .e-btn { margin-top: 8px; }
+
+.e-keys { columns: 2; column-gap: 16px; margin-bottom: -16px; }
+.e-keys section { display: grid; gap: 8px; break-inside: avoid; padding-bottom: 16px; }
+.e-keys dl { margin: 0; padding: 0 12px; border-radius: var(--e-r); background: var(--e-well); box-shadow: var(--e-well-edge); }
+.e-keys dl > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
+.e-keys dl > div + div { border-top: 1px solid var(--e-divider); }
+.e-keys dd { display: flex; align-items: center; gap: 4px; margin: 0; color: var(--e-mut); font-size: 12px; line-height: 16px; white-space: nowrap; }
+.e-keys dd > span { margin-left: 2px; }
+.e-keys kbd { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--e-r-xs); background: var(--e-slot);
+  box-shadow: var(--e-slot-edge); color: var(--e-fg); font: inherit; font-size: 12px; line-height: 16px; font-weight: 560; }
+
+.e-curve { width: 56px; height: 36px; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

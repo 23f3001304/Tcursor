@@ -36,15 +36,22 @@ beforeEach(() => sprite.mockReset());
 
 describe("drawCursorLayer", () => {
   it("never touches ctx with no cursor, no video, or a hidden screen panel", () => {
-    drawCursorLayer(untouchable, 400, 200, CAM, null, [], 0, 1, geom());
-    drawCursorLayer(untouchable, 400, 200, CAM, cursorStub, [], 0, 1, geom({ hasVideo: false }));
-    drawCursorLayer(untouchable, 400, 200, CAM, cursorStub, [], 0, 1, geom({ screenAlpha: 0.4 }));
+    drawCursorLayer(untouchable, 400, 200, CAM, null, [], [0, 0], 1, geom());
+    drawCursorLayer(untouchable, 400, 200, CAM, cursorStub, [], [0, 0], 1, geom({ hasVideo: false }));
+    drawCursorLayer(untouchable, 400, 200, CAM, cursorStub, [], [0, 0], 1, geom({ screenAlpha: 0.01 }));
     expect(sprite).not.toHaveBeenCalled();
   });
 
   it("places the sprite at the cursor's projected canvas point", () => {
-    drawCursorLayer(noopCtx(), 400, 200, CAM, cursorStub, [], 0, 1, geom());
+    drawCursorLayer(noopCtx(), 400, 200, CAM, cursorStub, [], [7, 9], 1, geom());
     expect(sprite).toHaveBeenCalledTimes(1);
-    expect(sprite.mock.calls[0][1]).toEqual([100, 100]);
+    expect(sprite.mock.calls[0][1]).toMatchObject({ pos: [100, 100], panel: 1, clip: [0, 0, 400, 200] });
+    expect(sprite.mock.calls[0][2]).toEqual([7, 9]);
+  });
+
+  it("fades with the screen panel (Rust frame_placement)", () => {
+    for (const screenAlpha of [0.02, 0.4, 1, 1.2])
+      drawCursorLayer(noopCtx(), 400, 200, CAM, cursorStub, [], [0, 0], 1, geom({ screenAlpha }));
+    expect(sprite.mock.calls.map((c) => c[1].alpha)).toEqual([0.02, 0.4, 1, 1]);
   });
 });

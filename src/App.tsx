@@ -3,8 +3,12 @@ import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 import { setCapturable, getLaunchProject, getSettings } from "./shared/ipc";
 import { applyTheme } from "./hud/preferences/applyTheme";
 import { Hud } from "./hud/Hud";
+import { hudSize } from "./hud/window/hudSize";
 import { Editor } from "./editor/Editor";
+import { openEditorWindow } from "./editor/shell/window/editorWindow";
 import { InterfaceEffects } from "./editor/effects/InterfaceEffects";
+
+const card = hudSize("idle");
 
 type View = { v: "hud" } | { v: "editor"; folder: string };
 
@@ -19,15 +23,7 @@ export function App() {
   const win = getCurrentWindow();
 
   const openEditor = async (folder: string) => {
-    const sw = window.screen.availWidth,
-      sh = window.screen.availHeight;
-    const w = Math.min(1440, sw - 120),
-      h = Math.min(900, sh - 120);
-    await safe(() => win.setResizable(true));
-    await safe(() => win.setAlwaysOnTop(false));
-    await safe(() => win.setMinSize(new LogicalSize(880, 560)));
-    await safe(() => win.setSize(new LogicalSize(w, h)));
-    await safe(() => win.center());
+    await safe(openEditorWindow);
     await safe(() => setCapturable(true));
     setView({ v: "editor", folder });
   };
@@ -37,7 +33,7 @@ export function App() {
     await safe(() => win.setAlwaysOnTop(true));
     await safe(() => win.setResizable(false));
     await safe(() => win.setMinSize(null));
-    await safe(() => win.setSize(new LogicalSize(980, 132)));
+    await safe(() => win.setSize(new LogicalSize(card.width, card.height)));
     await safe(() => win.center());
     setView({ v: "hud" });
   };

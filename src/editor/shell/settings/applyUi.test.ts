@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import type { InterfaceSettings, Settings } from "../../../hud/settings/settings";
-import { applyProjectUi, mirrorUiToApp } from "./applyUi";
+import { applyProjectUi, mirrorToApp } from "./applyUi";
 
 const ui = (over: Partial<InterfaceSettings> = {}): InterfaceSettings => ({
   theme: "dark",
@@ -23,8 +23,8 @@ describe("applyProjectUi", () => {
   });
 });
 
-describe("mirrorUiToApp", () => {
-  it("writes only theme and accent into the app config, keeping every other field", async () => {
+describe("mirrorToApp", () => {
+  it("writes only what it is given into the app config, keeping every other field", async () => {
     const app = {
       ui: {
         theme: "light",
@@ -33,6 +33,7 @@ describe("mirrorUiToApp", () => {
         interface_effects: false,
         ai_choreography: true,
       },
+      zoom: { hold_ms: 900, auto_apply: false },
       cursor: { size: 2 },
     } as unknown as Settings;
     let written: Settings | undefined;
@@ -40,7 +41,11 @@ describe("mirrorUiToApp", () => {
       written = s;
       return Promise.resolve();
     });
-    await mirrorUiToApp(ui(), { getSettings: () => Promise.resolve(app), setSettings });
+    const patch = {
+      ui: { theme: "dark" as const, accent: [10, 20, 30] as [number, number, number] },
+      zoom: { auto_apply: true },
+    };
+    await mirrorToApp(patch, { getSettings: () => Promise.resolve(app), setSettings });
     expect(setSettings).toHaveBeenCalledTimes(1);
     expect(written?.ui).toEqual({
       theme: "dark",
@@ -49,15 +54,19 @@ describe("mirrorUiToApp", () => {
       interface_effects: false,
       ai_choreography: true,
     });
+    expect(written?.zoom).toEqual({ hold_ms: 900, auto_apply: true });
     expect((written as unknown as { cursor: { size: number } }).cursor.size).toBe(2);
   });
 
   it("swallows an IPC failure so the dialog never throws", async () => {
     await expect(
-      mirrorUiToApp(ui(), {
-        getSettings: () => Promise.reject(new Error("no ipc")),
-        setSettings: () => Promise.resolve(),
-      }),
+      mirrorToApp(
+        { ui: { theme: "dark" } },
+        {
+          getSettings: () => Promise.reject(new Error("no ipc")),
+          setSettings: () => Promise.resolve(),
+        },
+      ),
     ).resolves.toBeUndefined();
   });
 });

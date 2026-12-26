@@ -1,0 +1,45 @@
+/* The bar over the picture, and the picture's own place in the frame. */
+
+.e-top { grid-area: 1 / 2; display: flex; align-items: center; gap: 4px; min-width: 0; margin-right: -8px; padding: 8px 0 0 4px; z-index: 6; }
+.e-top > b { margin-left: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; pointer-events: none; }
+.e-top > i { flex: 1; align-self: stretch; }
+.e-shape { margin-left: 4px; }
+.e-win { display: flex; align-self: stretch; }
+.e-win button { display: grid; place-items: center; width: 44px; padding: 0; border: 0; background: none; color: var(--e-mut); transition: background-color 120ms, color 120ms; }
+.e-win button:hover { background: var(--e-fill-2); color: var(--e-fg); }
+.e-win button.close:hover { background: var(--e-danger); color: var(--e-on-fill); }
+
+.e-exhold { position: relative; width: 104px; height: 32px; margin: 0 6px 0 10px; }
+.e-exp { position: absolute; right: 0; top: 0; overflow: hidden; color: var(--e-on-fill); font-weight: 600; background: var(--e-solid); box-shadow: var(--e-solid-edge); }
+.e-exp-face { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 104px; height: 32px; padding: 0 14px; border: 0;
+  background: none; color: inherit; font: inherit; white-space: nowrap; }
+.e-exp.idle:hover { background: var(--e-solid-hi); }
+.e-exp.open { color: var(--e-fg); background: var(--e-surface-alt); box-shadow: var(--e-edge), var(--e-drop-pop); }
+.e-exp circle { fill: none; stroke: rgb(255 255 255 / .28); stroke-width: 2.4; }
+.e-exp circle + circle { stroke: var(--e-on-fill); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+.e-exp-sheet { display: grid; gap: 8px; width: 288px; padding: 16px; font-weight: var(--e-text-body-weight); }
+.e-exp-sheet h2 { margin: 0 0 4px; font-size: 17px; line-height: 22px; font-weight: 600; }
+.e-exp-sheet p { margin: 0; color: var(--e-mut); overflow-wrap: anywhere; user-select: text; }
+.e-exp-sheet .e-btn.solid { height: 36px; border-radius: var(--e-r); }
+.e-exp-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+
+/* The picture, and the panel of whatever is picked. The panel comes in from the right edge and the
+   picture makes room for it; the tools on the left stay as they are. A window too small for both keeps
+   the tools as icons while the panel is open. */
+.e-mid { grid-area: 2 / 2; display: flex; min-width: 0; min-height: 0; }
+.e-view { position: relative; flex: 1; min-width: 0; z-index: 2; }
+.e-item { position: relative; flex: none; min-height: 0; z-index: 3; }
+.e-item-in { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); width: var(--e-item); height: 100%; margin-left: 8px; border-radius: var(--e-r-xl);
+  background: var(--e-glass); backdrop-filter: blur(30px) saturate(1.5); box-shadow: var(--e-edge), var(--e-drop); }
+.e-low { grid-area: 3 / 1 / 4 / 3; min-width: 0; margin-top: 8px; z-index: 3; }
+
+.e-toasts { position: absolute; left: 0; right: 0; top: 18px; display: grid; justify-items: center; pointer-events: none; z-index: 6; }
+.e-toast { display: flex; align-items: center; gap: 10px; min-height: 40px; max-width: min(520px, 90%); padding: 6px 6px 6px 16px; border-radius: 13px;
+  background: var(--e-pop); backdrop-filter: blur(26px) saturate(1.5); box-shadow: var(--e-edge), var(--e-drop-pop); font-weight: 540; pointer-events: auto; }
+.e-toast > span:last-child { padding-right: 10px; }
+.e-toast .e-btn { height: 28px; background: var(--e-fill-2); }
+
+@media (max-width: 960px) {
+  .e-win button { width: 36px; }
+  .e-exhold, .e-exp-face { width: 92px; min-width: 92px; }
+}

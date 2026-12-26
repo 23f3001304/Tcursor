@@ -7,33 +7,43 @@ export interface AudioInfo {
   id: string;
   label: string;
 }
-export interface DeviceState {
-  displayId: string | null;
-  micId: string | null;
+
+export function resolveId(list: readonly { id: string }[], wanted: string | null): string | null {
+  return list.some((d) => d.id === wanted) ? wanted : (list[0]?.id ?? null);
 }
 
-export function pickDefaults(displays: DisplayInfo[], mics: AudioInfo[]): DeviceState {
+export function wantedId(list: readonly { id: string }[] | null, wanted: string | null): string | null {
+  const known = list?.some((d) => d.id) ?? false;
+  return known && !list!.some((d) => d.id === wanted) ? null : wanted;
+}
+
+export interface Target {
+  name: string;
+  size: string | null;
+  primary: boolean;
+  window: boolean;
+}
+
+export function parseTarget(t: DisplayInfo, index: number): Target {
+  if (t.kind === "window") return { name: windowName(t.label), size: null, primary: false, window: true };
+  const m = /^(.*) \((?:(\d+)x(\d+)(, Primary)?|(Primary))\)$/.exec(t.label);
   return {
-    displayId: displays[0]?.id ?? null,
-    micId: mics[0]?.id ?? null,
+    name: screenName(m ? m[1] : t.label, index),
+    size: m?.[2] ? `${m[2]} by ${m[3]}` : null,
+    primary: Boolean(m?.[4] || m?.[5]) || index === 0,
+    window: false,
   };
 }
 
-export function resolveSelection(prev: DeviceState, displays: DisplayInfo[], mics: AudioInfo[]): DeviceState {
-  return {
-    displayId: displays.some((d) => d.id === prev.displayId) ? prev.displayId : (displays[0]?.id ?? null),
-    micId: mics.some((m) => m.id === prev.micId) ? prev.micId : (mics[0]?.id ?? null),
-  };
+function screenName(label: string, index: number): string {
+  const own = label.replace(/^Display \d+: /, "").trim();
+  return !own || /^\\\\\.\\DISPLAY\d+$/i.test(own) ? `Screen ${index + 1}` : own;
 }
 
-export function parseTarget(
-  t: DisplayInfo,
-  index: number,
-): { title: string; resolution: string | null; primary: boolean } {
-  if (t.kind === "window") return { title: prettifyWindowLabel(t.label), resolution: null, primary: false };
-  const m = /^(.*) \((?:(\d+x\d+)(, Primary)?|(Primary))\)$/.exec(t.label);
-  const title = m ? m[1] : t.label;
-  return { title, resolution: m?.[2] ?? null, primary: Boolean(m?.[3] || m?.[4]) || index === 0 };
+export function windowName(label: string): string {
+  const own = label.replace(/^App: /, "");
+  if (!/^([a-zA-Z]:\\|\\\\)/.test(own)) return own;
+  return (own.split(/[\\/]/).pop() ?? own).replace(/\.[a-zA-Z0-9]{1,6}$/, "");
 }
 
 export function cleanDeviceLabel(raw: string): string {
@@ -50,11 +60,4 @@ export function cleanDeviceLabel(raw: string): string {
 
 export function isOwnProcessWindow(t: DisplayInfo): boolean {
   return t.kind === "window" && /(?:^|[\\/])tcursor-scaffold\.exe$/i.test(t.label);
-}
-
-export function prettifyWindowLabel(label: string): string {
-  const m = /^(App: )([a-zA-Z]:\\.+|\\\\.+)$/.exec(label);
-  if (!m) return label;
-  const base = m[2].split(/[\\/]/).pop() ?? m[2];
-  return m[1] + base.replace(/\.[a-zA-Z0-9]{1,6}$/, "");
 }

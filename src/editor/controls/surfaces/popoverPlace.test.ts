@@ -1,32 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
-import { EDGE_MARGIN, placeBeside, placeStacked, placeStackedCentred, portalHost } from "./popoverPlace";
+import { EDGE_MARGIN, placeStacked, portalHost } from "./popoverPlace";
 
 const VW = 1000,
   VH = 600;
 const rect = (left: number, top: number, width = 40, height = 40) => ({ left, top, width, height });
-
-describe("placeBeside", () => {
-  it("sits to the right of the anchor, centred on it", () => {
-    const p = placeBeside(rect(56, 200), 120, 26, VW, VH);
-    expect(p).toEqual({ left: 56 + 40 + 8, top: 200 + 20 - 13, flipped: false });
-  });
-
-  it("flips to the left when the right side would leave the window", () => {
-    const p = placeBeside(rect(900, 200), 120, 26, VW, VH);
-    expect(p.flipped).toBe(true);
-    expect(p.left).toBe(900 - 8 - 120);
-  });
-
-  it("stays inside the window when the label is wider than the window itself", () => {
-    const p = placeBeside(rect(4, 4), 1200, 26, VW, VH);
-    expect(p.left).toBe(EDGE_MARGIN);
-  });
-
-  it("keeps a label off the top edge when its anchor is right against it", () => {
-    expect(placeBeside(rect(56, 0, 40, 20), 120, 26, VW, VH).top).toBe(EDGE_MARGIN);
-  });
-});
 
 describe("placeStacked", () => {
   it("opens below the anchor when there is room", () => {
@@ -55,16 +33,6 @@ describe("placeStacked", () => {
 
   it("clamps a menu whose anchor sits against the right edge", () => {
     expect(placeStacked(rect(960, 100, 30, 30), 170, 96, VW, VH).left).toBe(VW - EDGE_MARGIN - 170);
-  });
-});
-
-describe("placeStackedCentred", () => {
-  it("centres the layer on the anchor", () => {
-    expect(placeStackedCentred(rect(400, 300, 60, 32), 170, 96, VW, VH, 6, true).left).toBe(400 + 30 - 85);
-  });
-
-  it("clamps rather than centring when the anchor is at the very start of the track", () => {
-    expect(placeStackedCentred(rect(0, 300, 10, 32), 170, 96, VW, VH, 6, true).left).toBe(EDGE_MARGIN);
   });
 });
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
-import { DEFAULT_CURSOR_SETTINGS } from "./CursorPanel";
+import { DEFAULT_CURSOR_SETTINGS } from "./cursorFeel";
 
 describe("DEFAULT_CURSOR_SETTINGS (Task 26 commit 1 - CursorPanel reset default bug)", () => {
   it('mirrors the Rust CursorSettings::default() exactly, including style: "system"', () => {

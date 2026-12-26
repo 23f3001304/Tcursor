@@ -3,9 +3,9 @@ import { useEffect, useState, useSyncExternalStore, type CSSProperties, type Ref
 export type ViewMode = "fit" | "fill" | "native";
 
 export const VIEW_MODES: { id: ViewMode; label: string; title: string }[] = [
-  { id: "fit", label: "Fit", title: "Fit the whole frame inside the stage" },
-  { id: "fill", label: "Fill", title: "Fill the stage, cropping the frame's long edge" },
-  { id: "native", label: "100%", title: "Source pixels, centred - never upscaled" },
+  { id: "fit", label: "Whole picture", title: "Fit the whole frame inside the stage" },
+  { id: "fill", label: "Fill the window", title: "Fill the stage, cropping the frame's long edge" },
+  { id: "native", label: "Actual size", title: "Source pixels, centred - never upscaled" },
 ];
 
 let mode: ViewMode = "fit";

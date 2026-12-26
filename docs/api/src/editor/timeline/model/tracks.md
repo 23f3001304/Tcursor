@@ -1,0 +1,129 @@
+# src/editor/timeline/model/tracks.ts
+
+Which tracks show and how tall they are.
+
+## RULER
+
+```ts
+export const RULER = 28
+```
+
+## LEAD
+
+```ts
+export const LEAD = 8
+```
+
+Space before time 0.
+
+## GAP
+
+```ts
+export const GAP = 4
+```
+
+Between tracks.
+
+## ROW_GAP
+
+```ts
+export const ROW_GAP = 2
+```
+
+Between rows of one track.
+
+## TRACK_H
+
+```ts
+export const TRACK_H: Record<TrackId, number>
+```
+
+Full row heights.
+
+## TRACK_NAMES
+
+```ts
+export const TRACK_NAMES: Record<TrackId, string>
+```
+
+## TrackBox
+
+```ts
+export interface TrackBox { id: TrackId; y: number; h: number; rows: number; rowH: number }
+```
+
+## TrackLayout
+
+```ts
+export interface TrackLayout { all: TrackBox[]; tall: number }
+```
+
+## Has
+
+```ts
+export interface Has { mic: boolean; system: boolean; webcam: boolean }
+```
+
+## Fit
+
+```ts
+export interface Fit { room: number; open: TrackId | null }
+```
+
+`open` is the working track.
+
+## rowsUsed
+
+```ts
+export function rowsUsed(blocks: readonly Block[], id: TrackId): number
+```
+
+At least 1.
+
+## tracksFor
+
+```ts
+export function tracksFor(blocks: readonly Block[], has: Has, also: TrackId | null = null): TrackId[]
+```
+
+Sound tracks only with sound. Layout only with a webcam or a layout other than screen only. Camera only with moves. `also` forces a track in, for a card being carried.
+
+## fitTracks
+
+```ts
+export function fitTracks(ids: readonly TrackId[], blocks: readonly Block[], fit: Fit): TrackLayout
+```
+
+Sizes rows to the room. The working track is kept big while others shrink. Rows never fold or overlap: below the smallest height the timeline scrolls. Spare room becomes empty effect rows, to drop onto.
+
+## WHOLE_LINE
+
+```ts
+export const WHOLE_LINE: { ruler: number; slider: number }
+```
+
+## naturalTall
+
+```ts
+export function naturalTall(blocks: readonly Block[], has: Has): number
+```
+
+The timeline height that shows every row at full size, plus one effect row.
+
+## placeOf
+
+```ts
+export function placeOf(tracks: TrackLayout, id: TrackId, row: number): { y: number; h: number } | null
+```
+
+## rowAt
+
+```ts
+export function rowAt(tracks: TrackLayout, id: TrackId, y: number): number
+```
+
+The row at `y`, clamped to the rows shown.
+
+### Behaviours
+
+`tracks.test.ts`.

@@ -21,8 +21,8 @@ Returns an `enqueue` function backed by a private promise chain closed over in t
 
 ### Notes
 
-- **Reading fresh state at execution time.** A queued fn that reads a mutable ref (rather than closing over a captured value) sees whatever an EARLIER queued fn already wrote to that ref, even though the second fn was enqueued while the first was still in flight - `opQueue.test.ts`'s last case proves this directly with a plain `{ current }` stand-in. `Editor.tsx`'s `docRef` relies on exactly this: `applyOp`/`onRun` read `docRef.current` inside their queued closures instead of a captured `doc`, so a call queued behind an in-flight mutation observes that mutation's result, not a stale pre-mutation snapshot.
+- **Reading fresh state at execution time.** A queued fn that reads a mutable ref (rather than closing over a captured value) sees whatever an EARLIER queued fn already wrote to that ref, even though the second fn was enqueued while the first was still in flight - `opQueue.test.ts`'s last case proves this directly with a plain `{ current }` stand-in. The editor's `docRef` relies on exactly this: queued edits read `docRef.current` instead of a captured `doc`, so a call queued behind an in-flight mutation observes that mutation's result, not a stale pre-mutation snapshot.
 
 ### Used by
 
-`Editor` (`src/editor/Editor.tsx`) - one queue instance (`useRef(createQueue()).current`) shared by `applyOp`, the AI director's whole `onRun` pass, and, via the `enqueue` parameter threaded into it, `useEditHistory`'s `undo`/`redo` - so an undo/redo issued while any of those is still in flight runs only after it settles, instead of racing its `setDoc`.
+`useEditorSession` creates one queue per editor. `applyOp`, `reloadDoc`, `saveDocSettings` (`useDocSettings`), undo and redo (`useEditHistory`) and keeping a plan (`usePlan`) all go through it, so none of them races another's `setDoc`.

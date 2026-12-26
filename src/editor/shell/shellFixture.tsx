@@ -1,7 +1,12 @@
 import { identityMap } from "../../shared/math/remap";
-import { DEFAULT_CAPTION_STYLE } from "../panels/captions/CaptionStyleControls";
+import { DEFAULT_CAPTION_STYLE } from "../panels/captions/captionLook";
 import type { EditDoc, Zoom } from "../../shared/edit";
-import type { ShellProps } from "./slotProps";
+import type { Plan } from "../director/plan/usePlan";
+import type { Transcribe } from "../hooks/doc/useTranscribe";
+import type { Picks } from "../hooks/input/usePicks";
+import { makeAuto } from "../hooks/edits/makeAuto";
+import { makeEdits, type EditIo } from "../hooks/edits/makeEdits";
+import type { ShellProps } from "./shellProps";
 
 const ZOOM: Zoom = {
   id: "z1",
@@ -37,29 +42,95 @@ export const DOC = {
   },
 } as unknown as EditDoc;
 const noop = () => {};
+export const NO_PICKS: Picks = {
+  picks: [],
+  sel: null,
+  from: "line",
+  picked: null,
+  pick: noop,
+  setSel: noop,
+  section: "background",
+  onItem: false,
+  openSection: noop,
+  openItem: noop,
+};
+
+export const NO_PLAN: Plan = {
+  phase: "",
+  rows: null,
+  skipped: new Set(),
+  note: "",
+  error: null,
+  outline: null,
+  hints: [],
+  ask: async () => {},
+  tidy: async () => {},
+  flip: noop,
+  look: noop,
+  keep: async () => {},
+  drop: noop,
+  quietDown: noop,
+};
+export const NO_ASR: Transcribe = {
+  models: [],
+  refreshModels: noop,
+  phase: "idle",
+  pct: 0,
+  error: null,
+  download: noop,
+  transcribe: noop,
+  write: noop,
+};
+
+export const editsFor = (doc: EditDoc, over: Partial<EditIo> = {}) =>
+  makeEdits({
+    apply: async () => null,
+    doc: () => doc,
+    time: () => 0,
+    dur: () => 5000,
+    picks: () => [],
+    pick: noop,
+    say: noop,
+    show: noop,
+    look: noop,
+    ...over,
+  });
 
 export function shellProps(over: Partial<ShellProps>): ShellProps {
+  const edits = editsFor(over.doc ?? DOC);
   return {
     folder: "C:/p",
     doc: DOC,
     sel: null,
-    setSel: noop,
-    onSel: noop,
-    tab: "ai",
-    setTab: noop,
+    picks: NO_PICKS,
+    edits,
+    auto: makeAuto({ edits, clicks: async () => [], zooms: () => [], quiet: () => [], say: noop }),
+    line: { current: null },
+    lineUi: {
+      snap: true,
+      toggleSnap: noop,
+      adding: null,
+      openAdd: noop,
+      closeAdd: noop,
+    },
+    sound: { mic: null, system: null },
+    quiet: [],
+    hints: [],
+    focusWords: noop,
+    ask: noop,
+    plan: NO_PLAN,
+    captions: NO_ASR,
+    writeCaptions: noop,
     dur: 5000,
-    timeMs: 0,
     timeMsRef: { current: 0 },
     playing: false,
     muted: false,
     volume: 100,
     setVolume: noop,
     quality: 720,
-    cycleQuality: noop,
+    setQuality: noop,
     onMuteToggle: noop,
-    exporting: false,
     running: false,
-    trimmed: false,
     aimMode: false,
     aimPoint: null,
     setAimOn: noop,
@@ -75,10 +146,6 @@ export function shellProps(over: Partial<ShellProps>): ShellProps {
     bg: { url: "", assetUrl: "", assetPath: "", kind: "mesh", dim: 0 },
     map: identityMap(5000),
     outDoc: DOC,
-    range: null,
-    setRange: noop,
-    onDetectSilences: noop,
-    onSplit: noop,
     track: [],
     layout: null,
     layoutPresets: null,
@@ -88,8 +155,6 @@ export function shellProps(over: Partial<ShellProps>): ShellProps {
     cursorLyr: null,
     osCursor: true,
     thumbs: [],
-    waves: { system: "", mic: "" },
-    wavesReady: false,
     hasWebcam: false,
     aspectLocked: false,
     onTime: noop,
@@ -97,39 +162,14 @@ export function shellProps(over: Partial<ShellProps>): ShellProps {
     onPlayToggle: noop,
     onAspect: noop,
     onDuration: noop,
-    zoomAt: noop,
     aimAt: noop,
     applyOp: async () => null,
     saveDocSettings: noop,
     reloadDoc: noop,
     retryMedia: noop,
-    addZoom: noop,
-    addSpotlight: noop,
-    addMask: noop,
-    addCameraMove: noop,
-    addText: noop,
-    onRun: noop,
-    onAutoModel: noop,
-    aiError: null,
-    aiProgress: null,
-    aiPlanning: false,
-    pointerRef: { current: null },
-    onCancelRun: noop,
+    notice: null,
     toast: null,
     dismissToast: noop,
-    onTrimIn: noop,
-    onTrimOut: noop,
-    onResetTrim: noop,
-    aiRun: null,
-    aiSkipped: new Set(),
-    aiApplying: false,
-    aiPreviewId: null,
-    onToggleItem: noop,
-    onPreviewItem: noop,
-    onApplyRun: noop,
-    onDiscardRun: noop,
-    stageOutline: null,
-    modalOpen: false,
     ...over,
   };
 }

@@ -80,6 +80,14 @@ export const MAX_LINES = 2;
 
 How many lines one caption may hold.
 
+## FULL_LINE_W
+
+```ts
+export const FULL_LINE_W = 0.96;
+```
+
+How much of the frame's WIDTH a full line of `MAX_CHARS` characters may take with its pill. Caps the font size: the size rungs are fractions of the frame's height, so on a tall or square frame a full line ran off both sides. Mirrors Rust `captionlayout::FULL_LINE_W`.
+
 ## LaidCaption
 
 ```ts
@@ -177,13 +185,19 @@ A `LaidCaption`. An empty caption returns no lines, a zero pill and no baselines
 
 ### Implementation
 
-Identical arithmetic to Rust `layout`, in the same order: the entry ramp, then `alpha` (0 outside the span for every kind, 1 for `none`, else the symmetric ramp), then the `pop` scale, the font size (floored at 8, then scaled), the `rise` offset, the LAST word that has started as `hi` (so a pause holds the previous word rather than blinking the highlight off), the `words` reveal through the private `reveal`, the wrap truncated to two lines, then pill width from the widest line's character count, pill height from the line count, centred x, `rise` added to y, and a baseline per line.
+Identical arithmetic to Rust `layout`, in the same order: the entry ramp, then `alpha` (0 outside the span for every kind, 1 for `none`, else the symmetric ramp), then the `pop` scale, the font size (floored at 8, capped at `widestFont` so a full line fits the frame's width, then scaled), the `rise` offset, the LAST word that has started as `hi` (so a pause holds the previous word rather than blinking the highlight off), the `words` reveal through the private `reveal`, the wrap truncated to two lines, then pill width from the widest line's character count, pill height from the line count, centred x, `rise` added to y, and a baseline per line.
 
 ### Behaviors
 
-`captionPreview.test.ts` pins parity case A (bottom, medium, one line, 1920x1080) and case B (top, small, two lines, mid fade, 1280x720) against the exact numbers `captionlayout_tests.rs` asserts - both UNCHANGED by the M5 look pass, which is how "the defaults render exactly as before" is enforced rather than claimed. It then pins the 20-row `PARITY` table (five animation kinds x entry midpoint / steady / exit midpoint / past the end, each with `alpha`, `rise`, `scale`, `wordsShown`, `wordAlpha` and the `fontPx` / pill `y` they imply), the rise moving pill and baselines together, the pop re-layout, the `words` fallback with no timings, `animation_ms: 0`, the clamped `font_pct`, `wordSpan` and `easeOut` - alongside the fade, the exclusive end, the empty caption, the highlight hold and the four wrap cases.
+`captionPreview.test.ts` pins parity case A (bottom, medium, one line, 1920x1080) and case B (top, small, two lines, mid fade, 1280x720) against the exact numbers `captionlayout_tests.rs` asserts - both UNCHANGED by the M5 look pass, which is how "the defaults render exactly as before" is enforced rather than claimed. It then pins the 20-row `PARITY` table (five animation kinds x entry midpoint / steady / exit midpoint / past the end, each with `alpha`, `rise`, `scale`, `wordsShown`, `wordAlpha` and the `fontPx` / pill `y` they imply), the rise moving pill and baselines together, the pop re-layout, the `words` fallback with no timings, `animation_ms: 0`, the clamped `font_pct` (8% of a 1920x1080 frame comes out at the 80 px a full line fits, not 86), `wordSpan` and `easeOut` - alongside the fade, the exclusive end, the empty caption, the highlight hold and the four wrap cases.
+
+`captionFit.test.ts` ports `captionlayout_fit_tests.rs`: a caption with a full first line stays inside a tall, a square and a 4:3 frame at every size.
 
 ### Private helpers
+
+#### widestFont
+
+`const widestFont = (ow: number): number` - the largest font size at which `MAX_CHARS` characters and the pill's padding take `FULL_LINE_W` of the frame. It does not look at the caption's own text, so every caption of a video keeps one size. Mirrors Rust `widest_font`.
 
 #### reveal
 

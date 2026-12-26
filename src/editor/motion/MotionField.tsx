@@ -1,10 +1,11 @@
 import { springOf } from "../../shared/math/spring";
-import { SpringControls } from "../inspectors/SpringControls";
-import type { GraphInput } from "./graphModel";
-import { MotionGraph } from "./MotionGraph";
+import { Slider } from "../controls/Controls";
+import { bounceOf, springWith } from "./bounce";
+import type { GraphInput } from "./graph/graphModel";
+import { MotionGraph } from "./graph/MotionGraph";
 import { PRESETS, presetOf, presetPatch } from "./presets";
 import { CUSTOM, PresetRow } from "./PresetRow";
-import type { GraphPatch } from "./graphEdits";
+import type { GraphPatch } from "./graph/graphEdits";
 
 export function MotionField({
   input,
@@ -19,31 +20,28 @@ export function MotionField({
   retimeable?: boolean;
   onPatch: (patch: GraphPatch) => void;
 }) {
-  const id = presetOf(easing, easingOut);
-  const spr = springOf(easing);
+  const spring = springOf(easing);
   return (
     <>
+      <MotionGraph input={input} onCommit={onPatch} retimeable={retimeable} />
       <PresetRow
         presets={PRESETS}
-        value={id}
-        onPick={(k) => {
-          const p = presetPatch(k);
-          onPatch({ easing: p.easing, easing_out: p.easing_out });
+        value={presetOf(easing, easingOut)}
+        onPick={(id) => {
+          if (id !== CUSTOM) onPatch(presetPatch(id));
         }}
       />
-      <MotionGraph input={input} onCommit={onPatch} retimeable={retimeable} />
-      {spr && (
-        <SpringControls
-          stiffness={spr[0]}
-          damping={spr[1]}
-          mass={spr[2]}
-          onChange={(e) => onPatch({ easing: e, easing_out: e })}
+      {spring && (
+        <Slider
+          min={0}
+          max={100}
+          step={1}
+          value={Math.round(bounceOf(spring) * 100)}
+          onChange={(v) => onPatch({ easing: springWith(v / 100), easing_out: springWith(v / 100) })}
+          label="Bounce"
+          formatValue={(v) => `${Math.round(v)}%`}
         />
       )}
     </>
   );
-}
-
-export function motionReadout(easing: string, easingOut?: string | null): string | undefined {
-  return presetOf(easing, easingOut) === CUSTOM ? "Custom" : undefined;
 }

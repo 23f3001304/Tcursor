@@ -1,3 +1,4 @@
+import type { EditDoc, EffectRegion } from "../edit";
 import { buildTimeMap, type TimeMap } from "./remap";
 
 export const fixtureParts = () =>
@@ -41,3 +42,30 @@ export function clipsFixtureMap(): TimeMap {
     10_000,
   );
 }
+
+export const emptyDoc = (): EditDoc => ({
+  version: 2,
+  trim: { in_ms: 0, out_ms: 0 },
+  cuts: [],
+  zooms: [],
+  speed: [],
+  layout: [],
+  effects: [],
+  camera_moves: [],
+  aspect: "16:9" as EditDoc["aspect"],
+  settings: {} as EditDoc["settings"],
+  captions: [],
+  texts: [],
+  clips: [],
+  clip_ms: 60_000,
+});
+
+export const spot = (id: string, start_ms: number, end_ms: number): EffectRegion => ({
+  id,
+  kind: "spotlight",
+  start_ms,
+  end_ms,
+  fade_in_ms: 250,
+  fade_out_ms: 250,
+  layer: 0,
+});

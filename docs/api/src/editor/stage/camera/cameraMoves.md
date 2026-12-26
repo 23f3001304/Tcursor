@@ -49,6 +49,14 @@ export function shapeRound(shape: string, roundness: number): number | null
 
 A keyframe's `shape`/`roundness` as the corner fraction `CamPose.round` carries: `"circle"` -> `0.5`, `"rect"` -> `0`, `"rounded"` -> `roundness` clamped to `[0, 0.5]`, anything else (`"layout"`) -> `null` = inherit. Mirrors Rust `shape_round`.
 
+## camMoveHold
+
+```ts
+export function camMoveHold(moves: CameraMove[], t: number): number
+```
+
+How firmly the keyframes hold the webcam at `t`, `0` to `1`: `0` outside the span they own, `1` from the first keyframe to the last, and the same eased ramps `camMoveAt` blends over in between. Mirrors `CameraMoveTrack::hold`. `frameCamLayout` uses it to bring back a webcam that a zoom has hidden: `camMoveAt` only carries a place and a size, not an opacity. Clamped, because a spring or a hand-drawn curve leaves `0..1`.
+
 ## camMoveAt
 
 ```ts
@@ -61,7 +69,7 @@ Resolves the PiP pose at time `t`, or `null` when the keyframes do not own that 
 
 - `moves: CameraMove[]` - `doc.camera_moves`, in any order. *Why sorted defensively:* the edit ops keep this array sorted by `t_ms`, but `camMoveAt` never trusts that from outside - it sorts a fresh copy (`[...moves].sort(...)`) rather than mutating the caller's array.
 - `t: number` - the preview's current playhead time in milliseconds (output clock), same cadence as `camAt`/`layoutAt`.
-- `live?: CamPose | null` - the LIVE layout-resolved PiP pose for THIS frame (`liveCamPose` of `PreviewLayout.cam`, i.e. what `layoutAt` resolved before any override), or omitted/`null`. *Why per-frame, not a one-off static pose:* it is what the two blends ease to and from, and a layout cross-fade moves it while the exit blend is running; it is also the shape a `"layout"` keyframe inherits. Omitted/`null` skips both blends (each snaps to the nearest end keyframe) and leaves an inheriting keyframe's `round` undefined; the span rule itself never depends on it. Mirrors the Rust `sample`'s `live: Option<CamPose>`.
+- `live?: CamPose | null` - the LIVE layout-resolved PiP pose for THIS frame (`liveCamPose` of the webcam panel after the zoom's action, before any keyframe), or omitted/`null`. *Why per-frame, not a one-off static pose:* it is what the two blends ease to and from, and a layout cross-fade moves it while the exit blend is running; it is also the shape a `"layout"` keyframe inherits. Omitted/`null` skips both blends (each snaps to the nearest end keyframe) and leaves an inheriting keyframe's `round` undefined; the span rule itself never depends on it. Mirrors the Rust `sample`'s `live: Option<CamPose>`.
 
 ### Returns
 
@@ -70,7 +78,7 @@ Resolves the PiP pose at time `t`, or `null` when the keyframes do not own that 
 
 ### Implementation
 
-1. Sort a copy of `moves` ascending by `t_ms` - `const ks = [...moves].sort((a,b) => a.t_ms - b.t_ms)`; empty -> `null`.
+1. Sort a copy of `moves` ascending by `t_ms` (`inOrder`, private, shared with `camMoveHold`); empty -> `null`.
 2. `entry = max(0, first.t_ms - KF_BLEND_MS)`; `t < entry || t > last.t_ms + KF_BLEND_MS` -> `null`. **Case 1.**
 3. `pose(k)` is a keyframe as a `CamPose`: its x/y/size, and `round = shapeRound(k.shape, k.roundness) ?? live?.round` - its own shape, else the live panel's, else undefined.
 4. `t < first.t_ms` - **case 2, the entry blend:** `mix(live, pose(first), ease(first.easing, (t - entry) / (first.t_ms - entry)))`. Continuous at both ends (exactly `live` at `entry`, exactly the keyframe pose at `first`). No `live`, or a zero-length window (a keyframe at `t_ms = 0`) -> the first keyframe's pose.
@@ -97,8 +105,7 @@ Resolves the PiP pose at time `t`, or `null` when the keyframes do not own that 
 
 ### Used by
 
-- `src/editor/stage/camera/frameCam.ts` - `frameCamLayout` overrides the webcam rect fed to `drawPreview` when non-`null`, and falls through to the smart webcam-on-zoom action when `null` (which is now also the case outside the span); passes `liveCamPose(base.cam, ...)` as `live`.
-- `src/editor/stage/camera/CamDragHandle.tsx` - `sampledPose` (drag-handle positioning) passes the same live pose so the handle matches what's drawn, and falls back to the layout's panel when the sample is `null`.
+- `src/editor/stage/camera/frameCam.ts` - `frameCamLayout` overrides the webcam rect fed to `drawPreview` when non-`null`; passes `liveCamPose` of the zoom-acted panel as `live`.
 - `src/editor/panels/camera/CameraMoveField.tsx` - the Move-mode "Webcam size" slider reads the keyframed size at the playhead, falling back to the static `cam_size` wherever the sample is `null`.
 
 ## rectFromCenter
@@ -174,7 +181,7 @@ TS mirror of `static_cam_pose` (`src-tauri/src/export/camera/mod.rs`): the layou
 
 ### Used by
 
-- `src/editor/stage/camera/frameCam.ts` and `src/editor/stage/camera/CamDragHandle.tsx` - the one derivation of the live pose, so the composite and the handle cannot disagree about what a keyframe inherits.
+- `src/editor/stage/camera/frameCam.ts` - the one derivation of the live pose.
 
 ## radiusScaleForResize
 

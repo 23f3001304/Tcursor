@@ -190,7 +190,7 @@ describe("the caption preview animates exactly as the export does", () => {
     near(fine(0), 41.04, "0 keeps the M rung");
     near(fine(5), 54, "5% of 1080");
     near(fine(0.5), 1080 * 0.015, "clamped up");
-    near(fine(40), 1080 * 0.08, "clamped down");
+    near(fine(40), 80, "clamped down to what a full line fits");
   });
 
   it("walks word spans by character offset and eases the same cubic", () => {

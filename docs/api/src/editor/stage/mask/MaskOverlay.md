@@ -18,13 +18,13 @@ Pure presentation: every number it draws is already decided by `useMaskDrag`, an
 
 **Eight grips, one handler.** The `HANDLES` array is walked in clockwise order from `nw`, each `<i>` carrying its compass class for `stage.css` to place and to give the right resize cursor. The body itself takes `"move"`. Every grip calls the same `onHandleDown`, which is why `MaskHandle` is a string the geometry can test rather than nine separate callbacks. `useMaskDrag`'s `onHandleDown` calls `stopPropagation`, so a press on a grip does not also reach the box beneath it.
 
-**The wrapper is pointer-transparent.** `.e-maskwrap` covers the stage with `pointer-events: none` and only the box and the grips turn it back on, so a click anywhere else on the stage still reaches the canvas and its other pointer modes.
+**The wrapper is pointer-transparent.** `.e-over` covers the stage with `pointer-events: none` and only the box and the grips turn it back on, so a click anywhere else on the stage still reaches the canvas and its other pointer modes.
 
 ### Motion
 
-The guides fade with `AnimatePresence` and a 100ms `easeOut` tween - stateful appearance and disappearance, which is what the Motion rule reserves it for. The box and the grips are plain elements: they follow the pointer every frame and a spring on them would lag the drag.
+The guides are `StageGuides` (`../StageGuides.md`), the same lines arranging a layout shows. The box and its grips are plain elements: they follow the pointer every frame, and a spring would lag the drag.
 
-`.e-aguide` is the arrange overlay's own guide class, reused verbatim rather than restyled, so snapping a mask and snapping a panel look like one idea rather than two features that each invented a line.
+On a box narrower or lower than 64px the grips in the middle of its sides go away, so the corners can still be reached.
 
 ### Used by
 

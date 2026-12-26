@@ -1,0 +1,48 @@
+/* The recorder during a take: one pill, and the sheet of sources that can hang under it.
+
+   The widths of the parts are the ones `window/hudSize.ts` adds up. Everything in the pill but a button
+   gives up its pointer events, so a press anywhere else drags the window; the warning keeps them
+   because its words are in its tooltip. */
+.hud.as-take { border-radius: 31px; }
+.hud.as-take.has-sheet { border-radius: 24px; }
+.take { display: flex; align-items: center; gap: 10px; width: 100%; height: var(--h-pill); padding: 0 8px; }
+.take > :not(button) { pointer-events: none; }
+.take > .take-warn { pointer-events: auto; }
+
+.take-cam { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 22px; overflow: hidden; background: var(--e-well); color: var(--e-mut);
+  box-shadow: 0 0 0 1px var(--e-line-strong), 0 3px 8px rgb(0 0 0 / .3); }
+.take-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.take-cam video.off { opacity: 0; }
+.take-clock { flex: none; display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; }
+.take-dot { width: 9px; height: 9px; border-radius: 5px; background: var(--e-play); }
+.take-timer { min-width: 52px; font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.01em; transition: color 150ms; }
+.take.paused .take-dot { background: var(--e-dim); }
+.take.paused .take-timer { color: var(--e-mut); }
+.take-warn { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 10px; background: var(--e-tile-amber); color: rgb(38 20 0); font-size: 12px; font-weight: 700; cursor: help; }
+.take-slot { flex: none; display: inline-grid; place-items: center; width: 150px; height: 40px; margin-left: 4px; }
+.take-slot-in { display: inline-grid; place-items: center; }
+.take-paused { font-weight: 600; color: var(--e-mut); }
+
+.take-btn { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 21px; background: none; color: var(--e-fg);
+  transition: background-color 120ms, filter 120ms; }
+.take-btn:hover { background: var(--e-fill); }
+.take-btn.on { background: var(--e-fill-2); box-shadow: var(--e-lift); }
+.take-btn.stop { background: var(--e-red); color: var(--e-on-fill); box-shadow: 0 1px 0 rgb(255 255 255 / .34) inset, 0 4px 12px -3px rgb(178 42 34 / .7); }
+.take-btn.stop:hover { filter: brightness(1.1); }
+.take-ico { display: grid; }
+
+.take.saving { gap: 12px; padding: 0 20px; }
+.take-spin { flex: none; display: grid; color: var(--e-mut); }
+.take-label { flex: none; font-weight: 600; }
+.take-pct { flex: none; color: var(--e-mut); }
+.take-bar { flex: 1; height: 6px; margin-left: 4px; border-radius: 3px; background: var(--e-well-hi); box-shadow: var(--e-well-edge); overflow: hidden; }
+.take-fill { display: block; height: 100%; border-radius: 3px; background: var(--e-solid); }
+
+.take-sheet { position: relative; height: var(--h-sheet); padding: 0 8px 8px; }
+.take-sheet:has(.take-list) { height: var(--h-sheet-list); }
+.take-view { width: 100%; height: 100%; display: flex; flex-direction: column; }
+.take-view:not(:has(.take-list)) { height: calc(var(--h-row) * 3); border-radius: 16px; background: var(--e-glass); box-shadow: var(--e-edge); }
+.take-list-head { flex: none; display: flex; align-items: center; gap: 4px; height: 40px; }
+.take-list-head b { font-weight: 600; }
+.take-list { flex: 1; min-height: 0; padding: 6px; overflow: hidden auto; border-radius: 16px; background: var(--e-glass); box-shadow: var(--e-edge); }
+.take-list .e-picker-opt { min-height: 36px; border-radius: var(--e-r); }

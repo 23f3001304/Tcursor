@@ -1,0 +1,68 @@
+/* The pictures inside the sidebar's five pages: what a frame, a cursor, a click or a caption looks
+   like before you pick it. Distances are not set here; `side.css` holds them for every page. */
+
+.e-frame-win { position: absolute; background: linear-gradient(var(--e-raised-hi), var(--e-frame)); box-shadow: 0 3px 7px rgb(0 0 0 / .4); }
+.e-stops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.e-wait { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.e-try { position: relative; height: 112px; border-radius: 12px; background-size: cover; background-position: center; overflow: hidden; cursor: none;
+  box-shadow: 0 1px 0 rgb(255 255 255 / .25) inset, 0 4px 14px -4px rgb(0 0 0 / .5); touch-action: none; }
+.e-try > div { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.e-try > span { position: absolute; left: 12px; bottom: 8px; padding: 1px 7px; border-radius: var(--e-r-xs); background: rgb(0 0 0 / .5); color: var(--e-on-fill); font-size: 12px; line-height: 18px; pointer-events: none; }
+.e-try svg { display: block; margin: -2px 0 0 -4px; overflow: visible; filter: drop-shadow(0 3px 5px rgb(0 0 0 / .45)); }
+.e-try-sprite { position: relative; display: block; filter: drop-shadow(0 3px 5px rgb(0 0 0 / .35)); }
+.e-try .e-ring { left: -26px; top: -26px; width: 52px; height: 52px; }
+.e-arrow { fill: var(--e-on-fill); stroke: rgb(20 20 26); }
+
+.e-ring { position: absolute; width: 26px; height: 26px; border: 2px solid currentColor; border-radius: 50%; color: var(--e-fg); }
+.r-none { visibility: hidden; }
+.r-pulse { border: 0; background: color-mix(in srgb, currentColor 55%, transparent); }
+.r-glow { border: 0; background: radial-gradient(circle, currentColor, color-mix(in srgb, currentColor 40%, transparent) 40%, transparent 70%); }
+.r-shockwave { border-width: 1px; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 35%, transparent), 0 0 0 7px color-mix(in srgb, currentColor 14%, transparent); }
+.r-particles { border: 0; background: repeating-conic-gradient(currentColor 0 7deg, transparent 7deg 45deg); mask: radial-gradient(circle, transparent 48%, black 50% 68%, transparent 70%); }
+.r-neon { border-width: 2px; box-shadow: 0 0 8px currentColor, 0 0 8px currentColor inset; }
+.e-click { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
+.e-click svg { position: relative; translate: 5px 5px; overflow: visible; }
+.e-pack-face { position: relative; display: block; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .35)); }
+
+.e-corner { position: absolute; width: 14px; height: 14px; border-radius: 7px; background: linear-gradient(var(--e-g-green-1), var(--e-g-green-2)); }
+.c-top_left { left: 6px; top: 6px; }
+.c-top_right { right: 6px; top: 6px; }
+.c-bottom_left { left: 6px; bottom: 6px; }
+.c-bottom_right { right: 6px; bottom: 6px; }
+
+.e-look { position: absolute; inset: 0; display: grid; grid-auto-flow: column; place-content: center; align-items: center; gap: 3px; border-radius: inherit;
+  background: linear-gradient(rgb(63 80 92), rgb(33 42 51)); color: var(--e-on-fill); font-size: 13px; font-weight: 620; }
+.e-look em { font-style: normal; }
+.l-box em, .l-word em { margin: 0 -2px; padding: 2px 3px; background: rgb(12 12 14); }
+.l-word em:last-child { color: rgb(255 210 63); }
+
+.e-lines { max-height: max(168px, 100cqh - 300px); margin: 0; padding: 0; overflow: hidden auto; list-style: none; border-radius: var(--e-r); background: var(--e-well); box-shadow: var(--e-well-edge); scrollbar-width: thin; }
+.e-lines li { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; transition: background-color 120ms; content-visibility: auto; contain-intrinsic-size: auto 36px; }
+.e-lines li:hover { background: var(--e-fill); }
+.e-lines li[aria-current="true"] { background: color-mix(in srgb, var(--e-cap) 20%, transparent); }
+.e-lines button { height: 36px; padding: 0 0 0 12px; border: 0; background: none; color: var(--e-mut); font: inherit; font-size: 12px; text-align: left; }
+.e-lines button:hover { color: var(--e-fg); }
+.e-lines textarea { display: block; width: 100%; padding: 8px 12px 8px 4px; border: 0; background: none; color: var(--e-fg); font: inherit; resize: none; field-sizing: content; user-select: text; }
+.e-lines textarea:focus { outline: 0; }
+.e-lines li:focus-within { box-shadow: 0 0 0 2px var(--e-primary) inset; }
+
+.e-doing { position: relative; display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 12px; border-radius: var(--e-r); background: var(--e-well); box-shadow: var(--e-well-edge); overflow: hidden; }
+.e-doing i { position: absolute; left: 0; top: 0; bottom: 0; background: color-mix(in srgb, var(--e-primary) 46%, transparent); transition: width 200ms; }
+.e-doing span { position: relative; }
+
+.e-saved { display: flex; align-items: center; height: 36px; padding-right: 3px; border-radius: var(--e-r); background: var(--e-fill); }
+.e-saved > button:first-child { flex: 1; min-width: 0; height: 100%; padding: 0 12px; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.e-saved > button:first-child:hover { background: var(--e-fill); }
+.e-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+
+@container (max-width: 380px) {
+  .e-colors { flex-wrap: wrap; gap: 4px; padding: 6px 12px 10px; }
+  .e-colors > span:first-child { flex: 1 0 100%; }
+}
+
+.e-gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.e-gallery button { touch-action: none; }
+.e-gallery .e-card-art { height: 52px; background: none; box-shadow: none; }
+.e-gallery .e-art { width: 100%; height: 100%; }
+.e-gallery button:active .e-art { transform: scale(.96); }

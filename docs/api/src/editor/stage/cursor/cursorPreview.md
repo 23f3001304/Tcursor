@@ -1,6 +1,6 @@
 # src/editor/stage/cursor/cursorPreview.ts
 
-Draws the export cursor in the editor preview. Two cursors live here: the REAL recorded OS cursor, composited from the project's captured layer for the `"system"` style (the mirror of Rust `export::cursor::captured`), and the synthetic Enhanced sprite - resolved by shape at a time, then blitted with click-bounce and a fading motion trail. Kept separate from `previewCanvas.ts` since it's reused as-is regardless of how the position was projected (raw crop, or the whole-frame zoom crop).
+Draws the export cursor in the editor preview. Two cursors live here: the REAL recorded OS cursor, composited from the project's captured layer for the `"system"` style (the mirror of Rust `export::cursor::captured`), and the synthetic Enhanced sprite - resolved by shape at a time, then blitted with click-bounce and the motion trail of `cursorTrail.ts`. Kept separate from `previewCanvas.ts` since it's reused as-is regardless of how the position was projected (raw crop, or the whole-frame zoom crop).
 
 ## DrawCursor
 
@@ -15,11 +15,11 @@ export interface DrawCursor {
   busy: BusySpec | null;
   busyFrames: HTMLImageElement[];
   tiltDeg: number;
-  recent: [number, number][];
+  trail: Trail;
 }
 ```
 
-Everything needed to draw the export cursor: the recording's cursor `style`/`size` + click-bounce + motion-blur settings, the cursor-shape track (`kinds`), the decoded sprite images by lowercase type name (`sprites`) with their hotspots (`hots`, 0..1 of the sprite) and original canvas heights (`canvasH`) for uniform scaling, `captured` (the real recorded cursor layer, or `null`), `busy`/`busyFrames` (pack format v2's animated busy state - the selected pack's declared animation and its explicit frames, empty unless it ships them), and `recent` - a small ring of recent on-canvas positions used to draw the motion trail.
+Everything needed to draw the export cursor: the recording's cursor `style`/`size` + click-bounce + motion-blur settings, the cursor-shape track (`kinds`), the decoded sprite images by lowercase type name (`sprites`) with their hotspots (`hots`, 0..1 of the sprite) and original canvas heights (`canvasH`) for uniform scaling, `captured` (the real recorded cursor layer, or `null`), `busy`/`busyFrames` (pack format v2's animated busy state - the selected pack's declared animation and its explicit frames, empty unless it ships them), and `trail` - where the pointer has been in the last tenth of a second (`cursorTrail.md`).
 
 **Which cursor draws.** A non-null `captured` wins and the synthetic path is skipped entirely; `Stage` populates it only when the doc style is `"system"` and the recording has a layer, so this field IS the gate (mirroring Rust `captured::draws_captured`). Otherwise the synthetic sprite is drawn only for `style === "enhanced"` (Hidden = none; System = the OS cursor is already baked into a pre-layer capture). That second gate stays a plain style check on purpose: for a PRE-LAYER `System` recording with no baked cursor and no layer, `Stage` substitutes an effective `"enhanced"` style (plus an empty `kinds` array, no bounce and no trail) so the plain-OS fallback reuses this exact draw path - see `Stage.md`.
 
@@ -56,7 +56,7 @@ tiltDeg: number;
 
 This frame's **motion lean** in degrees (`cursorTilt.ts`), the mirror of what Rust hands `cursorset::draw` as `tilt_deg`. Composed with whatever rotation the busy pose already carries, so a spinning busy cursor thrown across the screen does both at once about the same hotspot - one transform, not two.
 
-*Why it arrives as a number rather than being computed here:* the lean is a filter over time, advanced exactly once per tick, and the draw must stay a pure function of what it is handed. `useCompositeLoop` owns the filter state (next to the motion trail's, and reset on the same discontinuities) and calls `cursorTilt.ts`'s `tiltFromCam` once per frame.
+*Why it arrives as a number rather than being computed here:* the lean is a filter over time, advanced exactly once per tick, and the draw must stay a pure function of what it is handed. `useCompositeLoop` owns the filter state (next to the motion trail's, and reset on the same leaps) and calls `cursorTilt.ts`'s `tiltFromCam` once per frame.
 
 ## cursorAt
 
@@ -91,69 +91,93 @@ The captured cursor id showing at output time `ms` (binary search: the last samp
 
 *Why `null` rather than a default the way `cursorAt` returns `"arrow"`:* there is no universal fallback BITMAP the way Arrow is a universal fallback shape, so "nothing captured yet" has to mean "draw nothing". Note that `0` is a real id - callers must test `=== null`, not falsiness.
 
+## CursorPlace
+
+```ts
+export interface CursorPlace {
+  pos: [number, number];
+  panel: number;
+  clip: [number, number, number, number];
+  alpha: number;
+  capturedScale: number;
+}
+```
+
+Where and how the pointer goes on the canvas this frame, the mirror of Rust `cursorset::Place`. `drawCursorLayer` builds it.
+
+- `pos` - the canvas point the hotspot sits on, already projected through the zoom crop.
+- `panel` - the screen panel's scale-down factor (`cursorPanel.ts`'s `panelFactor`, 0.1..1.0): a smaller screen gets a smaller pointer.
+- `clip` - canvas px `[x0, y0, x1, y1]` that hold the pointer and its trail (`panelClipRect`), so neither spills onto the background or the webcam. It can be inverted (`x0` past `x1`) when the panel is outside the zoom crop.
+- `alpha` - the screen panel's opacity. The pointer, its trail and the recorded pointer fade with the screen.
+- `capturedScale` - canvas px per SOURCE px (`contentScale`), for the recorded pointer only. *Why it is not `panel`:* recorded bitmaps are in source pixels, while the pack's sprites are made for the output canvas. Sizing the former by `panel` drew a 4K take's pointer at about twice its size.
+
 ## drawCaptured
 
 ```ts
-function drawCaptured(ctx: CanvasRenderingContext2D, p: [number, number], now: number,
-  cap: CapturedLayer, scale: number, clip: [number, number, number, number]): void
+function drawCaptured(ctx: CanvasRenderingContext2D, place: CursorPlace, now: number, cap: CapturedLayer): void
 ```
 
-Draw the REAL recorded cursor bitmap: hotspot on the already-projected point `p`, at `scale` (canvas px per source px - `cursorPanel.ts`'s `contentScale`), clipped to `clip`. The mirror of Rust `CapturedCursors::draw` - top-left at `p - hot * scale`, size `natural * scale` - so the preview and the export place AND size it identically. No bounce, no trail, no glide: `"system"` is the cursor that was actually on screen, not an idealized one. No-op while the image is still decoding, or before the first track sample.
+Draws the REAL recorded pointer: hotspot on `place.pos`, at `place.capturedScale` and `place.alpha`, clipped to `place.clip`. The mirror of Rust `CapturedCursors::draw`. No bounce, no trail, no glide: `"system"` is the pointer that was on screen, not an idealised one. Does nothing while the image is still decoding, or before the first track sample.
+
+`clipTo` sets the clip for this and for the pack's pointer.
+
+## bounceScale
+
+```ts
+export function bounceScale(clicks: ClickSample[], now: number, on: boolean, intensity: number): number
+```
+
+The dip after a click: the pointer shrinks by up to 36% (times `intensity`, held to 0..1) and is back to full size 180 ms later. Only the last click at or before `now` counts. A port of Rust `bounce_scale`.
+
+- `dips on a click and never by more than the export does (Rust bounce_scale)`
+
+## shapeOf
+
+```ts
+function shapeOf(c: DrawCursor, kind: string, frame?: HTMLImageElement): Shape | null
+```
+
+The picture, hotspot and canvas height of a shape, or the arrow's when the pack has none for it. `frame` puts a picture of a busy animation in its place. `null` while the picture is still loading.
 
 ## drawCursorSprite
 
 ```ts
 export function drawCursorSprite(
-  ctx: CanvasRenderingContext2D, p: [number, number], now: number,
+  ctx: CanvasRenderingContext2D, place: CursorPlace, [now, tOut]: [number, number],
   c: DrawCursor, clicks: ClickSample[], outH: number,
-  panel: number, clip: [number, number, number, number], capturedScale: number,
 ): void
 ```
 
-Draws the cursor sprite at the already-projected canvas position `p`, scaled by `panel` and clipped to `clip` - mirrors the export's `cursorset::draw`, which scales AND clips the cursor to the screen panel (see `cursorPanel.ts`'s `panelFactor`/`panelClipRect`, the pure functions `previewCanvas.ts` derives both from).
+Draws the pointer at `place`. Mirrors the export's `cursorset::draw` with `cursordraw::draw_cursor` (solid) and `cursormorph::draw_glass` (glass).
 
 ### Inputs
 
-- `ctx` - the 2D context to draw onto.
-- `p: [number, number]` - the cursor's canvas pixel position (already projected through whatever zoom crop is active). *Why pre-projected:* this file has no idea how the caller derived the position, so it stays reusable across projection models.
-- `now: number` - current output time (ms), used for the cursor-kind lookup and click-bounce timing.
-- `c: DrawCursor` - style/size/sprite inputs, and `c.captured`. A non-null `c.captured` takes the captured-bitmap path and returns; otherwise gated by `c.style !== "enhanced"` (no-op).
-- `clicks: ClickSample[]` - the click track; a click within 180ms of `now` shrinks the sprite briefly (`bounce_intensity`-scaled dip) when `c.clickBounce` is set.
-- `outH: number` - output canvas height; sprite size is `c.size * outH * 0.033 * panel`, independent of any zoom scale (matches the export, which doesn't scale cursor size with zoom either - `panel` is a LAYOUT factor, not a zoom factor).
-- `panel: number` - the screen panel's scale-down factor (`cursorPanel.ts`'s `panelFactor`, 0.1..1.0) - a shrunk custom-arrangement panel shrinks the cursor with it, just like a small PiP screen does in the export.
-- `capturedScale: number` - canvas px per SOURCE px (`cursorPanel.ts`'s `contentScale`), used by the captured path ONLY. *Why it is not `panel`:* the recorded bitmaps are in source pixels, while the synthetic sprites are authored against the output canvas - sizing the former by `panel` alone drew a 4K take's cursor at roughly twice its on-screen proportion.
-- `clip: [number, number, number, number]` - post-zoom canvas px `[x0, y0, x1, y1]` the cursor + trail are confined to (the screen panel's own on-screen rect, `cursorPanel.ts`'s `panelClipRect`) - so neither ever spills onto the background or the webcam. Possibly "inverted" (`x0` past `x1`) when the panel is entirely outside the current zoom crop; see Implementation.
-
-### Returns
-
-`void`.
+- `[now, tOut]` - clip time and output time. The shape and the click dip read `now`, as the export reads `ev_t`; the trail and the busy animation read `tOut`, its `out_t`.
+- `c: DrawCursor` - the settings and pictures. A non-null `c.captured` draws the recorded pointer and nothing else; otherwise only `c.style === "enhanced"` draws.
+- `clicks: ClickSample[]` - the click track, for the dip.
+- `outH: number` - the canvas height; the pointer is `c.size * outH * 0.033 * place.panel` high (`c.size` held to 0.4..3), independent of the zoom.
 
 ### Implementation
 
-1. No-op (before touching `c.recent`) if `clip` is empty/inverted (`clip[2] <= clip[0] || clip[3] <= clip[1]`) - mirrors the export's `blit`'s `ox_start >= ox_end` guard.
-2. If `c.captured` is non-null, hand off to `drawCaptured` (at `capturedScale`, not `panel`) and return. The trail ring is deliberately left untouched on this path - the captured cursor has no trail, and leaving `c.recent` alone means switching back to Enhanced does not inherit a stale one.
-3. No-op if `c.style !== "enhanced"`.
-4. Resolve the active sprite/hotspot/canvas-height for `cursorAt(c.kinds, now)`, falling back to `"arrow"`. No-op if the sprite isn't loaded yet.
-5. Compute `sizePx` (scaled by `panel`), apply the click-bounce dip if applicable, derive `scale = sizePx / canvasH`.
-6. Maintain `c.recent` (a ring of up to 6 positions), resetting it if the cursor jumped more than `outH * 0.2` in one frame (a scene cut / seek, not real motion).
-7. `ctx.save()`/clip to `clip`/restore around the actual drawing: if `c.motionBlur > 0`, blit a fading trail from `c.recent` (oldest = most transparent) before the final blit at `p`.
+1. Nothing when `place.clip` is empty. This comes before the trail is touched.
+2. The recorded pointer draws and returns. It has no trail, so the trail stays as it is.
+3. `reach` adds this frame's place to the trail on `tOut`.
+4. Resolve the shape, the previous shape and how far the change has come (`cursorMorphAt`). A solid pointer snaps to the new shape. A glass one draws both in one interpolated box, the old one at `1 - m` and the new one at `m`.
+5. Clip, then draw the glass back, the trail and the pointer. The back is drawn only at half opacity or more, where the export's lens is drawn too (`fx/lens/build.rs`), and it sits on the interpolated box for a solid pointer as well.
+6. The trail's copies are the current picture, upright, never leaning or spinning: copies that each turn on their own read as noise. A glass pointer's copies use the interpolated box moved to each spot.
 
-### The busy state animates, and the cursor leans
+### The busy state animates, and the pointer leans
 
-When the active kind is `"busy"` and the pack declares an animation, `busyPose(c.busy, now)` gives this frame's spin - `now` is the OUTPUT clock, the same basis the export passes `busy_pose`, so a paused preview shows exactly the frame the export would write. A pack shipping explicit `busy_NN.png` frames uses `c.busyFrames[spin.frame]` as the image and carries no synthesised rotation (`busyPose` returns the identity for it).
+A solid busy pointer takes `busyPose(c.busy, tOut)` whole: its rotation, its pulse, or its picture when the pack ships `busy_NN.png` files. Those pictures belong to the busy shape alone. A glass pointer takes the rotation only, times how much of the busy shape is showing, so the spin comes and goes with the change of shape (Rust `morph_at`). `c.tiltDeg` is added to that angle, and the whole pointer turns once about its hotspot, so it never leaves the point it is pointing at.
 
-`c.tiltDeg` is then **added** to that spin's angle, giving the one pose everything is drawn under: for an ordinary upright cursor the pose is still the identity and the draw is the plain `drawImage` it always was; a lean alone, a spin alone, or both together all go through `drawPosed` once. The glass cross-fade's outgoing sprite is posed too, matching Rust `cursormorph::draw_glass`, so a state change mid-throw does not leave one of the two shapes standing upright.
+The geometry is the export's; the resampling is Canvas2D's own.
 
-The motion trail is never posed: like the export, it blits the untransformed sprite, because spinning each fading ghost independently reads as noise rather than motion.
+### Behaviors
 
-## drawPosed
+`cursorDraw.test.ts`, on a canvas that records each picture with its opacity and angle:
 
-```ts
-function drawPosed(ctx: CanvasRenderingContext2D, q: [number, number], pose: BusyPose,
-  blit: (q: [number, number]) => void): void
-```
-
-Run `blit` under the pose's rotation/scale about the cursor point `q` - the canvas mirror of Rust `cursorxform::blit_transformed`, which rotates about the sprite's hotspot and leaves it on the anchor. Same anchor as the untransformed draw, so a spinning or leaning cursor never drifts off the point it is pointing at.
-
-Geometrically identical to the export, not pixel-identical: this leans on Canvas2D's own resampling rather than reimplementing the bilinear loop, which is the existing arrangement for every other part of the preview.
-
+- `fades with the screen, trail and recorded pointer included`
+- `draws the trail on the output clock, oldest first, upright, under the leaning pointer`
+- `drops the glass back below half, like the export's lens, and keeps the pointer`
+- `shows the pictures of a busy pack on the busy pointer only`
+- `turns a glass pointer's spin in and out with the change of shape`

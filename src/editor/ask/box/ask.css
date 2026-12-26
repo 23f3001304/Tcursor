@@ -1,0 +1,47 @@
+/* The ask box in the toolbar, the list that opens above it, and the card of suggestions.
+
+   It takes the space the Add button leaves, up to 400px, and is 36px high like the button beside it.
+   Its list is as wide as the box, never under 320px, and stands 8px above it. */
+
+.e-ask { position: relative; flex: 1 1 0; min-width: 0; max-width: 400px; height: 36px; border-radius: var(--e-r); background: var(--e-well); box-shadow: var(--e-well-edge);
+  transition: box-shadow 160ms, background-color 160ms; }
+.e-ask:is(.open, .busy) { background: var(--e-well-hi); box-shadow: var(--e-halo); }
+.e-ask.offer { background: color-mix(in srgb, var(--e-primary) 24%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--e-primary) 60%, transparent) inset; }
+.e-ask.busy::after { content: ""; position: absolute; inset: -1.5px; padding: 1.5px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(90deg, transparent 20%, var(--e-fg-max) 50%, transparent 80%) 0 0 / 220% 100%; mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0); }
+.e-ask-bar { display: flex; align-items: center; gap: 8px; width: 100%; height: 100%; padding: 0 4px 0 12px; }
+.e-ask-bar > svg { flex: none; color: var(--e-mut); }
+.e-ask .e-ask-bar > input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--e-fg); font: inherit; user-select: text; text-overflow: ellipsis; }
+.e-ask-bar > input::placeholder { color: var(--e-mut); opacity: 1; }
+.e-ask-bar > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 560; }
+.e-ask-bar > :is(em, kbd) { flex: none; color: var(--e-mut); font: inherit; font-size: 12px; white-space: nowrap; }
+.e-ask-bar > kbd { padding-right: 8px; }
+.e-ask-bar .e-btn { flex: none; height: 28px; }
+.e-ask-bar .e-btn.sq { width: 28px; }
+
+.e-ideas { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 9; width: max(100%, 320px); padding: 8px; border-radius: var(--e-r-xl); transform-origin: 0 100%;
+  background: var(--e-pop), var(--e-surface); box-shadow: var(--e-edge), var(--e-drop-pop); }
+.e-ideas.plan { width: max(100%, 360px); }
+.e-ideas h3 { margin: 0; padding: 4px 8px 8px; font-size: 13px; line-height: 20px; font-weight: 600; }
+.e-ideas ul { display: grid; gap: 4px; max-height: min(44vh, 320px); margin: 0; padding: 0; overflow: hidden auto; list-style: none; }
+.e-ideas li { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; }
+.e-ideas li > button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--e-r); background: none; }
+.e-ideas li > button:hover { background: var(--e-fill-2); }
+.e-ideas li.off > button { opacity: .4; }
+.e-ideas li .e-swrow { padding: 4px 8px; background: none; box-shadow: none; }
+.e-ideas.said > div { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0 4px 8px; }
+.e-ideas.said span { flex: 1; padding: 4px 0; }
+.e-ideas.said b { display: block; font-weight: 560; }
+.e-ideas.said small { display: block; margin-top: 4px; color: var(--e-mut); font-size: 12px; line-height: 16px; }
+.e-ideas.said .e-btn { width: 28px; height: 28px; }
+
+.e-page .e-found { animation: e-found 1400ms ease-out; border-radius: var(--e-r); }
+@keyframes e-found { 0%, 60% { box-shadow: 0 0 0 4px var(--e-fill), 0 0 0 5.5px var(--e-primary); } 100% { box-shadow: 0 0 0 4px transparent, 0 0 0 5.5px transparent; } }
+@media (prefers-reduced-motion: no-preference) {
+  .e-ask.busy::after { animation: e-ask-run 900ms linear infinite; }
+}
+@keyframes e-ask-run { from { background-position: 160% 0; } to { background-position: -60% 0; } }
+
+@container work (max-width: 760px) {
+  .e-ask-bar > kbd { display: none; }
+}

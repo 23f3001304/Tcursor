@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { outOf } from "../../../shared/math/remap";
-import { isCutJump, playbackAction } from "../../stage/transport/playback";
+import { isCutJump, playbackAction, skipsSource } from "../../stage/transport/playback";
 import { clipTick, needsOutClock } from "../../stage/transport/outClock";
 import { newSpotlightSimState } from "../../stage/fx/spotlightPreview";
 import { resetTilt } from "../../stage/cursor/cursorTilt";
@@ -56,14 +56,12 @@ export function useCompositeLoop(refs: CompositeLoopRefs) {
           for (const m of [sv, webcamRef.current, audioRef.current])
             if (m && m.playbackRate !== rate) m.playbackRate = rate;
         }
-        const dtMs = t - lastFrameTRef.current;
-        const jump =
-          (Math.abs(dtMs) > 200 || t < lastFrameTRef.current) && !isCutJump(map, lastFrameTRef.current, t);
-        if (jump) {
-          trailRef.current.length = 0;
-          resetTilt(scratch.tiltRef.current);
-          spotSimRef.current = newSpotlightSimState();
-        }
+        const last = lastFrameTRef.current;
+        const jump = (Math.abs(t - last) > 200 || t < last) && !isCutJump(map, last, t);
+        const leaps = jump || skipsSource(map, last, t);
+        if (leaps || (!play && t === last)) trailRef.current.length = 0;
+        if (leaps) resetTilt(scratch.tiltRef.current);
+        if (jump) spotSimRef.current = newSpotlightSimState();
         const dtOut = jump ? 0 : Math.max(0, tOut - lastOutTRef.current);
         lastFrameTRef.current = t;
         lastOutTRef.current = tOut;

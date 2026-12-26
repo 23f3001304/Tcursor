@@ -14,7 +14,6 @@ export function useArrangeMode(
   arrangeSeg: LayoutSeg | null;
   arrangeOn: boolean;
   onArrange: () => void;
-  onSel: (id: string | null) => void;
 } {
   const ioRef = useRef(io);
   ioRef.current = io;
@@ -52,9 +51,5 @@ export function useArrangeMode(
   }, [mode.on, mode.segId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onArrange = useCallback(() => setMode((m) => nextArrangeMode(m, { kind: "arrange" })), []);
-  const onSel = useCallback((id: string | null) => {
-    ioRef.current.setSel(id);
-    setMode((m) => nextArrangeMode(m, { kind: "select", segId: isLayout(id) }));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return { arrangeSeg: mode.on ? seg : null, arrangeOn: mode.on, onArrange, onSel };
+  return { arrangeSeg: mode.on ? seg : null, arrangeOn: mode.on, onArrange };
 }

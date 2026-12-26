@@ -16,7 +16,6 @@ const BUDGETS = {
 const EXEMPT = new Set([
   "src-tauri/src/edit/ops/api.rs",
   "src-tauri/src/export/cursor/pack/cursorset.rs",
-  "src/hud/components/icons.tsx",
 ]);
 
 function kindOf(rel) {

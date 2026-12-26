@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from "motion/react";
+import { NONE, QUICK } from "../springs";
 
 export function Switch({
   on,
@@ -27,10 +28,33 @@ export function Switch({
     >
       <motion.span
         className="sw-thumb"
-        layout={!still}
-        transition={{ type: "tween", duration: 0.16, ease: [0.4, 0, 0.2, 1] }}
-        style={{ left: on ? 20 : 3 }}
+        initial={false}
+        animate={{ x: on ? 14 : 0 }}
+        transition={still ? NONE : QUICK}
       />
     </button>
+  );
+}
+
+export function SwitchRow({
+  label,
+  hint,
+  ...rest
+}: {
+  label: string;
+  hint?: string;
+  on: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+  title?: string;
+}) {
+  return (
+    <label className={`e-swrow${rest.disabled ? " off" : ""}`} data-name={label}>
+      <span>
+        {label}
+        {hint && <small>{hint}</small>}
+      </span>
+      <Switch ariaLabel={label} {...rest} />
+    </label>
   );
 }

@@ -28,8 +28,24 @@ export function shapeRound(shape: string, roundness: number): number | null {
   return null;
 }
 
+const inOrder = (moves: CameraMove[]) => [...moves].sort((a, b) => a.t_ms - b.t_ms);
+
+export function camMoveHold(moves: CameraMove[], t: number): number {
+  const ks = inOrder(moves);
+  if (ks.length === 0) return 0;
+  const first = ks[0],
+    last = ks[ks.length - 1];
+  const entry = Math.max(0, first.t_ms - KF_BLEND_MS);
+  if (t < entry || t > last.t_ms + KF_BLEND_MS) return 0;
+  const p =
+    t < first.t_ms
+      ? ease(first.easing, (t - entry) / (first.t_ms - entry))
+      : 1 - ease(last.easing, Math.max(0, t - last.t_ms) / KF_BLEND_MS);
+  return Math.min(1, Math.max(0, p));
+}
+
 export function camMoveAt(moves: CameraMove[], t: number, live?: CamPose | null): CamPose | null {
-  const ks = [...moves].sort((a, b) => a.t_ms - b.t_ms);
+  const ks = inOrder(moves);
   if (ks.length === 0) return null;
   const first = ks[0],
     last = ks[ks.length - 1];

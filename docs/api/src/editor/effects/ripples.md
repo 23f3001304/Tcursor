@@ -58,10 +58,7 @@ One live ripple. `x`/`y` are **client** coordinates: the overlay is `position: f
 export const FX_OFF_ATTR = 'data-ui-fx="off"'
 ```
 
-The opt-out marker, exported so the attribute is spelled once. Two surfaces carry it today:
-
-- `.e-stage` in `stage/Stage.tsx` - the preview frame owns its pointer outright (click to add a zoom, click to aim, drag the reticle / the PiP handle / an arrange panel), and the one thing it must never do is paint chrome over the composited video, which has to show exactly what the export shows.
-- `.e-tracks` in `timeline/Timeline.tsx` - the track stack is a drag surface (scrub, drag a pill, drag a handle). A bloom at the top of every drag would fire on the gesture's first frame rather than on a click.
+The opt-out marker, exported so the attribute is spelled once. One surface carries it: `.e-stage` in `stage/Stage.tsx`. The preview owns its pointer (click, aim, drag), and must not paint chrome over the composited video, which has to show exactly what the export shows.
 
 New surfaces opt out where they are written, not by editing this file.
 
@@ -83,7 +80,7 @@ export function rippleTone(el: Element | null): RippleTone
 
 The tint for a ripple landing on `el`: `"accent"` when it or any ancestor matches `.e-play, .e-export, .on, [aria-current]`, else `"rim"`.
 
-**Ancestors, not the element itself**, because the pointer almost never lands on the button that carries the class - it lands on the `<svg>` glyph or the `<span>` label inside it. The four selectors are the editor's existing vocabulary for "this control is the hero, the commit, or currently engaged": the play button, Export, `.on` (trim pills, tool toggles, view mode, lane labels) and the rail's `aria-current` slot.
+**Ancestors, not the element itself**, because the pointer almost never lands on the button that carries the class - it lands on the `<svg>` glyph or the `<span>` label inside it. The four selectors are the editor's existing vocabulary for "this control is the hero, the commit, or currently engaged": the play button, Export, `.on` (engaged toggles) and whatever is marked `aria-current`.
 
 ## pushRipple
 

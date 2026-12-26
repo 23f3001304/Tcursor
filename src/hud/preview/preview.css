@@ -1,0 +1,19 @@
+/* A small picture of the recording: the wallpaper, the screen inside it and the camera on top.
+   Corners and shadows are shares of the frame's height, so any size of it looks like the video. */
+.h-frame { position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: var(--e-r-lg); overflow: hidden; container-type: size;
+  background: var(--e-well) center / cover; box-shadow: 0 0 0 1px var(--e-line) , 0 10px 24px -10px rgb(0 0 0 / .6); }
+.h-frame::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 1px 0 rgb(255 255 255 / .25) inset, 0 0 0 1px rgb(255 255 255 / .08) inset; }
+.h-screen { position: absolute; overflow: hidden; background: rgb(20 23 31); box-shadow: 0 1.5cqh 7cqh rgb(0 0 0 / .42); }
+.h-screen img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.h-cam { position: absolute; overflow: hidden; background: rgb(20 23 31); box-shadow: 0 1cqh 4cqh rgb(0 0 0 / .4); }
+.h-cam video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.h-sitter { display: grid; place-items: end center; width: 100%; height: 100%; background: linear-gradient(rgb(72 156 124), rgb(24 92 70)); color: rgb(255 255 255 / .85); }
+.h-sitter svg { display: block; width: 100%; height: 100%; margin-bottom: -12%; }
+
+.h-blank { display: block; width: 100%; height: 100%; background: linear-gradient(150deg, rgb(38 58 96), rgb(24 34 56)); }
+.h-blank .bar { fill: rgb(12 16 26 / .55); }
+.h-blank .win { fill: rgb(226 233 244 / .16); }
+.h-blank .near { fill: rgb(74 98 146); }
+.h-blank .top { fill: rgb(255 255 255 / .14); }
+.h-blank .line { fill: rgb(255 255 255 / .16); }

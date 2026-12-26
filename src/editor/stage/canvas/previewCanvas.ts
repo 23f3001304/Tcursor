@@ -3,6 +3,7 @@ import { FULL_SRC } from "./sourceSpans";
 import { drawBackground, type StageBgState } from "./stageBg";
 import {
   coverDraw,
+  drawRing,
   drawScreenPanel,
   frameSize,
   paintPanel,
@@ -82,72 +83,18 @@ export function drawPreview(
   const cy0 = Math.min(Math.max(camPxY - ch / 2, 0), Math.max(0, h - ch));
   ctx.drawImage(offscreen, cx0, cy0, cw, ch, 0, 0, w, h);
 
+  const pip = layout?.cam;
   const camAlpha = layout?.camAlpha ?? 1;
-  if (webcam && webcam.videoWidth > 0 && webcam.videoHeight > 0 && camAlpha > 0.004) {
-    const wv = webcam.videoWidth,
-      wvh = webcam.videoHeight;
+  if (pip && webcam && webcam.videoWidth > 0 && webcam.videoHeight > 0 && camAlpha > 0.004) {
     paintPanel(ctx, camAlpha, layer, w, h, (c) => {
-      if (layout?.cam) {
-        const [fx, fy, fw, fh, fr, ringPxFrac, ringR, ringG, ringB] = layout.cam;
-        const wx = fx * w,
-          wy = fy * h,
-          ww = fw * w,
-          wh = fh * h,
-          wr = fr * w;
-        c.save();
-        c.shadowColor = "rgba(0,0,0,.5)";
-        c.shadowBlur = 20;
-        c.shadowOffsetY = 6;
-        roundRect(c, wx, wy, ww, wh, wr);
-        c.fillStyle = "#000";
-        c.fill();
-        c.restore();
-        c.save();
-        roundRect(c, wx, wy, ww, wh, wr);
-        c.clip();
-        coverDraw(c, webcam, wv, wvh, wx, wy, ww, wh);
-        c.restore();
-        roundRect(c, wx, wy, ww, wh, wr);
-        c.strokeStyle = "rgba(255,255,255,.18)";
-        c.lineWidth = 2;
-        c.stroke();
-        const ringPx = ringPxFrac * w;
-        if (ringPx > 0) {
-          const inset = ringPx / 2;
-          roundRect(c, wx + inset, wy + inset, ww - 2 * inset, wh - 2 * inset, Math.max(0, wr - inset));
-          c.strokeStyle = `rgb(${ringR}, ${ringG}, ${ringB})`;
-          c.lineWidth = ringPx;
-          c.stroke();
-        }
-      } else if (!layout) {
-        const pad = Math.min(w, h) * 0.045;
-        const cr = Math.min(w, h) * 0.13;
-        const cxp = w - pad - cr - 8,
-          cyp = h - pad - cr - 8;
-        const side = Math.min(wv, wvh),
-          wsx = (wv - side) / 2,
-          wsy = (wvh - side) / 2;
-        c.save();
-        c.shadowColor = "rgba(0,0,0,.5)";
-        c.shadowBlur = 20;
-        c.shadowOffsetY = 6;
-        c.beginPath();
-        c.arc(cxp, cyp, cr, 0, Math.PI * 2);
-        c.fillStyle = "#000";
-        c.fill();
-        c.restore();
-        c.save();
-        c.beginPath();
-        c.arc(cxp, cyp, cr, 0, Math.PI * 2);
-        c.clip();
-        c.drawImage(webcam, wsx, wsy, side, side, cxp - cr, cyp - cr, cr * 2, cr * 2);
-        c.restore();
-        c.beginPath();
-        c.arc(cxp, cyp, cr, 0, Math.PI * 2);
-        c.strokeStyle = "rgba(255,255,255,.18)";
-        c.lineWidth = 2;
-        c.stroke();
-      }
+      const [x, y, pw, ph] = [pip[0] * w, pip[1] * h, pip[2] * w, pip[3] * h];
+      const r = pip[4] * w;
+      c.save();
+      roundRect(c, x, y, pw, ph, r);
+      c.clip();
+      coverDraw(c, webcam, webcam.videoWidth, webcam.videoHeight, x, y, pw, ph);
+      c.restore();
+      drawRing(c, x, y, pw, ph, r, pip[5] * w, [pip[6], pip[7], pip[8]]);
     });
   }
   return {

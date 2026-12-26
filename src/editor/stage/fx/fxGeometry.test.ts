@@ -54,6 +54,16 @@ describe("fxFrameGeometry", () => {
     expect(x - 200).toBeCloseTo((xUnzoomed - 200) * 2, 6);
   });
 
+  it("magnifies by the zoom itself, not by a crop snapped to whole pixels", () => {
+    for (const scale of [1.03, 1.7, 2.3]) {
+      const g = fxFrameGeometry(401, 300, layout(), { cx: 0.5, cy: 0.5, scale }, 1);
+      const [x, y] = g.map(0.6, 0.6)!;
+      const [px, py] = fxFrameGeometry(401, 300, layout(), noZoom, 1).map(0.6, 0.6)!;
+      expect(x - 200.5).toBeCloseTo((px - 200.5) * scale, 9);
+      expect(y - 150).toBeCloseTo((py - 150) * scale, 9);
+    }
+  });
+
   it("clamps the crop inside the frame instead of sampling off its edge", () => {
     const g = fxFrameGeometry(400, 400, layout(), { cx: 0, cy: 0, scale: 2 }, 1);
     const [x, y] = g.map(0, 0)!;

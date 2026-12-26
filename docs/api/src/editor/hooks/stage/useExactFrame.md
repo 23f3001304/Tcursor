@@ -46,7 +46,7 @@ export function useExactFrame({ folder, playing, outMs, draft, dirtyRef, deps }:
 
 ### Inputs
 
-- `folder` - the project (`ClassicShell` passes `p.folder` to `Stage`). `""` disables the path.
+- `folder` - the project (`ShellStage` passes `p.folder` to `Stage`). `""` disables the path.
 - `playing` / `outMs` - the transport. The request keys on `outMs` in OUTPUT time, the same clock `preview_frame` takes.
 - `draft` - `moveMode || arranging`: while a Move or Arrange draft is live nothing is requested, since the file the renderer reads does not know the draft and a frame without it would contradict the drag.
 - `dirtyRef` - the loop's paused-redraw flag; set once a frame has decoded so the loop repaints with it.

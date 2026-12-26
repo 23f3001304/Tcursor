@@ -52,6 +52,7 @@ export function Segmented<T extends string>({
       className="e-segmented"
       role="radiogroup"
       aria-label={ariaLabel}
+      data-name={ariaLabel}
       style={columns ? { display: "grid", gridTemplateColumns: `repeat(${columns}, 1fr)` } : undefined}
       onKeyDown={onKeyDown}
     >

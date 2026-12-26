@@ -1,11 +1,9 @@
 import type { PreviewLayout } from "../../../shared/ipc";
 import type { CameraMove, Zoom } from "../../../shared/edit";
 import type { ZoomSettings } from "../../../hud/settings/settings";
-import { camMoveAt, liveCamPose, overrideCamPanel, type CamPose } from "./cameraMoves";
-import { applyCamZoomAction, camZoomAlpha, resolveCamAction, resolvedCamDefault } from "./camZoomAction";
-
-export const activeCamDraft = (draft: CamPose | null, arranging: boolean): CamPose | null =>
-  arranging ? null : draft;
+import { lerpN } from "../canvas/sourceSpans";
+import { camMoveAt, camMoveHold, liveCamPose, overrideCamPanel, type CamPose } from "./cameraMoves";
+import { actedCam } from "./camZoomAction";
 
 export function frameCamLayout(
   base: PreviewLayout | null,
@@ -19,14 +17,13 @@ export function frameCamLayout(
   oh: number,
 ): PreviewLayout | null {
   if (!base?.cam) return base;
-  const live = liveCamPose(base.cam, ow, oh);
-  const cp = drag ?? camMoveAt(moves, t, live);
-  if (cp) return { ...base, cam: overrideCamPanel(base.cam, cp, ow, oh) };
-  if (base.cam[2] >= base.screen[2]) return base;
-  const [action, targetScale] = resolveCamAction(zooms, t, resolvedCamDefault(zoom), zoom.target_scale);
+  const layoutAlpha = base.camAlpha ?? 1;
+  const acted = actedCam({ cam: base.cam, alpha: layoutAlpha }, base.screen[2], zooms, zoom, t, scale);
+  const pose = drag ?? camMoveAt(moves, t, liveCamPose(acted.cam, ow, oh));
+  if (!pose) return { ...base, cam: acted.cam, camAlpha: acted.alpha };
   return {
     ...base,
-    cam: applyCamZoomAction(base.cam, action, scale, targetScale),
-    camAlpha: (base.camAlpha ?? 1) * camZoomAlpha(action, scale, targetScale),
+    cam: overrideCamPanel(acted.cam, pose, ow, oh),
+    camAlpha: lerpN(acted.alpha, layoutAlpha, drag ? 1 : camMoveHold(moves, t)),
   };
 }

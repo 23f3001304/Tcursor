@@ -1,4 +1,5 @@
 import type { LayoutSeg } from "../../../shared/edit";
+import { layoutOver } from "../../timeline/model/layoutTrack";
 import type { AppearanceSettings, LayoutPreset } from "../../../hud/settings/settings";
 import { DEFAULT_APPEARANCE, type ModeKey } from "../../../hud/preferences/appearanceFields";
 
@@ -19,13 +20,7 @@ const LAYOUT_KEYS: Record<string, ModeKey> = {
 };
 
 export function layoutAtPlayhead(segs: LayoutSeg[], timeMs: number): ModeKey {
-  let hit: ModeKey = "screen";
-  for (const s of segs) {
-    if (timeMs < s.start_ms || timeMs >= s.end_ms) continue;
-    const key = LAYOUT_KEYS[s.layout];
-    if (key) hit = key;
-  }
-  return hit;
+  return LAYOUT_KEYS[layoutOver(segs, timeMs)?.layout ?? "screen"] ?? "screen";
 }
 
 export function presetNameError(name: string, list: LayoutPreset[], exceptId?: string): string | null {

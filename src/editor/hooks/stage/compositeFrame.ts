@@ -1,6 +1,7 @@
+import type { MaskFrame } from "../../stage/mask/maskFrame";
 import type { RefObject } from "react";
 import { camAt } from "../../stage/camera/camera";
-import { activeCamDraft, frameCamLayout } from "../../stage/camera/frameCam";
+import { frameCamLayout } from "../../stage/camera/frameCam";
 import { drawCursorLayer } from "../../stage/canvas/cursorLayer";
 import { drawPreview } from "../../stage/canvas/previewCanvas";
 import { clipMixAt } from "../../stage/clips/clipDissolve";
@@ -10,7 +11,7 @@ import { drawMasks } from "../../stage/mask/maskDraw";
 import { maskDraws } from "../../stage/mask/maskPreview";
 import { privacyAt } from "../../stage/mask/privacy";
 import { applyPrivacy, newPrivacyCanvases, type PrivacyCanvases } from "../../stage/mask/privacyLayer";
-import { layoutAt } from "../../timeline/model/layoutTrack";
+import { layoutAlone, layoutAt } from "../../timeline/model/layoutTrack";
 import { newTilt, tiltFromCam, type TiltState } from "../../stage/cursor/cursorTilt";
 import { exactKey } from "./useExactFrame";
 import type { CompositeLoopRefs } from "./compositeLoopRefs";
@@ -41,6 +42,28 @@ export function newFrameScratch(): FrameScratch {
   };
 }
 
+export function viewAt(r: CompositeLoopRefs, tOut: number, w: number, h: number): MaskFrame {
+  const cam = camAt(r.trackRef.current, tOut);
+  const [alone, presets] = [r.arrangeSegRef.current, r.layoutPresetsRef.current];
+  if (alone && presets)
+    return {
+      cam: { ...cam, scale: 1, cx: 0.5, cy: 0.5 },
+      layout: layoutAlone(alone, presets, tOut, [w, h]),
+    };
+  const layout = frameCamLayout(
+    layoutAt(r.layoutSegsRef.current, presets, tOut, [w, h]) ?? r.layoutRef.current,
+    tOut,
+    cam.scale,
+    r.cameraMovesRef.current,
+    r.dragPoseRef.current,
+    r.zoomsRef.current,
+    r.zoomSettingsRef.current,
+    w,
+    h,
+  );
+  return { cam, layout };
+}
+
 export function drawCompositeFrame(
   ctx: CanvasRenderingContext2D,
   c: HTMLCanvasElement,
@@ -55,7 +78,7 @@ export function drawCompositeFrame(
   try {
     const sp = r.spritesRef.current,
       cs = r.cursorRef.current;
-    const cam = camAt(r.trackRef.current, tOut);
+    const { cam, layout: frameLayout } = viewAt(r, tOut, c.width, c.height);
     const cur = {
       style: cs.style,
       size: cs.size,
@@ -72,22 +95,8 @@ export function drawCompositeFrame(
       material: sp.material,
       back: cs.back,
       tiltDeg: 0,
-      recent: r.trailRef.current,
+      trail: r.trailRef.current,
     };
-    const baseLayout =
-      layoutAt(r.layoutSegsRef.current, r.layoutPresetsRef.current, tOut, [c.width, c.height]) ??
-      r.layoutRef.current;
-    const frameLayout = frameCamLayout(
-      baseLayout,
-      tOut,
-      cam.scale,
-      r.cameraMovesRef.current,
-      activeCamDraft(r.dragPoseRef.current, r.arrangingRef.current),
-      r.zoomsRef.current,
-      r.zoomSettingsRef.current,
-      c.width,
-      c.height,
-    );
     const sr = frameLayout?.screen;
     const aspect = sr && sr[3] > 0 ? (sr[2] * c.width) / (sr[3] * c.height) : 16 / 9;
     cur.tiltDeg = tiltFromCam(s.tiltRef.current, cam.curx, cam.cury, aspect, dtOut, cs.tilt);
@@ -128,6 +137,7 @@ export function drawCompositeFrame(
       ),
     );
     gradeCanvas(ctx, c, r.gradeRef.current);
+    drawOverlays(ctx, c, r, s, t, tOut, frameLayout, cam);
     if (geom) {
       drawCursorLayer(
         ctx,
@@ -136,12 +146,11 @@ export function drawCompositeFrame(
         cam,
         cur,
         r.clicksRef.current,
-        t,
+        [t, tOut],
         r.layoutPresetsRef.current?.inset_w ?? 1,
         geom,
       );
     }
-    drawOverlays(ctx, c, r, s, t, tOut, frameLayout, cam);
     const ex = r.exactRef.current;
     if (!play && ex && ex.key === exactKey(tOut, r.editGenRef.current))
       ctx.drawImage(ex.img, 0, 0, c.width, c.height);

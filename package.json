@@ -13,6 +13,7 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\""
   },
   "dependencies": {
+    "@fontsource-variable/google-sans-flex": "^6.0.0",
     "@fontsource-variable/inter": "^5.2.8",
     "@tabler/icons-react": "^3.44.0",
     "@tauri-apps/api": "^2",

@@ -27,7 +27,10 @@ import type {
   Zoom,
 } from "../../shared/edit";
 import type { CamPose } from "./camera/cameraMoves";
+import type { Notice } from "./StageNotice";
 import type { StageBg } from "./canvas/stageBg";
+import type { PicturePress } from "./pick/thingAt";
+import type { MenuPoint } from "../menu/types";
 import type { TimeMap } from "../../shared/math/remap";
 
 export interface StageProps {
@@ -73,8 +76,10 @@ export interface StageProps {
   onTime: (ms: number) => void;
   onSeek: (ms: number) => void;
   onDuration: (ms: number) => void;
-  onZoomAt: (x: number, y: number) => void;
+  onPress: (press: PicturePress) => void;
+  onMenu: (press: PicturePress, at: MenuPoint) => void;
   onAimAt: (x: number, y: number) => void;
   onApply: (op: EditOp) => Promise<EditDoc | null>;
   onRetryMedia: () => void;
+  notice?: Notice | null;
 }

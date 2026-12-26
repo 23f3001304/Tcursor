@@ -1,5 +1,5 @@
 /* The editor's interface micro-interactions: the click-ripple overlay (`InterfaceEffects.tsx`).
-   Two rules and nothing else - the magnetic pull is entirely Motion's, and the focus ring lives in
+   Two rules and nothing else - the focus ring lives in
    `editor.css` beside the `:focus-visible` rule it replaces (it must not depend on this feature's
    own on/off switch: a keyboard user always gets a ring).
 

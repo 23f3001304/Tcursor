@@ -26,13 +26,9 @@ None. `App` is the application root mounted by `main.tsx`.
 
 **State.** `view` starts as `{ v: "hud" }`. It transitions to `{ v: "editor", folder }` in `openEditor` and back to `{ v: "hud" }` in `closeEditor`. No other state lives here; recording state belongs to `Hud` and edit state belongs to `Editor`.
 
-**`openEditor(folder)`.**
-Each step runs through `safe()` so one failure cannot abort the rest. It makes the window resizable (the HUD window is non-resizable), drops always-on-top, sets a `880x560` minimum size (the floor below which the editor layout breaks), `setSize`s the window to a comfortable **non-fullscreen** rectangle, `center()`s it, and finally `setCapturable(true)` so the editor opts back into screen capture before setting `view` to `{ v: "editor", folder }`. (`Editor` also calls `setCapturable(true)` on mount as a backstop.)
+**`openEditor(folder)`.** It calls `openEditorWindow` (resizable, not always on top, smallest size 880 by 560, placed where it was last time; see `editor/shell/window/editorWindow.md`), then `setCapturable(true)` so the editor can be screen captured, then switches the view. Each step runs through `safe()`, so one failure does not stop the rest.
 
-*Sizing math:* the target size is `min(1440, availWidth - 120) x min(900, availHeight - 120)` - capped so it is never fullscreen, with margin so it always fits. *Why `center()`:* Tauri's built-in centering works on this window (the HUD uses it), unlike the earlier multi-monitor math. *Why a resizable window:* the user can move it (top-bar drag region) and resize it (see [ResizeEdges](editor/ResizeEdges.md) for the resize grips), so it is a real window, not a takeover.
-
-**`closeEditor()`.**
-Reverses the changes through `safe()`: `setCapturable(false)`, restore always-on-top and non-resizable, clear the minimum size with `setMinSize(null)` (*why:* the `880x560` editor floor would otherwise block shrinking back), `setSize` to the 980x132 HUD bar and `center()` it, then switch `view` back to `{ v: "hud" }`.
+**`closeEditor()`.** `setCapturable(false)`, always on top again, not resizable, no smallest size (the editor's minimum would stop the window shrinking), the size of the recorder card (`hudSize("idle")`), centred. Then the view switches to the recorder.
 
 **Startup (`useEffect` on `[]`, runs once).**
 First applies the stored theme: `getSettings()` then `applyTheme(s.ui.theme, s.ui.accent)`, which stamps `data-theme` on the document root and sets `--accent`. `Hud` re-applies the theme on every settings change and OS theme flip, but a launch that goes straight to the editor never mounts the HUD, so without this line an "always light" or "always dark" preference would only take effect once the HUD had been shown. Failures are swallowed; the stylesheet's `prefers-color-scheme` fallback stands until the settings arrive.
@@ -43,7 +39,7 @@ A ternary -- no `AnimatePresence` here. `Editor` receives `folder` and `onClose`
 
 The editor branch renders a fragment: `<Editor>` **and** `<InterfaceEffects />` (`src/editor/effects/InterfaceEffects.tsx`), the editor's click-ripple overlay.
 
-*Why it mounts here and not inside the editor.* The micro-interaction feature deliberately owns no part of the editor tree - `Editor.tsx` and `shell/ClassicShell.tsx` are another surface's files - so its one component hangs off the view switch instead, beside the thing it decorates. It is **portalled** into the live `.editor` element at runtime, for its `--e-*` palette tokens (custom properties inherit only to descendants) and for its z-order (it has to sit under `.e-modal-scrim`, which lives inside `.editor`'s own stacking context); see [InterfaceEffects](editor/effects/InterfaceEffects.md).
+*Why it mounts here and not inside the editor.* It is separate from the editor's tree and portals itself into the `.editor` element, so it gets the editor's colour variables; see [InterfaceEffects](editor/effects/InterfaceEffects.md).
 
 *Why only on the editor branch.* The HUD has its own motion language and no ripples, and rendering the overlay there would leave a window-wide `pointerdown` listener attached across every recording. Unmounting with the view is what guarantees it costs nothing while the app is doing its actual job.
 
@@ -52,4 +48,4 @@ The editor branch renders a fragment: `<Editor>` **and** `<InterfaceEffects />` 
 - `getCurrentWindow()` is called once per render inside the component; for a single-window Tauri app this is cheap and avoids a hook.
 - Within `openEditor` itself, `setView` DOES wait for the whole resize/center/capturable sequence above (each step is `await`ed in order, `safe()`-wrapped so one failing op cannot block the rest) - it is the last line, run only once every prior step has settled.
 - `Hud`'s own "Open Project" button reaches `openEditor` through the identical `onEdit` prop, not through `getLaunchProject` - the two entry points (double-click vs. in-app button) converge on the same `openEditor(folder)` call.
-- **`onEdit`'s contract is promisified (fix round 1, item 2, controller ruling 2026-09-02).** `openEditor`'s own `async` return type already satisfied `Hud`'s `onEdit?: (folder: string) => Promise<void>` - no change needed here - but every CALLER of `onEdit` now matters: `useRecordingFlow.finish` (via its `handOff` helper, `docs/api/src/hud/hooks/useRecordingFlow.md`) awaits it before deciding whether to reset its own `saving` flag, so the HUD's window-shrink-back-to-idle `setSize` can never fire while `openEditor`'s own resize sequence is still in flight on the SAME window (the two used to race - whichever `setSize` call resolved last silently won, so the editor could open bar-sized). `Hud.tsx`'s "Open Project" button (`openExistingProject`) awaits it too, for the same reason (though that path was never actually racing anything - it just keeps the contract honest end to end).
+- **`onEdit` returns a promise and callers must await it.** The recorder waits for `openEditor` to finish before it resets its own window size, or the two resizes of the same window would race.

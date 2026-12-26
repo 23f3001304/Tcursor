@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
-import { fitDurations, layoutAt } from "./layoutTrack";
+import { fitDurations, layoutAlone, layoutAt, layoutOver } from "./layoutTrack";
 import type { LayoutSeg } from "../../../shared/edit";
 import type { LayoutPresetDto, LayoutPresets, SegRectDto } from "../../../shared/ipc";
 
@@ -177,4 +177,23 @@ describe("layoutAt fits transitions into their segment (parity with LayoutTrack:
     for (let t = 1000; t < 1400; t++) worst = Math.max(worst, Math.abs(sx(segs, t + 1) - sx(segs, t)));
     expect(worst).toBeLessThan(0.01);
   });
+});
+
+describe("a layout on top of a longer one", () => {
+  const long = seg("long", 0, 10_000, "camera");
+  const short = seg("short", 4000, 6000, "presenter");
+  it("shows for its own time only, and the long one carries on after it", () => {
+    const at = (t: number) => layoutOver([short, long], t)?.id;
+    expect([at(3999), at(4000), at(5999), at(6000)]).toEqual(["long", "short", "short", "long"]);
+  });
+  it("wins from the first moment when both start together", () => {
+    expect(layoutOver([seg("s", 0, 2000, "presenter"), long], 0)?.id).toBe("s");
+    expect(layoutOver([long, seg("s", 0, 2000, "presenter")], 0)?.id).toBe("s");
+  });
+});
+
+it("layoutAlone draws the layout where it ends up, even while it is still arriving", () => {
+  const s = seg("a", 1000, 1600, "camera", 350, 350);
+  expect(sx([s], 1100)).not.toBeCloseTo(0.5, 3);
+  expect(layoutAlone(s, PRESETS, 1100, CANVAS).screen[0]).toBeCloseTo(0.5, 6);
 });

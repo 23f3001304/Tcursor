@@ -1,195 +1,136 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import type { BackgroundThumb } from "../../../shared/ipc";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EditDoc } from "../../../shared/edit";
+import type { BackgroundThumb } from "../../../shared/ipc";
+import { DOC as FIXTURE } from "../../shell/shellFixture";
+import { DEFAULT_BG, FRAMES } from "./backgroundPresets";
+import { NO_GRADE } from "../effects/LookFields";
 
-const THUMBS: BackgroundThumb[] = [
-  { id: "amber", name: "Amber", kind: "mesh", group: "Ribbons", png_base64: "AAA" },
-  { id: "paper", name: "Paper", kind: "mesh", group: "Ribbons", png_base64: "" },
-  { id: "folds-citrus", name: "Citrus", kind: "mesh", group: "Folds", png_base64: "CCC" },
-  { id: "scenic-dunes", name: "Dunes", kind: "mesh", group: "Scenic", png_base64: "DDD" },
+const thumb = (id: string, group: string): BackgroundThumb => ({
+  id,
+  name: id,
+  kind: "mesh",
+  group,
+  png_base64: "AAA",
+});
+const THUMBS = [
+  ...["Amber", "Paper", "Rose", "Moss"].map((n) => thumb(n, "Ribbons")),
+  ...["Citrus", "Plum", "Slate"].map((n) => thumb(n, "Folds")),
+  ...["Dunes", "Lake", "Peak"].map((n) => thumb(n, "Scenic")),
 ];
 vi.mock("../../../shared/ipc", () => ({
   backgroundThumbs: () => Promise.resolve(THUMBS),
-  backgroundAssetInfo: () => Promise.resolve(null),
   importBackgroundAsset: () => Promise.resolve(null),
   removeBackgroundAsset: () => Promise.resolve(),
   fileSrc: (p: string) => p,
 }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: () => Promise.resolve(null) }));
-
 const { BackgroundPanel } = await import("./BackgroundPanel");
 
-const DOC = {
+const { settings } = FIXTURE;
+const APPEARANCE = { screen: { pad: 0.2, screen_radius: 0.05 } } as EditDoc["settings"]["appearance"];
+const DOC: EditDoc = {
+  ...FIXTURE,
   settings: {
-    background: {
-      kind: "mesh",
-      mesh: "paper",
-      solid: [0, 0, 0],
-      gradient_from: [1, 2, 3],
-      gradient_to: [7, 8, 9],
-      gradient_angle_deg: 0,
-      blur: 0,
-      dim: 0,
-      asset: null,
-    },
-    appearance: { screen: { pad: 0.03125, screen_radius: 0.016 } },
-    ui: { accent: [239, 68, 68] },
-    grade: { preset: "none", exposure: 0, contrast: 1, vignette: 0 },
+    ...settings,
+    appearance: APPEARANCE,
+    grade: NO_GRADE,
+    background: { ...DEFAULT_BG, mesh: "Amber" },
   },
-} as unknown as EditDoc;
-
-const docWith = (mesh: string): EditDoc =>
-  ({ ...DOC, settings: { ...DOC.settings, background: { ...DOC.settings.background, mesh } } }) as EditDoc;
-
-const docGraded = (grade: EditDoc["settings"]["grade"]): EditDoc =>
-  ({ ...DOC, settings: { ...DOC.settings, grade } }) as EditDoc;
-
-let root: Root, container: HTMLDivElement;
-let saved: EditDoc["settings"][] = [];
-
-const sections = () => Array.from(container.querySelectorAll<HTMLElement>(".e-cat"));
-const headOf = (i: number) => sections()[i].querySelector<HTMLButtonElement>(".e-cat-btn")!;
-const labels = () => sections().map((s) => s.querySelector(".e-cat-label")?.textContent);
-const openFlags = () => sections().map((s) => s.querySelector(".e-cat-btn")!.getAttribute("aria-expanded"));
-const tilesOf = (i: number) => Array.from(sections()[i].querySelectorAll<HTMLButtonElement>(".e-tile"));
-
-const show = async (doc: EditDoc = DOC) => {
-  await act(async () => {
-    root.render(
-      <BackgroundPanel folder="C:\\rec" doc={doc} onClose={() => {}} onSaveSettings={(s) => saved.push(s)} />,
-    );
-  });
 };
+const withBg = (patch: object): EditDoc => ({
+  ...DOC,
+  settings: { ...DOC.settings, background: { ...DOC.settings.background, ...patch } },
+});
+
+let root: Root, at: HTMLDivElement;
+let saved: EditDoc["settings"][];
+
+const show = (doc: EditDoc = DOC) =>
+  act(async () =>
+    root.render(
+      <BackgroundPanel folder="C:\\rec" doc={doc} wallpaper="none" onSaveSettings={(s) => saved.push(s)} />,
+    ),
+  );
+const group = (name: string) => at.querySelector<HTMLElement>(`[role="radiogroup"][aria-label="${name}"]`)!;
+const names = (name: string) =>
+  [...group(name).querySelectorAll('[role="radio"]')].map(
+    (b) => b.getAttribute("aria-label") ?? b.textContent,
+  );
+const chosen = () =>
+  [...at.querySelectorAll('.e-cards [aria-checked="true"]')].map(
+    (b) => b.getAttribute("aria-label") ?? b.textContent,
+  );
+const press = (text: string) =>
+  act(async () => {
+    const all = [...at.querySelectorAll<HTMLButtonElement>("button")];
+    all.find((b) => b.textContent === text || b.getAttribute("aria-label") === text)!.click();
+  });
 
 beforeEach(() => {
   (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   saved = [];
   localStorage.clear();
-  container = document.createElement("div");
-  document.body.appendChild(container);
-  root = createRoot(container);
+  at = document.createElement("div");
+  document.body.replaceChildren(at);
+  root = createRoot(at);
 });
-afterEach(() => {
-  act(() => {
-    root.unmount();
-  });
-  container.remove();
-  localStorage.clear();
-});
+afterEach(() => act(() => root.unmount()));
 
-describe("BackgroundPanel wallpaper sections", () => {
-  it("renders one collapsible section per group, named and counted, with Your file last", async () => {
+describe("the wallpapers", () => {
+  it("starts with eight that differ, and shows every one in its group when asked", async () => {
     await show();
-    expect(labels()).toEqual(["Ribbons", "Folds", "Scenic", "Your file"]);
-    expect(sections().map((s) => s.querySelector(".e-cat-count")?.textContent)).toEqual(["3", "1", "1", "0"]);
+    expect(names("Wallpaper")).toHaveLength(8);
+    expect(names("Wallpaper").slice(0, 3)).toEqual(["Classic", "Citrus", "Dunes"]);
+    await press("All 11 wallpapers");
+    expect(names("Wallpaper: Ribbons")).toEqual(["Classic", "Amber", "Paper", "Rose", "Moss"]);
+    expect(names("Wallpaper: Scenic")).toEqual(["Dunes", "Lake", "Peak"]);
   });
-
-  it("opens only the section holding the current wallpaper", async () => {
-    await show();
-    expect(openFlags()).toEqual(["true", "false", "false", "false"]);
-    expect(tilesOf(0).map((b) => b.textContent)).toEqual(["Classic", "Amber", "Paper"]);
-    expect(tilesOf(1)).toHaveLength(0);
+  it("keeps the chosen one in sight even when it is not among the first eight", async () => {
+    await show(withBg({ mesh: "Peak" }));
+    expect(names("Wallpaper")).toContain("Peak");
+    expect(chosen()).toContain("Peak");
   });
-
-  it("follows the selection into a later section", async () => {
-    await show(docWith("scenic-dunes"));
-    expect(openFlags()).toEqual(["false", "false", "true", "false"]);
-    expect(tilesOf(2).map((b) => b.getAttribute("aria-pressed"))).toEqual(["true"]);
-  });
-
-  it("names the chosen wallpaper in a CLOSED section's header, so nothing has to be opened to see it", async () => {
-    await show(docWith("folds-citrus"));
-    act(() => {
-      headOf(1).click();
-    });
-    expect(sections()[1].querySelector(".e-cat-sel")?.textContent).toBe("Citrus");
-    expect(sections()[0].querySelector(".e-cat-sel")).toBeNull();
-  });
-
-  it("marks exactly one tile selected, across every section", async () => {
-    await show();
-    act(() => {
-      headOf(1).click();
-    });
-    act(() => {
-      headOf(2).click();
-    });
-    expect(container.querySelectorAll('.e-tile[aria-pressed="true"]')).toHaveLength(1);
-  });
-
-  it("writes the same settings patch a tile click always did", async () => {
-    await show();
-    act(() => {
-      headOf(1).click();
-    });
-    act(() => {
-      tilesOf(1)[0].click();
-    });
+  it("changes only the wallpaper", async () => {
+    await show(withBg({ blur: 0.4 }));
+    await press("Dunes");
     expect(saved).toHaveLength(1);
-    expect(saved[0]).toEqual({
-      ...DOC.settings,
-      background: { ...DOC.settings.background, kind: "mesh", mesh: "folds-citrus" },
+    expect(saved[0].background).toEqual({
+      ...DOC.settings.background,
+      blur: 0.4,
+      kind: "mesh",
+      mesh: "Dunes",
     });
-  });
-
-  it("never lays a picker out as a sideways scroller", async () => {
-    await show();
-    expect(container.querySelectorAll(".e-tilerow, .e-tile-strip")).toHaveLength(0);
-    expect(container.querySelectorAll(".e-tile-grid").length).toBeGreaterThan(0);
-  });
-
-  it("puts the tuning sections under one More row, closed until asked", async () => {
-    await show();
-    expect(container.querySelectorAll(".e-more-btn")).toHaveLength(1);
-    expect(container.textContent).not.toContain("Corner Radius");
-    act(() => {
-      container.querySelector<HTMLButtonElement>(".e-more-btn")!.click();
-    });
-    expect(container.textContent).toContain("Corner Radius");
-    expect(container.textContent).toContain("Background Blur");
   });
 });
 
-describe("BackgroundPanel colour grade", () => {
-  const look = () => container.querySelector<HTMLButtonElement>('[aria-label="Look"]')!;
-  const options = () => Array.from(document.body.querySelectorAll<HTMLButtonElement>('[role="option"]'));
-
-  it("offers the nine looks and writes all four grade fields in one save", async () => {
-    await show();
-    act(() => {
-      look().click();
-    });
-    expect(options().map((o) => o.textContent)).toEqual([
-      "None",
-      "Cinematic",
-      "Noir",
-      "Vintage",
-      "Frost",
-      "Golden",
-      "Midnight",
-      "Vivid",
-      "Dreamy",
-    ]);
-    act(() => {
-      options()[1].click();
-    });
-    expect(saved).toHaveLength(1);
-    expect(saved[0].grade).toEqual({
-      preset: "cinematic",
-      exposure: 0,
-      contrast: 1.12,
-      vignette: 0.28,
-    });
+describe("a plain colour", () => {
+  it("opens on Colour when the background is one, and saves the one picked", async () => {
+    await show(withBg({ kind: "solid", solid: [16, 18, 24] }));
+    expect(chosen()).toContain("Ink");
+    await press("Paper");
+    expect(saved[0].background).toMatchObject({ kind: "solid", solid: [244, 241, 234] });
   });
+});
 
-  it("puts the grade back to none when the panel is reset", async () => {
-    await show(docGraded({ preset: "noir", exposure: 0.05, contrast: 1.3, vignette: 0.4 }));
-    act(() => {
-      container.querySelector<HTMLButtonElement>('[aria-label="Reset to defaults"]')!.click();
-    });
-    expect(saved[0].grade).toEqual({ preset: "none", exposure: 0, contrast: 1, vignette: 0 });
+describe("the frame", () => {
+  it("sets the space around the picture and its corners in one step", async () => {
+    await show();
+    await press("Floating");
+    expect(saved).toHaveLength(1);
+    expect(saved[0].appearance.screen).toMatchObject({ pad: 0.07, screen_radius: 0.022 });
+  });
+});
+
+describe("Fine-tune", () => {
+  it("resets the whole page but keeps your own picture", async () => {
+    await show(withBg({ dim: 0.5, asset: "bg/mine.png" }));
+    await press("Fine-tune");
+    await press("Reset background");
+    expect(saved[0].background).toEqual({ ...DEFAULT_BG, asset: "bg/mine.png" });
+    expect(saved[0].grade.preset).toBe("none");
+    expect(saved[0].appearance.screen.pad).toBe(FRAMES[1].pad);
   });
 });

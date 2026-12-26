@@ -1,48 +1,14 @@
-import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { motion, useReducedMotion, useSpring, useTransform } from "motion/react";
 import { debounce } from "../../util/debounce";
 import { shouldClearOverride } from "../../util/overrideClear";
+import { sliderKeyValue, snapToStep } from "./sliderMath";
 import { SliderValue } from "./SliderValue";
+import { useGrip } from "./useGrip";
 
 const COMMIT_DEBOUNCE_MS = 80;
-
-const THUMB = 14;
-
-export function snapToStep(raw: number, min: number, max: number, step: number): number {
-  const stepsCount = Math.round((raw - min) / step);
-  const stepped = Math.max(min, Math.min(max, min + stepsCount * step));
-  const stepStr = step.toString();
-  const decimalIndex = stepStr.indexOf(".");
-  const precision = decimalIndex === -1 ? 0 : stepStr.length - decimalIndex - 1;
-  return Number(stepped.toFixed(precision));
-}
-
-export function sliderKeyValue(
-  key: string,
-  value: number,
-  min: number,
-  max: number,
-  step: number,
-): number | null {
-  switch (key) {
-    case "ArrowRight":
-    case "ArrowUp":
-      return snapToStep(value + step, min, max, step);
-    case "ArrowLeft":
-    case "ArrowDown":
-      return snapToStep(value - step, min, max, step);
-    case "PageUp":
-      return snapToStep(value + step * 10, min, max, step);
-    case "PageDown":
-      return snapToStep(value - step * 10, min, max, step);
-    case "Home":
-      return min;
-    case "End":
-      return max;
-    default:
-      return null;
-  }
-}
+const TYPE_SLOP_PX = 4;
+const PULL_MAX_PX = 14;
 
 export function Slider({
   value,
@@ -51,7 +17,6 @@ export function Slider({
   step = 0.01,
   onChange,
   disabled = false,
-  accentColor = "var(--e-fg)",
   ariaLabel,
   label,
   formatValue,
@@ -62,80 +27,121 @@ export function Slider({
   step?: number;
   onChange: (v: number) => void;
   disabled?: boolean;
-  accentColor?: string;
   ariaLabel?: string;
   label?: string;
   formatValue?: (v: number) => string;
 }) {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [dragValue, setDragValue] = useState<number | null>(null);
-  const [dragging, setDragging] = useState(false);
-  const settledValueRef = useRef(value);
-
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
-  const debouncedRef = useRef<ReturnType<typeof debounce<[number]>> | null>(null);
-  if (!debouncedRef.current)
-    debouncedRef.current = debounce((v: number) => onChangeRef.current(v), COMMIT_DEBOUNCE_MS);
+  const box = useRef<HTMLDivElement>(null);
+  const still = useReducedMotion();
+  const [draft, setDraft] = useState<number | null>(null);
+  const [held, setHeld] = useState(false);
+  const pressX = useRef<number | null>(null);
+  const settled = useRef(value);
+  const latest = useRef(onChange);
+  latest.current = onChange;
+  const [commit] = useState(() => debounce((v: number) => latest.current(v), COMMIT_DEBOUNCE_MS));
 
   useEffect(() => {
-    if (shouldClearOverride(dragging, dragValue !== null, value, settledValueRef.current)) setDragValue(null);
-  }, [value, dragging, dragValue]);
-  useEffect(() => () => debouncedRef.current?.flush(), []);
+    if (shouldClearOverride(held, draft !== null, value, settled.current)) setDraft(null);
+  }, [value, held, draft]);
+  useEffect(() => () => commit.flush(), [commit]);
 
-  const updateValue = (clientX: number) => {
-    if (!trackRef.current) return;
-    const rect = trackRef.current.getBoundingClientRect();
-    const pct = Math.max(0, Math.min(1, (clientX - rect.left - THUMB / 2) / Math.max(1, rect.width - THUMB)));
-    const v = snapToStep(min + pct * (max - min), min, max, step);
-    setDragValue(v);
-    debouncedRef.current!(v);
+  const shown = draft ?? value;
+  const share = (v: number) => Math.max(0, Math.min(1, (v - min) / (max - min)));
+  const zero = min < 0 && max > 0 ? share(0) : 0;
+  const at = useSpring(share(shown), { stiffness: 900, damping: 60 });
+  const pull = useSpring(0, { stiffness: 420, damping: 24 });
+  useEffect(() => {
+    if (still) at.jump(share(shown));
+    else at.set(share(shown));
+  }, [shown, min, max, still]); // eslint-disable-line react-hooks/exhaustive-deps
+  const left = useTransform(at, (v) => `${Math.min(zero, v) * 100}%`);
+  const width = useTransform(at, (v) => `${Math.abs(v - zero) * 100}%`);
+  const text = formatValue ? formatValue(shown) : String(shown);
+  const grip = useGrip(box, at, `${label ?? ""} ${text}`);
+  const stretch = useTransform(pull, (v) => 1 + Math.abs(v) / 240);
+  const origin = useTransform(pull, (v): string => (v < 0 ? "100% 50%" : "0% 50%"));
+
+  const slideTo = (clientX: number) => {
+    const r = box.current!.getBoundingClientRect();
+    const x = clientX - r.left;
+    if (!still)
+      pull.set(x < 0 ? Math.max(-PULL_MAX_PX, x / 6) : Math.min(PULL_MAX_PX, Math.max(0, x - r.width) / 6));
+    const v = snapToStep(min + (x / Math.max(1, r.width)) * (max - min), min, max, step);
+    setDraft(v);
+    commit(v);
   };
-
-  const handlePointerDown = (e: React.PointerEvent) => {
-    if (disabled || !trackRef.current) return;
-    trackRef.current.setPointerCapture(e.pointerId);
-    setDragging(true);
-    settledValueRef.current = value;
-    updateValue(e.clientX);
+  const start = (e: PointerEvent) => {
+    box.current!.setPointerCapture(e.pointerId);
+    settled.current = value;
+    pressX.current = null;
+    setHeld(true);
+    slideTo(e.clientX);
   };
-
-  const handlePointerMove = (e: React.PointerEvent) => {
-    if (disabled || !trackRef.current || !trackRef.current.hasPointerCapture(e.pointerId)) return;
-    updateValue(e.clientX);
+  const down = (e: PointerEvent) => {
+    const target = e.target as HTMLElement;
+    if (disabled || e.button !== 0 || target.tagName === "INPUT") return;
+    if (target.closest(".e-val")) pressX.current = e.clientX;
+    else start(e);
   };
-
-  const endDrag = (e: React.PointerEvent) => {
-    if (trackRef.current?.hasPointerCapture(e.pointerId)) trackRef.current.releasePointerCapture(e.pointerId);
-    setDragging(false);
-    debouncedRef.current!.flush();
+  const move = (e: PointerEvent) => {
+    if (held) slideTo(e.clientX);
+    else if (pressX.current !== null && Math.abs(e.clientX - pressX.current) > TYPE_SLOP_PX) start(e);
   };
-
+  const end = () => {
+    pressX.current = null;
+    if (!held) return;
+    setHeld(false);
+    pull.set(0);
+    commit.flush();
+  };
   const commitNow = (next: number) => {
-    settledValueRef.current = value;
-    setDragValue(next);
-    debouncedRef.current!.cancel();
-    onChangeRef.current(next);
+    settled.current = value;
+    setDraft(next);
+    commit.cancel();
+    latest.current(next);
   };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (disabled) return;
-    const next = sliderKeyValue(e.key, shown, min, max, step);
+  const onKeyDown = (e: KeyboardEvent) => {
+    const next = disabled ? null : sliderKeyValue(e.key, shown, min, max, step);
     if (next === null) return;
     e.preventDefault();
+    e.stopPropagation();
     commitNow(next);
   };
 
-  const shown = dragValue ?? value;
-  const pct = Math.max(0, Math.min(100, ((shown - min) / (max - min)) * 100));
-
   return (
-    <>
+    <motion.div
+      ref={box}
+      className={`e-slide${held ? " held" : ""}${disabled ? " off" : ""}${label ? "" : " bare"}`}
+      data-name={label ?? ariaLabel}
+      style={{ scaleX: stretch, transformOrigin: origin }}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onLostPointerCapture={end}
+    >
+      <div
+        className="e-slide-track"
+        role="slider"
+        aria-label={ariaLabel ?? label}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={shown}
+        aria-valuetext={formatValue?.(shown)}
+        aria-disabled={disabled || undefined}
+        tabIndex={disabled ? -1 : 0}
+        onKeyDown={onKeyDown}
+      >
+        <motion.i style={{ left, width }}>
+          <motion.b style={{ opacity: grip }} />
+        </motion.i>
+      </div>
       {label && (
         <SliderValue
           label={label}
           value={shown}
-          text={formatValue ? formatValue(shown) : String(shown)}
+          text={text}
           min={min}
           max={max}
           step={step}
@@ -143,45 +149,6 @@ export function Slider({
           onCommit={commitNow}
         />
       )}
-      <div
-        ref={trackRef}
-        className="e-slider-track"
-        role="slider"
-        aria-label={ariaLabel}
-        aria-valuemin={min}
-        aria-valuemax={max}
-        aria-valuenow={shown}
-        aria-disabled={disabled || undefined}
-        tabIndex={disabled ? -1 : 0}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-        onLostPointerCapture={endDrag}
-        onKeyDown={handleKeyDown}
-        style={{
-          position: "relative",
-          height: 24,
-          display: "flex",
-          alignItems: "center",
-          cursor: disabled ? "default" : "pointer",
-          userSelect: "none",
-          width: "100%",
-          touchAction: "none",
-          opacity: disabled ? 0.5 : 1,
-        }}
-      >
-        <div className="e-slider-rail">
-          <div className="e-slider-fill" style={{ width: `${pct}%`, background: accentColor }} />
-          <motion.div
-            className="e-slider-thumb"
-            whileHover={disabled ? {} : { scale: 16 / 14 }}
-            whileTap={disabled ? {} : { scale: 0.92 }}
-            transition={{ type: "spring", stiffness: 500, damping: 30 }}
-            style={{ left: `${pct}%`, borderColor: disabled ? "var(--e-dim)" : undefined }}
-          />
-        </div>
-      </div>
-    </>
+    </motion.div>
   );
 }

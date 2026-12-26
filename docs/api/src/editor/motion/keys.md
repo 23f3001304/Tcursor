@@ -142,7 +142,7 @@ export function toKeys(easing: string): Keys | null
 
 The keys form of an easing string, so the graph can start dragging a curve that was never in keys form. A `keys(...)` string passes through canonicalised; `linear` becomes two keys in mode `l`; `smooth`, `ease_in` and `ease_out` become the cubic that reproduces them EXACTLY (smoothstep is the cubic with handles `(1/3, 0)` and `(-1/3, 0)`, which is why Soft and `"smooth"` are the same curve); `ease_in_out` uses the fit above; `cubic(x1,y1,x2,y2)` becomes `keys(0 0 0 0 x1 y1 b,1 1 (x2-1) (y2-1) 0 0 b)`, with `parseCubic`'s own x-clamping applied first.
 
-Everything else is `null`: a spring, which has no keys at all and is edited by `SpringControls` instead, and any string `ease` does not know. **Only the wire names `ease` itself understands convert** - the underscore spellings `valid_easing` accepts (`ease_in`, not `ease-in`). Converting a string `ease` treats as smooth would silently change a region's motion the first time the graph touched it.
+Everything else is `null`: a spring, which has no keys at all and is edited with the Bounce slider instead, and any string `ease` does not know. **Only the wire names `ease` itself understands convert** - the underscore spellings `valid_easing` accepts (`ease_in`, not `ease-in`). Converting a string `ease` treats as smooth would silently change a region's motion the first time the graph touched it.
 
 ## isKeys
 

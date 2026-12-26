@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { SOFT } from "../../controls/springs";
 import { truncateToastText } from "./toastText";
 
-const DISMISS_MS = 1600;
+const SHORT_MS = 1600;
+const READ_MS_PER_CHAR = 45;
+
+export const toastMs = (text: string) => SHORT_MS + READ_MS_PER_CHAR * text.length;
 
 export interface ToastMsg {
   id: number;
@@ -16,7 +20,7 @@ export function useUndoToast() {
     idRef.current += 1;
     setMsg({ id: idRef.current, text: truncateToastText(text) });
   }, []);
-  const onSwap = useCallback((kind: "undo" | "redo") => push(kind === "undo" ? "Undid" : "Redid"), [push]);
+  const onSwap = useCallback((kind: "undo" | "redo") => push(kind === "undo" ? "Undone" : "Redone"), [push]);
   const dismiss = useCallback(() => setMsg(null), []);
   return { msg, onSwap, push, dismiss };
 }
@@ -24,22 +28,23 @@ export function useUndoToast() {
 export function Toast({ msg, onDone }: { msg: ToastMsg | null; onDone: () => void }) {
   useEffect(() => {
     if (!msg) return;
-    const t = setTimeout(onDone, DISMISS_MS);
+    const t = setTimeout(onDone, toastMs(msg.text));
     return () => clearTimeout(t);
   }, [msg, onDone]);
 
   return (
-    <AnimatePresence>
+    <AnimatePresence mode="popLayout">
       {msg && (
         <motion.div
           key={msg.id}
           className="e-toast"
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 8 }}
-          transition={{ type: "tween", duration: 0.16, ease: [0.4, 0, 0.2, 1] }}
+          role="status"
+          initial={{ opacity: 0, y: -22, scale: 0.92 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -10, scale: 0.96, transition: { duration: 0.12 } }}
+          transition={SOFT}
         >
-          {msg.text}
+          <span>{msg.text}</span>
         </motion.div>
       )}
     </AnimatePresence>

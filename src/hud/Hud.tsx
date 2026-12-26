@@ -1,187 +1,195 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { MotionConfig } from "motion/react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useDevices } from "./hooks/useDevices";
-import { useHudWindowSize, takeWidth } from "./hooks/useHudWindowSize";
-import { useRecordingTimer } from "./hooks/useRecordingTimer";
-import { useWebcamPreview } from "./hooks/useWebcamPreview";
-import { useCameraDevices } from "./hooks/useCameraDevices";
-import { useAudioLevels } from "./hooks/useAudioLevels";
-import { useRecordingFlow } from "./hooks/useRecordingFlow";
-import { useSourceSwitch } from "./hooks/useSourceSwitch";
-import { useExportProgress } from "./hooks/useExportProgress";
-import { useHudTheme } from "./hooks/useHudTheme";
-import { useHudChrome } from "./hooks/useHudChrome";
-import { IdleCard } from "./components/IdleCard";
-import type { Toggles } from "./components/SourceToggles";
-import { TakeBar } from "./components/TakeBar";
-import { SourcesSheet } from "./components/SourcesSheet";
-import { StateSwap } from "./components/StateSwap";
-import { cleanDeviceLabel } from "./devices/selectDevices";
-import { openProject } from "../shared/ipc";
-import { useWebcamRecorder } from "./hooks/useWebcamRecorder";
-import { Settings } from "./settings/SettingsPanel";
-import { Preferences } from "./preferences/Preferences";
+import { Backdrop } from "../editor/shell/Backdrop";
+import { IdleCard } from "./card/IdleCard";
+import { sheetSize, useViews } from "./card/useViews";
+import { useSources } from "./devices/useSources";
+import { useWebcamPreview } from "./devices/useWebcamPreview";
+import { useRecordingFlow } from "./flow/useRecordingFlow";
+import { useSourceSwitch } from "./flow/useSourceSwitch";
+import { useWebcamRecorder } from "./flow/useWebcamRecorder";
+import { HomePage } from "./home/HomePage";
+import { deviceMenu, deviceNote } from "./home/sources";
+import { useExportProgress } from "./home/useExportProgress";
+import { RecordingsPage } from "./pages/RecordingsPage";
+import { ScreensPage } from "./pages/ScreensPage";
+import { useOpener } from "./pages/useOpener";
+import { useRescued } from "./pages/useRescued";
+import { StateSwap } from "./parts/StateSwap";
+import { lightOf, usePaper } from "./preview/pictures/paper";
+import { SettingsPage } from "./settings/SettingsPage";
+import { useHudSettings } from "./settings/useHudSettings";
+import { SourceSheet } from "./take/SourceSheet";
+import { TakeBar } from "./take/pill/TakeBar";
+import { useAudioLevels } from "./take/useAudioLevels";
+import { useRecordingTimer } from "./take/useRecordingTimer";
+import { SIZE_VARS, hudSize } from "./window/hudSize";
+import { useHudWindow } from "./window/useHudWindow";
 
 export function Hud({ onEdit }: { onEdit?: (folder: string) => Promise<void> }) {
-  const { displays, mics, sel, setSel } = useDevices();
-  const [camId, setCamId] = useState<string | null>(null);
-  const [camOn, setCamOn] = useState(true);
-  const camStreamRef = useRef<() => MediaStream | null>(() => null);
-  const [micOn, setMicOn] = useState(true);
-  const [sysOn, setSysOn] = useState(false);
-  const [gameMode, setGameMode] = useState(false);
-  const [takeShown, setTakeShown] = useState(false);
-  const lastFolder = useRef<string>("");
-  const onUi = useHudTheme();
-  const { exporting, pct, exportErr } = useExportProgress(lastFolder);
-  const webcam = useWebcamRecorder();
-  const { recording, paused, saving, savePct, err, toggle, togglePause, stopForClose } = useRecordingFlow({
+  const source = useSources();
+  const { choices, choose, targets, mics, cameras, screenId, micId, camId, camOn, micOn } = source;
+  const { settings, save, reload } = useHudSettings();
+  const paper = usePaper(settings?.background);
+  const stream = useRef<() => MediaStream | null>(() => null);
+  const lastFolder = useRef("");
+  const [pillShown, setPillShown] = useState(false);
+  const opener = useOpener(onEdit);
+  const exp = useExportProgress(lastFolder);
+  const [camErr, setCamErr] = useState<string | null>(null);
+  const webcam = useWebcamRecorder(setCamErr);
+
+  const flow = useRecordingFlow({
     micOn,
-    micId: sel.micId,
-    displayId: sel.displayId,
-    sysOn,
-    gameMode,
+    micId,
+    displayId: screenId,
+    sysOn: choices.sysOn,
+    gameMode: choices.compat,
     camOn,
-    camStream: () => camStreamRef.current(),
+    camStream: () => stream.current(),
     webcam,
     onEdit,
     lastFolderRef: lastFolder,
   });
-  const chrome = useHudChrome(recording);
-  const cam = useWebcamPreview(camId, camOn && !saving);
-  camStreamRef.current = cam.stream;
-  const cameras = useCameraDevices(cam.on ? 1 : 0);
+  const { recording, paused, saving } = flow;
+  const { page, setPage, sources, setSources } = useViews(recording);
+  const rescued = useRescued(opener.open, () => setPage("recordings"));
+  const cam = useWebcamPreview(source.camWanted, camOn && !saving);
+  stream.current = cam.stream;
+  if (cam.on !== source.camLive) source.setCamLive(cam.on);
   const elapsed = useRecordingTimer(recording, paused);
-  const audio = useAudioLevels(recording && !paused && (micOn || sysOn));
-  const win = getCurrentWindow();
-
-  const take = recording || saving;
-  const src = useSourceSwitch({
+  const audio = useAudioLevels(recording && !paused && (micOn || choices.sysOn));
+  const change = useSourceSwitch({
     recording,
     camOn,
     micOn,
     camId,
-    camStream: () => camStreamRef.current(),
+    camStream: () => stream.current(),
     webcam,
-    setCamId,
-    setMicId: (id) => setSel((s) => ({ ...s, micId: id })),
-    setDisplayId: (id) => setSel((s) => ({ ...s, displayId: id })),
+    setCamId: (id) => choose({ cam: id }),
+    setMicId: (id) => choose({ mic: id }),
+    setDisplayId: (id) => choose({ screen: id }),
   });
-  const warn = err ?? src.err;
-  const sourcesOpen = chrome.sources && !saving;
-  const pill = { cam: camOn, meter: micOn || sysOn, warn: warn != null, sources: sourcesOpen };
-  useHudWindowSize(chrome.menu, takeShown ? (saving ? "saving" : "recording") : "idle", pill);
 
-  async function handleClose() {
-    await stopForClose();
-    win.close();
-  }
+  const warn = flow.err ?? change.err ?? camErr;
+  const sheet = sources !== null && !saving ? sources : null;
+  const parts = { cam: camOn, meter: micOn || choices.sysOn, warn: warn !== null };
+  const mode = pillShown ? "take" : "idle";
+  useHudWindow(mode, parts, sheetSize(sheet));
+  const { width, height } = hudSize(mode, parts, sheetSize(sheet));
+  const frame = useMemo(() => ({ ...SIZE_VARS, width, height }), [width, height]);
 
-  async function openExistingProject() {
-    try {
-      await onEdit?.(await openProject());
-    } catch {}
-  }
-  const setters = { camOn: setCamOn, micOn: setMicOn, sysOn: setSysOn, gameMode: setGameMode };
-  const flip = (k: keyof Toggles) => setters[k]((v) => !v);
-  const camOpts = cameras.length
-    ? cameras.map((c) => ({ id: c.id, label: cleanDeviceLabel(c.label) }))
-    : [{ id: "", label: "Camera" }];
-  const micOpts = mics.map((m) => ({ id: m.id, label: cleanDeviceLabel(m.label) }));
-  const banner = warn ?? exportErr;
-  const panelBody =
-    chrome.panel === "preferences" ? (
-      <Preferences onClose={chrome.closePanel} onUiChange={onUi} />
-    ) : chrome.panel === "settings" ? (
-      <Settings onClose={chrome.closePanel} />
-    ) : null;
+  const win = getCurrentWindow();
+  const close = async () => {
+    await flow.stopForClose();
+    void win.close();
+  };
+  const dismiss = () => {
+    setCamErr(null);
+    flow.clearErr();
+    change.clearErr();
+    exp.clearExportErr();
+    opener.clearErr();
+    rescued.clear();
+  };
+  const problem = warn ?? exp.exportErr ?? opener.err;
+  const during = (run: Promise<void>) => {
+    setSources(null);
+    void run;
+  };
 
   return (
     <MotionConfig reducedMotion="user">
-      <div
-        className={`hud${takeShown ? " as-take" : ""}${sourcesOpen ? " has-sources" : ""}`}
-        style={takeShown ? { width: takeWidth(pill) } : undefined}
-      >
+      <div className={`hud${pillShown ? " as-take" : ""}${sheet ? " has-sheet" : ""}`} style={frame}>
+        <Backdrop url={lightOf(paper)} />
         <StateSwap
-          take={take}
-          onSettled={setTakeShown}
+          take={recording || saving}
+          onSettled={setPillShown}
           pill={
             <>
               <TakeBar
                 paused={paused}
                 saving={saving}
-                savePct={savePct}
+                savePct={flow.savePct}
                 elapsed={elapsed}
                 err={warn}
                 micOn={micOn}
-                sysOn={sysOn}
+                sysOn={choices.sysOn}
                 live={audio.live}
                 read={audio.read}
                 camRef={cam.ref}
                 camOn={camOn}
                 camLive={cam.on}
-                toggle={toggle}
-                togglePause={togglePause}
-                sources={sourcesOpen}
-                onSources={() => chrome.openSources(src.clearErr)}
+                toggle={flow.toggle}
+                togglePause={flow.togglePause}
+                sources={sheet !== null}
+                onSources={() => {
+                  change.clearErr();
+                  if (!sheet) source.findTargets();
+                  setSources(sheet ? null : "rows");
+                }}
               />
-              {sourcesOpen && (
-                <SourcesSheet
-                  targets={displays}
-                  displayId={sel.displayId ?? ""}
-                  onTarget={(id) => chrome.picked(() => void src.switchDisplay(id))}
-                  cameras={camOpts}
-                  camId={camId ?? cameras[0]?.id ?? ""}
-                  onCam={(id) => chrome.picked(() => void src.switchCamera(id || null))}
-                  mics={micOpts}
-                  micId={sel.micId ?? ""}
-                  onMic={(id) => chrome.picked(() => void src.switchMic(id))}
-                  menu={chrome.menu}
-                  onMenu={chrome.toggleMenu}
-                  sheet={chrome.sheet}
-                  onSheet={chrome.setSheet}
+              {sheet && (
+                <SourceSheet
+                  view={sheet}
+                  onView={setSources}
+                  targets={targets}
+                  screenId={screenId}
+                  onScreen={(id) => during(change.switchDisplay(id))}
+                  camera={deviceMenu(cameras, camId, (id) => during(change.switchCamera(id)))}
+                  camNote={deviceNote(cameras, camId, "No camera found")}
+                  mic={deviceMenu(mics, micId, (id) => during(change.switchMic(id)))}
+                  micNote={deviceNote(mics, micId, "No microphone found")}
                 />
               )}
             </>
           }
           idle={
             <IdleCard
-              banner={banner}
-              exporting={exporting}
-              pct={pct}
-              onOpenProject={openExistingProject}
-              onPreferences={() => chrome.openPanel("preferences")}
-              onSettings={() => chrome.openPanel("settings")}
+              page={page}
+              onPage={(to) => {
+                if (to === "settings") reload();
+                setPage(to);
+              }}
+              note={problem ? { text: problem } : rescued.note}
+              onDismiss={dismiss}
               onMinimize={() => void win.minimize()}
-              onClose={() => void handleClose()}
-              camRef={cam.ref}
-              camLive={cam.on}
-              cameras={camOpts}
-              camId={camId ?? cameras[0]?.id ?? ""}
-              onCam={(id) => {
-                setCamId(id || null);
-                chrome.closeMenu();
-              }}
-              targets={displays}
-              displayId={sel.displayId ?? ""}
-              onTarget={(id) => setSel({ ...sel, displayId: id })}
-              mics={micOpts}
-              micId={sel.micId ?? ""}
-              onMic={(id) => {
-                setSel({ ...sel, micId: id });
-                chrome.closeMenu();
-              }}
-              menu={chrome.menu}
-              onMenu={chrome.toggleMenu}
-              sheet={chrome.sheet}
-              onSheet={chrome.setSheet}
-              panel={chrome.panel}
-              panelBody={panelBody}
-              toggles={{ camOn, micOn, sysOn, gameMode }}
-              onToggle={flip}
-              onRecord={toggle}
-            />
+              onClose={() => void close()}
+            >
+              {page === "home" && (
+                <HomePage
+                  {...source}
+                  cam={cam}
+                  look={settings?.appearance.screen}
+                  paper={paper}
+                  exporting={exp.exporting ? exp.pct : null}
+                  onScreens={() => setPage("screens")}
+                  onRecord={() => void flow.toggle()}
+                />
+              )}
+              {page === "screens" && (
+                <ScreensPage
+                  targets={targets}
+                  value={screenId}
+                  onRefresh={source.findTargets}
+                  onPick={(id) => {
+                    choose({ screen: id });
+                    setPage("home");
+                  }}
+                />
+              )}
+              {page === "recordings" && <RecordingsPage onOpen={opener.open} onBrowse={opener.browse} />}
+              {page === "settings" && settings && (
+                <SettingsPage
+                  settings={settings}
+                  onSave={save}
+                  compat={choices.compat}
+                  onCompat={(compat) => choose({ compat })}
+                  paper={paper}
+                />
+              )}
+            </IdleCard>
           }
         />
       </div>

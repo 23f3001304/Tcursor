@@ -29,11 +29,11 @@ export interface FxRequestTick {
   plan: ReturnType<typeof spotAlphaPlan>;
   cf: ClickFxSettings;
   clicks: ClickSample[];
-  t: number;
+  clock: [number, number];
 }
 
 export function fxRequestTick(refs: FxRequestRefs, p: FxRequestTick): void {
-  const { frameLayout, fxW, fxH, screenScale, mapFn, cpos, resolvedSpot, plan, cf, clicks, t } = p;
+  const { frameLayout, fxW, fxH, screenScale, mapFn, cpos, resolvedSpot, plan, cf, clicks, clock } = p;
   const camRect: FxCamRect = fxCamRect(frameLayout, fxW, fxH);
   const spotParamsStr = spotParamsKey(resolvedSpot, screenScale, plan.separable);
   const cursorStr = cpos ? `${Math.round(cpos[0])}-${Math.round(cpos[1])}` : "none";
@@ -45,7 +45,7 @@ export function fxRequestTick(refs: FxRequestRefs, p: FxRequestTick): void {
     ? camRect.rect.map((v) => Math.round(v)).join(",") + `-${Math.round(camRect.radius)}`
     : "none";
   const cacheKey = fxCacheKey(
-    timeBucket(t, FX_BUCKET_MS),
+    timeBucket(clock[0], FX_BUCKET_MS),
     cursorStr,
     spotParamsStr,
     clicksStr,
@@ -58,7 +58,7 @@ export function fxRequestTick(refs: FxRequestRefs, p: FxRequestTick): void {
     refs.fxInflightRef.current = true;
     const separable = plan.separable;
     const reqSpot = resolvedSpot ? { ...resolvedSpot, alpha: plan.requestAlpha } : null;
-    requestFxOverlay(fxW, fxH, clicks, t, cpos, reqSpot, cf, mapFn, screenScale, camRect)
+    requestFxOverlay(fxW, fxH, clicks, clock, cpos, reqSpot, cf, mapFn, screenScale, camRect)
       .then((url) => {
         refs.fxInflightRef.current = false;
         const action = fxResponseAction(cacheKey, refs.fxWantRef.current, url);

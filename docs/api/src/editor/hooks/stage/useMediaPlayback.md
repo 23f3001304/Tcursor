@@ -26,13 +26,14 @@ export function useMediaPlayback({
 
 ### Returns
 
-`void` - four effects, no return value.
+`void` - five effects, no return value.
 
 ### Implementation
 
 1. **Play/pause effect** (deps: `playing`, `src`, the three refs) - on the play transition, first seeks every element whose `currentTime` differs from `timeMs` (read via a ref so scrub ticks don't re-run the effect) by >50ms, *then* `play().catch(() => {})`; on pause, `.pause()` each element. The pre-play seek is what makes Play-from-outside-the-trim actually restart at the trim-in: the paused-seek effect below is disabled while playing, so without it the media would resume from wherever it stopped and creep past the trim-out on every Play.
 2. **Mute/volume effect** (deps: `muted`, `volume`, `audioSrc`, `audioRef`) - sets `audioRef.current.muted` and `.volume` (clamped 0..1).
 3. **Paused-seek effect** (deps: `timeMs`, `playing`, the three refs, `playRef`) - no-ops while playing; otherwise nudges any element whose `currentTime*1000` has drifted >40ms from `timeMs`.
-4. **Dissolve pre-seek effect** (deps: `preseekMs`, `screenBRef`) - parks the second screen element on `preseekMs` and pauses it, skipping the assignment when it is already within 50ms of it. Unlike the three above it runs WHILE PLAYING too, because the frame it is fetching is needed during playback; it never plays the element, so it cannot become a second clock.
+4. **New sound effect** (deps: `audioSrc`, `audioRef`, `playRef`) - an `<audio>` that gets a new `src` stops and goes back to 0. This puts it where the playhead is and, while the video plays, plays it. Without it a changed volume silenced the preview until the next Play. `carries a new mix on from where the video is, playing or not`.
+5. **Dissolve pre-seek effect** (deps: `preseekMs`, `screenBRef`) - parks the second screen element on `preseekMs` and pauses it, skipping the assignment when it is already within 50ms of it. Like the one above it runs WHILE PLAYING too, because the frame it is fetching is needed during playback; it never plays the element, so it cannot become a second clock.
 
    *Why a second early.* A `currentTime` assignment resolves in roughly 30 to 120 ms in WebView2 (spec 6.5, and the reason Task 6's output clock is element-slaved rather than a wall clock), so an element asked for the outgoing tail at the boundary would still be showing a stale frame for the first frames of the dissolve, which is where the blend is most visible. `preseekAt` widens its window by `PRESEEK_LEAD_MS` (1000) at the front for exactly that, and keeps answering the same instant through the whole dissolve, so the effect re-runs harmlessly and the 50ms guard turns every repeat into a no-op. The instant itself is the last output millisecond of the outgoing clip mapped back to source - the same one the export latches. See `../../stage/clips/clipDissolve.md`.

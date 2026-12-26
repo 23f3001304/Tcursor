@@ -1,183 +1,139 @@
-/* Shared editor controls, restyled for the panel pass (2026-09-13 panel-design benchmark).
-   Imported once by `Controls.tsx`, which every panel and inspector goes through.
+/* The controls every page of the sidebar is built from.
 
-   Three rules run through everything below:
-     1. Surfaces read by LIGHTNESS, not strokes. A control rests on --e-raised, hovers one step
-        lighter (--e-raised-hi), and a groove or well drops to --e-bg. No control in this file
-        carries a 1px border any more; the rules that did were deleted from editor.css.
-     2. ONE accent (--e-primary), used only for an on/selected state - the Switch's engaged track,
-        a selected option's tick. Colour swatches are the one exception and keep a neutral --e-fg
-        ring: their content IS colour, so a red ring would fight what it is marking.
-     3. One motion language: press spring (Motion, scale .96), hover lift y -1, everything else a
-        tween at or under 160ms. Nothing here animates a layout property in CSS.
-     4. 24px is the floor for anything you can click, drag or type into (usability pass,
-        2026-09-13). The readout button, its edit field, the slider's own hit strip and the switch
-        track were all 19-23px and are now 24; nothing in this sheet is smaller.
-     5. The laptop density pass (2026-09-15) put every height and font-size in this sheet onto the
-        editor's `--e-ctl-*`/`--e-text-*` rungs, which are `calc()`s of `--e-density`. Rule 4 wins
-        over that: `--e-ctl-xs` is a flat 24px and `--e-ctl-sm` is clamped to it, so a laptop takes
-        type and padding away and never a hit target. Two controls opt OUT of scaling entirely,
-        because TypeScript mirrors their geometry for pointer maths and the two would desync: the
-        Slider (`.e-slider-rail`/`-thumb`, Slider.tsx's `THUMB = 14`) and the Switch (`.sw`/
-        `.sw-thumb`, whose thumb `left` Switch.tsx animates between a literal 3 and 20). */
-/* The hover step above --e-raised (`--e-raised-hi`) is the same 3-4% lightness jump the elevation
-   system uses between --e-surface and --e-surface-alt, so hover reads as "one plane up", not as a
-   tint. It is declared with the rest of the palette in editor.css - one per theme, since "up" from
-   an already-white light --e-raised is a step DOWN in lightness. */
+   A control you set is a well (pressed in), a control you press is lifted. One blue means "on". The
+   name and the value of a slider live inside it, so a page is a short stack of 36px rows. */
 
-/* ---- Slider ------------------------------------------------------------------------------
-   The rail is a groove (one plane DOWN, --e-bg) so the filled part reads as substance in a
-   channel rather than a bar on a bar; the thumb is the only raised thing and carries the shadow. */
-/* Inset by half the 14px thumb on each side (Slider.tsx's THUMB mirrors the number for its pointer
-   math), so a thumb parked at 0 or at the maximum sits inside the control instead of half over the
-   panel's edge, where an `overflow: hidden` ancestor clipped it (owner's screenshots, 2026-09-14). */
-.e-slider-rail { width: calc(100% - 14px); margin: 0 7px; height: 4px; border-radius: 999px; background: var(--e-bg); position: relative; }
-.e-slider-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }
-.e-slider-thumb { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px;
-  border-radius: 50%; background: var(--e-fg); border: none;
-  box-shadow: var(--e-shadow-thumb); }
-
-/* ---- Slider readout (SliderValue.tsx) ------------------------------------------------------
-   Name left, value right, on the label's own row. The value is a button until clicked, then an
-   input: same box either way, so committing does not shift the row. */
+.e-slide { position: relative; height: 36px; border-radius: var(--e-r); background: var(--e-well);
+  box-shadow: var(--e-well-edge); overflow: hidden; touch-action: none; cursor: ew-resize; }
+.e-slide-track { position: absolute; inset: 0; border-radius: inherit; }
+.e-slide-track:focus-visible { outline-offset: -2px; }
+.e-slide-track i { position: absolute; top: 0; bottom: 0; border-radius: var(--e-r) 4px 4px var(--e-r);
+  background: linear-gradient(color-mix(in srgb, var(--e-step) 24%, transparent), color-mix(in srgb, var(--e-step) 13%, transparent));
+  box-shadow: 0 1px 0 rgb(255 255 255 / .16) inset; transition: background-color 160ms; }
+.e-slide-track b { position: absolute; right: 5px; top: 10px; bottom: 10px; width: 3px; border-radius: 2px;
+  background: var(--e-fg); transition: top 160ms, bottom 160ms; }
+.e-slide:hover .e-slide-track b, .e-slide.held .e-slide-track b { top: 7px; bottom: 7px; }
+.e-slide.held .e-slide-track i { background-color: color-mix(in srgb, var(--e-step) 8%, transparent); }
+.e-slide.off { opacity: .45; cursor: default; }
+.e-slide.bare { height: 24px; border-radius: 12px; }
+.e-slide .e-fl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 0 7px 0 12px; pointer-events: none; }
 .e-fl-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.e-val { flex: none; height: var(--e-ctl-xs); padding: 0 5px; border: none; border-radius: calc(6px * var(--e-density));
-  background: transparent; color: var(--e-fg); font: inherit; font-size: var(--e-text-hint-size); font-weight: 560;
-  font-variant-numeric: tabular-nums; letter-spacing: -0.01em; text-align: right;
-  transition: background-color .14s ease; }
-.e-val:hover:not(:disabled) { background: var(--e-raised); }
-.e-val:disabled { color: var(--e-dim); cursor: default; }
-.e-val-edit { flex: none; width: calc(74px * var(--e-density)); height: var(--e-ctl-xs); padding: 0 5px;
-  box-sizing: border-box; border: none; border-radius: calc(6px * var(--e-density)); background: var(--e-bg);
-  color: var(--e-fg); font: inherit; font-size: var(--e-text-hint-size); font-weight: 560; font-variant-numeric: tabular-nums; text-align: right; }
+.e-val, .e-val-edit { height: 24px; padding: 0 5px; border: 0; border-radius: var(--e-r-xs); background: none; color: var(--e-fg);
+  font: inherit; font-weight: 560; text-align: right; pointer-events: auto; cursor: text; }
+.e-val:hover:not(:disabled) { background: var(--e-fill-2); }
+.e-val:disabled { cursor: default; }
+.e-val-edit { width: 78px; background: var(--e-well-hi); outline: 0; user-select: text; }
 
-/* ---- Segmented (Segmented.tsx) -------------------------------------------------------------
-   Exclusive states, all of them visible: a sunken track with one raised slot that glides between
-   segments (Motion `layoutId`, dropped under reduced motion). The slot is the ONLY raised plane
-   here - an accent fill would spend the one accent on something that is not a selection marker. */
-.e-segmented { display: flex; gap: 2px; padding: 3px; border-radius: var(--e-r);
-  background: var(--e-bg); width: 100%; box-sizing: border-box; }
-.e-segment { position: relative; flex: 1; min-width: 0; height: var(--e-ctl-sm); padding: 0 6px; border: none;
-  background: transparent; color: var(--e-mut); border-radius: 7px; cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  transition: color .14s ease; }
-.e-segment:hover:not(.on) { color: var(--e-fg); }
-.e-segment.on { color: var(--e-fg); }
-.e-segment-slot { position: absolute; inset: 0; border-radius: 7px; background: var(--e-raised);
-  box-shadow: var(--e-inset-hi), var(--e-shadow-1); }
-.e-segment-label { position: relative; z-index: 1; font-size: var(--e-text-hint-size); font-weight: 540;
-  letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.e-segmented { display: flex; padding: 3px; border-radius: var(--e-r); background: var(--e-well); box-shadow: var(--e-well-edge); }
+.e-segment { position: relative; flex: 1 1 auto; min-width: 0; height: 26px; padding: 0 8px; border: 0; border-radius: 7px;
+  background: none; color: var(--e-mut); font-size: 12px; transition: color 120ms; }
+.e-segment:hover, .e-segment.on { color: var(--e-fg); }
+.e-segment-slot { position: absolute; inset: 0; border-radius: 7px; background: var(--e-slot); box-shadow: var(--e-slot-edge); }
+.e-segment-label { position: relative; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ---- Picker --------------------------------------------------------------------------------
-   Kept for long lists only (models, packs, easing curves); 2-to-4 exclusive states use Segmented
-   above. Closed button and menu are both raised planes with no stroke; the chosen option is a
-   3px accent tick rather than a filled row, so the menu stays quiet while scanning it. */
-.e-picker-btn { width: 100%; height: var(--e-ctl-md); background: var(--e-raised); border: none;
-  border-radius: var(--e-r); padding: 0 calc(11px * var(--e-density)); display: flex; align-items: center;
-  justify-content: space-between; gap: var(--e-sp-1); cursor: pointer; color: var(--e-fg);
-  font-family: inherit; font-size: var(--e-text-body-size); font-weight: 500;
-  text-align: left; outline: none; box-sizing: border-box; box-shadow: var(--e-inset-hi);
-  transition: background-color .14s ease; }
+.e-cards { display: grid; gap: 8px; }
+.e-cards button { display: grid; gap: 5px; align-content: start; min-width: 0; padding: 0; border: 0; border-radius: var(--e-r); background: none;
+  color: var(--e-mut); font-size: 12px; line-height: 16px; text-align: center; transition: color 120ms; }
+.e-cards button:hover, .e-cards [aria-checked="true"] { color: var(--e-fg); }
+.e-card-art { position: relative; display: grid; place-items: center; height: 46px; border-radius: var(--e-r);
+  background: var(--e-fill); box-shadow: var(--e-lift); transition: background-color 120ms; }
+.e-cards button:hover .e-card-art { background-color: var(--e-fill-2); }
+.e-card-art > b { position: absolute; inset: -3px; border-radius: 13px; border: 2px solid var(--e-pick); box-shadow: 0 4px 14px rgb(0 0 0 / .28); pointer-events: none; }
+.e-card-name { margin-inline: -4px; overflow-wrap: anywhere; text-wrap: balance; }
+.e-card-art strong { font-size: 15px; font-weight: 640; color: var(--e-fg); }
+
+.e-cards.bare .e-card-art { height: auto; aspect-ratio: 1.5; }
+.e-card-pic { position: absolute; inset: 0; border-radius: inherit; background-size: cover; background-position: center; overflow: hidden;
+  box-shadow: 0 1px 0 rgb(255 255 255 / .24) inset, 0 0 0 1px var(--e-line) inset; }
+.e-card-own { display: grid; place-content: center; justify-items: center; gap: 2px; color: var(--e-mut); font-size: 12px; line-height: 16px; transition: color 120ms; }
+.e-cards button:hover .e-card-own { color: var(--e-fg); }
+.e-card-any { position: relative; display: block; }
+.e-card-any input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.e-card-any:focus-within { outline: 2px solid var(--e-primary); outline-offset: 2px; border-radius: var(--e-r); }
+.e-card-any:hover .e-card-own { color: var(--e-fg); }
+.e-err { margin: 0; color: var(--e-err-fg); }
+.e-shelf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.e-shelf-all { display: flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0; border: 0; border-radius: var(--e-r-sm); background: none;
+  color: var(--e-mut); font: inherit; font-size: 12px; transition: background-color 120ms, color 120ms; }
+.e-shelf-all:hover { background: var(--e-fill); color: var(--e-fg); }
+.e-shelf-name { font-size: 12px; line-height: 16px; color: var(--e-mut); }
+.e-colors { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; padding: 0 6px 0 12px; border-radius: var(--e-r); background: var(--e-fill); }
+.e-colors > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.e-colors > div { display: flex; align-items: center; gap: 8px; flex: none; }
+.e-colors.off { opacity: .5; }
+.e-dot { position: relative; width: 24px; height: 24px; flex: none; padding: 0; border: 0; border-radius: 12px; box-shadow: 0 0 0 1px var(--e-line-strong) inset, var(--e-shadow-dot); }
+.e-dot[aria-checked="true"], .e-dot.any.on { box-shadow: 0 0 0 2px var(--e-surface), 0 0 0 4px var(--e-pick); }
+.e-dot.any { display: grid; place-items: center; overflow: hidden; color: var(--e-mut); background: var(--e-fill-2); }
+.e-dot.any input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; }
+.e-dot.any:focus-within { outline: 2px solid var(--e-primary); outline-offset: 2px; }
+
+.e-swrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; padding: 6px 10px 6px 12px;
+  border-radius: var(--e-r); background: var(--e-fill); }
+.e-swrow > span { min-width: 0; }
+.e-swrow small { display: block; font-size: 12px; line-height: 16px; color: var(--e-mut); }
+.e-swrow.off { opacity: .5; }
+.sw { position: relative; flex: none; width: 36px; height: 22px; padding: 0; border: 0; border-radius: 11px;
+  background: var(--e-fill-3); box-shadow: 0 1px 3px rgb(0 0 0 / .22) inset; transition: background-color 180ms; }
+.sw.on { background: var(--e-solid); }
+.sw:disabled { opacity: .5; }
+.sw-thumb { position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 9px; background: var(--e-knob); box-shadow: var(--e-knob-edge); }
+
+.e-times { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.e-time-field { display: grid; gap: 4px; min-width: 0; font-size: 12px; line-height: 16px; color: var(--e-mut); }
+.e-time-field input, .e-input { width: 100%; height: 34px; padding: 0 11px; border: 0; border-radius: var(--e-r); background: var(--e-well);
+  box-shadow: var(--e-well-edge); color: var(--e-fg); font: inherit; font-size: 13px; user-select: text; }
+textarea.e-input { height: auto; padding: 8px 11px; line-height: 20px; resize: none; }
+
+.e-more { min-width: 0; }
+.e-more-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 36px; padding: 0 12px; border: 0;
+  border-radius: var(--e-r); background: var(--e-fill); color: var(--e-fg); font: inherit; scroll-margin-top: 8px; transition: background-color 120ms, color 120ms; }
+.e-more-btn:hover { background: var(--e-fill-2); }
+.e-more-chev { display: grid; }
+.e-more-body { overflow: hidden; margin: 0 -3px; }
+.e-more-inner { display: grid; gap: 8px; padding: 8px 3px 4px; }
+
+.e-picker-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 36px; padding: 0 12px; border: 0;
+  border-radius: var(--e-r); background: var(--e-fill); box-shadow: var(--e-lift); color: var(--e-fg); font: inherit; text-align: left; transition: background-color 120ms; }
 .e-picker-btn > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.e-picker-btn:hover { background: var(--e-raised-hi); }
-/* The menu is PORTALLED to the editor root and positioned in viewport coordinates by
-   `popoverPlace.ts` (`Picker.tsx` writes `left`/`top`/`width` inline), so it can open near the foot
-   of a scrolling panel, inside `.e-panel-slot` or inside the inspector column - all three used to
-   clip it - and flips upward when the window has no room below. z-index has to clear the modals
-   (100): three dialogs hold Pickers of their own. */
-.e-picker-menu { background: var(--e-raised); border-radius: var(--e-r); box-shadow: var(--e-shadow-2);
-  z-index: 130; }
-.e-picker-opt { position: relative; width: 100%; min-height: calc(30px * var(--e-density)); box-sizing: border-box;
-  padding: calc(6px * var(--e-density)) var(--e-sp-1) calc(6px * var(--e-density)) var(--e-sp-2);
-  display: flex; align-items: center; background: transparent; color: var(--e-mut); border: none;
-  border-radius: calc(7px * var(--e-density)); cursor: pointer; font-family: inherit;
-  font-size: var(--e-text-body-size); font-weight: 500;
-  text-align: left; transition: background-color .14s ease, color .14s ease; }
-.e-picker-opt:hover { background: var(--e-raised-hi); color: var(--e-fg); }
-.e-picker-opt.on { color: var(--e-fg); font-weight: 600; }
-.e-picker-opt.on::before { content: ""; position: absolute; left: 3px; top: 8px; bottom: 8px; width: 3px;
-  border-radius: 2px; background: var(--e-primary); }
-/* One short capability word after a label (AiPanel's "Vision"): a quiet chip, never louder than
-   the name it qualifies. `margin-right: auto` keeps it beside the label in the closed button,
-   whose `space-between` would otherwise strand it halfway to the chevron. */
-.e-picker-badge { flex: none; margin-left: 6px; margin-right: auto; padding: 1px 6px;
-  border-radius: 999px; background: var(--e-raised-hi); color: var(--e-mut);
-  font-size: calc(10px * var(--e-density)); font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+.e-picker-btn:hover { background: var(--e-fill-2); }
+.e-picker-menu { z-index: 130; padding: 6px; border-radius: var(--e-r-lg); background: var(--e-pop); backdrop-filter: blur(26px) saturate(1.5);
+  box-shadow: var(--e-edge), var(--e-drop-pop); scrollbar-width: thin; }
+.e-picker-opt { display: flex; align-items: center; width: 100%; min-height: 32px; padding: 5px 10px; border: 0; border-radius: var(--e-r-sm);
+  background: none; color: var(--e-fg); font: inherit; text-align: left; }
+.e-picker-opt:hover { background: var(--e-fill-2); }
+.e-picker-opt.on { background: var(--e-solid); color: var(--e-on-fill); }
+.e-picker-badge { flex: none; margin: 0 auto 0 6px; padding: 0 6px; border-radius: var(--e-r-xs); background: var(--e-fill-2); color: var(--e-mut); font-size: 12px; line-height: 18px; }
 .e-picker-opt .e-picker-badge { margin-right: 0; }
-.e-picker-menu::-webkit-scrollbar { width: 11px; }
-.e-picker-menu::-webkit-scrollbar-track { background: transparent; }
-.e-picker-menu::-webkit-scrollbar-thumb { background: var(--e-dim); border-radius: 999px;
-  border: 3px solid var(--e-raised); background-clip: padding-box; min-height: 40px; }
-.e-picker-menu:hover::-webkit-scrollbar-thumb { background: var(--e-mut); background-clip: padding-box; }
+.e-picker-opt.on .e-picker-badge { background: rgb(255 255 255 / .22); color: var(--e-on-fill); }
 
-/* ---- Switch --------------------------------------------------------------------------------
-   The engaged track is where this sheet spends its one accent. Switch.tsx keeps only the thumb's
-   animated `left` inline, so the hover rule below is not fighting an inline `background`. */
-.sw { position: relative; width: 40px; height: 24px; flex: none; padding: 0; border: none;
-  border-radius: 999px; background: var(--e-raised); box-shadow: var(--e-inset-hi);
-  display: inline-flex; align-items: center; cursor: pointer;
-  transition: background-color .16s ease; }
-.sw:hover:not(.on):not(:disabled) { background: var(--e-raised-hi); }
-.sw.on { background: var(--e-primary); }
-.sw:disabled { opacity: .45; cursor: default; }
-.sw-thumb { position: absolute; width: 17px; height: 17px; border-radius: 50%; background: var(--e-fg);
-  box-shadow: var(--e-shadow-sw); }
-.sw.on .sw-thumb { background: var(--e-on-fill); }
+.e-numfield { display: flex; align-items: center; width: 100%; height: 36px; padding: 0 4px; border: 0; border-radius: var(--e-r); background: var(--e-well); box-shadow: var(--e-well-edge); }
+.e-numstep { background: none; opacity: .7; transition: background-color 120ms, opacity 120ms; }
+.e-numstep:hover:not(:disabled) { background: var(--e-fill-2); opacity: 1; }
+.e-numstep:disabled { opacity: .3; }
 
-/* ---- NumberField ---------------------------------------------------------------------------- */
-.e-numfield { display: flex; align-items: center; background: var(--e-raised); border: none;
-  border-radius: var(--e-r); height: var(--e-ctl-md); padding: 0 4px; width: 100%; box-sizing: border-box;
-  box-shadow: var(--e-inset-hi); transition: background-color .14s ease; }
-.e-numfield:hover { background: var(--e-raised-hi); }
-.e-numstep { background: transparent; opacity: .55; cursor: pointer;
-  transition: background-color .12s ease, opacity .12s ease, transform .1s ease; }
-.e-numstep:hover:not(:disabled) { background: var(--e-bg); opacity: 1; }
-.e-numstep:active:not(:disabled) { transform: scale(.88); }
-.e-numstep:disabled { opacity: .22; cursor: default; }
-
-/* ---- Swatches -------------------------------------------------------------------------------
-   Three variants, one selection language: a neutral --e-fg ring with a --e-bg gap. Neutral, not
-   the accent, because these buttons ARE colours (see rule 2 at the top of this file). */
-.e-preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--e-ctl-md), 1fr)); gap: var(--e-sp-1); }
-.e-preset-circle, .e-accent-circle, .e-swatch-sm { border: none; outline: none; padding: 0; cursor: pointer;
-  border-radius: 50%; box-shadow: var(--e-inset-hi), var(--e-shadow-dot);
-  transition: transform .14s ease, box-shadow .14s ease; }
+.e-preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 8px; }
+.e-preset-circle, .e-accent-circle, .e-swatch-sm { padding: 0; border: 0; border-radius: 50%; box-shadow: 0 1px 0 rgb(255 255 255 / .28) inset, 0 0 0 1px var(--e-line) inset, var(--e-shadow-dot); transition: box-shadow 140ms; }
 .e-preset-circle { width: 100%; aspect-ratio: 1; }
-.e-accent-circle, .e-swatch-sm { width: var(--e-ctl-xs); height: var(--e-ctl-xs); }
-.e-preset-circle:hover, .e-accent-circle:hover, .e-swatch-sm:hover:not(:disabled) { transform: translateY(-1px); }
-.e-preset-circle:active, .e-accent-circle:active, .e-swatch-sm:active { transform: translateY(0); }
-.e-preset-circle.on, .e-accent-circle.on, .e-swatch-sm.on {
-  box-shadow: 0 0 0 2px var(--e-surface), 0 0 0 4px var(--e-fg); }
-.e-accent-list, .e-swatch-row { display: flex; flex-wrap: wrap; gap: calc(10px * var(--e-density)); }
-/* Inside a two-up column (`.e-two`, ~139px at the 320px panel) five 24px dots at a 10px gap are
-   160px, so the fifth wrapped alone under the row (owner's screenshot, 2026-09-14): 22px dots at
-   6px are 134px and the row stays one line. */
-.e-two .e-swatch-row { gap: 6px; }
-.e-two .e-swatch-sm { width: calc(22px * var(--e-density)); height: calc(22px * var(--e-density)); }
-.e-swatch-sm:disabled { opacity: .4; cursor: default; }
+.e-accent-circle, .e-swatch-sm { width: 24px; height: 24px; }
+.e-preset-circle.on, .e-accent-circle.on, .e-swatch-sm.on { box-shadow: 0 0 0 2px var(--e-surface), 0 0 0 4px var(--e-pick); }
+.e-accent-list, .e-swatch-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.e-swatch-sm:disabled { opacity: .4; }
 
-/* ---- ColorInput -----------------------------------------------------------------------------
-   The native `<input type="color">` trigger dressed as a panel well. The 1px inner ring is not a
-   card border: it is what keeps a near-white colour from bleeding into the plane behind it. */
-.e-colorpick { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
-.e-colorpick input[type="color"] {
-  width: var(--e-ctl-md); height: var(--e-ctl-md); padding: 0; cursor: pointer; background: none; border: none;
-  border-radius: var(--e-r-sm);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--e-step) 14%, transparent), var(--e-shadow-dot);
-  transition: transform .14s ease; }
-.e-colorpick:hover input[type="color"] { transform: translateY(-1px); }
+.e-colorpick { display: grid; gap: 5px; text-align: center; }
+.e-colorpick input[type="color"] { width: 100%; height: 36px; padding: 0; border: 0; border-radius: var(--e-r-sm); background: none; box-shadow: 0 0 0 1px var(--e-line-strong) inset, var(--e-shadow-dot); }
 .e-colorpick input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-.e-colorpick input[type="color"]::-webkit-color-swatch { border: none; border-radius: 7px; }
-.e-colorpick span { font-size: var(--e-text-micro-size); font-weight: var(--e-text-hint-weight); color: var(--e-dim); }
+.e-colorpick input[type="color"]::-webkit-color-swatch { border: 0; border-radius: var(--e-r-sm); }
+.e-colorpick span { font-size: 12px; line-height: 16px; color: var(--e-mut); }
 
-/* ---- Disclosure (Disclosure.tsx) --------------------------------------------------------------
-   One per panel, at its end. No plane and no rule above it: a dim word at section-heading weight,
-   plus a chevron that turns. The body's own top gap sits on `.e-more-inner` so the height tween
-   has nothing but height to animate. */
-.e-more-btn { display: flex; align-items: center; gap: 6px; width: 100%; height: var(--e-ctl-sm); padding: 0;
-  border: none; background: none; cursor: pointer; font: inherit; font-size: var(--e-text-micro-size); font-weight: 600;
-  color: var(--e-dim); text-align: left; transition: color .14s ease; }
-.e-more-btn:hover { color: var(--e-fg); }
-.e-more-chev { display: inline-flex; }
-.e-more-body { overflow: hidden; }
-.e-more-inner { padding-top: calc(14px * var(--e-density)); }
+.e-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; padding: 0 2px; }
+.e-label { margin: 0; font-size: 13px; line-height: 20px; font-weight: 560; }
+.e-note { margin: 0; color: var(--e-mut); }
+.e-note.small { font-size: 12px; line-height: 16px; }
+
+.e-tipwrap { position: relative; display: inline-flex; }
+.e-tip { position: fixed; z-index: 160; display: flex; align-items: center; height: 26px; padding: 0 9px; border-radius: var(--e-r-sm); background: var(--e-pop);
+  box-shadow: var(--e-edge), var(--e-drop-pop); color: var(--e-fg); font-size: 12px; white-space: nowrap; pointer-events: none; }
+
+[data-flash] { animation: e-flash 1.6s ease-out; }
+@keyframes e-flash { 0%, 60% { box-shadow: 0 0 0 2px var(--e-primary), 0 0 24px color-mix(in srgb, var(--e-primary) 45%, transparent); } }

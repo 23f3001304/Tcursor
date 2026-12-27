@@ -2,6 +2,10 @@
 
 Puts a file of the user, or a graphic, on a shelf. An asset is made in a hidden folder beside its place and renamed when it is whole, so a half made one is never seen. When the id is already there, the asset that exists is returned and nothing is made.
 
+## dropped
+
+Files dropped onto the window. See `dropped.md`.
+
 ## files
 
 Pictures and videos, through ffmpeg. See `files.md`.
@@ -89,3 +93,11 @@ pub fn keep(root: &Path, art: &Art, name: &str) -> Result<Asset, String>
 ```
 
 A graphic onto the shelf, together with what it uses. An empty name takes what the graphic `say`s. Names are cut at 60 characters.
+
+## added
+
+```rust
+fn added(root: &Path, src: &Path) -> Result<(Asset, Vec<String>), String>
+```
+
+What `add` does, and also the names of the files beside a model that it took along, without folders.

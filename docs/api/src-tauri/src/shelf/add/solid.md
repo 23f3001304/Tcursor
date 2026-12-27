@@ -28,7 +28,15 @@ A 3D file as it was read, with the files it names.
 pub fn read(src: &Path, bytes: &[u8]) -> Result<Whole, String>
 ```
 
-Reads the file and everything it names from the folder it lies in.
+Reads the file and everything it names from the folder it lies in. A file that is not in the folder the model says is looked for right beside it: whoever drops the files loses their folders.
+
+## Whole::names
+
+```rust
+pub fn names(&self) -> Vec<String>
+```
+
+The names of the files beside it, without folders.
 
 ## Whole::number
 

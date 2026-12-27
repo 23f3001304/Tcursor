@@ -74,6 +74,8 @@ pub fn run() {
             edit::art::commands::graphic_icons,
             shelf::commands::asset_list,
             shelf::commands::asset_add,
+            shelf::commands::asset_lay,
+            shelf::commands::asset_dropped,
             shelf::commands::asset_keep,
             shelf::commands::asset_rename,
             shelf::commands::asset_remove,

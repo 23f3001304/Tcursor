@@ -58,6 +58,14 @@ export const assetAdd = (path: string): Promise<Asset>
 
 Adds a file.
 
+## assetDrop
+
+```ts
+export async function assetDrop(files: readonly File[]): Promise<{ assets: Asset[]; missed: string | null }>
+```
+
+Sends the bytes of dropped files, one after the other, and then adds all of them together.
+
 ## assetKeep
 
 ```ts

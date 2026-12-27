@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { assetStill, graphicOf, graphicStill } from "../../../../shared/art/ready";
 import { mixOf } from "../../../../shared/looks/catalog";
 import { textStill } from "../../../../shared/words/recipes";
@@ -25,7 +25,8 @@ export function useStills({
 
 function looksIn(t: Thing): string[] {
   if (t.id === "mix") return (mixOf(t.look!)?.parts ?? []).slice(0, MOST_STRIPS).map((q) => q.look);
-  if (t.art?.like) return [graphicOf(t.art.like) ? graphicStill(t.art.like) : assetStill(t.art.like)];
+  if (t.art?.like)
+    return [graphicOf(t.art.like) ? graphicStill(t.art.like, t.art.style) : assetStill(t.art.like)];
   return [t.made?.still ?? (t.like ? textStill("text", t.like) : t.look!)];
 }
 
@@ -33,6 +34,9 @@ export function StillArt({ looks: keys, mark, pics }: { looks: string; mark: Mar
   const at = useRef<HTMLSpanElement>(null);
   const looks = useMemo(() => keys.split(" "), [keys]);
   const ready = useSyncExternalStore(pics.subscribe, () => looks.filter((k) => pics.get(k)).length);
+  // In another style the old picture stays until the new one is there.
+  const [shown, setShown] = useState<readonly string[]>([]);
+  if (ready === looks.length && shown !== looks) setShown(looks);
   useEffect(() => {
     let was = false;
     const show = (seen: boolean) => {
@@ -48,7 +52,9 @@ export function StillArt({ looks: keys, mark, pics }: { looks: string; mark: Mar
   return (
     <span ref={at} className="e-lookart" aria-hidden>
       <Glyph of={mark} size={22} />
-      {ready === looks.length && looks.map((k) => <i key={k} style={{ backgroundImage: pics.get(k) }} />)}
+      {shown.map((k) => (
+        <i key={k} style={{ backgroundImage: pics.get(k) }} />
+      ))}
     </span>
   );
 }

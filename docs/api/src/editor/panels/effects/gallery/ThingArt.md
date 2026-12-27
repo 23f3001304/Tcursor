@@ -16,7 +16,7 @@ The pictures of this project (`stills.ts`), drawn from the frame at the playhead
 export function StillArt({ looks, mark, pics }: { looks: string; mark: Mark; pics: Stills }): JSX.Element
 ```
 
-The pictures the engine draws for these keys, with a space between them. The page of a free text uses it for styles, textures and motions.
+The pictures the engine draws for these keys, with a space between them. The page of a free text uses it for styles, textures and motions. When the keys change, as they do with another style of graphics, the old picture stays until the new one is there.
 
 ## ThingArt
 

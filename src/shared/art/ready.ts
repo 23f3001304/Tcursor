@@ -46,5 +46,6 @@ export const GRAPHIC_GROUPS = [
 export const graphicOf = (key: string): ReadyGraphic | undefined => GRAPHICS.find((g) => g.key === key);
 
 // The names under which the engine draws a picture of one (`look_stills`).
-export const graphicStill = (key: string): string => `${GRAPHIC}/${key}`;
+export const graphicStill = (key: string, style?: string | null): string =>
+  [GRAPHIC, key, style].filter(Boolean).join("/");
 export const assetStill = (id: string): string => `asset/${id}`;

@@ -1,3 +1,4 @@
+pub mod dropped;
 mod files;
 mod own;
 mod solid;
@@ -96,6 +97,11 @@ fn stem(file: &Path) -> String {
 
 // Puts a file of the user on the shelf in `root`.
 pub fn add(root: &Path, src: &Path) -> Result<Asset, String> {
+    added(root, src).map(|(a, _)| a)
+}
+
+// The asset, and the names of the files beside it that it took along.
+fn added(root: &Path, src: &Path) -> Result<(Asset, Vec<String>), String> {
     let ext = src
         .extension()
         .map(|e| e.to_string_lossy().to_ascii_lowercase());
@@ -118,7 +124,8 @@ pub fn add(root: &Path, src: &Path) -> Result<Asset, String> {
         added_ms: now_ms(),
         ..Asset::default()
     };
-    match ext.as_str() {
+    let mut beside = Vec::new();
+    let made = match ext.as_str() {
         "svg" => {
             let drawn = svg::read(&String::from_utf8_lossy(&bytes))?;
             let art = Art {
@@ -136,6 +143,7 @@ pub fn add(root: &Path, src: &Path) -> Result<Asset, String> {
         e if MOVING.contains(&e) => put(root, a, |dir, a| moving(dir, src, e, a)),
         e if SOLID.contains(&e) => {
             let whole = Whole::read(src, &bytes)?;
+            beside = whole.names();
             let id = format!("{}-{:08x}", slug(&name), whole.number(number(&bytes)));
             put(root, Asset { id, ..a }, |dir, a| {
                 solid(dir, src, &bytes, whole, a)
@@ -150,7 +158,8 @@ pub fn add(root: &Path, src: &Path) -> Result<Asset, String> {
             MOVING.join(", "),
             SOLID.join(", ")
         )),
-    }
+    };
+    made.map(|a| (a, beside))
 }
 
 // Puts a graphic on the shelf in `root`, together with what it uses.

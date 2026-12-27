@@ -25,8 +25,12 @@ pub(crate) struct Card {
 const TEXT_SECS: f32 = 4.0;
 const ASSET_SECS: f32 = 5.0;
 
-fn drawn(like: &str, secs: f32) -> Option<Card> {
-    let art = art::patched(&Art::default(), &json!({ "like": like })).ok()?;
+fn drawn(like: &str, style: Option<&str>, secs: f32) -> Option<Card> {
+    let mut said = json!({ "like": like });
+    if let Some(style) = style {
+        said["style"] = json!(style);
+    }
+    let art = art::patched(&Art::default(), &said).ok()?;
     let mut look = own(GRAPHIC, None, None);
     look.art = Some(Box::new(art));
     Some(Card {
@@ -123,8 +127,8 @@ pub(crate) fn card(key: &str) -> Option<Card> {
             })
         }
         (FREE_TEXT, Some(kind), Some(key)) => text_card(kind, key),
-        (GRAPHIC, Some(key), None) => drawn(key, ready_graphic(key)?.secs),
-        ("asset", Some(id), None) => drawn(id, asset(id).map(|_| ASSET_SECS)?),
+        (GRAPHIC, Some(key), style) => drawn(key, style, ready_graphic(key)?.secs),
+        ("asset", Some(id), None) => drawn(id, None, asset(id).map(|_| ASSET_SECS)?),
         (key, None, None) => {
             let e = entry(key).filter(|e| e.place != Place::Blur)?;
             Some(Card {

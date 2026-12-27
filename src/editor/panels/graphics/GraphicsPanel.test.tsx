@@ -12,13 +12,17 @@ import { aboutAsset } from "./yours/aboutAsset";
 
 let mine: Asset[];
 let files: string[] | null;
+const asked: string[] = [];
 const asset = (id: string, name: string, over: Partial<Asset> = {}): Asset => ({
   ...{ id, name, kind: "picture", size: [100, 100], frames: 1, fps: 0, parts: [], moves: [] },
   ...{ from: "", added_ms: 0, thumb: null },
   ...over,
 });
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: async () => files }));
-vi.mock("../../../shared/ipc", async (all) => ({ ...(await all<object>()), lookStills: async () => [] }));
+vi.mock("../../../shared/ipc", async (all) => ({
+  ...(await all<object>()),
+  lookStills: async (_f: string, _t: number, looks: string[]) => (asked.push(...looks), []),
+}));
 vi.mock("../../../shared/ipc/graphics", async (all) => ({
   ...(await all<object>()),
   assetList: async () => mine,
@@ -26,6 +30,12 @@ vi.mock("../../../shared/ipc/graphics", async (all) => ({
     if (path.endsWith(".txt")) return Promise.reject("A text file is no picture.");
     return asset(path, path.replace(/^.*\/|\.\w+$/g, ""));
   },
+  assetDrop: async (all: File[]) => ({
+    assets: all
+      .filter((f) => !f.name.endsWith(".txt"))
+      .map((f) => asset(f.name, f.name.replace(/\.\w+$/, ""))),
+    missed: all.some((f) => f.name.endsWith(".txt")) ? "A text file is no picture." : null,
+  }),
   assetRename: async (id: string, name: string) => ({ ...mine.find((a) => a.id === id)!, name }),
   assetRemove: async () => {},
 }));
@@ -86,6 +96,8 @@ describe("the graphics page", () => {
     await show();
     const [, , third] = STYLES;
     await press(third.name);
+    await act(() => new Promise((done) => setTimeout(done, 60)));
+    expect(asked).toContain(`graphic/bars/${third.key}`);
     await press("Bars");
     expect(ops[0]).toMatchObject({
       op: "add_look",
@@ -120,6 +132,33 @@ describe("what the user brings", () => {
     await act(async () => all(".e-asset button")[0].click());
     expect(ops[0]).toMatchObject({ op: "add_look", look: "graphic", art: { like: "m" } });
     expect(JSON.stringify(ops)).not.toContain("style");
+  });
+
+  it("takes files from the desktop, and says why one was left out", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const went = (Element.prototype.scrollIntoView = vi.fn());
+    await show();
+    const page = at.querySelector<HTMLElement>(".e-graphics")!;
+    const over = async (type: string, names: [string, string][]) => {
+      const e = new Event(type, { bubbles: true, cancelable: true });
+      const held = names.map(([name, text]) => new File([text], name));
+      Object.assign(e, { dataTransfer: { types: ["Files"], files: held, dropEffect: "none" } });
+      await act(async () => void page.dispatchEvent(e));
+      return e.defaultPrevented;
+    };
+    expect(await over("dragover", [])).toBe(true);
+    expect(page.textContent).toContain("Drop to add");
+    await over("drop", [
+      ["chair.obj", "v 0 0 0"],
+      ["Notes.txt", "hello"],
+      ["Folder", ""],
+    ]);
+    expect(went).toHaveBeenCalled();
+    expect(own()).toEqual(["chair", "Mascot", "Rocket"]);
+    expect(page.textContent).not.toContain("Drop to add");
+    expect(at.querySelector('[role="alert"]')!.textContent).toBe("A text file is no picture.");
+    await over("drop", [["Folder", ""]]);
+    expect(at.querySelector('[role="alert"]')!.textContent).toContain("Folders");
   });
 
   it("takes several files, and one that does not work keeps no other out", async () => {

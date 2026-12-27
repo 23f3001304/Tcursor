@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { graphicOf } from "../../../shared/art/ready";
 import { Item, Picker } from "../../controls/Controls";
 import { useAssets } from "../../hooks/assets/assets";
-import { readStyle, writeStyle } from "../../model/graphic";
+import { dressed, readStyle, writeStyle } from "../../model/graphic";
 import type { ShellProps } from "../../shell/shellProps";
 import { findThings } from "../../timeline/add/findThings";
 import { Pulled } from "../../timeline/add/Pulled";
@@ -18,6 +18,8 @@ import { useShelves } from "../effects/shelves/useShelves";
 import { GRAPHIC_SHELVES, thingsOn, type GraphicShelf } from "./shelves";
 import { StyleRow } from "./style/StyleRow";
 import { AssetShelf } from "./yours/AssetShelf";
+import { useAddFiles } from "./yours/useAddFiles";
+import { useFileDrop } from "./yours/useFileDrop";
 
 const [YOURS, STYLE, ...GROUPS] = GRAPHIC_SHELVES;
 
@@ -28,6 +30,12 @@ export function GraphicsPanel({ p }: { p: ShellProps }) {
   const [style, setStyle] = useState(readStyle);
   const assets = useAssets();
   const pics = useStills(p);
+  const files = useAddFiles();
+  const { over, bind } = useFileDrop((all) => {
+    setQuery("");
+    goTo(YOURS.value);
+    void files.take(all);
+  });
   const made = (thing: Thing, ids: readonly string[]) => {
     if (ids.length && wantsWords(thing)) p.focusWords();
   };
@@ -42,7 +50,7 @@ export function GraphicsPanel({ p }: { p: ShellProps }) {
       name: t.name,
       title: say ?? t.hint,
       sub: say ?? t.hint,
-      art: <ThingArt of={t} pics={pics} />,
+      art: <ThingArt of={dressed(t)} pics={pics} />,
       run: () => void add(t),
       thing: t,
     };
@@ -50,7 +58,7 @@ export function GraphicsPanel({ p }: { p: ShellProps }) {
   const everything = [...assets.map(assetThing), ...GRAPHIC_THINGS];
   const found = query.trim() ? findThings(everything, query) : null;
   return (
-    <div ref={page} className="e-effects e-graphics">
+    <div ref={page} className={`e-effects e-graphics${over ? " over" : ""}`} {...bind}>
       <div className={`e-bar${found ? " wide" : ""}`}>
         <Find value={query} onChange={setQuery} among={everything.length} label="Find a graphic" />
         {!found && <Picker value={here} options={[...GRAPHIC_SHELVES]} onChange={goTo} ariaLabel="Go to" />}
@@ -66,7 +74,14 @@ export function GraphicsPanel({ p }: { p: ShellProps }) {
       ) : (
         <>
           <Shelf of={YOURS.value} name={YOURS.label} count={assets.length || undefined}>
-            <AssetShelf all={assets} pics={pics} carry={carry} onAdd={(t) => void add(t)} />
+            <AssetShelf
+              all={assets}
+              files={files}
+              over={over}
+              pics={pics}
+              carry={carry}
+              onAdd={(t) => void add(t)}
+            />
           </Shelf>
           <Shelf of={STYLE.value} name={STYLE.label}>
             <p>New graphics are added in this style. You can change it on each one later.</p>

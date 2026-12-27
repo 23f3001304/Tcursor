@@ -31,6 +31,13 @@ const first = (a: Asset): Asset => {
 
 export const addAsset = async (path: string): Promise<Asset> => first(await ipc.assetAdd(path));
 
+// Gives back why something was left out, if anything was.
+export async function dropAssets(files: readonly File[]): Promise<string | null> {
+  const { assets, missed } = await ipc.assetDrop(files);
+  assets.forEach(first);
+  return missed;
+}
+
 export const keepGraphic = async (art: Art, name: string): Promise<Asset> =>
   first(await ipc.assetKeep(art, name));
 

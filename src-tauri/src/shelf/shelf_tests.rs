@@ -166,6 +166,42 @@ fn a_model_is_kept_with_what_lies_beside_it_whatever_the_names() {
 }
 
 #[test]
+fn dropped_files_become_assets_and_what_a_model_needs_stays_with_it() {
+    let dir = room("dropped");
+    let (own, wait) = (dir.join("one"), dir.join("wait"));
+    let root = own.join("assets");
+    also(&own);
+    png(&dir.join("wood.png"), 8, 8);
+    png(&dir.join("fox.png"), 8, 8);
+    let body = "mtllib chair.mtl\nv 0 0 0\nv 1 0 0\nv 1 1 0\nvt 0 0\nvt 1 0\nvt 1 1\nusemtl w\nf 1/1 2/2 3/3\n";
+    let files: [(&str, Vec<u8>); 5] = [
+        ("wood.png", std::fs::read(dir.join("wood.png")).unwrap()),
+        ("fox.png", std::fs::read(dir.join("fox.png")).unwrap()),
+        (
+            "chair.mtl",
+            b"newmtl w\nKd 1 1 1\nmap_Kd textures/wood.png\n".to_vec(),
+        ),
+        ("chair.obj", body.into()),
+        ("../out.png", b"no".to_vec()),
+    ];
+    let names = files.each_ref().map(|(n, _)| n.to_string());
+    for (i, (_, bytes)) in files.iter().enumerate() {
+        add::dropped::lay(&wait, i, bytes).unwrap();
+    }
+    let got = add::dropped::take(&root, &wait, &names);
+    let all: Vec<&str> = got.assets.iter().map(|a| a.name.as_str()).collect();
+    assert_eq!(all, ["chair", "fox"]);
+    assert!(got.missed.unwrap().contains("out.png"));
+    assert!(root
+        .join(&got.assets[0].id)
+        .join("model/textures/wood.png")
+        .is_file());
+    assert!(!wait.exists() && !dir.join("out.png").exists());
+    assert!(add::dropped::room("../x").is_err() && add::dropped::room("a1b2").is_ok());
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn a_drawing_with_a_chart_cannot_stand_in_a_stage() {
     let dir = room("paper");
     let root = dir.join("assets");

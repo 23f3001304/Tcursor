@@ -13,24 +13,29 @@ import { ThingArt } from "../../effects/gallery/ThingArt";
 import { LookName } from "../../layout/LookName";
 import { nameError } from "../../layout/named";
 import { aboutAsset } from "./aboutAsset";
-import { useAddFiles } from "./useAddFiles";
+import type { AddFiles } from "./useAddFiles";
 
 const NOT_RENAMED = "The name could not be changed.";
 const NOT_REMOVED = "It could not be removed.";
 
 export function AssetShelf({
   all,
+  files,
+  over,
   pics,
   carry,
   onAdd,
 }: {
   all: readonly Asset[];
+  files: AddFiles;
+  // Files are held above the page.
+  over: boolean;
   pics: Stills;
   carry: Carry;
   onAdd: (t: Thing) => void;
 }) {
   const menu = useMenu();
-  const { busy, error, choose, fail } = useAddFiles();
+  const { busy, error, choose, fail } = files;
   const [naming, setNaming] = useState<string | null>(null);
   const [leaving, setLeaving] = useState<Asset | null>(null);
   const tried = (work: Promise<unknown>, failed: string) =>
@@ -74,11 +79,11 @@ export function AssetShelf({
     <>
       <p>
         {all.length
-          ? "Click one, or drag it onto the timeline. The AI can use them too."
-          : "Add your characters, logos, photos, GIFs, clips, SVG drawings and 3D models. You and the AI can put them in every video."}
+          ? "Click one, or drag it onto the timeline. Drop new files here. The AI can use them too."
+          : "Add your characters, logos, photos, GIFs, clips, SVG drawings and 3D models, or drop them here. You and the AI can put them in every video."}
       </p>
       <Btn kind="soft" disabled={busy} icon={<IconPlus size={15} stroke={2} />} onClick={() => void choose()}>
-        {busy ? "Adding" : "Add files"}
+        {busy ? "Adding" : over ? "Drop to add" : "Add files"}
       </Btn>
       {error && (
         <p className="e-err" role="alert">

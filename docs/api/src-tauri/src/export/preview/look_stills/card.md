@@ -24,7 +24,7 @@ How long the card of an asset runs.
 
 ## drawn
 
-The card of a graphic that begins `like` a key or an id.
+The card of a graphic that begins `like` a key or an id, in another style if one is said.
 
 ## card
 
@@ -37,7 +37,7 @@ Keys:
 - a catalogue key (blur looks give `None`);
 - `made/<key>`: a ready-made effect, on a free text if it works on letters;
 - `free-text/<kind>/<key>` with kind `text`, `style`, `motion` or `texture`: a free text showing that recipe, with the recipe's name as its words. A motion is shown while it comes in, a text where its recipe says it is `best`, the others at the middle;
-- `graphic/<key>`: a ready-made graphic, shown for its own `secs`, the still at 62% of them;
+- `graphic/<key>` and `graphic/<key>/<style>`: a ready-made graphic, in its own or in that style, shown for its own `secs`, the still at 62% of them;
 - `asset/<id>`: something from the shelf, shown the same way for `ASSET_SECS`.
 
 Anything else gives `None`.

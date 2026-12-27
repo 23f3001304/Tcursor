@@ -37,6 +37,18 @@ export interface Asset {
 // What the user keeps for graphics, the newest first. A film has its own copy of what it uses.
 export const assetList = () => invoke<Asset[]>("asset_list");
 export const assetAdd = (path: string) => invoke<Asset>("asset_add", { path });
+
+// Files from the desktop arrive without their paths, so their bytes are sent. All of one drop belong together: a
+// model needs what lies beside it.
+export async function assetDrop(files: readonly File[]): Promise<{ assets: Asset[]; missed: string | null }> {
+  const batch = crypto.randomUUID().replace(/-/g, "");
+  for (const [i, file] of files.entries()) {
+    const headers = { batch, nth: String(i) };
+    await invoke<void>("asset_lay", new Uint8Array(await file.arrayBuffer()), { headers });
+  }
+  return invoke("asset_dropped", { batch, names: files.map((f) => f.name) });
+}
+
 export const assetKeep = (art: Art, name: string) => invoke<Asset>("asset_keep", { art, name });
 export const assetRename = (id: string, name: string) => invoke<Asset>("asset_rename", { id, name });
 export const assetRemove = (id: string) => invoke<void>("asset_remove", { id });

@@ -125,6 +125,7 @@
 .e-sheet i:nth-of-type(2) { height: 100%; }
 .e-sheet i:nth-of-type(3) { height: 70%; }
 .e-cards:has(.e-sheet) .e-card-name { margin-inline: -6px; font-size: 11px; white-space: nowrap; }
+.e-graphics.over { border-radius: var(--e-r-lg); outline: 2px solid var(--e-ring); outline-offset: 6px; }
 .e-graphics .e-gallery button { gap: 2px; text-align: left; }
 .e-graphics .e-gallery .e-card-art { margin-bottom: 4px; }
 .e-graphics .e-gallery .e-card-name { margin: 0; color: var(--e-fg); }

@@ -5,7 +5,7 @@ The shelf Yours of the Graphics page.
 ## AssetShelf
 
 ```tsx
-export function AssetShelf({ all, pics, carry, onAdd }): JSX.Element
+export function AssetShelf({ all, files, over, pics, carry, onAdd }): JSX.Element
 ```
 
 Adds files, and lists what was added with its picture and what there is in it. Each can be renamed, and removed after a question that says what follows. Without any it says what can be added.

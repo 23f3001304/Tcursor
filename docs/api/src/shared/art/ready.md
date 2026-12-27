@@ -61,7 +61,7 @@ One by its key.
 ## graphicStill
 
 ```ts
-export const graphicStill = (key: string): string
+export const graphicStill = (key: string, style?: string | null): string
 ```
 
 The name under which `look_stills` draws a picture of a ready-made one.

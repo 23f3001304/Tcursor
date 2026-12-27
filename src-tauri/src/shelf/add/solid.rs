@@ -20,7 +20,10 @@ impl Whole {
         let name = src.file_name().unwrap_or_default().to_string_lossy();
         let taken: RefCell<Vec<(String, Vec<u8>)>> = RefCell::default();
         let more = |name: &str| {
-            let bytes = std::fs::read(folder.join(name)).ok()?;
+            // Whoever drops the files loses the folders they were in.
+            let near = || Path::new(name).file_name().map(|n| folder.join(n));
+            let bytes = std::fs::read(folder.join(name)).ok();
+            let bytes = bytes.or_else(|| std::fs::read(near()?).ok())?;
             taken.borrow_mut().push((name.to_string(), bytes.clone()));
             Some(bytes)
         };
@@ -29,6 +32,12 @@ impl Whole {
             figure,
             beside: taken.into_inner(),
         })
+    }
+
+    // The names of what lies beside it, without folders.
+    pub fn names(&self) -> Vec<String> {
+        let last = |n: &str| Path::new(n).file_name().map(|n| n.to_string_lossy().into());
+        self.beside.iter().filter_map(|(n, _)| last(n)).collect()
     }
 
     // The number of all files together, so that the same body in a new colour is another asset.

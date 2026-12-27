@@ -30,6 +30,30 @@ pub async fn asset_add(path: String) -> Result<Shown, String>
 
 Puts a file on the shelf (`add/mod.md`).
 
+## Dropped
+
+```rust
+pub struct Dropped { pub assets: Vec<Shown>, pub missed: Option<String> }
+```
+
+What was dropped and is on the shelf now, and why something else is not.
+
+## asset_lay
+
+```rust
+pub async fn asset_lay(request: tauri::ipc::Request<'_>) -> Result<(), String>
+```
+
+One dropped file. Its bytes are the body of the call; the headers `batch` and `nth` say which one it is.
+
+## asset_dropped
+
+```rust
+pub async fn asset_dropped(batch: String, names: Vec<String>) -> Result<Dropped, String>
+```
+
+All files of the batch are there: puts them on the shelf (`add/dropped.md`).
+
 ## asset_keep
 
 ```rust

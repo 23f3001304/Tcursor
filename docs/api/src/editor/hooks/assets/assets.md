@@ -26,6 +26,14 @@ export const addAsset = async (path: string): Promise<Asset>
 
 Adds a file and puts it first.
 
+## dropAssets
+
+```ts
+export async function dropAssets(files: readonly File[]): Promise<string | null>
+```
+
+Adds files that were dropped and puts them first. Gives back why something was left out, if anything was.
+
 ## keepGraphic
 
 ```ts

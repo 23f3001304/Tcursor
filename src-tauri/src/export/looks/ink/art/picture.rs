@@ -8,10 +8,10 @@ use crate::export::looks::ink::pen::Pen;
 use crate::shelf::{self, BEYOND};
 
 // Drawings may hold drawings, but none may hold itself.
-const DEEP: u8 = 4;
+pub const DEEP: u8 = 4;
 
 // The box in the middle of `at` that something of this size takes: inside of it, or over all of it.
-fn placed([w, h]: [f32; 2], [x, y, bw, bh]: Frame, over: bool) -> Frame {
+pub fn placed([w, h]: [f32; 2], [x, y, bw, bh]: Frame, over: bool) -> Frame {
     let [a, b] = [bw / w.max(1e-3), bh / h.max(1e-3)];
     let k = if over { a.max(b) } else { a.min(b) };
     [x + (bw - w * k) / 2.0, y + (bh - h * k) / 2.0, w * k, h * k]

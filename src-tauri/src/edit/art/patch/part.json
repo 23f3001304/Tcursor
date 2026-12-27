@@ -9,6 +9,11 @@
     "kind": "", "data": "", "columns": [""], "focus": [""], "before": "", "after": "", "digits": 0, "sort": true,
     "most": 0, "least": 0, "numbers": true, "names": true, "grid": true, "mark": {"value": 0, "name": ""}, "thick": 0
   },
+  "z": 0, "deep": 0, "stuff": "", "shape": "",
+  "eye": {"turn": 0, "tip": 0, "roll": 0, "zoom": 1, "near": 0, "x": 0, "y": 0, "z": 0},
+  "lamp": {"turn": 0, "up": 0, "strength": 1, "warm": 0, "soft": 0, "rim": 0, "shade": 0},
+  "floor": {"y": 0, "alpha": 0}, "act": "",
+  "joints": {"*": {"x": 0, "y": 0, "z": 0, "turn": 0, "tip": 0, "flip": 0, "scale": 1}},
   "many": {"n": 0, "data": "", "lay": "", "gap": 0, "across": 0, "far": 0},
   "come": {"how": "", "at": 0, "secs": 0, "ease": "", "each": 0, "far": 0},
   "go": {"how": "", "at": 0, "secs": 0, "ease": "", "each": 0, "far": 0},

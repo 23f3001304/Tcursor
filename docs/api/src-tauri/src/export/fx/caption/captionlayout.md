@@ -187,6 +187,14 @@ The caption covering `t_ms`, end EXCLUSIVE; `None` in a gap.
 
 The first caption whose span contains the instant. The exclusive end is what keeps two back-to-back captions from both matching on the shared millisecond.
 
+## room
+
+```rust
+pub fn room(style: &CaptionStyle) -> [f32; 2]
+```
+
+The share of the picture's height that captions of one line take at the top and at the bottom, margin included. Only the side they stand on is above 0, and both are 0 when captions are off. Graphics make room with it.
+
 ## layout
 
 ```rust

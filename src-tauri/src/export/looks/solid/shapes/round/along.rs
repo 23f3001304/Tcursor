@@ -62,6 +62,15 @@ pub fn through(points: &[P3], closed: bool) -> Vec<P3> {
 // A round tube along a curve through the points, for cables, arrows and arms. `thick` is its radius
 // at the start and at the end. Open ends are round, a closed one comes back to its start.
 pub fn tube_along(points: &[P3], thick: [f32; 2], closed: bool) -> Arc<Mesh> {
+    along(points, thick, closed, true)
+}
+
+// The same along straight pieces from point to point, for lines that are fine enough already.
+pub fn pipe(points: &[P3], radius: f32, closed: bool) -> Arc<Mesh> {
+    along(points, [radius; 2], closed, false)
+}
+
+fn along(points: &[P3], thick: [f32; 2], closed: bool, smooth: bool) -> Arc<Mesh> {
     let mut line: Vec<P3> = points
         .iter()
         .filter(|p| p.iter().all(|v| v.is_finite() && v.abs() < 1e4))
@@ -75,10 +84,11 @@ pub fn tube_along(points: &[P3], thick: [f32; 2], closed: bool) -> Arc<Mesh> {
     let thick = thick.map(sound);
     let closed = closed && line.len() > 2;
     let mut key: Vec<f32> = line.iter().flatten().copied().collect();
-    key.extend([thick[0], thick[1], closed as u8 as f32]);
-    kept(8, &key, || match line.len() < 2 {
-        true => Mesh::default(),
-        false => made(&through(&line, closed), thick, closed),
+    key.extend([thick[0], thick[1], closed as u8 as f32, smooth as u8 as f32]);
+    kept(8, &key, || match line.len() {
+        0 | 1 => Mesh::default(),
+        _ if smooth => made(&through(&line, closed), thick, closed),
+        _ => made(&line, thick, closed),
     })
 }
 

@@ -58,25 +58,30 @@ pub fn colour(s: &str) -> Option<(String, f32)> {
         _ => {}
     }
     if low.starts_with('#') {
+        let low = hex(&low)?;
+        let of = |s: &str| u8::from_str_radix(s, 16).ok();
         return match low.len() {
-            4 | 7 => Some((hex(&low)?, 1.0)),
-            5 => Some((hex(&low[..4])?, 1.0)),
-            9 => {
-                let a = u8::from_str_radix(low.get(7..)?, 16).ok()?;
-                Some((hex(&low[..7])?, a as f32 / 255.0))
-            }
+            4 | 7 => Some((low, 1.0)),
+            5 => Some((low[..4].into(), of(&low[4..])? as f32 / 15.0)),
+            9 => Some((low[..7].into(), of(&low[7..])? as f32 / 255.0)),
             _ => None,
         };
     }
     if let Some(inside) = low.strip_prefix("rgb").and_then(|r| r.split_once('(')) {
         let inside = inside.1.trim_end_matches(')').replace('/', " ");
-        let k = if inside.contains('%') { 2.55 } else { 1.0 };
-        let v = numbers(&inside);
-        let [r, g, b] = [v.first()?, v.get(1)?, v.get(2)?].map(|v| (v * k).clamp(0.0, 255.0) as u8);
-        return Some((
-            format!("#{r:02x}{g:02x}{b:02x}"),
-            v.get(3).copied().unwrap_or(1.0),
-        ));
+        // Each of them may be written as a part of a hundred.
+        let read = |s: &str, all: f32| match s.strip_suffix('%') {
+            Some(v) => v.parse::<f32>().ok().map(|v| v / 100.0 * all),
+            None => s.parse().ok(),
+        };
+        let v: Vec<&str> = inside
+            .split(|c: char| c == ',' || c.is_whitespace())
+            .filter(|s| !s.is_empty())
+            .collect();
+        let tone = |i: usize| Some(read(v.get(i)?, 255.0)?.round().clamp(0.0, 255.0) as u8);
+        let (r, g, b) = (tone(0)?, tone(1)?, tone(2)?);
+        let alpha = v.get(3).and_then(|s| read(s, 1.0)).unwrap_or(1.0);
+        return Some((format!("#{r:02x}{g:02x}{b:02x}"), alpha.clamp(0.0, 1.0)));
     }
     named(&low).map(|h| (h, 1.0))
 }

@@ -128,7 +128,7 @@ The pixel size whose grain reaches at least `far` ems around the edge, never lar
 fn keep(&mut self, glyph: Glyph, px: f32, picture: bool) -> Key
 ```
 
-Keeps a letter in the atlas, whether it is drawn at this moment or not. An emoji is kept as a picture and as a shape; `picture` says which of them the key is for.
+Keeps a letter in the atlas, whether it is drawn at this moment or not. An emoji is kept as a picture and as a shape; `picture` says which of them the key is for. A whole picture has no outline, so no shape is kept for it.
 
 ## signs
 

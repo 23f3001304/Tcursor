@@ -4,11 +4,13 @@ pub mod commands;
 mod image;
 mod look;
 mod roots;
+mod solid;
 
 pub use brought::bring;
 pub use image::{image, shadow, Image, BEYOND};
 pub use look::{asset, begin, drawing, forget, missing};
 pub use roots::{also, home, near};
+pub use solid::{model, Figure};
 
 use serde::{Deserialize, Serialize};
 
@@ -21,6 +23,8 @@ pub enum Kind {
     Moving,
     // Parts that can be changed one by one: an SVG, or a graphic that was kept.
     Drawing,
+    // A 3D file: a character, a product or a scene.
+    Model,
 }
 
 // Something the user keeps for graphics. INVARIANT: its id follows from what is in it, so one id means the same
@@ -37,6 +41,8 @@ pub struct Asset {
     pub fps: f32,
     // The names of what can be moved in it.
     pub parts: Vec<String>,
+    // The names of the movements a model brings along.
+    pub moves: Vec<String>,
     // The file it came from.
     pub from: String,
     pub added_ms: u64,
@@ -47,6 +53,7 @@ pub(crate) const PICTURE: &str = "picture.png";
 pub(crate) const THUMB: &str = "thumb.png";
 pub(crate) const FRAMES: &str = "frames";
 pub(crate) const DRAWING: &str = "drawing.json";
+pub(crate) const MODEL: &str = "model";
 
 impl Asset {
     pub fn secs(&self) -> f32 {

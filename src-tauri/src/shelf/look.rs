@@ -1,5 +1,5 @@
 use super::roots::find;
-use super::{Asset, ABOUT, DRAWING};
+use super::{Asset, Kind, ABOUT, DRAWING};
 use crate::edit::art::Art;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -50,11 +50,31 @@ pub fn drawing(id: &str) -> Option<Arc<Art>> {
     known(id).and_then(|k| k.drawing)
 }
 
+// A model on a floor, turning a little so that it is seen to be one.
+fn on_stage(a: &Asset) -> Value {
+    json!({
+        "say": a.name,
+        "size": [1600, 900],
+        "parts": [{
+            "id": "stage", "kind": "stage", "x": 0, "y": 0, "w": 1600, "h": 900,
+            "eye": {"tip": 9}, "floor": {},
+            "parts": [{
+                "id": "model", "kind": "picture", "asset": a.id, "act": a.moves.first().cloned().unwrap_or_default(),
+                "x": 300, "y": 130, "w": 1000, "h": 640,
+                "flip": [[0, -38], [5, 26]], "come": {"how": "pop", "secs": 0.7}
+            }]
+        }]
+    })
+}
+
 // A graphic to begin with: a drawing with all its parts, or a sheet with the picture on it.
 pub fn begin(id: &str) -> Option<Value> {
     let k = known(id)?;
     if let Some(art) = k.drawing {
         return serde_json::to_value(&*art).ok();
+    }
+    if k.asset.kind == Kind::Model {
+        return Some(on_stage(&k.asset));
     }
     Some(json!({
         "say": k.asset.name,
@@ -83,4 +103,5 @@ pub fn forget(id: &str) {
     if let Some(all) = lock.as_mut() {
         all.remove(id);
     }
+    super::solid::forget(id);
 }

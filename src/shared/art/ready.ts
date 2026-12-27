@@ -2,6 +2,7 @@ import charts from "../../../src-tauri/src/edit/art/ready/graphics/charts.json";
 import diagrams from "../../../src-tauri/src/edit/art/ready/graphics/diagrams.json";
 import figures from "../../../src-tauri/src/edit/art/ready/graphics/figures.json";
 import numbers from "../../../src-tauri/src/edit/art/ready/graphics/numbers.json";
+import solids from "../../../src-tauri/src/edit/art/ready/graphics/solids.json";
 import styles from "../../../src-tauri/src/edit/art/ready/styles/styles.json";
 import type { Art } from "./types";
 
@@ -11,7 +12,7 @@ export const GRAPHIC = "graphic";
 export interface ReadyGraphic {
   key: string;
   name: string;
-  group: "numbers" | "charts" | "diagrams" | "figures";
+  group: "numbers" | "charts" | "diagrams" | "figures" | "solids";
   say: string;
   secs: number;
   art: Partial<Art>;
@@ -30,6 +31,7 @@ export const GRAPHICS = [
   ...charts,
   ...diagrams,
   ...figures,
+  ...solids,
 ] as unknown as readonly ReadyGraphic[];
 export const STYLES = styles as unknown as readonly GraphicStyle[];
 
@@ -38,6 +40,7 @@ export const GRAPHIC_GROUPS = [
   { key: "charts", name: "Charts" },
   { key: "diagrams", name: "Diagrams" },
   { key: "figures", name: "Figures" },
+  { key: "solids", name: "3D" },
 ] as const;
 
 export const graphicOf = (key: string): ReadyGraphic | undefined => GRAPHICS.find((g) => g.key === key);

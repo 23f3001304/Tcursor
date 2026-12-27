@@ -34,11 +34,27 @@ fn added(sum: &mut Rgba, of: Rgba, k: f32) {
     (0..4).for_each(|i| sum[i] += of[i] * k);
 }
 
+// A picture that is shown as large as it is, `at` texels from the corner.
+fn copied(of: &Image, at: [usize; 2], [w, h]: [usize; 2]) -> Vec<u8> {
+    let iw = of.size[0];
+    let mut out = vec![0; w * h * 4];
+    let n = iw.min(w.saturating_sub(at[0])) * 4;
+    let rows = out.chunks_exact_mut(w * 4).skip(at[1]);
+    for (line, row) in rows.zip(of.data.chunks_exact(iw * 4)) {
+        line[at[0] * 4..][..n].copy_from_slice(&row[..n]);
+    }
+    out
+}
+
 // A picture at another size: `w` times `h` texels, of which it covers `long` from `from` on.
 pub fn scaled(of: &Image, from: [f32; 2], long: [f32; 2], [w, h]: [usize; 2]) -> Vec<u8> {
     let [iw, ih] = of.size;
     if iw == 0 || ih == 0 || of.data.len() < iw * ih * 4 {
         return vec![0; w * h * 4];
+    }
+    let same = |i: usize| (long[i] - of.size[i] as f32).abs() < 0.01;
+    if same(0) && same(1) && from.iter().all(|v| *v <= 0.0 && v.fract() == 0.0) {
+        return copied(of, from.map(|v| -v as usize), [w, h]);
     }
     let across: Vec<Vec<(usize, f32)>> = (0..w)
         .map(|x| under(x, from[0], long[0], iw).collect())

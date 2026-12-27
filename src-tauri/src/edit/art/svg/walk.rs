@@ -253,8 +253,10 @@ pub fn drawn(svg: &Node) -> Result<Drawn, String> {
         let side = |key: &str, or: f32| svg.number(key).filter(|v| *v > 0.0).unwrap_or(or);
         [0.0, 0.0, side("width", 300.0), side("height", 150.0)]
     });
-    // Small drawings are made larger, so that their numbers stay easy to change.
-    let k = (800.0 / wide.max(high)).max(1.0).min(SIDES.1);
+    // Small drawings are made larger, so that their numbers stay easy to change, and huge ones as large as a sheet
+    // can be.
+    let side = wide.max(high);
+    let k = (800.0 / side).max(1.0).min(SIDES.1 / side);
     let m = [k, 0.0, 0.0, k, -x * k, -y * k];
     let d = Dress::default().with(&said(svg, &w.rules));
     let parts = w.many(&svg.nodes, &d, &m, 0);

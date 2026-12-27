@@ -26,6 +26,14 @@ pub fn fill(&mut self, at: [f32; 4], round: f32, p: impl Into<Paint>)
 
 A filled box with round corners.
 
+## boxed
+
+```rust
+pub fn boxed(&mut self, at: [f32; 4], round: f32, e: Edge, p: Paint)
+```
+
+A box with round corners and an `Edge` of choice, for soft and glowing boxes.
+
 ## frame
 
 ```rust

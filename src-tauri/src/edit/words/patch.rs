@@ -20,7 +20,7 @@ pub(crate) fn unknown(with: &Value, known: &Value, way: &str) -> Option<String> 
     match (with, known) {
         (Value::Object(w), Value::Object(k)) => w.iter().find_map(|(key, v)| {
             let way = format!("{way}{key}");
-            match k.get(key) {
+            match k.get(key).or(k.get("*")) {
                 Some(of) => unknown(v, of, &format!("{way}.")),
                 None => {
                     let keys: Vec<&str> = k.keys().map(String::as_str).collect();

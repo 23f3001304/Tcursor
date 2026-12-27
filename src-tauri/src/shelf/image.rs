@@ -82,7 +82,8 @@ pub fn image(id: &str, at: f32) -> Option<(u32, Arc<Image>)> {
     let a = asset(id)?;
     let nth = match a.kind {
         Kind::Moving => (at.max(0.0) * a.fps + 1e-3) as u32 % a.frames.max(1),
-        Kind::Picture => 0,
+        // For a model this is its portrait.
+        Kind::Picture | Kind::Model => 0,
         Kind::Drawing => return None,
     };
     let own = kept((id.to_string(), nth, false), || {

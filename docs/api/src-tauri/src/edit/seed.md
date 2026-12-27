@@ -120,7 +120,7 @@ The right choice for the ~8 callers across the tree that just want a coherent do
 pub(crate) fn read_edit(paths: &ProjectPaths) -> Result<Option<EditDoc>, String>
 ```
 
-`EditDoc::read` with an error text the user can read.
+`EditDoc::read` with an error text the user can read. It also tells the shelf to search this project's own `assets` first (`shelf/roots.md`).
 
 ## try_load_or_seed
 

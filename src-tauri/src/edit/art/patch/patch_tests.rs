@@ -114,3 +114,59 @@ fn it_is_the_same_after_it_was_kept_and_read_again() {
     let kept = serde_json::to_string(&art).unwrap();
     assert_eq!(serde_json::from_str::<Art>(&kept).unwrap(), art);
 }
+
+#[test]
+fn a_part_can_change_its_group_but_never_lie_in_itself() {
+    let into = |id: &str, group: &str| {
+        let mut parts = serde_json::Map::new();
+        parts.insert(id.into(), json!({ "in": group }));
+        patched(&figure(), &json!({ "parts": parts }))
+    };
+    let art = into("words1", "body").unwrap();
+    assert_eq!((art.parts.len(), art.parts[0].parts.len()), (1, 2));
+    assert_eq!(into("arm", "body").unwrap(), figure());
+    assert!(into("body", "body").unwrap_err().contains("a part of it"));
+}
+
+#[test]
+fn a_chart_without_the_name_of_its_table_keeps_what_it_holds_up() {
+    let art = made(json!({
+        "data": {"files": [["May", 3], ["June", 5]]},
+        "parts": [{"id": "c", "kind": "chart", "chart": {"kind": "bars", "focus": ["June"]}}]
+    }))
+    .unwrap();
+    let focus = |a: &Art| a.parts[0].chart.as_ref().unwrap().focus.clone();
+    let moved = patched(&art, &json!({"parts": {"c": {"x": 40}}})).unwrap();
+    assert_eq!(focus(&moved), ["June"]);
+    let other = json!({"data": {"files": [["July", 3]]}});
+    assert!(focus(&patched(&moved, &other).unwrap()).is_empty());
+}
+
+#[test]
+fn a_stage_holds_bodies_and_no_paper() {
+    let stage = |inner: Value| made(json!({"parts": [{"kind": "stage", "parts": [inner]}]}));
+    let art = stage(json!({
+        "kind": "solid", "shape": "cone", "z": 40, "deep": "t * 10", "stuff": "glass",
+        "joints": {"Left arm": {"tip": [[0, 0], [1, 40]]}}
+    }))
+    .unwrap();
+    let text = serde_json::to_string(&art).unwrap();
+    assert_eq!(serde_json::from_str::<Art>(&text).unwrap(), art);
+    assert!(
+        text.contains("\"z\":40") && !text.contains("solid\":{"),
+        "{text}"
+    );
+    let chart = stage(json!({"kind": "chart", "chart": {"kind": "bars"}}));
+    assert!(chart.unwrap_err().contains("cannot stand in a stage"));
+    let bent = stage(json!({"kind": "box", "joints": {"arm": {"bend": 3}}}));
+    assert!(bent.unwrap_err().contains("bend"));
+    let slow =
+        made(json!({"parts": [{"kind": "stage", "eye": {"tip": 3, "turn": [[0, 1, "slowly"]]}}]}));
+    let slow = slow.unwrap_err();
+    assert!(
+        slow.contains(".eye.turn") && slow.contains("spring"),
+        "{slow}"
+    );
+    let faulty = stage(json!({"kind": "box", "z": "wobble(3)"}));
+    assert!(faulty.unwrap_err().contains(".z\""));
+}

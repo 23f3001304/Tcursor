@@ -99,6 +99,23 @@ fn boxed(pen: &mut Pen, p: &Part, l: &Live, at: Frame, fill: Option<Paint>) {
     }
 }
 
+// An oval with soft edges is a round one that is pressed flat.
+fn soft_oval(pen: &mut Pen, [x, y, w, h]: Frame, soft: f32, c: Paint) {
+    let (r, flat) = (w / 2.0, h / w.max(1e-3));
+    let mid = [x + r, y + h / 2.0];
+    let own = |p: [f32; 2]| [p[0] - mid[0], (p[1] - mid[1]) / flat.max(1e-3)];
+    let c = Paint {
+        from: own(c.from),
+        to: own(c.to),
+        ..c
+    };
+    pen.apart(|pen| {
+        pen.shift(mid[0], mid[1]);
+        pen.scale(1.0, flat);
+        pen.boxed([-r, -r, r, r], r, Edge::soft(soft), c);
+    });
+}
+
 // Boxes, ovals, lines, paths and links.
 pub fn shape(pen: &mut Pen, p: &Part, l: &Live, places: &Places, drawn: f32) {
     let at = frame(p, l);
@@ -125,12 +142,31 @@ pub fn shape(pen: &mut Pen, p: &Part, l: &Live, places: &Places, drawn: f32) {
             return;
         }
         Kind::Oval if part < 1.0 => {
-            if let Some(c) = fill {
-                let lines = wedge(mid, [w / 2.0, 0.0], 0.0, part * TAU).flat(fine);
+            let round = (w - h).abs() < 1e-3;
+            if let Some(c) = fill.filter(|_| part > 0.0) {
+                let mut lines = wedge(mid, [w / 2.0, 0.0], 0.0, part * TAU).flat(fine);
+                let flat = h / w.max(1e-3);
+                lines
+                    .iter_mut()
+                    .flatten()
+                    .for_each(|p| p[1] = mid[1] + (p[1] - mid[1]) * flat);
+                soft_under(pen, p, &lines, fill, at);
                 pen.shape(&lines, FILL, c);
             }
             if let Some((c, a)) = line {
-                pen.arc(mid, w / 2.0, part * draw, wide, Paint::from(c).thin(a));
+                let paint = Paint::from(c).thin(a);
+                if round {
+                    pen.arc(mid, w / 2.0, part * draw, wide, paint);
+                } else {
+                    let s = Stroke {
+                        wide,
+                        dash: p.dash,
+                        draw: part * draw,
+                        tips: Default::default(),
+                        paint,
+                    };
+                    strokes(pen, &outline(p, l, places, fine), &s);
+                }
             }
             return;
         }
@@ -157,7 +193,10 @@ pub fn shape(pen: &mut Pen, p: &Part, l: &Live, places: &Places, drawn: f32) {
             } else {
                 c
             };
-            pen.shape(&lines, FILL, c);
+            match l.or(&p.soft, 0.0) {
+                soft if soft > 0.0 && p.kind == Kind::Oval => soft_oval(pen, at, soft, c),
+                _ => pen.shape(&lines, FILL, c),
+            }
         }
     }
     if let Some((c, a)) = line {

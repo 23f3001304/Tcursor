@@ -4,6 +4,7 @@ use crate::edit::art::part::moves::{How, Move};
 use crate::export::looks::core::space::turn;
 use crate::export::looks::ink::pen::turn::{after, Turn};
 use crate::export::looks::ink::pen::Pen;
+use crate::export::looks::solid::Place;
 
 // How far the eye is from the page, in its units: what leans towards it gets larger.
 const EYE: f32 = 1900.0;
@@ -97,6 +98,46 @@ impl Moved {
                 pen.alpha *= clear;
             }
         }
+    }
+}
+
+impl Moved {
+    // The same for a body, around its own middle with y up: where it stands, and how much of it is there. What
+    // turns in the plane of the page on paper turns around the upright axis here.
+    pub fn body(&self, [_, _, _, h]: Frame) -> (Place, f32) {
+        let (mut all, mut seen) = (Place::STILL, 1.0);
+        for (nth, (how, p, far)) in [self.come, self.go].into_iter().enumerate() {
+            if (p - 1.0).abs() < 1e-4 {
+                continue;
+            }
+            let (q, side) = (1.0 - p, if nth == 0 { 1.0 } else { -1.0 });
+            let by = far * q * side;
+            let size = |k: f32| Place::sized([k.max(1e-3); 3]);
+            let on = match how {
+                How::None | How::Draw => continue,
+                How::Fade | How::Soft | How::Wipe => {
+                    seen *= p.clamp(0.0, 1.0);
+                    continue;
+                }
+                How::Up => Place::at([0.0, -by, 0.0]),
+                How::Down => Place::at([0.0, by, 0.0]),
+                How::Left => Place::at([by, 0.0, 0.0]),
+                How::Right => Place::at([-by, 0.0, 0.0]),
+                How::Rise => Place::at([0.0, -(h + 12.0) * q * side, 0.0]),
+                How::Grow => size(0.6 + 0.4 * p),
+                How::Pop => size(p),
+                How::Spin => {
+                    Place::turned([0.0, -150.0 * q * side, 0.0]).after(&size(0.4 + 0.6 * p))
+                }
+                How::Flip => Place::turned([88.0 * q * side, 0.0, 0.0]),
+            };
+            all = all.after(&on);
+            seen *= match how {
+                How::Pop => (p * 50.0).clamp(0.0, 1.0),
+                _ => (p * 1.8).clamp(0.0, 1.0),
+            };
+        }
+        (all, seen)
     }
 }
 

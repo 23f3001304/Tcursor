@@ -5,6 +5,7 @@ mod live;
 mod part;
 mod picture;
 mod places;
+pub mod stage;
 
 use crate::edit::art::part::moves::{How, Move};
 use crate::edit::art::{Art, Fit};
@@ -105,3 +106,7 @@ pub fn ink(pen: &mut Pen, n: &Now, _: &State) {
     let go = art.go.as_ref().unwrap_or(&fade);
     part::sheet(pen, &live, art.come.as_ref(), go);
 }
+
+#[cfg(test)]
+#[path = "art_tests.rs"]
+mod tests;

@@ -5,7 +5,7 @@ use crate::edit::ops::api::EditOp;
 use crate::edit::ops::looks::LookChange;
 use serde_json::{json, Map, Value};
 
-// What an op says about the drawing, `like` and `tones` included.
+// What an op says about the drawing: its `art`, and what it says to be `like`.
 fn change_of(a: &Args) -> Option<Value> {
     let mut art: Option<Map<String, Value>> = a.get("art");
     if let Some(key) = a.text("like") {

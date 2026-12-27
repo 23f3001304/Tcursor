@@ -20,7 +20,7 @@ Texts whose box at rest leaves the picture. Texts with a written effect are skip
 
 ## covering
 
-Texts with a flat ground (`behind.tone`) that lie over a shown click, which the viewer then never sees.
+Texts with a flat ground (`behind.tone`), and graphics whose ground covers the whole picture (`behind.much` of 1), that lie over a shown click, which the viewer then never sees. Looks for the whole video are not checked.
 
 ## OVER
 

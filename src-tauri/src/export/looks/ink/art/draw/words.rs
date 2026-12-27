@@ -77,14 +77,14 @@ fn counted(l: &Live) -> f32 {
 // Large letters stand closer together than small ones, or their words would fall apart.
 pub fn face(font: &str, weight: u16, size: f32) -> Style {
     let large = ((size - 40.0) / 100.0).clamp(0.0, 1.0);
+    spaced(font, weight, -0.004 - 0.02 * large)
+}
+
+pub fn spaced(font: &str, weight: u16, space: f32) -> Style {
     style(&Face {
         font: font.into(),
         weight,
-        space: if font == "typewriter" {
-            0.0
-        } else {
-            -0.004 - 0.02 * large
-        },
+        space: if font == "typewriter" { 0.0 } else { space },
         leap: 1.18,
         ..Face::default()
     })

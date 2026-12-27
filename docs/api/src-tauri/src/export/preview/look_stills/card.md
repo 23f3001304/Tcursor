@@ -18,6 +18,14 @@ pub(crate) struct Card { pub of: Of, pub secs: f32, pub best: f32, pub click: bo
 
 `secs` is how long the look runs, `best` the moment in seconds that the still shows, `click` whether to make up a click at its start.
 
+## ASSET_SECS
+
+How long the card of an asset runs.
+
+## drawn
+
+The card of a graphic that begins `like` a key or an id.
+
 ## card
 
 ```rust
@@ -28,7 +36,9 @@ Keys:
 
 - a catalogue key (blur looks give `None`);
 - `made/<key>`: a ready-made effect, on a free text if it works on letters;
-- `free-text/<kind>/<key>` with kind `text`, `style`, `motion` or `texture`: a free text showing that recipe, with the recipe's name as its words. A motion is shown while it comes in, the others at the middle.
+- `free-text/<kind>/<key>` with kind `text`, `style`, `motion` or `texture`: a free text showing that recipe, with the recipe's name as its words. A motion is shown while it comes in, the others at the middle;
+- `graphic/<key>`: a ready-made graphic, shown for its own `secs`, the still at 62% of them;
+- `asset/<id>`: something from the shelf, shown the same way for `ASSET_SECS`.
 
 Anything else gives `None`.
 

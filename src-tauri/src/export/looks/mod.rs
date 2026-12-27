@@ -5,4 +5,5 @@ pub mod ink;
 pub mod made;
 pub mod plan;
 pub mod shaders;
+pub mod solid;
 pub mod story;

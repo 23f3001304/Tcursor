@@ -5,12 +5,16 @@ A `picture` part: something from the shelf. A picture keeps its proportions insi
 ## DEEP
 
 ```rust
-const DEEP: u8 = 4;
+pub const DEEP: u8 = 4;
 ```
 
 How many drawings may lie in each other. This ends a drawing that holds itself.
 
 ## placed
+
+```rust
+pub fn placed(size: [f32; 2], on: Frame, over: bool) -> Frame
+```
 
 The box in the middle of the part's box that something of a given size takes, inside of it or over all of it.
 

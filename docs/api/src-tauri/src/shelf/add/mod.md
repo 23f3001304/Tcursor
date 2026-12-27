@@ -10,6 +10,10 @@ Pictures and videos, through ffmpeg. See `files.md`.
 
 Listing, renaming and removing. See `own.md`.
 
+## solid
+
+3D files. See `solid.md`.
+
 ## STILL
 
 ```rust
@@ -25,6 +29,14 @@ pub const MOVING: [&str; 5] = ["gif", "apng", "webm", "mov", "mp4"];
 ```
 
 The endings that become a moving picture.
+
+## SOLID
+
+```rust
+pub const SOLID: [&str; 3] = ["glb", "gltf", "obj"];
+```
+
+The endings that become a model. `fbx`, `blend`, `usdz`, `stl` and `dae` are refused with advice to export as `.glb`.
 
 ## MOST_BYTES
 
@@ -68,7 +80,7 @@ A file name without its ending.
 pub fn add(root: &Path, src: &Path) -> Result<Asset, String>
 ```
 
-A file of the user onto the shelf in `root`. An SVG becomes a drawing (`edit/art/svg/mod.md`), the other endings a picture or a moving picture. Other files are refused with the endings that can be added.
+A file of the user onto the shelf in `root`. An SVG becomes a drawing (`edit/art/svg/mod.md`), the other endings a picture, a moving picture or a model. The id comes from the name and the bytes of this one file. Other files are refused with the endings that can be added.
 
 ## keep
 

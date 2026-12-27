@@ -44,7 +44,7 @@ A picture from the cache, or made now.
 pub fn image(id: &str, at: f32) -> Option<(u32, Arc<Image>)>
 ```
 
-A picture, or the frame of a moving picture `at` seconds after it began, with the number of the frame. A moving picture begins again at its end. `None` for a drawing and for an asset that is gone.
+A picture, or the frame of a moving picture `at` seconds after it began, with the number of the frame. A moving picture begins again at its end. A model gives its portrait. `None` for a drawing and for an asset that is gone.
 
 ## SMALL
 

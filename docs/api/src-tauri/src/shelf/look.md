@@ -38,13 +38,17 @@ pub fn drawing(id: &str) -> Option<Arc<Art>>
 
 The drawing of an id, `None` for a picture.
 
+## on_stage
+
+A model in a stage with a floor, in its first movement, turning a little.
+
 ## begin
 
 ```rust
 pub fn begin(id: &str) -> Option<Value>
 ```
 
-A graphic to begin from, as `like` takes it: a drawing as it is, or for a picture a sheet with one `picture` part that pops in.
+A graphic to begin from, as `like` takes it: a drawing as it is, a model in a stage, or for a picture a sheet with one `picture` part that pops in.
 
 ## missing
 

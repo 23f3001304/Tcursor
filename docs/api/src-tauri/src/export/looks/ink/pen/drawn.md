@@ -34,6 +34,18 @@ pub fn image(&mut self, name: &str, of: Arc<Image>, [x, y, w, h]: [f32; 4], alph
 
 A picture over a box. A box of other proportions stretches it. `name` must stand for its content (`letters/fonts/pictured.md`).
 
+## Pen::sharp
+
+```rust
+pub fn sharp(&mut self, name: &str, of: Arc<Image>, on: [f32; 4], alpha: f32)
+```
+
+`image` for a picture that has as many pixels as it takes here.
+
+## Pen::lay
+
+Lays the glyph of a picture over a box: left, top, width, height.
+
 ## Pen::shape
 
 ```rust

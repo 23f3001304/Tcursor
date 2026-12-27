@@ -1,10 +1,11 @@
 # src-tauri/src/edit/art/ready/graphics/mod.rs
 
-The ready-made drawings. A change with `like` and one of their keys begins from it. They are data in four files beside this one:
+The ready-made drawings. A change with `like` and one of their keys begins from it. They are data in five files beside this one:
 
 - `numbers.json`: big numbers, counters, progress and countdown.
 - `charts.json`: one for every sort of chart but the lollipop.
 - `diagrams.json`: timeline, steps, checklist, flow and others.
+- `solids.json`: graphics with a stage, such as bars in a room, a podium or a trophy.
 - `figures.json`: name card, speech bubble, drawn arrow, a figure that waves and others.
 
 Each entry is a complete `Art` as JSON. Its `group` is the name of its file.

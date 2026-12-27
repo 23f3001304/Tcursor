@@ -38,6 +38,14 @@ How far a number has counted, eased out.
 
 The letters of a font and weight at a size. Large letters stand closer together.
 
+## spaced
+
+```rust
+pub fn spaced(font: &str, weight: u16, space: f32) -> Style
+```
+
+The same letters with a given room between them. A typewriter keeps none.
+
 ## font
 
 The font of a part: its own, else the drawing's, else the style's, else `rounded`.

@@ -4,7 +4,7 @@ Sets how a whole video looks, in one step (`EditOp::SetStyle`). The director use
 
 ## PARTS
 
-The settings that make up the look, with the user's word for each. Keys, sound, the AI and what the user has kept are no part of it and cannot be reached.
+The settings that make up the look, with the user's word for each: background, window, pointer, clicks, subtitles, colours and brightness (`light`). Keys, sound, the AI and what the user has kept are no part of it and cannot be reached.
 
 ## lay
 

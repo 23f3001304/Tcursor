@@ -14,6 +14,10 @@ Which texels of a source line of `n` lie under one drawn texel, and how much of 
 
 Adds a weighted colour.
 
+## copied
+
+A picture shown at its own size on whole texels is copied, not sampled, so it stays as sharp as it was made.
+
 ## scaled
 
 ```rust

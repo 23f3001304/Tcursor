@@ -4,7 +4,7 @@ What the director looks up only when it writes its own text, effect or graphic, 
 
 ## TOPICS
 
-The eight topics: `text`, `movement`, `texture`, `effects`, `graphics`, `charts`, `drawing`, `formulas`.
+The nine topics: `text`, `movement`, `texture`, `effects`, `graphics`, `charts`, `drawing`, `space`, `formulas`.
 
 ## part
 

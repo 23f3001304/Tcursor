@@ -22,3 +22,15 @@ A round tube along a curve through the points, for cables, arrows and arms. `thi
 
 - `a_tube_along_a_line_keeps_its_thickness`
 - `three_points_make_an_arc`
+
+## pipe
+
+```rust
+pub fn pipe(points: &[P3], radius: f32, closed: bool) -> Arc<Mesh>
+```
+
+The same along straight pieces, for lines that are fine enough already.
+
+## along
+
+The mesh of both, smoothed through the points or not.

@@ -1,0 +1,107 @@
+# src/shared/art/types.ts
+
+A drawing as the engine keeps it (`src-tauri/src/edit/art`), and a change to one. Only what is not as usual is there.
+
+## Ease
+
+```ts
+export type Ease = string
+```
+
+The name of the shape of a movement.
+
+## Num
+
+```ts
+export type Num = number | string | [at: number, to: number, ease?: Ease][]
+```
+
+A number of a part: one that stands still, a formula, or keys (a time, the value there, and the shape of the way to it).
+
+## Fill
+
+```ts
+export type Fill = string | { tones: string[]; turn?: number }
+```
+
+A colour by its name or as hex, or several that run into each other.
+
+## PartKind
+
+```ts
+export type PartKind = "group" | "box" | "oval" | "line" | "path" | "link" | "words" | "icon" | "picture" | "chart" | "stage" | "solid"
+```
+
+What a part is.
+
+## Move
+
+```ts
+export interface Move { how: string; at?; secs?; ease?; far?; each? }
+```
+
+How a part comes or goes.
+
+## Row
+
+```ts
+export interface Row { name?: string; value: number; more?: number[]; tone?: string; icon?: string; note?: string }
+```
+
+One row of a table. `more` has the numbers of the other columns.
+
+## Stuff
+
+```ts
+export type Stuff = "matte" | "clay" | "glossy" | "metal" | "glass" | "glow"
+```
+
+What a thing with depth is made of.
+
+## Eye
+
+```ts
+export interface Eye { turn?; tip?; roll?; zoom?; near?; x?; y?; z? }
+```
+
+Where a stage is looked at from: `turn` goes around it, `tip` over it, `near` is how strong the perspective is, and x, y, z the point it looks at.
+
+## Part
+
+```ts
+export interface Part { id?: string; kind: PartKind; ... }
+```
+
+One part of the drawing with its place, its colours and what it shows. A group has parts of its own, and `many` makes copies of them, one for every row of a table. The parts of a stage are bodies: `deep` is how thick one is, `stuff` its material, and `act` the movement of a 3D file. A stage has its `eye`, its light and maybe a floor.
+
+## Behind
+
+```ts
+export interface Behind { tone?; much?; dark?; soft?; back? }
+```
+
+What is done to the picture behind the drawing: a flat colour, or darker and softer.
+
+## Art
+
+```ts
+export interface Art { say: string; size: [number, number]; parts: Part[]; ... }
+```
+
+The whole drawing. `like` names the ready-made one or the asset it began with, `style` the colours and letters it wears, `tones` colours of its own by name, `data` its tables, and `hold` what it lies on.
+
+## PartChange
+
+```ts
+export type PartChange = Loose<Omit<Part, "chart">> & { chart?: ... | null; in?: string }
+```
+
+What is different about a part. `null` takes a value away, and `in` names the group that a new part is put into.
+
+## ArtChange
+
+```ts
+export type ArtChange
+```
+
+What is different about a drawing. Parts are changed by their id, `null` takes one away, and a list is replaced as a whole. `like` begins a new drawing, and all the rest is laid over it.

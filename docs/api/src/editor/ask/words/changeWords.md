@@ -29,6 +29,7 @@ export function changeWords(
 Returns `null` unless all picked things are of one kind.
 
 - "say ..." or "change it to ..." rewrites one text, old or free, one caption, or the words of an effect.
+- "say ..." on a graphic goes to its first line, or to the number it counts to when there is a number in it (`lookWords.ts`). "Bigger" sizes all of it.
 - "all" or "every" widens to everything of the same kind and name.
 - "remove" works only on its own.
 - "longer" and "shorter" move the end by 1 second, never into a neighbour. "whole" stretches one of the older effects over the video, on a free row if needed, and turns on an effect of the catalogue for the whole video.

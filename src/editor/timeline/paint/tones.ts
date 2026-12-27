@@ -1,4 +1,4 @@
-import type { BlockKind } from "../model/blocks";
+import type { Block, BlockKind } from "../model/blocks";
 
 export interface Tone {
   top: string;
@@ -8,7 +8,7 @@ export interface Tone {
 }
 
 export interface Tones {
-  block: Record<Exclude<BlockKind, "clip" | "trim" | "cam">, Tone> & { cam: Tone };
+  block: Record<Exclude<BlockKind, "clip" | "trim"> | "graphic", Tone>;
   zoomBase: string;
   bed: string;
   bedNew: string;
@@ -58,6 +58,7 @@ export const DARK: Tones = {
     fx: { top: "#ff86ad55", low: "#ee447842", ink: "#ffd0de", glow: "255 96 146" },
     look: { top: "#ff86ad55", low: "#ee447842", ink: "#ffd0de", glow: "255 96 146" },
     text: { top: "#ff86ad55", low: "#ee447842", ink: "#ffd0de", glow: "255 96 146" },
+    graphic: { top: "#6fe3ce58", low: "#23a99044", ink: "#c6f8ee", glow: "70 220 196" },
     cut: { top: "#8a8f9c", low: "#5b606d", ink: "#f3f3f6", glow: "200 206 220" },
     speed: { top: "#59dcc4", low: "#2aa893", ink: "#d5fff6", glow: "70 220 196" },
     layout: { top: "#6fe6b155", low: "#25b37842", ink: "#c5f7de", glow: "60 210 146" },
@@ -88,6 +89,7 @@ export const LIGHT: Tones = {
     fx: { top: "#ffc3d5", low: "#ffa5c0", ink: "#5f0d2b", glow: "214 52 104" },
     look: { top: "#ffc3d5", low: "#ffa5c0", ink: "#5f0d2b", glow: "214 52 104" },
     text: { top: "#ffc3d5", low: "#ffa5c0", ink: "#5f0d2b", glow: "214 52 104" },
+    graphic: { top: "#aeeee2", low: "#7fdccb", ink: "#043f37", glow: "18 140 120" },
     cut: { top: "#8a8f9c", low: "#5b606d", ink: "#ffffff", glow: "96 104 124" },
     speed: { top: "#59dcc4", low: "#2aa893", ink: "#003c33", glow: "18 140 120" },
     layout: { top: "#b0f0d1", low: "#86dfb5", ink: "#05402a", glow: "22 144 92" },
@@ -109,3 +111,9 @@ export const LIGHT: Tones = {
   point: "#767c90",
   guide: "#d99700",
 };
+
+type Coloured = Exclude<BlockKind, "clip" | "trim">;
+
+// Graphics lie among the effects and have a colour of their own.
+export const toneFor = (tones: Tones, kind: Coloured, mark?: Block["mark"]): Tone =>
+  tones.block[mark === "graphics" ? "graphic" : kind];

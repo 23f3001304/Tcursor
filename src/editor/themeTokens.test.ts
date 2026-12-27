@@ -18,6 +18,7 @@ const SHEETS = [
   "editor/editor.css",
   "editor/effects/effects.css",
   "editor/inspectors/free/free.css",
+  "editor/inspectors/graphic/graphic.css",
   "editor/inspectors/items.css",
   "editor/inspectors/made/made.css",
   "editor/menu/menu.css",

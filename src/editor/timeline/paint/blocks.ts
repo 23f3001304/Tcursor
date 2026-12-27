@@ -3,6 +3,7 @@ import type { Block } from "../model/blocks";
 import { drawMark } from "./marks";
 import { fade, FONT, roundBox, smooth, spot, writeIn, type Paint } from "./pen";
 import { drawPatch } from "./patches";
+import { toneFor } from "./tones";
 
 export interface BlockLook {
   picked: boolean;
@@ -36,7 +37,7 @@ export function outline({ pen, tones }: Paint, s: Shape, grips: boolean): void {
 export function drawDashed(p: Paint, b: Block, s: Shape): void {
   if (b.kind === "clip" || b.kind === "trim") return;
   const { pen, tones } = p;
-  const tone = tones.block[b.kind];
+  const tone = toneFor(tones, b.kind, b.mark);
   pen.save();
   pen.shadowColor = `rgb(${tone.glow} / .55)`;
   pen.shadowBlur = 12;
@@ -55,7 +56,7 @@ export function drawDashed(p: Paint, b: Block, s: Shape): void {
 
 function fillBody({ pen, view, tones }: Paint, b: Block, s: Shape, bright: number): void {
   if (b.kind === "clip" || b.kind === "trim") return;
-  const tone = tones.block[b.kind];
+  const tone = toneFor(tones, b.kind, b.mark);
   const body = fade(pen, s.y, s.h, [
     [0, tone.top],
     [1, tone.low],
@@ -92,7 +93,7 @@ function label(p: Paint, b: Block, s: Shape): void {
   const mid = s.y + s.h / 2 + 0.5;
   const x = Math.max(s.x, 0) + 9;
   const rest = s.x + s.w - x - 9;
-  pen.fillStyle = tones.block[b.kind].ink;
+  pen.fillStyle = toneFor(tones, b.kind, b.mark).ink;
   pen.font = `${zoom ? 600 : 460} 12px ${FONT}`;
   if (!zoom) {
     const mark = s.w > 34 ? drawMark(p, b.mark, x, mid) : 0;
@@ -167,7 +168,7 @@ export function drawBlock(p: Paint, v: Live, look: BlockLook): void {
     if (picked || v.lift > 0.02) {
       const up = v.lift > 0.02;
       pen.save();
-      pen.shadowColor = up ? `rgb(${tones.shade} / .6)` : `rgb(${tones.block[b.kind].glow} / .6)`;
+      pen.shadowColor = up ? `rgb(${tones.shade} / .6)` : `rgb(${toneFor(tones, b.kind, b.mark).glow} / .6)`;
       pen.shadowBlur = 10 + v.lift * 14;
       pen.shadowOffsetY = v.lift * 7;
       pen.fillStyle = tones.lifted;

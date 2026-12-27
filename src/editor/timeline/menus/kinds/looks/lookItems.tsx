@@ -13,12 +13,14 @@ import { readyFor } from "../../../../../shared/made/recipes";
 import { swapsFor } from "../../../../inspectors/look/LookInspector";
 import { tidy, type MenuItem } from "../../../../menu/types";
 import { isFree } from "../../../../model/freeText";
+import { isGraphic } from "../../../../model/graphic";
 import type { Picked } from "../../../../model/selected";
 import type { ShellProps } from "../../../../shell/shellProps";
 import { lookThing, readyThing, wantsWords } from "../../../model/lookThings";
 import { choices, icon, nearest, type Choice } from "../../parts";
 import { setter } from "../setter";
 import { freeItems } from "./freeItems";
+import { graphicItems } from "./graphicItems";
 
 const STRENGTHS: Choice<number>[] = [
   ["Light", 0.3, "30%"],
@@ -28,6 +30,7 @@ const STRENGTHS: Choice<number>[] = [
 
 export function lookItems(p: ShellProps, look: Look, hits: Picked["hits"]): MenuItem[] {
   if (isFree(look)) return freeItems(p, look, hits);
+  if (isGraphic(look)) return graphicItems(p, look, hits);
   const entry = entryOf(look.look);
   if (!entry) return [];
   const ids = hits.flatMap((h) => (h.kind === "look" ? [h.look.id] : []));

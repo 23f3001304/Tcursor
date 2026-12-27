@@ -44,7 +44,7 @@ One prop object, `StageProps`, declared in `stageProps.ts` and documented there 
 
 **Raw→proxy swap.** `onLoadedMetadata` reports the duration, restores `currentTime` from the ref, and resumes playback if it was playing - so swapping `src` from the raw capture to the proxy doesn't snap the playhead to 0.
 
-**Free texts.** `useWordBoxes` measures those of this moment, `PickedWords` draws the frame around the picked one (`words/WordsFrame.md`), and `usePicturePress` finds one under a press. The frame is gone while the video plays, in Move and aim mode and while arranging.
+**Free texts and graphics.** `useHeld` measures those of this moment, `PickedFrame` draws the frame around the picked one (`frame/PickedFrame.md`), and `usePicturePress` finds one under a press. The frame is gone while the video plays, in Move and aim mode and while arranging.
 
 **Media-error retry.** On Retry (`StageMedia`'s error card), `Stage` clears its own `err` (so the card disappears immediately rather than waiting for a reload to actually succeed), calls `onRetryMedia()` (may re-run `ensureProxy` on the backend), AND calls `screen.current?.load()` directly on the native `<video>` element. The `.load()` call is necessary because `srcUrl` is deterministic - `planProxySrc` resolves to the exact same filename on retry whenever the `immediate`/`known` branches apply, so merely re-running the effect and calling `setSrcUrl` with an unchanged string is a React no-op (`Object.is`-equal, no re-render, no DOM change) that would never actually re-attempt loading. `HTMLMediaElement.load()` is the platform API for "reload the resource at the current `src`", so it works regardless of which `planProxySrc` branch produced that `src`.
 

@@ -1,11 +1,17 @@
 import { IconLayoutGrid } from "@tabler/icons-react";
 import type { Rect4 } from "../../../../shared/edit";
-import { entryOf, groupName, LOOKS, type LookEntry } from "../../../../shared/looks/catalog";
-import { FREE_TEXT } from "../../../../shared/words/words";
+import { entryOf, groupName, type LookEntry } from "../../../../shared/looks/catalog";
 import type { MenuRow } from "../../../menu/types";
 import { Glyph } from "../../../shell/glyphs/Glyph";
 import type { ShellProps } from "../../../shell/shellProps";
-import { lookThing, MIX_THINGS, READY_THINGS, TEXT_THINGS, wantsWords } from "../../model/lookThings";
+import {
+  lookThing,
+  LOOK_THINGS,
+  MIX_THINGS,
+  READY_THINGS,
+  TEXT_THINGS,
+  wantsWords,
+} from "../../model/lookThings";
 import { thingOf, type Thing } from "../../model/things";
 import { icon } from "../parts";
 
@@ -42,7 +48,7 @@ export function addEffect(p: ShellProps, t: number, rect?: Rect4): MenuRow {
     ],
     rest: [
       ...READY_THINGS.map((t) => row(t, t.hint)),
-      ...LOOKS.filter((e) => !few.includes(e.key) && e.key !== FREE_TEXT && e.group !== "own").map(look),
+      ...LOOK_THINGS.flatMap((t) => (few.includes(t.look!) ? [] : look(entryOf(t.look!)!))),
       ...[...TEXT_THINGS, ...MIX_THINGS].map((t) => row(t, t.hint)),
     ],
   };

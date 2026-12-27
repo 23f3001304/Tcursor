@@ -1,10 +1,12 @@
 import type { Mark } from "../glyphs/Glyph";
 
-export type Section = "background" | "effects" | "cursor" | "camera" | "layout" | "captions" | "sound";
+export type Section =
+  "background" | "effects" | "graphics" | "cursor" | "camera" | "layout" | "captions" | "sound";
 
 export const SECTIONS: { id: Section; label: string; mark: Mark }[] = [
   { id: "background", label: "Background", mark: "background" },
   { id: "effects", label: "Effects", mark: "effects" },
+  { id: "graphics", label: "Graphics", mark: "graphics" },
   { id: "layout", label: "Layout", mark: "layout" },
   { id: "camera", label: "Camera", mark: "camera" },
   { id: "cursor", label: "Cursor", mark: "cursor" },

@@ -1,4 +1,4 @@
-import { act } from "react";
+import { act, Fragment, type ComponentType, type ReactNode } from "react";
 import { afterEach, beforeEach } from "vitest";
 import { createRoot, type Root } from "react-dom/client";
 import type { EditDoc, EditOp, EffectRegion, TextItem, Zoom } from "../../../shared/edit";
@@ -123,7 +123,12 @@ export function useItemPage(): void {
 
 type More = Omit<Partial<ShellProps>, "picks"> & { picks?: Partial<ShellProps["picks"]> };
 
-export function open(over: Partial<EditDoc>, ids: string[], more: More = {}): void {
+export function open(
+  over: Partial<EditDoc>,
+  ids: string[],
+  more: More = {},
+  Around: ComponentType<{ children: ReactNode }> = Fragment,
+): void {
   const doc = docWith(over);
   const picked = pickedOf(doc, ids)!;
   const applyOp = async (op: EditOp) => {
@@ -132,7 +137,13 @@ export function open(over: Partial<EditDoc>, ids: string[], more: More = {}): vo
   };
   const picks = { ...NO_PICKS, picks: ids, picked, onItem: true, ...more.picks };
   const p = shellProps({ doc, dur: DUR, applyOp, layoutPresets: PRESETS, ...more, picks });
-  act(() => root.render(<ItemPage p={p} picked={picked} />));
+  act(() =>
+    root.render(
+      <Around>
+        <ItemPage p={p} picked={picked} />
+      </Around>,
+    ),
+  );
 }
 
 export const text = () => box.textContent ?? "";

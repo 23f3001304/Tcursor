@@ -87,8 +87,8 @@
 @keyframes e-lookart { from { opacity: 0; } }
 
 .e-find { position: relative; display: flex; align-items: center; }
-.e-find > svg { position: absolute; left: 12px; color: var(--e-mut); pointer-events: none; }
-.e-find > .e-input { height: 36px; padding: 0 8px 0 36px; }
+.e-find > svg { position: absolute; left: 10px; color: var(--e-mut); pointer-events: none; }
+.e-find > .e-input { height: 36px; padding: 0 2px 0 28px; text-overflow: ellipsis; }
 .e-find > .e-input:not(:placeholder-shown) { padding-right: 36px; }
 .e-find > button { position: absolute; right: 6px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--e-r-xs); background: none; color: var(--e-mut); }
 .e-find > button:hover { background: var(--e-fill-2); color: var(--e-fg); }
@@ -96,7 +96,7 @@
 /* All effects stand on one page. The bar stays on top of them: what to look for, and where you are. */
 .e-effects { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .e-bar { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: -4px -8px -8px; padding: 8px; border-radius: var(--e-r-lg);
-  background: var(--e-pop); backdrop-filter: blur(20px) saturate(1.4); box-shadow: var(--e-edge); }
+  background: var(--e-pop), var(--e-surface); box-shadow: var(--e-edge); }
 .e-bar .e-picker-badge { display: none; }
 .e-bar.wide { grid-template-columns: minmax(0, 1fr); }
 .e-shelf { scroll-margin-top: 60px; }
@@ -114,3 +114,18 @@
 .e-ons .e-glyph { flex: none; }
 .e-ons .off { flex: none; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--e-r-xs); background: none; color: var(--e-mut); }
 .e-ons .off:hover { background: var(--e-fill-2); color: var(--e-fg); }
+
+/* The graphics page: the user's own things, and a small sheet in the colours of each style. */
+.e-asset small { display: block; color: var(--e-mut); font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; }
+.e-lookart.own { background: var(--e-well-hi); }
+.e-lookart.own > i { width: auto; height: auto; position: absolute; inset: 3px; background-size: contain; background-repeat: no-repeat; }
+.e-sheet { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: auto 1fr; align-items: end; gap: 5px 3px; padding: 8px 10px 7px; border-radius: inherit; box-shadow: 0 0 0 1px var(--e-line) inset; }
+.e-sheet em { grid-column: 1 / 3; height: 4px; border-radius: 2px; }
+.e-sheet i { height: 45%; border-radius: 2px; }
+.e-sheet i:nth-of-type(2) { height: 100%; }
+.e-sheet i:nth-of-type(3) { height: 70%; }
+.e-cards:has(.e-sheet) .e-card-name { margin-inline: -6px; font-size: 11px; white-space: nowrap; }
+.e-graphics .e-gallery button { gap: 2px; text-align: left; }
+.e-graphics .e-gallery .e-card-art { margin-bottom: 4px; }
+.e-graphics .e-gallery .e-card-name { margin: 0; color: var(--e-fg); }
+.e-graphics .e-gallery small { font-size: 12px; line-height: 16px; text-wrap: pretty; }

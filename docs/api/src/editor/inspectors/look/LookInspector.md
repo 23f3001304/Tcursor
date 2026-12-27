@@ -19,7 +19,7 @@ export interface LookPageProps extends ItemProps {
 export const swapsFor = (key: string): LookEntry[]
 ```
 
-The effects it can be swapped for: the same tab and the same place in the picture, so what stands around it in the video keeps working.
+The effects it can be swapped for: the same tab and the same place in the picture, so what stands around it in the video keeps working. A graphic is never among them, because it is more than its name.
 
 ## LookInspector
 

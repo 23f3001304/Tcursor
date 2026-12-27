@@ -19,6 +19,7 @@ export type Mark =
   | "spotlight"
   | "cut"
   | "speed"
+  | "graphics"
   | LookGroup;
 
 export type Hue = "ink" | "green" | "amber" | "pink" | "cyan" | "blue" | "teal";
@@ -40,6 +41,7 @@ export const HUE_OF: Record<Mark, Hue> = {
   sound: "cyan",
   zoom: "blue",
   speed: "teal",
+  graphics: "teal",
   depth: "pink",
   clicks: "pink",
   movement: "pink",

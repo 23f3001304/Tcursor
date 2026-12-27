@@ -1,3 +1,4 @@
+import { GRAPHIC } from "../../../shared/art/ready";
 import { entryOf, LOOKS } from "../../../shared/looks/catalog";
 import { isChanged, settingsShown, valueOf } from "../../../shared/looks/look";
 import type { Look, LookChange, LookValue, Rect4 } from "../../../shared/looks/types";
@@ -26,7 +27,7 @@ export interface LookPageProps extends ItemProps {
 
 export const swapsFor = (key: string) => {
   const e = entryOf(key);
-  return LOOKS.filter((o) => o.group === e?.group && o.place === e.place);
+  return LOOKS.filter((o) => o.key !== GRAPHIC && o.group === e?.group && o.place === e.place);
 };
 
 export function LookInspector(p: LookPageProps) {

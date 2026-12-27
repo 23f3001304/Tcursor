@@ -30,7 +30,7 @@ Looks the id up in every list of the project. `null` for no id, or for an id tha
 export function wordFor(hit: SelectedClip): string
 ```
 
-The name shown for it. A text is named by its kind ("Lower third", "Big number") and a mask by its own ("Blur"), and so is an effect ("Tilt"). An effect that somebody made goes by the name they gave it.
+The name shown for it. A text is named by its kind ("Lower third", "Big number") and a mask by its own ("Blur"), and so is an effect ("Tilt"). A graphic goes by what it shows. An effect that somebody made goes by the name they gave it.
 
 ## lookMark
 
@@ -38,7 +38,7 @@ The name shown for it. A text is named by its kind ("Lower third", "Big number")
 export const lookMark = (key: string): Mark
 ```
 
-The icon of its group.
+The icon of its group, or the one of graphics.
 
 ## markFor
 
@@ -68,7 +68,7 @@ export interface Picked { hits: SelectedClip[]; first: SelectedClip; same: boole
 export const nounOf = (picked: Picked): string
 ```
 
-What to call the picked things in the middle of a sentence. A free text is "text". An effect is "effect", because its own name reads badly there ("Change this word by word").
+What to call the picked things in the middle of a sentence. A free text is "text" and a graphic "graphic". An effect is "effect", because its own name reads badly there ("Change this word by word").
 
 ## pickedOf
 
@@ -76,7 +76,7 @@ What to call the picked things in the middle of a sentence. A free text is "text
 export function pickedOf(doc: EditDoc, picks: readonly string[]): Picked | null
 ```
 
-Ids that are gone are dropped. `same` means one kind and one word, so a blur and a spotlight are not the same. The label is the word, "3 zooms", "Tilt × 3" for effects, "2 texts" for free ones, or "3 things" for different kinds.
+Ids that are gone are dropped. `same` means one kind and one word, so a blur and a spotlight are not the same. The label is the word, "3 zooms", "Tilt × 3" for effects, "2 texts" and "2 graphics" for those, or "3 things" for different kinds.
 
 ### Behaviours
 

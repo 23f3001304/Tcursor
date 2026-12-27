@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { assetStill, graphicOf, graphicStill } from "../../../../shared/art/ready";
 import { mixOf } from "../../../../shared/looks/catalog";
 import { textStill } from "../../../../shared/words/recipes";
 import { Glyph, type Mark } from "../../../shell/glyphs/Glyph";
@@ -24,6 +25,7 @@ export function useStills({
 
 function looksIn(t: Thing): string[] {
   if (t.id === "mix") return (mixOf(t.look!)?.parts ?? []).slice(0, MOST_STRIPS).map((q) => q.look);
+  if (t.art?.like) return [graphicOf(t.art.like) ? graphicStill(t.art.like) : assetStill(t.art.like)];
   return [t.made?.still ?? (t.like ? textStill("text", t.like) : t.look!)];
 }
 
@@ -52,6 +54,12 @@ export function StillArt({ looks: keys, mark, pics }: { looks: string; mark: Mar
 }
 
 export function ThingArt({ of, pics }: { of: Thing; pics: Stills }) {
+  if (of.pic)
+    return (
+      <span className="e-lookart own" aria-hidden>
+        <i style={{ backgroundImage: `url("${of.pic}")` }} />
+      </span>
+    );
   if (of.made && !of.made.still)
     return (
       <span className="e-lookart" aria-hidden>

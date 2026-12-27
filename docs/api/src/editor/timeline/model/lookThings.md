@@ -60,7 +60,7 @@ export const mixThing = (m: LookMix): Thing
 export const wantsWords = (t: Thing): boolean
 ```
 
-Whether the keyboard should go to its words after it was added: a free text, and effects with a words setting.
+Whether the keyboard should go to its words after it was added: a free text, effects with a words setting, and ready-made graphics with a text of their own.
 
 ## TEXT_THINGS
 
@@ -90,7 +90,7 @@ All of them in the order they are searched: the ready-made ones, the texts, the 
 export const LOOK_THINGS: readonly Thing[]
 ```
 
-Every effect but the free text, which is added through a ready one.
+Every effect but the free text and the graphic, which are added through a ready one.
 
 ## MIX_THINGS
 

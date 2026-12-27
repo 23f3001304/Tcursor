@@ -6,6 +6,8 @@
 .e-menu > input { display: block; width: 100%; height: 34px; padding: 0 11px; margin-bottom: 6px; border: 0; border-radius: 11px; outline: 0;
   background: var(--e-well); box-shadow: var(--e-well-edge); color: var(--e-fg); font: inherit; user-select: text; }
 .e-menu > input:focus { box-shadow: var(--e-well-edge), 0 0 0 1.5px color-mix(in srgb, var(--e-primary) 65%, transparent); }
+/* A short menu that says nothing about searching shows its field once somebody types. */
+.e-menu > input.still { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .e-menu > input::placeholder { color: var(--e-mut); opacity: 1; }
 .e-menu-list { max-height: min(60vh, 520px); overflow: hidden auto; }
 .e-menu p { margin: 0; padding: 14px; text-align: center; color: var(--e-mut); }

@@ -24,18 +24,20 @@ export function coloursFor(first: Rgb): NamedColor[] {
 export function LiveColour({
   label,
   value,
-  first,
+  first = value,
+  options = coloursFor(fromHex(first)),
   onChange,
 }: {
   label: string;
   value: string;
-  first: string;
+  // The colour it came with, which stands first among the usual ones.
+  first?: string;
+  options?: readonly NamedColor[];
   onChange: (hex: string) => unknown;
 }) {
   const [draft, setDraft] = useState<Rgb | null>(null);
   const latest = useRef(onChange);
   latest.current = onChange;
-  const options = coloursFor(fromHex(first));
   const [send] = useState(() => debounce((c: Rgb) => void latest.current(toHex(c)), PAUSE_MS));
   useEffect(() => () => send.flush(), [send]);
   useEffect(() => setDraft(null), [value]);

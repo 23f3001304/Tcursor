@@ -3,6 +3,7 @@ import type { Caption, EffectRegion, TextItem } from "../../../shared/edit";
 import type { PreviewLayout } from "../../../shared/ipc";
 import { look } from "../../../shared/looks/look.fixture";
 import { whole } from "../../../shared/words/words";
+import { heldWords } from "../words/heldWords";
 import { DOC } from "../../shell/shellFixture";
 import { thingAt, type PictureScene } from "./thingAt";
 
@@ -104,7 +105,7 @@ describe("thingAt", () => {
       ground: { at: [0, 0] as const, size: [1000, 500] as const },
       room: { half: [0.2, 0.05] as const, size: 0.1 },
     };
-    const s = scene({ words: [box], texts: [text("t", 9)] });
+    const s = scene({ held: [heldWords(box)], texts: [text("t", 9)] });
     expect(thingAt(s, 500, 420).id).toBe("free");
     expect(thingAt(s, 650, 250).id).not.toBe("free");
   });

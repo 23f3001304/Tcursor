@@ -27,3 +27,11 @@ export const DARK: Tones
 ```ts
 export const LIGHT: Tones
 ```
+
+## toneFor
+
+```ts
+export const toneFor = (tones: Tones, kind: Coloured, mark?: Block["mark"]): Tone
+```
+
+The colour of a block. Graphics lie among the effects and have a colour of their own.

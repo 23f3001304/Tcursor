@@ -4,7 +4,10 @@ import { FIRST_STRENGTH, naturalMs } from "../../../shared/looks/look";
 import { isMade } from "../../../shared/made/made";
 import { readyOf } from "../../../shared/made/recipes";
 import type { MadeChange } from "../../../shared/made/types";
+import { graphicOf } from "../../../shared/art/ready";
+import { swapChange } from "../../../shared/art/swap";
 import { isFree } from "../../model/freeText";
+import { isGraphic, type Graphic } from "../../model/graphic";
 import type { Thing } from "../../timeline/model/things";
 
 const usual = (keys: readonly string[]) => Object.fromEntries(keys.map((key) => [key, null]));
@@ -38,7 +41,26 @@ export function swapMadeOps(k: Look, t: Thing, dur: number): EditOp[] {
   return [...ops, { op: "update_look", id: k.id, end_ms: Math.min(dur, k.start_ms + t.len) }];
 }
 
+const graphicMs = (key: string | undefined): number => (graphicOf(key ?? "")?.secs ?? 0) * 1000;
+
+export function swapGraphicOps(k: Graphic, key: string, dur: number): EditOp[] {
+  const art = swapChange(k.art, key);
+  if (!art || k.art.like === key) return [];
+  const own = Math.abs(k.end_ms - k.start_ms - graphicMs(k.art.like)) > 1;
+  const end_ms = Math.min(dur, k.start_ms + graphicMs(key));
+  return [{ op: "update_look", id: k.id, art, ...(!own && !k.whole && { end_ms }) }];
+}
+
+// As it was when it was added, in the style it has now. One that was drawn for this video has nothing to go
+// back to but its place.
+function resetGraphic({ id, art }: Graphic): EditOp[] {
+  const style = art.style ? { style: art.style } : {};
+  const back = art.like ? { art: { like: art.like, ...style } } : {};
+  return [{ op: "update_look", id, ...back, stand: null }];
+}
+
 export function resetOps(k: Look): EditOp[] {
+  if (isGraphic(k)) return resetGraphic(k);
   const first = { op: "update_look", id: k.id, strength: FIRST_STRENGTH } as const;
   if (isMade(k.look)) {
     const like = readyOf(k.made?.like)?.key;

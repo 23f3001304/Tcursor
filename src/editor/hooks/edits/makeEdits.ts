@@ -1,4 +1,5 @@
 import type { EditDoc, EditOp } from "../../../shared/edit";
+import { dressed } from "../../model/graphic";
 import { selectedClip, wordFor, type SelectedClip } from "../../model/selected";
 import { oneOp, opsForChanges, removeOps, type Change } from "../../timeline/model/blockOps";
 import { blocksOf, type Block, type Span } from "../../timeline/model/blocks";
@@ -73,7 +74,7 @@ export function makeEdits(io: EditIo) {
       ...(row === null ? [] : [{ op: "update_zoom", id, layer: row } as EditOp]),
       ...(more?.after?.(id) ?? []),
     ];
-    const ids = await addRun(addOp(looks.boxed(t, spot.s), spot), { ...more, after });
+    const ids = await addRun(addOp(looks.boxed(dressed(t), spot.s), spot), { ...more, after });
     if (t.id === "mix") await looks.boxes(ids);
     if (ids.length) lookAt(ids[0]);
     return ids;
@@ -88,7 +89,7 @@ export function makeEdits(io: EditIo) {
     looks,
     add: (t: Thing, at = startFor(t, io.time()), more?: AddMore): Promise<string[]> => {
       if (t.id === "mix") return looks.mix(t.look!, at);
-      if (t.made) return looks.addMade(t, at);
+      if (t.made || t.art) return looks.addMade(t, at);
       if (t.kind === "look") return looks.add(t.look!, { at, rect: t.rect, like: t.like });
       return inTurn(async () => {
         const spot = spotFor(t, blocks(), io.dur(), at);

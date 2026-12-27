@@ -6,6 +6,8 @@ import { placeBox } from "../../menu/place";
 import type { ShellProps } from "../../shell/shellProps";
 import { clock } from "../../util/clock";
 import { ThingArt, useStills } from "../../panels/effects/gallery/ThingArt";
+import { useAssets } from "../../hooks/assets/assets";
+import { assetThing, GRAPHIC_THINGS } from "../model/graphicThings";
 import { EVERY_LOOK, wantsWords } from "../model/lookThings";
 import { keyOf, thingsFor, type Thing } from "../model/things";
 import type { AddAt } from "../useLineUi";
@@ -32,10 +34,11 @@ function Box({ p, at }: { p: ShellProps; at: AddAt }) {
   const [pos, setPos] = useState({ left: at.x, top: at.y, origin: "0 100%" });
   const [tall, setTall] = useState<number>();
   const pics = useStills(p);
+  const assets = useAssets();
   const all = useMemo(() => {
-    const more = query.trim() ? EVERY_LOOK : [];
+    const more = query.trim() ? [...assets.map(assetThing), ...EVERY_LOOK, ...GRAPHIC_THINGS] : [];
     return findThings([...thingsFor(p.hasWebcam), ...more], query);
-  }, [p.hasWebcam, query]);
+  }, [p.hasWebcam, query, assets]);
 
   useLayoutEffect(() => {
     const b = box.current!;

@@ -41,7 +41,7 @@ const saysOf = (t: Thing): string =>
 export function EffectsPanel({ p, picture }: { p: ShellProps; picture: string }) {
   const { settings, looks } = p.doc;
   const page = useRef<HTMLDivElement>(null);
-  const { here, goTo } = useShelves(page);
+  const { here, goTo } = useShelves<ShelfKey>(page, SHELVES[0].value);
   const [query, setQuery] = useState("");
   const pics = useStills(p);
   const { app, write } = useAppSettings();
@@ -127,8 +127,8 @@ export function EffectsPanel({ p, picture }: { p: ShellProps; picture: string })
       ) : (
         <>
           <WholeList p={p} spotlightOff={() => spotlight(false)} />
-          {SHELVES.map(({ value }) => (
-            <Shelf key={value} of={value} count={on(value).length || undefined}>
+          {SHELVES.map(({ value, label }) => (
+            <Shelf key={value} of={value} name={label} count={on(value).length || undefined}>
               {inside(value)}
             </Shelf>
           ))}

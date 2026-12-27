@@ -11,6 +11,7 @@ import type {
   TextItem,
   Zoom,
 } from "../../shared/edit";
+import { GRAPHIC } from "../../shared/art/ready";
 import { isMask } from "../../shared/edit";
 import { entryOf } from "../../shared/looks/catalog";
 import { titleOf } from "../../shared/looks/look";
@@ -107,7 +108,8 @@ const MARK_OF: Record<Exclude<SelectedKind, "fx" | "mask" | "look">, Mark> = {
   text: "text",
   clip: "recording",
 };
-export const lookMark = (key: string): Mark => entryOf(key)?.group ?? "effects";
+export const lookMark = (key: string): Mark =>
+  key === GRAPHIC ? "graphics" : (entryOf(key)?.group ?? "effects");
 export function markFor(hit: SelectedClip): Mark {
   if (hit.kind === "look") return lookMark(hit.look.look);
   return hit.kind === "fx" || hit.kind === "mask" ? hit.effect.kind : MARK_OF[hit.kind];
@@ -147,9 +149,11 @@ export interface Picked {
   mark: Mark;
 }
 
+const lookNoun = (k: Look): string => (isFree(k) ? "text" : k.look === GRAPHIC ? "graphic" : "effect");
+
 export const nounOf = ({ first, same, hits, label }: Picked): string =>
   same && first.kind === "look"
-    ? `${isFree(first.look) ? "text" : "effect"}${hits.length > 1 ? "s" : ""}`
+    ? `${lookNoun(first.look)}${hits.length > 1 ? "s" : ""}`
     : label.toLowerCase();
 
 export function pickedOf(doc: EditDoc, picks: readonly string[]): Picked | null {

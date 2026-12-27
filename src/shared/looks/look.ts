@@ -1,3 +1,4 @@
+import { GRAPHIC } from "../art/ready";
 import { isMade, nameOf, sameMade, usesStrength } from "../made/made";
 import { madeOf, readyOf } from "../made/recipes";
 import { entryOf, lookName, type LookEntry, type LookPlace, type LookSetting } from "./catalog";
@@ -23,9 +24,9 @@ export const hasStrength = (k: Look): boolean =>
 
 export const naturalMs = (entry: LookEntry): number => Math.round(entry.secs * 1000);
 
-// An effect of its own goes by its own name, and a text by what it is.
-export const titleOf = (k: Pick<Look, "look" | "made">): string =>
-  (isMade(k.look) && nameOf(k)) || lookName(k.look);
+// An effect of its own goes by its own name, a graphic by what it shows, and a text by what it is.
+export const titleOf = (k: Pick<Look, "look" | "made" | "art">): string =>
+  (isMade(k.look) && nameOf(k)) || (k.look === GRAPHIC && k.art?.say.trim()) || lookName(k.look);
 
 function isRewritten({ made }: Look): boolean {
   const ready = readyOf(made?.like);
@@ -33,6 +34,7 @@ function isRewritten({ made }: Look): boolean {
 }
 
 export const isChanged = (k: Look): boolean =>
+  !!k.art ||
   isRewritten(k) ||
   k.strength !== FIRST_STRENGTH ||
   !!Object.keys(k.set ?? {}).length ||

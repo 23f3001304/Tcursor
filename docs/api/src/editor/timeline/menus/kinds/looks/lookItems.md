@@ -8,7 +8,7 @@ The menu rows of picked effects.
 export function lookItems(p: ShellProps, look: Look, hits: Picked["hits"]): MenuItem[]
 ```
 
-Edit the words, Swap for, Strength, Whole video and Reset. Rows an effect has no use for are left out, and Reset is off while nothing was changed. One that somebody made has Start from another in place of Swap for. A free text has rows of its own, from `freeItems`.
+Edit the words, Swap for, Strength, Whole video and Reset. Rows an effect has no use for are left out, and Reset is off while nothing was changed. One that somebody made has Start from another in place of Swap for. A free text has rows of its own, from `freeItems`, and a graphic from `graphicItems`.
 
 ### Behaviours
 

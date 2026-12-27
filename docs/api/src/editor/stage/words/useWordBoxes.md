@@ -17,10 +17,10 @@ export interface WordBox {
 ## groundOf
 
 ```ts
-export function groundOf(w: WholeWords, frame: MaskFrame, canvasW: number, canvasH: number): Ground
+export function groundOf(hold: Hold, frame: MaskFrame, canvasW: number, canvasH: number): Ground
 ```
 
-The canvas, or the window as the zoom shows it now.
+What a text or a graphic lies on: the canvas, or the window as the zoom shows it now.
 
 ## useWordBoxes
 
@@ -38,4 +38,4 @@ export function useWordBoxes(
 
 ### Used by
 
-`Stage`, `thingAt`
+`useHeld`

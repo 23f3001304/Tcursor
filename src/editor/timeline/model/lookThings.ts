@@ -1,3 +1,5 @@
+import { GRAPHIC, graphicOf } from "../../../shared/art/ready";
+import { ownWords } from "../../../shared/art/read/words";
 import type { OwnEffect } from "../../../hud/settings/settings";
 import type { Rect4 } from "../../../shared/edit";
 import {
@@ -89,13 +91,18 @@ export const mixThing = (m: LookMix): Thing => ({
   look: m.key,
 });
 
+const hasWords = (key: string): boolean =>
+  !!ownWords({ say: "", size: [0, 0], parts: graphicOf(key)?.art.parts ?? [] }).length;
+
 export const wantsWords = (t: Thing): boolean =>
-  t.look === FREE_TEXT || (t.id === "look" && !!entryOf(t.look!)?.set.some((s) => s.kind === "words"));
+  (!!t.art?.like && hasWords(t.art.like)) ||
+  t.look === FREE_TEXT ||
+  (t.id === "look" && !!entryOf(t.look!)?.set.some((s) => s.kind === "words"));
 
 export const READY_THINGS: readonly Thing[] = READY.map(readyThing);
 export const TEXT_THINGS: readonly Thing[] = TEXTS.map(textThing);
-export const LOOK_THINGS: readonly Thing[] = LOOKS.filter((e) => e !== FREE && e.group !== "own").map((e) =>
-  lookThing(e),
-);
+export const LOOK_THINGS: readonly Thing[] = LOOKS.filter(
+  (e) => e !== FREE && e.key !== GRAPHIC && e.group !== "own",
+).map((e) => lookThing(e));
 export const MIX_THINGS: readonly Thing[] = MIXES.map(mixThing);
 export const EVERY_LOOK: readonly Thing[] = [...READY_THINGS, ...TEXT_THINGS, ...LOOK_THINGS, ...MIX_THINGS];

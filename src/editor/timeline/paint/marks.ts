@@ -1,5 +1,4 @@
-import type { LookGroup } from "../../../shared/looks/catalog";
-import { GROUP_SHAPES } from "../../shell/glyphs/groupShapes";
+import { GROUP_SHAPES, type Shaped } from "../../shell/glyphs/groupShapes";
 import type { Block } from "../model/blocks";
 import type { Paint } from "./pen";
 
@@ -7,7 +6,7 @@ export const MARK_W = 20;
 const SIZE = 14;
 const paths = new Map<string, [soft: Path2D, solid: Path2D]>();
 
-function pathsOf(group: LookGroup): [Path2D, Path2D] {
+function pathsOf(group: Shaped): [Path2D, Path2D] {
   let got = paths.get(group);
   if (!got) {
     const { soft, solid } = GROUP_SHAPES[group];
@@ -18,7 +17,7 @@ function pathsOf(group: LookGroup): [Path2D, Path2D] {
 
 export function drawMark({ pen }: Paint, mark: Block["mark"], x: number, mid: number): number {
   if (!mark || !(mark in GROUP_SHAPES)) return 0;
-  const [soft, solid] = pathsOf(mark as LookGroup);
+  const [soft, solid] = pathsOf(mark as Shaped);
   pen.save();
   pen.translate(x, mid - SIZE / 2);
   pen.scale(SIZE / 24, SIZE / 24);

@@ -4,8 +4,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EditOp } from "../../../shared/edit";
 import { whole } from "../../../shared/words/words";
-import { PickedWords } from "./WordsFrame";
-import type { WordBox } from "./useWordBoxes";
+import { heldGraphic } from "../graphics/heldGraphic";
+import { heldWords } from "../words/heldWords";
+import type { WordBox } from "../words/useWordBoxes";
+import type { Held } from "./held";
+import { PickedFrame } from "./PickedFrame";
 
 const box: WordBox = {
   id: "k",
@@ -16,6 +19,7 @@ const box: WordBox = {
 };
 let root: Root, at: HTMLDivElement;
 let ops: EditOp[];
+let show: (all: Held[]) => void;
 const onWords = vi.fn();
 
 beforeEach(() => {
@@ -28,7 +32,8 @@ beforeEach(() => {
   root = createRoot(at);
   const onApply = async (op: EditOp) => (ops.push(op), null);
   const p = { sel: "k", onApply, onWords };
-  act(() => root.render(<PickedWords boxes={[box]} canvas={[1000, 500]} p={p} />));
+  show = (all) => act(() => root.render(<PickedFrame all={all} canvas={[1000, 500]} p={p} />));
+  show([heldWords(box)]);
 });
 afterEach(() => {
   act(() => root.unmount());
@@ -41,6 +46,44 @@ const send = (to: EventTarget, type: string, x: number, y: number, more: MouseEv
   act(() => {
     to.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0, ...more }));
   });
+
+const graphic = heldGraphic({
+  id: "k",
+  layer: 0,
+  stand: undefined,
+  ground: { at: [0, 0], size: [1000, 500] },
+  area: [0.1, 0.4, 0.3, 0.6],
+  page: [1000, 500],
+});
+
+const room = () => {
+  const { left, top, width, height } = frame().style;
+  return [left, top, width, height].map((v) => Math.round(parseFloat(v)));
+};
+
+describe("the frame of a graphic", () => {
+  beforeEach(() => {
+    act(() => root.render(null));
+    show([graphic]);
+  });
+
+  it("stands around its parts and moves all of it", () => {
+    expect(room()).toEqual([10, 40, 20, 20]);
+    send(frame(), "pointerdown", 200, 250);
+    send(window, "pointermove", 300, 300, { altKey: true });
+    expect(room()[0]).toBe(20);
+    send(window, "pointerup", 300, 300);
+    expect(ops).toEqual([{ op: "update_look", id: "k", stand: { at: [0.1, 0.1] } }]);
+  });
+
+  it("grows around its own middle, not around the middle of the picture", () => {
+    send(at.querySelector(".br")!, "pointerdown", 300, 300);
+    send(window, "pointermove", 400, 350);
+    expect(room()).toEqual([0, 30, 40, 40]);
+    send(window, "pointerup", 400, 350);
+    expect(ops).toEqual([{ op: "update_look", id: "k", stand: { size: 2, at: [0.3, 0] } }]);
+  });
+});
 
 describe("the frame of a free text", () => {
   it("stands around the words", () => {

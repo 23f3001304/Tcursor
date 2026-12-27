@@ -103,6 +103,14 @@ fn the_kind_morph_eases_from_the_previous_shape() {
         "settled after MORPH_MS"
     );
     assert_eq!(kind_morph(&CursorTrack::default(), 7).2, 1.0);
+    let from_the_start = CursorTrack {
+        samples: vec![(0, CursorType::Hand)],
+    };
+    assert_eq!(
+        kind_morph(&from_the_start, 10).1,
+        CursorType::Hand,
+        "nothing came before it, so nothing changes"
+    );
 }
 
 #[test]

@@ -92,12 +92,13 @@ export const PRESETS: LayoutPresets = {
 export const ops: EditOp[] = [];
 export const DUR = 10_000;
 const TUNINGS = ["zoom", "spotlight", "mask", "layout", "cam-move", "cut", "speed", "text", "clip"];
+const FREE = ["letters", "place", "warp", "colour", "surface", "accent", "behind", "echo", "look", "play"];
 let root: Root, box: HTMLDivElement;
 
 export function useItemPage(): void {
   beforeEach(() => {
     (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    for (const id of TUNINGS) writeDisclosure(id, true);
+    for (const id of [...TUNINGS, ...FREE.map((f) => `free-${f}`)]) writeDisclosure(id, true);
     ops.length = 0;
     box = document.body.appendChild(document.createElement("div"));
     root = createRoot(box);

@@ -23,6 +23,7 @@ import type {
   EditOp,
   EffectRegion,
   LayoutSeg,
+  Look,
   TextItem,
   Zoom,
 } from "../../shared/edit";
@@ -55,6 +56,7 @@ export interface StageProps {
   osCursorInVideo: boolean;
   cursor: CursorSettings;
   effects: EffectRegion[];
+  looks: Look[];
   clickfx: ClickFxSettings;
   grade: GradeSettings;
   captions: Caption[];
@@ -80,6 +82,7 @@ export interface StageProps {
   onMenu: (press: PicturePress, at: MenuPoint) => void;
   onAimAt: (x: number, y: number) => void;
   onApply: (op: EditOp) => Promise<EditDoc | null>;
+  onWords: () => void;
   onRetryMedia: () => void;
   notice?: Notice | null;
 }

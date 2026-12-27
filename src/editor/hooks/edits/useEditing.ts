@@ -1,9 +1,11 @@
 import { useCallback, useMemo, useRef } from "react";
 import { clickZooms } from "../../../shared/ipc";
+import { outOf } from "../../../shared/math/remap";
 import { useAsk } from "../../ask/useAsk";
 import type { PlanRow } from "../../director/plan/rows";
 import { usePlan } from "../../director/plan/usePlan";
 import { focusWords as focusBox } from "../../shell/item/focusWords";
+import { camAt } from "../../stage/camera/camera";
 import type { Engine } from "../../timeline/engine/Engine";
 import { notCutYet, quietAround } from "../../timeline/model/quiet";
 import { useLineUi } from "../../timeline/useLineUi";
@@ -25,7 +27,7 @@ export function useEditing(a: {
   onSeek: (ms: number) => void;
 }) {
   const { folder, session, picks, time, onSeek } = a;
-  const { doc, docRef, dur, silences, clicks, pushToast } = session;
+  const { doc, docRef, dur, silences, clicks, pushToast, track, map } = session;
   const line = useRef<Engine | null>(null);
   const lineUi = useLineUi();
   const captions = useTranscribe(folder, session.reloadDoc);
@@ -39,6 +41,7 @@ export function useEditing(a: {
     say: pushToast,
     show: (span) => line.current?.show(span),
     look: (ms) => !session.playing && onSeek(ms),
+    view: (ms) => camAt(track, outOf(map, ms)),
   });
 
   const cuts = doc?.cuts;
@@ -98,6 +101,7 @@ export function useEditing(a: {
     bumpRev: session.bumpRev,
     goTo,
     sweep,
+    say: pushToast,
     tidy: async () => ({
       zooms: apart(await clickZooms(folder).catch(() => []), docRef.current?.zooms ?? []),
       quiet: quietNow.current,

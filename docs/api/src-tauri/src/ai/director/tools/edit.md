@@ -1,0 +1,63 @@
+# src-tauri/src/ai/director/tools/edit.rs
+
+Reading, changing, checking and finishing the draft.
+
+## SHORTEST_VIDEO_MS
+
+An op that leaves less than this of the video is refused.
+
+## WHY_MAX
+
+The longest reason.
+
+## READ_EDIT
+
+The draft in words.
+
+## APPLY
+
+Changes the draft. One call is one step for the user.
+
+## CHECK
+
+Runs `ai::director::check`.
+
+## FINISH
+
+Ends the work with a few sentences for the user.
+
+## lengths
+
+How long the video is now, and the recording.
+
+## read_edit
+
+Shape, length, what is kept, and every block. Captions are only counted unless they are asked for.
+
+## told
+
+The words of `read_edit`.
+
+## framed
+
+Works out the framing for a zoom op with `on` (and `tight`), which `build` then only has to take. `None` for every other op.
+
+## one
+
+One op: built, applied, and taken back if nothing of the video would be left. An op that changes nothing is refused, because the AI would take a silent answer for a success.
+
+## made
+
+The blocks an op made, with their ids. A new or changed zoom also says what it shows and what its edge runs through.
+
+## apply
+
+Each op on its own: one that is refused does not stop the others. The answer names what was made and what was refused and why. A call in which nothing went through makes no step. A `remove` that makes the video shorter says by how much: a clip takes its video with it, which an AI that only wants to undo a split does not expect.
+
+## check_draft
+
+The answer of `check`.
+
+## finish
+
+Notes the closing words. The drivers end the run when they are there.

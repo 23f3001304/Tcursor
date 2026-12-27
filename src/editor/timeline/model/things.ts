@@ -1,12 +1,24 @@
-import type { EditOp, EffectKind, TextKind } from "../../../shared/edit";
+import type { EditOp, EffectKind, Rect4 } from "../../../shared/edit";
 import type { LayoutPresetName } from "../../../shared/ipc";
+import type { MadeChange } from "../../../shared/made/types";
+import { FIRST_TEXT } from "../../../shared/words/recipes";
+import { FREE_TEXT } from "../../../shared/words/words";
 import { LAYOUT_NAMES } from "../../model/layoutNames";
 import type { Mark } from "../../shell/glyphs/Glyph";
 import { TRACK_OF, type Block, type BlockKind, type Span } from "./blocks";
 import { PIECE_MS } from "./pieces";
 import { fitIn, neighbours, room, rowFor } from "./place";
 
-export type ThingId = "zoom" | TextKind | EffectKind | "layout" | "camera" | "speed" | "cut";
+export type ThingId = "zoom" | "text" | EffectKind | "layout" | "camera" | "speed" | "cut" | "look" | "mix";
+
+// An effect of its own: a ready-made one, or one the person kept. `still` names the picture of it.
+export interface MadeThing {
+  id: string;
+  kept: boolean;
+  say: string;
+  still?: string;
+  change: MadeChange;
+}
 
 export interface Thing {
   id: ThingId;
@@ -14,9 +26,13 @@ export interface Thing {
   hint: string;
   words: string;
   mark: Mark;
-  kind: Extract<BlockKind, "zoom" | "text" | "fx" | "layout" | "cam" | "speed" | "cut">;
+  kind: Extract<BlockKind, "zoom" | "fx" | "look" | "layout" | "cam" | "speed" | "cut">;
   len: number;
   layout?: LayoutPresetName;
+  look?: string;
+  like?: string;
+  made?: MadeThing;
+  rect?: Rect4;
 }
 export interface Spot extends Span {
   row: number;
@@ -34,10 +50,19 @@ const make = (
 
 export const THINGS: readonly Thing[] = [
   make("zoom", "Zoom", "Move closer", "magnify in", "zoom", "zoom", 3000),
-  make("title", "Title", "Big words", "text heading", "text", "text"),
-  make("lower_third", "Lower third", "Name and role", "text caption", "text", "text"),
-  make("stat", "Big number", "One figure", "text stat percent", "text", "text"),
-  make("callout", "Callout", "A short note", "text label", "text", "text"),
+  {
+    ...make(
+      "text",
+      "Text",
+      "Words your way",
+      "title heading type letters lower third callout caption",
+      "text",
+      "look",
+    ),
+    len: Math.round(FIRST_TEXT.secs * 1000),
+    look: FREE_TEXT,
+    like: FIRST_TEXT.key,
+  },
   make("highlight", "Highlight", "Dim around a box", "focus frame", "highlight", "fx"),
   make("spotlight", "Spotlight", "Follow the cursor", "focus dim circle", "spotlight", "fx"),
   make("blur", "Blur", "Hide something", "private password mask", "blur", "fx"),
@@ -63,15 +88,18 @@ export const thingOf = (id: ThingId): Thing => [...THINGS, ...CAMERA_THINGS].fin
 export const SHORTEST_NEW = 800;
 const HEAD_START: Record<Thing["kind"], number> = {
   zoom: 500,
-  text: 500,
   layout: 500,
   fx: 350,
+  look: 0,
   cam: 0,
   speed: 0,
   cut: 0,
 };
 
 export const startFor = (t: Thing, playhead: number): number => Math.max(0, playhead - HEAD_START[t.kind]);
+
+export const keyOf = (t: Thing): string =>
+  t.look && t.id !== "text" ? [t.id, t.look, t.like, t.made?.id].filter(Boolean).join("-") : t.id;
 
 export const probeFor = (t: Thing): Block => ({
   id: "",
@@ -109,8 +137,6 @@ export function addOp(t: Thing, { s, e, row }: Spot): EditOp {
   switch (t.kind) {
     case "zoom":
       return { op: "add_zoom", at_ms, dur_ms };
-    case "text":
-      return { op: "add_text", at_ms, dur_ms, kind: t.id as TextKind, layer: row };
     case "fx":
       return {
         op: "add_effect",
@@ -119,6 +145,16 @@ export function addOp(t: Thing, { s, e, row }: Spot): EditOp {
         end_ms: Math.round(e),
         layer: row,
       };
+    case "look": {
+      const span = { start_ms: at_ms, end_ms: Math.round(e) };
+      if (t.id === "mix") return { op: "add_mix", mix: t.look!, ...span };
+      const more = {
+        ...(t.rect && { rect: t.rect }),
+        ...(t.like && { words: { like: t.like } }),
+        ...(t.made && { made: t.made.change }),
+      };
+      return { op: "add_look", look: t.look!, ...span, layer: row, ...more };
+    }
     case "layout":
       return { op: "add_layout_seg", at_ms, dur_ms, layout: t.layout ?? "presenter" };
     case "speed":

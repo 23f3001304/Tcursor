@@ -1,0 +1,47 @@
+# src-tauri/src/ai/director/draft/blocks/says.rs
+
+The words about a block, as the AI reads them.
+
+## name_of
+
+The word serde writes for a value, such as `vertical_9x16`.
+
+## num
+
+A number with two decimals at most.
+
+## area
+
+A box as the AI writes one: `[x, y, width, height]`.
+
+## mark_name
+
+The user's word for one of the four marks.
+
+## mark_more
+
+The box of a mark, or that it follows the pointer.
+
+## look_more
+
+Strength, settings, box, parts and moments of an effect, those that are set.
+
+## own
+
+```rust
+pub fn own(k: &Look) -> Option<(&'static str, String, String)>
+```
+
+For a free text or a written effect: the op it belongs to (`text` or `effect`), its name (the words, or the effect's name) and the rest. `None` for a catalogue look.
+
+## brief
+
+A ready-made effect that nobody changed is written as `{"like": key}`, any other one in full.
+
+## line
+
+```rust
+pub fn line(b: &Block) -> String
+```
+
+One line about a block, with its op and id: `zoom z0 2x: 4 to 8, follows the pointer`. An effect that is on all the time says `whole video` where the times would stand.

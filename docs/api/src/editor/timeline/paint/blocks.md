@@ -30,4 +30,4 @@ The dashed look of a suggestion or a drop preview.
 export function drawBlock(p: Paint, v: Live, look: BlockLook): void
 ```
 
-Draws from the animated values: pop in, shrink out, lift while dragged, fade from dashed to solid. A zoom's fill follows its ramps. Camera moves are diamonds. Cuts and speed use `drawPatch`. Clips and trims are drawn by `film.ts`.
+Draws from the animated values: pop in, shrink out, lift while dragged, fade from dashed to solid. A zoom's fill follows its ramps. An effect starts with its icon (`marks.ts`) and is half as strong while another change-over covers it, with the reason next to its name. Camera moves are diamonds. Cuts and speed use `drawPatch`. Clips and trims are drawn by `film.ts`.

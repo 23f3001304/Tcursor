@@ -41,6 +41,9 @@ pub(crate) fn fit_durations(zi: u32, zo: u32, span: u32) -> (u32, u32) {
     ((zi as f32 * f) as u32, (zo as f32 * f) as u32)
 }
 
+// A gap that nobody sees.
+const TOUCH_MS: u32 = 120;
+
 pub struct CameraSim {
     frame_w: u32,
     frame_h: u32,
@@ -51,6 +54,8 @@ pub struct CameraSim {
     driver_zoom_out_ms: u32,
     driver_easing: Easing,
     transition: Option<handoff::Transition>,
+    // Where the zoom that is leaving would stand if it stayed.
+    held: Option<Camera>,
     vel: (f32, f32, f32),
     stepped: bool,
     smooth: smoothing::Damped2,
@@ -68,6 +73,7 @@ impl CameraSim {
             driver_zoom_out_ms: 450,
             driver_easing: Easing::Smooth,
             transition: None,
+            held: None,
             vel: (0.0, 0.0, 0.0),
             stepped: false,
             smooth: smoothing::Damped2::new(),
@@ -81,6 +87,20 @@ impl CameraSim {
             .filter(|(_, r)| t_ms >= r.start_ms && t_ms <= r.end_ms)
             .max_by_key(|(i, r)| (r.layer, *i))
             .map(|(i, _)| i)
+            .or_else(|| {
+                regions.iter().position(|r| {
+                    r.end_ms < t_ms && Self::next_to(regions, r).is_some_and(|next| t_ms < next)
+                })
+            })
+    }
+
+    // Zooms that touch are one camera that travels: the first one stays until the next takes over.
+    fn next_to(regions: &[ZoomRegion], r: &ZoomRegion) -> Option<u32> {
+        let touches = |n: &&ZoomRegion| {
+            (r.end_ms..=r.end_ms.saturating_add(TOUCH_MS)).contains(&n.start_ms)
+                && n.start_ms > r.start_ms
+        };
+        regions.iter().filter(touches).map(|n| n.start_ms).min()
     }
 
     fn remaining_zoom_in(r: &ZoomRegion, t_ms: u32) -> u32 {
@@ -135,58 +155,66 @@ impl CameraSim {
                 self.transition = None;
             }
             self.driver = winner_idx;
+            self.held = None;
         }
         if let Some(i) = winner_idx {
             self.driver_zoom_out_ms = regions[i].zoom_out_ms;
             self.driver_easing = regions[i].easing;
         }
 
-        let (natural_scale, natural_cx, natural_cy) = match winner_idx {
-            None => (1.0, fw / 2.0, fh / 2.0),
+        let full = Camera {
+            cx: fw / 2.0,
+            cy: fh / 2.0,
+            scale: 1.0,
+        };
+        let natural = match winner_idx {
+            None => full,
             Some(i) => {
                 let r = &regions[i];
                 let span = r.end_ms.saturating_sub(r.start_ms).max(1);
                 let (zi, zo) = fit_durations(r.zoom_in_ms, r.zoom_out_ms, span);
                 let (zin_end, zout_start) = (r.start_ms + zi, r.end_ms.saturating_sub(zo));
+                let zout_start = match Self::next_to(regions, r) {
+                    Some(_) => u32::MAX,
+                    None => zout_start,
+                };
                 let s = r.target_scale;
                 let (tx, ty) = follow::aim(r, cursor);
+                let (hw, hh) = (fw / (2.0 * s.max(1.0)), fh / (2.0 * s.max(1.0)));
+                let goal = Camera {
+                    cx: tx.clamp(hw, fw - hw),
+                    cy: ty.clamp(hh, fh - hh),
+                    scale: s,
+                };
                 if t_ms < zin_end {
                     let e = if self.transition.is_some() {
                         1.0
                     } else {
                         ease(r.easing, (t_ms - r.start_ms) as f32 / zi.max(1) as f32)
                     };
-                    (
-                        1.0 + (s - 1.0) * e,
-                        fw / 2.0 + (tx - fw / 2.0) * e,
-                        fh / 2.0 + (ty - fh / 2.0) * e,
-                    )
+                    glide::glide(full, goal, e, fw)
                 } else {
-                    let scale = if t_ms >= zout_start {
-                        1.0 + (s - 1.0)
-                            * ease(r.easing_out, (r.end_ms - t_ms) as f32 / zo.max(1) as f32)
-                    } else {
-                        s
-                    };
                     let k = follow::damping(cfg.follow_damping, dt);
-                    (
-                        scale,
-                        self.cx + (tx - self.cx) * k,
-                        self.cy + (ty - self.cy) * k,
-                    )
+                    let at = self.held.unwrap_or(prev);
+                    let held = Camera {
+                        cx: at.cx + (goal.cx - at.cx) * k,
+                        cy: at.cy + (goal.cy - at.cy) * k,
+                        scale: s,
+                    };
+                    if t_ms < zout_start {
+                        held
+                    } else {
+                        self.held = Some(held);
+                        let e = ease(r.easing_out, (r.end_ms - t_ms) as f32 / zo.max(1) as f32);
+                        glide::glide(full, held, e, fw)
+                    }
                 }
             }
-        };
-
-        let natural = Camera {
-            cx: natural_cx,
-            cy: natural_cy,
-            scale: natural_scale,
         };
         let out = match self
             .transition
             .as_mut()
-            .and_then(|tr| tr.blend(dt, natural))
+            .and_then(|tr| tr.blend(dt, natural, fw))
         {
             Some(blended) => blended,
             None => {
@@ -236,6 +264,7 @@ mod tests;
 
 pub mod autozoom;
 pub(crate) mod follow;
+mod glide;
 mod handoff;
 pub mod manual;
 pub mod moves;

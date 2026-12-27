@@ -23,6 +23,7 @@ export interface ShellView {
   moveMode: boolean;
   camDraftRef: ShellProps["camDraftRef"];
   onDuration: (ms: number) => void;
+  openAi: () => void;
 }
 
 export function buildShellProps(a: {

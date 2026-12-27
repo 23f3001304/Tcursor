@@ -8,7 +8,7 @@ Reads and writes the saved looks in the app's settings.
 export function useSavedLooks(): { looks, start, write }
 ```
 
-These live in the app's settings, not in the project, so every video sees them.
+Built on `useAppSettings`. These live in the app's settings, not in the project, so every video sees them.
 
 - `looks` - the saved presets.
 - `start` - the appearance new recordings start with, or `null` before the first read.

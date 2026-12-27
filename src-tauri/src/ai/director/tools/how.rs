@@ -1,0 +1,21 @@
+use super::{Reply, Tool};
+use crate::ai::director::draft::workspace::Workspace;
+use crate::ai::director::ops::kinds::{must, Kind};
+use crate::ai::director::ops::read::Args;
+use crate::ai::director::prompt::how;
+
+pub const HOW_TO: Tool = Tool {
+    name: "how_to",
+    title: "Looking up how it is made",
+    say: "How to write your own text and effects: every key, what looks good, and whole examples. text: letters, layout, grounds. movement: how letters come, change and go. texture: what letters are made of, and drawing around them. effects: effects of your own for the picture, the window, a cut, or in space. formulas: what a formula may say.",
+    timed: false,
+    fields: &[must("about", Kind::Pick(&how::TOPICS), "")],
+    run: read,
+};
+
+fn read(_: &mut Workspace, a: &Args) -> Result<Reply, String> {
+    let about = a.text("about").unwrap_or_default();
+    how::part(&about)
+        .map(Reply::text)
+        .ok_or_else(|| "there is no such part".to_string())
+}

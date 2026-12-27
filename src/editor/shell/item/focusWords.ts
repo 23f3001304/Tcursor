@@ -1,4 +1,4 @@
-const WORDS = '.e-item [data-name="Words"] textarea, .e-item textarea[data-name="Words"]';
+const WORDS = '.e-item [data-name="Words"] textarea, .e-item textarea';
 
 export function focusWords(): void {
   requestAnimationFrame(() =>

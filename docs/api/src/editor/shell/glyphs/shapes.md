@@ -8,7 +8,7 @@ The drawings and colours of the glyphs.
 export type Mark = "background" | "cursor" | "camera" | "captions" | "effects" | "sound" | "zoom" | "recording" | ...
 ```
 
-The name of a glyph.
+The name of a glyph. The groups of effects (`LookGroup`) are marks too.
 
 ## Hue
 

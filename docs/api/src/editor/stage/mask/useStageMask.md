@@ -14,19 +14,29 @@ The picked mask, or `null` for a spotlight or anything else. A mask over a clip 
 
 - `puts the handles on the piece of a mask that is showing (a moved clip splits it in two)`
 
+## OtherBox
+
+```ts
+export interface OtherBox { n: number; box: MaskPx; onDown: (e: React.PointerEvent) => void }
+```
+
+A box of the picked effect that has no handles at the moment, with its number.
+
 ## useStageMask
 
 ```ts
 export function useStageMask(p: StageProps, canvasW: number, canvasH: number, tOut: number,
                              dirtyRef: RefObject<boolean>, arranging: boolean):
-  ReturnType<typeof useMaskDrag>
+  ReturnType<typeof useMaskDrag> & { others: OtherBox[]; n: number | null; frame: MaskFrame }
 ```
 
-Resolves the selected mask and the frame it is drawn in, calls `useMaskDrag` with both, and returns that hook's result unchanged.
+Resolves the selected mask and the frame it is drawn in, calls `useMaskDrag` with both, and returns that hook's result.
+
+**Boxes of effects** (`lookBoxes.ts`) go through the same hook, dressed as a mask. An effect with several parts has one box with handles; the rest come back as `others`, and a press on one makes it the active box and starts the drag. `frame` is the frame of this instant, which the free texts need too. `n` is the number of the active box, or `null` when there is only one.
 
 **Three decisions live here and nowhere else.**
 
-1. **Which region.** `pickedMask(p.effects, p.sel, tOut)` - the selected effect, unless it is the spotlight, which has no drag box. `null` when nothing is selected or the selection is some other lane's clip.
+1. **Which region.** `pickedMask(p.effects, p.sel, tOut)` - the selected effect, unless it is the spotlight, which has no drag box - or else the box of the picked effect of the catalogue. `null` when nothing is selected or the selection is some other lane's clip.
 2. **Whether the mode is live.** `p.moveMode || arranging || p.aimMode ? null : selMask` - the mask box is the FOURTH exclusive stage pointer mode, so it stands down whenever aim, Move or arrange owns the pointer. Disabling it by passing `null` rather than by skipping the call is what keeps the hook count constant across renders; `useMaskDrag` with no effect yields no box and no live listeners.
 3. **Which frame.** `maskFrameAt(p, tOut, canvasW, canvasH, null)` - **the overlay shares the painter's frame.** `drawCompositeFrame` paints the mask with the layout-segment-and-camera-move-resolved `frameLayout` and the live `camAt(track, tOut)` (a highlight through `maskDraws`; a blur or pixelate through `drawPreview`, which takes the same pair); this hook now hands `useMaskDrag` the same pair, from the same function, so the box and the blur are one projection rather than two. It used to pass `p.layout` and a hard-coded `{ cx: 0.5, cy: 0.5, scale: 1 }`, which put the box a factor of the live zoom away from the blur - and the drag arithmetic with it, since `onHandleDown` derives its pixels-per-fraction from the same geometry.
 

@@ -32,7 +32,6 @@ fn prep(glass: bool, kind_at: Vec<(u32, CursorType)>, events: &[MouseEvent]) -> 
             .filter(|e| e.kind == EventKind::Down)
             .map(|e| e.t)
             .collect(),
-        recent: Default::default(),
         busy: None,
         busy_frames: Vec::new(),
         glass,

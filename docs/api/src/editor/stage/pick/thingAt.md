@@ -21,7 +21,7 @@ A hit plus the zoom target under the pointer.
 ## PictureScene
 
 ```ts
-export interface PictureScene { texts; captions; capStyle; effects; accent; frame; w; h; t }
+export interface PictureScene { texts; captions; capStyle; effects; looks?; words?; accent; frame; w; h; t }
 ```
 
 What is on screen at time `t`, on a canvas of `w` by `h`.
@@ -32,7 +32,7 @@ What is on screen at time `t`, on a canvas of `w` by `h`.
 export function thingAt(s: PictureScene, x: number, y: number): PictureHit
 ```
 
-In drawing order from the top: text (highest row first), caption, camera, then a mask box. The camera zoom is undone for boxes on the recording, so a box is hit where it is drawn.
+In drawing order from the top: free text and text (highest row first), caption, camera, then the box of a mask or of an effect that has a place of its own. The camera zoom is undone for boxes on the recording, so a box is hit where it is drawn.
 
 ### Behaviours
 
@@ -41,4 +41,6 @@ In drawing order from the top: text (highest row first), caption, camera, then a
 - `finds the caption only while captions are shown`
 - `finds the camera before a blur behind it`
 - `follows the zoom, so a small box is hit where it is drawn`
+- `finds an effect with a box of its own, but not one that follows the pointer`
 - `prefers the higher of two boxes`
+- `finds a free text inside its turned frame, over everything else`

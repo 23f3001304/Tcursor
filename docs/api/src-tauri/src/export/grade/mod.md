@@ -2,7 +2,7 @@
 
 Spec 3.2 and 3.3 (`docs/superpowers/specs/2026-09-15-editor-parity-features-design.md`): resolves the four numbers `settings::grade::GradeSettings` stores into the eleven `GradeParams` the pixel transform takes, and defines that transform. `settings/grade.rs` is the model; this module is the only place that knows what a preset name means.
 
-The whole module is pure and stateless. A grade is constant for an entire export, so `params_of` is called once in `render::render_edit::EditState::load` and the result is carried on `FrameRenderer`, never rebuilt per frame. `gradedraw` (the sibling module declared here) is the CPU per-pixel loop over a BGRA buffer; the GPU path is `export/fx/fx_grade.wgsl`, fed by `export/fx/fx_uniforms::pack_grade`.
+The whole module is pure and stateless. A grade is constant for an entire export, so `params_of` is called once in `render::render_edit::EditState::of` and the result is carried on `FrameRenderer`, never rebuilt per frame. `gradedraw` (the sibling module declared here) is the CPU per-pixel loop over a BGRA buffer; the GPU path is `export/fx/fx_grade.wgsl`, fed by `export/fx/fx_uniforms::pack_grade`.
 
 There is no linearisation anywhere in this module. The compositor works in sRGB-encoded BGRA throughout and the preview's canvas is sRGB, so a linearising grade would need a second round trip to match the preview mirror, and would still land on different bytes.
 
@@ -120,7 +120,7 @@ A bent knob on the `None` look is still a grade: `is_identity` checks all four f
 
 ### Used by
 
-- `src-tauri/src/export/render/render_edit.rs` (`EditState::load`) - the only production call site, once per export
+- `src-tauri/src/export/render/render_edit.rs` (`EditState::of`) - the only production call site, once per export
 
 ## vignette_k
 

@@ -48,6 +48,7 @@ pub struct FrameRenderer {
     spot_sim: fx_state::SpotlightSim,
     cursor: Cursor,
     cprep: Option<crate::export::cursor::cursorset::CursorPrep>,
+    trail: crate::export::cursor::draw::trail::Trail,
     captured: Option<crate::export::cursor::captured::CapturedCursors>,
     actions: Vec<ActionEvent>,
     effects: Vec<crate::edit::model::EffectRegion>,
@@ -63,6 +64,7 @@ pub struct FrameRenderer {
     clip_mix: clipmix::ClipMixTrack,
     full_dur_ms: u32,
     grade: Option<crate::export::grade::GradeParams>,
+    looks: looks::LookState,
 }
 
 impl FrameRenderer {
@@ -74,12 +76,24 @@ impl FrameRenderer {
         preview_cap: Option<u32>,
         system: &dyn SystemPort,
     ) -> Result<(Self, RenderMeta)> {
+        let doc = crate::edit::seed::load_or_seed(paths);
+        Self::for_doc(paths, &doc, layout, fps, resolution, preview_cap, system)
+    }
+
+    pub fn for_doc(
+        paths: &ProjectPaths,
+        doc: &crate::edit::model::EditDoc,
+        layout: Layout,
+        fps: u32,
+        resolution: Resolution,
+        preview_cap: Option<u32>,
+        system: &dyn SystemPort,
+    ) -> Result<(Self, RenderMeta)> {
         let log = EventLog::load(&paths.events()).context("load events.json")?;
         let video = probe_video(&paths.video())?;
         let (sw, sh, screen_crop) = meta::even_screen(video.w, video.h);
-        let seed = crate::edit::seed::load_or_seed(paths);
         let mut layout = layout;
-        layout.resolve(seed.aspect, resolution, sw, sh, preview_cap);
+        layout.resolve(doc.aspect, resolution, sw, sh, preview_cap);
         let actions = crate::actions::model::ActionLog::load(&paths.actions())
             .map(|a| a.actions)
             .unwrap_or_default();
@@ -87,8 +101,9 @@ impl FrameRenderer {
         let video_start = tl.frames[0];
         let video_end = (*tl.frames.last().unwrap_or(&video_start)).max(video_start + 1);
         let full_dur_ms = (video_end - video_start) as u32;
-        let es = EditState::load(
+        let es = EditState::of(
             paths,
+            doc,
             &actions,
             &layout,
             sw,
@@ -150,7 +165,7 @@ impl FrameRenderer {
             webcam_w: webcam.0,
             webcam_h: webcam.1,
             audio_offset_ms,
-            trim: seed.trim,
+            trim: doc.trim,
             mic_volume: es.settings.audio_mic_volume,
             sys_volume: es.settings.audio_sys_volume,
         };
@@ -177,6 +192,7 @@ impl FrameRenderer {
                 spot_sim,
                 cursor,
                 cprep,
+                trail: Default::default(),
                 captured,
                 actions,
                 effects: es.effects,
@@ -192,6 +208,16 @@ impl FrameRenderer {
                 clip_mix: es.clip_mix,
                 full_dur_ms,
                 grade: es.grade,
+                looks: {
+                    let mut own = looks::LookState::new(es.looks);
+                    own.stills.masks = es.still_masks;
+                    own.stills.film = looks::stills::Film {
+                        path: paths.video(),
+                        crop: screen_crop,
+                        dims: (sw, sh),
+                    };
+                    own
+                },
             },
             meta,
         ))
@@ -207,6 +233,7 @@ mod words;
 pub mod bg;
 pub mod clipmix;
 pub mod fromedit;
+pub mod looks;
 pub mod render_edit;
 
 pub mod screen_mix;

@@ -97,7 +97,7 @@ fn a_reordered_join_respawns_and_names_the_outgoing_clip() {
     let m = crate::export::remap::clips_tests::clips_fixture();
     let (spans, plan) = (m.clip_spans(10), m.frame_plan(10));
     assert_eq!(
-        join_at(&spans, &plan, 49),
+        join_at(&spans, &plan, 50),
         Some(ClipJoin {
             first_k: 5,
             prev_clip: 0,
@@ -105,7 +105,7 @@ fn a_reordered_join_respawns_and_names_the_outgoing_clip() {
         }),
         "frame 5 is behind the 89 the outgoing clip ended on"
     );
-    for j in [0, 48, 50] {
+    for j in [0, 49, 51] {
         assert_eq!(join_at(&spans, &plan, j), None, "index {j}");
     }
 }

@@ -102,7 +102,7 @@ The take's spans plus one `LayoutTrack` per span (built at that span's own sourc
 pub fn build(spans: Vec<SourceSpan>, mut track_for: impl FnMut(u32, u32) -> LayoutTrack) -> Self
 ```
 
-Build from a span table and a per-span `LayoutTrack` factory, called with that span's own `(sw, sh)` - the size that shapes the screen panel. Taking a factory rather than a built track is what lets `EditState::load` keep its two track flavors (recorded actions vs. edited segments) in one place while this file stays free of appearance settings.
+Build from a span table and a per-span `LayoutTrack` factory, called with that span's own `(sw, sh)` - the size that shapes the screen panel. Taking a factory rather than a built track is what lets `EditState::of` keep its two track flavors (recorded actions vs. edited segments) in one place while this file stays free of appearance settings.
 
 ## SpanTrack::spans
 

@@ -1,0 +1,20 @@
+/* The page of an effect somebody made: its name, which can be written over, and the fold with its formulas.
+   Distances come from `side.css` and `items.css`, the cards of the parts from `free.css`. */
+
+.e-effect-name { min-width: 0; max-width: 100%; height: 28px; margin-left: -6px; padding: 0 6px; border: 0; border-radius: var(--e-r-sm); background: none; color: inherit; font: inherit; letter-spacing: inherit; field-sizing: content; text-overflow: ellipsis; cursor: text; user-select: text; }
+.e-effect-name:focus { outline: 0; background: var(--e-well); box-shadow: var(--e-well-edge); }
+.e-effect-on { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; }
+.e-effect-on > .e-btn.soft { flex: none; width: auto; height: 28px; padding: 0 12px; border-radius: var(--e-r-sm); }
+
+.e-act-head.plain { padding-block: 9px; }
+.e-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.e-formula-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-top: 4px; }
+.e-formula-field > div { display: flex; align-items: center; gap: 8px; height: 20px; }
+.e-formula-field strong { flex: none; font-size: 12px; font-weight: 560; }
+.e-formula-field small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--e-mut); }
+.e-formula-field button { flex: none; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--e-r-xs); background: none; color: var(--e-mut); }
+.e-formula-field button:hover { background: var(--e-fill-2); color: var(--e-fg); }
+.e-formula-field .e-formula { field-sizing: content; min-height: 36px; padding-block: 8px; overflow-wrap: anywhere; }
+
+.e-known { display: grid; gap: 4px; }
+.e-known h4 { margin: 0; font-size: 12px; line-height: 16px; font-weight: 560; color: var(--e-mut); }

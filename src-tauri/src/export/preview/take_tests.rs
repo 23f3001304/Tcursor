@@ -21,7 +21,11 @@ fn film(out: &Path, source: &str, luma: Option<&str>, codec: &[&str]) -> bool {
     made.map(|s| s.success()).unwrap_or(false)
 }
 
-fn take(name: &str, luma: &str, clip_ms: u64) -> Option<ProjectPaths> {
+pub(crate) fn take(name: &str, luma: &str, clip_ms: u64) -> Option<ProjectPaths> {
+    take_at(60, name, luma, clip_ms)
+}
+
+pub(crate) fn take_at(fps: u32, name: &str, luma: &str, clip_ms: u64) -> Option<ProjectPaths> {
     let paths = ProjectPaths {
         folder: std::env::temp_dir().join(format!("tcursor_take_{name}_{}", std::process::id())),
     };
@@ -30,7 +34,7 @@ fn take(name: &str, luma: &str, clip_ms: u64) -> Option<ProjectPaths> {
     let x264 = ["-c:v", "libx264", "-qp", "0", "-pix_fmt", "yuv420p"];
     if !film(
         &paths.video(),
-        "color=c=black:s=320x180:r=60:d=1",
+        &format!("color=c=black:s=320x180:r={fps}:d=1"),
         Some(luma),
         &x264,
     ) {
@@ -53,7 +57,7 @@ fn take(name: &str, luma: &str, clip_ms: u64) -> Option<ProjectPaths> {
     Some(paths)
 }
 
-fn edit(paths: &ProjectPaths, change: impl FnOnce(&mut EditDoc)) {
+pub(crate) fn edit(paths: &ProjectPaths, change: impl FnOnce(&mut EditDoc)) {
     let mut doc = load_or_seed(paths);
     change(&mut doc);
     doc.save(&paths.edit()).unwrap();

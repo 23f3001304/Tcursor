@@ -2,7 +2,7 @@
 
 Typed wrappers over Tauri's `invoke` for every backend command the frontend calls. Each export is a one-liner that maps a typed TypeScript call to the matching Rust `#[tauri::command]`. No logic lives here; this file is the boundary between the frontend and the Tauri process.
 
-Three surfaces are their own modules again, each a coherent subsystem rather than a slice of this list: the canvas-preview compositing IPC (camera curve, layout panel rects, click track, background art, exact frame, FX overlay) in `ipc/preview.ts`, the speech-recognition IPC (the Whisper model table, its download and the transcribe run) in `ipc/asr.ts`, and the volume values of the audio tracks in `ipc/media.ts`. All are re-exported from here with `export *`, so every caller still imports from `shared/ipc`.
+Some surfaces are their own modules again, each a coherent subsystem rather than a slice of this list: the canvas-preview compositing IPC (camera curve, layout panel rects, click track, background art, exact frame, FX overlay) in `ipc/preview.ts`, the speech-recognition IPC (the Whisper model table, its download and the transcribe run) in `ipc/asr.ts`, the volume values of the audio tracks in `ipc/media.ts`, and the pictures of effects in `ipc/looks.ts`. All are re-exported from here with `export *`, so every caller still imports from `shared/ipc`.
 
 ## listDisplays
 

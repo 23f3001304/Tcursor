@@ -36,6 +36,14 @@ pub(crate) fn next_caption_id(doc: &EditDoc) -> String
 
 Captions used to share `c<n>` with cuts. The editor selects by id alone, so a caption `c0` opened the cut `c0`.
 
+## next_look_id
+
+```rust
+pub(crate) fn next_look_id(doc: &EditDoc) -> String
+```
+
+`"look<n>"` for `doc.looks`.
+
 ## separate_caption_ids
 
 ```rust

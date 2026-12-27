@@ -21,3 +21,15 @@ No longer a forwarder: Batch C1 moved the bodies in, so this is a directory - `c
 ## audio
 
 `SystemAudioPort`: the WASAPI loopback trick, which is opening the default OUTPUT device as an input. The one place it lives. Key item: `Win32SystemAudio`.
+
+## secrets
+
+`SecretPort`: the Windows Credential Manager. Key item: `Win32Secrets`. See `secrets.md`.
+
+## words
+
+Reads the words in a picture. See `words.md`.
+
+## stdio
+
+The pipes this program was started with, for the MCP server. See `stdio.md`.

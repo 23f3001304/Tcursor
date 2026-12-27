@@ -12,9 +12,9 @@ struct Uniforms {
     live: vec4<f32>,     // the part of the live picture the panel shows, min.xy max.xy in its UV
     span: vec4<f32>,     // the same for the outgoing layout's picture
     cam: vec4<f32>,      // the same for the camera: a centred crop shaped like its panel
-    weight: vec4<f32>,   // live over the outgoing clip, live over the outgoing layout, _, _
+    weight: vec4<f32>,   // live over the outgoing clip, live over the outgoing layout, the picture's w, h (px)
     foot: vec4<f32>,     // source texels per output pixel: live.xy, span.xy
-    cam_foot: vec4<f32>, // camera.xy, _, _
+    cam_foot: vec4<f32>, // camera.xy, 1 when the camera is drawn by itself later, _
     screen_k: vec4<f32>, // color::Matrix::decode of the recording
     cam_k: vec4<f32>,    // color::Matrix::decode of the webcam
 };
@@ -103,7 +103,7 @@ fn edge(p: vec2<f32>, size: vec2<f32>, r: f32) -> f32 {
 
 @fragment
 fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
-    let p = pos.xy / vec2<f32>(textureDimensions(bg_tex, 0));
+    let p = pos.xy / u.weight.zw;
     let base = u.view.xy + (p - vec2<f32>(0.5, 0.5)) * u.view.z;
     var color = textureSampleLevel(bg_tex, samp, base, 0.0);
 
@@ -122,18 +122,32 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         color = mix(color, rgb(yuv, u.screen_k), cover);
     }
 
-    if (u.shape.w > 0.001) {
-        let in_cam = (p - u.camera.xy) / (u.camera.zw - u.camera.xy);
-        let d = edge(in_cam * u.size.zw, u.size.zw, u.shape.y);
-        let cov = clamp(0.5 - d, 0.0, 1.0) * u.shape.w;
-        if (cov > 0.0) {
-            let at = clamp(in_cam, vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 1.0));
-            color = mix(color, rgb(nv12(cam_y, cam_c, at, u.cam, u.cam_foot.xy), u.cam_k), cov);
-            if (u.ring.x > 0.0) {
-                let band = clamp((u.ring.x + d) / max(u.ring.x, 1.0), 0.0, 1.0) * step(d, 0.5) * step(-u.ring.x, d);
-                color = mix(color, vec4<f32>(u.ring.yzw, 1.0), band * cov);
-            }
-        }
+    if (u.shape.w > 0.001 && u.cam_foot.z < 0.5) {
+        let c = camera(p);
+        color = vec4<f32>(color.rgb * (1.0 - c.a) + c.rgb, 1.0);
     }
     return vec4<f32>(color.rgb, 1.0);
+}
+
+// The camera panel alone, premultiplied.
+fn camera(p: vec2<f32>) -> vec4<f32> {
+    let in_cam = (p - u.camera.xy) / (u.camera.zw - u.camera.xy);
+    let d = edge(in_cam * u.size.zw, u.size.zw, u.shape.y);
+    let cov = clamp(0.5 - d, 0.0, 1.0) * u.shape.w;
+    if (cov <= 0.0) { return vec4<f32>(0.0); }
+    let at = clamp(in_cam, vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 1.0));
+    var c = rgb(nv12(cam_y, cam_c, at, u.cam, u.cam_foot.xy), u.cam_k).rgb;
+    var a = cov;
+    if (u.ring.x > 0.0) {
+        let band = clamp((u.ring.x + d) / max(u.ring.x, 1.0), 0.0, 1.0) * step(d, 0.5) * step(-u.ring.x, d) * cov;
+        c = mix(c * cov, u.ring.yzw, band);
+        a = mix(cov, 1.0, band);
+        return vec4<f32>(c, a);
+    }
+    return vec4<f32>(c * cov, a);
+}
+
+@fragment
+fn fs_cam(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    return camera(pos.xy / u.weight.zw);
 }

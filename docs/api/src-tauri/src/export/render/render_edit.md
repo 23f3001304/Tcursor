@@ -27,13 +27,13 @@ Everything the renderer derives from `edit.json` that a zoom/spotlight/camera-mo
 - `captions: Vec<Caption>` - `doc.captions`, already moved onto the output clock by `remap_doc` along with each caption's own word timings. It sits on `EditState` rather than being read straight off the doc at render time so that a caption edit refreshes through exactly the path a zoom edit does - `reload_edit`, not a rebuild.
 - `texts: Vec<TextItem>` - `doc.texts`, the animated text items, carried for exactly the reason `captions` is: `remap_doc` has already moved them onto the output clock (so a text item inside a cut is already gone and one under a speed span has already been re-timed), and sitting on `EditState` means a text edit refreshes through `reload_edit` rather than forcing a renderer rebuild. Their LOOK needs no second field: the four styles are a fixed table in `export/fx/text/text_style.rs` and the only document-level input is `settings.ui.accent`, which `settings` already carries.
 - `cam_moves: CameraMoveTrack` - `CameraMoveTrack::from_doc(&doc.camera_moves)`; empty when the doc has no `camera_moves` (the default), which is the signal `FrameRenderer::step_camera` uses to leave the scene's camera panel untouched.
-- `clip_mix: ClipMixTrack` - the clip boundary cross-dissolve (`clipmix.md`), built from the RAW document's `clips` and carrying the curve `settings.motion.easing` names, parsed by `fromedit::easing_from` with `Easing::Smooth` as the fallback. *Why the raw doc and not `doc`:* `load` builds it between `TimeMap::build` and `remap_doc`, because `remap_doc` clears `clips` once the map has consumed them and there would be no `transition_in_ms` left to read. It arrives here with no windows resolved: those open on PLAN indices, so only a walk that knows the fps can fill them, and `walk_plan` does that once per walk.
+- `clip_mix: ClipMixTrack` - the clip boundary cross-dissolve (`clipmix.md`), built from the RAW document's `clips` and carrying the curve `settings.motion.easing` names, parsed by `fromedit::easing_from` with `Easing::Smooth` as the fallback. *Why the raw doc and not `doc`:* `of` builds it between `TimeMap::build` and `remap_doc`, because `remap_doc` clears `clips` once the map has consumed them and there would be no `transition_in_ms` left to read. It arrives here with no windows resolved: those open on PLAN indices, so only a walk that knows the fps can fill them, and `walk_plan` does that once per walk.
 - `grade: Option<GradeParams>` - `export::grade::params_of(&settings.grade)`, the project's colour grade resolved to its eleven parameters. *Why resolved here and not per frame:* a grade is a doc SETTING and not a region, so it is the same for every frame of the export; resolving it once means the FX pass gets a value to copy rather than a preset table to look up sixty times a second, and `reload_edit` refreshes it for free along with everything else on this struct. `None` for a document that has never picked a look, which is what keeps such an export byte-identical to one from before the grade existed.
 
-## EditState::load
+## EditState::of
 
 ```rust
-pub(crate) fn load(paths: &ProjectPaths, actions: &[ActionEvent], layout: &Layout, sw: u32, sh: u32,
+pub(crate) fn of(raw: &EditDoc, paths: &ProjectPaths, actions: &[ActionEvent], layout: &Layout, sw: u32, sh: u32,
                    shift: i64, video_start: u64, full_dur_ms: u32) -> Self
 ```
 
@@ -41,10 +41,10 @@ pub(crate) fn load(paths: &ProjectPaths, actions: &[ActionEvent], layout: &Layou
 
 **Time remap (first thing it does).** `full_dur_ms` is the clip length; the `TimeMap` is built from the raw doc's trim, cuts and speed spans, and the doc is run through `edit::remap_doc` BEFORE any track is built, so `fromedit`, `LayoutTrack`, `CameraMoveTrack` and the effects and captions lists only ever see output-clock spans and never learn about cuts or speed. The recorded layout switches used by the fallback track (`actions_on_output_clock`, which despite its name puts them on the clip clock) are mapped through `out_of` the same way. The map is kept on the state (`map`) and reaches the renderer's `time_map()`.
 
-Loads the edit-derived state from `paths` (reads `edit.json` via `load_or_seed`). `actions` / `layout` / `sw` / `sh` are the edit-independent inputs the caller already holds (recorded action log, preview layout, probed video dims), so this touches only `edit.json`.
+Builds the edit-derived state of the document it is given. It does not read `edit.json`, so an edit that is not saved can be drawn too (`export/preview/draft.md`); `paths` is only needed for the display switches in `sync.json`. `actions` / `layout` / `sw` / `sh` are the edit-independent inputs the caller already holds (recorded action log, preview layout, probed video dims), so nothing is probed or decoded here.
 
 `shift` is `events_ms - video_start`, and exists for ONE branch: when `doc.layout` is empty the layout track falls back to the RECORDED `SetLayout` actions, which are timestamped on the event clock, while `LayoutTrack::scene_at` is sampled at `out_t` like every other doc region. The fallback therefore rebuilds the action log through `seed::actions_on_output_clock(actions, shift)` first - the same helper `seed::build_default` uses - so a fallback track and a seeded track can never land on different clocks. The normal branch (`LayoutTrack::from_segs(&doc.layout, ..)`) needs no conversion: `doc.layout` is already output time.
 
 ### Used by
 
-`FrameRenderer::new` (once, at build time) and `FrameRenderer::reload_edit` (on every warm-preview edit).
+`FrameRenderer::for_doc` (once, at build time) and `FrameRenderer::show_doc` (on every edit of a warm renderer).

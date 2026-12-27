@@ -16,10 +16,18 @@ const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export const apart = (found: readonly Zoom[], have: readonly Zoom[]): Zoom[] =>
   found.filter((z) => !have.some((h) => z.start_ms < h.end_ms && z.end_ms > h.start_ms));
 
+const SAY_AFTER_MS = 500;
+
 export function makeAuto(io: AutoIo) {
+  let looking = false;
   return {
     zoomClicks: async (): Promise<number> => {
+      if (looking) return 0;
+      looking = true;
+      const wait = setTimeout(() => io.say("Looking at what you clicked"), SAY_AFTER_MS);
       const found = await io.clicks().catch(() => null);
+      clearTimeout(wait);
+      looking = false;
       if (!found) {
         io.say("Your clicks could not be read from this recording");
         return 0;

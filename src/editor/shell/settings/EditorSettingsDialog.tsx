@@ -2,6 +2,7 @@ import type { EditDoc } from "../../../shared/edit";
 import type { InterfaceSettings, ThemeMode, ZoomSettings } from "../../../hud/settings/settings";
 import { Btn, Colors, Segmented, type NamedColor } from "../../controls/Controls";
 import { Sheet } from "../dialogs/Sheet";
+import { AiSettings } from "./ai/AiSettings";
 import { mirrorToApp } from "./applyUi";
 import { MovementFields } from "./MovementFields";
 import { DEFAULT_EXTRAS, DEFAULT_MOTION, DEFAULT_ZOOM } from "./projectDefaults";
@@ -99,20 +100,21 @@ export function ProjectSettings({
 }
 
 export function EditorSettingsDialog({
-  open,
+  at,
   onClose,
   ...rest
 }: {
-  open: boolean;
+  at: "" | "all" | "ai";
   onClose: () => void;
   settings: Settings;
   onSaveSettings: (next: Settings) => void;
   onApplyToAll: () => void;
 }) {
   return (
-    <Sheet open={open} title="Settings" size="form" onClose={onClose}>
+    <Sheet open={at !== ""} title="Settings" size="form" onClose={onClose}>
       <div className="e-dlg-body e-scroll">
         <ProjectSettings {...rest} />
+        <AiSettings first={at === "ai"} />
       </div>
     </Sheet>
   );

@@ -25,6 +25,11 @@ impl FrameRenderer {
         self.events_ms
     }
 
+    pub fn window_at(&self, out_ms: u32) -> crate::export::types::RectF {
+        let fps = crate::export::render::OUT_FPS as u64;
+        self.track.frame_at(out_ms, fps).0.screen.rect
+    }
+
     pub fn spans(&self) -> &[crate::export::render::spans::SourceSpan] {
         self.track.spans()
     }

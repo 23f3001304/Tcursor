@@ -1,7 +1,10 @@
 pub mod audio;
 pub mod capture;
 pub mod input;
+pub mod secrets;
+pub mod stdio;
 pub mod system;
+pub mod words;
 
 pub use audio::Win32SystemAudio;
 pub use capture::{Win32Capture, Win32Sink};

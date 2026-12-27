@@ -184,14 +184,38 @@ export const clickTrack = (folder: string) => invoke<ClickSample[]>("click_track
 export const previewFrame = (folder: string, outMs: number) => invoke<string>("preview_frame", { folder, outMs })
 ```
 
-The export's own composited frame at `outMs` (output time) as a JPEG data URL, from the warm Rust renderer (`export::preview::preview_frame`). Called by `useExactFrame` whenever the stage's playhead rests, so the frame being judged is a frame of the export - including, inside a clip dissolve, the outgoing clip blended under the incoming one.
+The export's own composited frame at `outMs` (output time) as a JPEG data URL, from the warm Rust renderer (`export::preview::preview_frame`). Called by `useExactFrame` when the stage is paused, so the frame being judged is a frame of the export - including, inside a clip dissolve, the outgoing clip blended under the incoming one.
 
-**Output time, not clip time, since Batch 4 (clips).** A clip list can reorder the recording, and one source instant can then be shown twice; the backend's `out_of` answers with the first showing, so a playhead resting in the second one used to be handed the wrong frame. `useExactFrame` passes `tOut`, which the stage computes for every tick anyway, and the backend runs `clip_of` to find the source instant to decode. Inside a segment that round trip is the identity, so an unsplit project asks for exactly the frame it always did.
+**Output time, not clip time, since Batch 4 (clips).** A clip list can reorder the recording, and one source instant can then be shown twice; the backend's `out_of` answers with the first showing, so a playhead resting in the second one used to be handed the wrong frame. `useExactFrame` passes the output time of the export frame it wants, and the backend runs `clip_of` to find the source instant to decode. Inside a segment that round trip is the identity, so an unsplit project asks for exactly the frame it always did.
 
 ### Inputs
 
 - `folder` (`string`) - project directory.
 - `outMs` (`number`) - the instant, OUTPUT time, whole milliseconds.
+
+## playOpen
+
+```ts
+export const playOpen = (id: number, folder: string, outMs: number) => invoke<void>("play_open", { id, folder, outMs })
+```
+
+Starts a run of the export's own pictures from `outMs` for the playing preview. A run with an older `id` than the one on is turned down.
+
+## playNext
+
+```ts
+export const playNext = (id: number, outMs: number) => invoke<ArrayBuffer>("play_next", { id, outMs })
+```
+
+The next picture: its frame number (u32, little endian) and a JPEG, or nothing once there are no more. `outMs` is where the viewer is.
+
+## playStop
+
+```ts
+export const playStop = (id: number) => invoke<void>("play_stop", { id })
+```
+
+Stops the run with this `id`.
 
 ## previewBg
 

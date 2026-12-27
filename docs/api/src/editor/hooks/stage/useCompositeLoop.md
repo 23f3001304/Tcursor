@@ -25,7 +25,7 @@ All inputs are `RefObject`s (not plain values) so the one long-lived `rAF` loop 
 
 - `onSeekRef: RefObject<(ms: number) => void>` (Batch 4 T6) - the editor's own scrub callback (`useEditorCallbacks.ts`: `setPlaying(false); setTimeMs(ms)`), which the loop calls with the last shown clip instant on the tick `clipTick` reports `ended`. It is how playback stops at the end of a REORDERED take: the editor's own end rule (`onTime`'s `ms >= trim.outMs`) is on source time, and the last clip of a reorder ends in the middle of the recording, so nothing there would ever fire. It reaches this hook the way every other live value does, through `useSyncRefs`; `Stage` never calls it itself.
 
-`exactRef` and `editGenRef` come from `useExactFrame` (its own doc): the export's frame for the paused instant, if fetched, and the edit generation its key must carry.
+`pictureRef` comes from `useEnginePicture` (`engine/useEnginePicture.md`): the engine's own picture for a moment, paused or playing, when it has one.
 
 ### Returns
 

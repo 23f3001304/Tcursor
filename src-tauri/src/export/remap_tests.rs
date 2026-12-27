@@ -117,7 +117,7 @@ fn frame_plan_at_10fps_keeps_the_trim_edges_and_removes_exactly_the_cut_frames()
     expect.extend([25, 27, 29, 31, 33]);
     expect.extend(35..=39);
     expect.extend(45..=59);
-    expect.extend((60..=79).flat_map(|k| [k, k]).take(39));
+    expect.extend((60..=79).flat_map(|k| [k, k]));
     expect.extend(80..=90);
     assert_eq!(plan, expect);
     assert!(plan.windows(2).all(|w| w[0] <= w[1]));

@@ -121,6 +121,22 @@ Holds one `ModeAppearance` for each of the five layout modes. The keys match `Mo
 - `src/hud/settings/tabs/LayoutTab.tsx` - indexed by the active `ModeKey`
 - `src/editor/panels/layout/LayoutsPanel.tsx` - indexed by the picked layout, and snapshotted whole into a `LayoutPreset`
 
+## TextLook
+
+```ts
+export interface TextLook { id: string; name: string; words: WordsChange }
+```
+
+The look, the motion or both of a free text under a name (`inspectors/free/saved/textLooks.md`).
+
+## OwnEffect
+
+```ts
+export interface OwnEffect { id: string; name: string; secs: number; made: MadeChange }
+```
+
+An effect the person or the AI made, kept for other videos (`panels/effects/yours/ownEffects.md`). `secs` is how long it was.
+
 ## LayoutPreset
 
 ```ts
@@ -502,6 +518,8 @@ export interface Settings {
   audio_sys_volume: number;
   ai_model: string;
   layout_presets: LayoutPreset[];
+  text_looks?: TextLook[];
+  own_effects?: OwnEffect[];
   captions: CaptionStyle;
   motion: MotionSettings;
   grade: GradeSettings;
@@ -520,6 +538,8 @@ Top-level interface aggregating all settings groups. Serialized to/from JSON by 
 - `background: BackgroundSettings` - the recording's background (mesh/solid/gradient) and its blur.
 - `audio_mic_volume` / `audio_sys_volume: number` - per-source playback gain (0..1) for the mixed preview/export audio, set by the editor's Audio panel.
 - `ai_model: string` - the Ollama model for the AI (`""` = no choice; the backend picks an installed one). `usePlan` sends it with `aiPropose`. No control sets it today.
+- `text_looks?: TextLook[]` - the looks and motions of a free text the person saved, newest last. Missing in settings that were written before.
+- `own_effects?: OwnEffect[]` - the effects the person kept, newest last. Missing in settings that were written before.
 - `layout_presets: LayoutPreset[]` - the user's saved layout looks, newest last. Serde-defaulted on the Rust side, so a config written before presets existed arrives as `[]`. The editor's Layouts panel is the only reader and writer; it read-modify-writes the whole `Settings` so every other field here survives a preset edit.
 - `captions: CaptionStyle` - the caption look plus its ASR inputs. Distinct from `clickfx.captions`, the OLD hotkey-chord toggle, which keeps its own name and meaning.
 

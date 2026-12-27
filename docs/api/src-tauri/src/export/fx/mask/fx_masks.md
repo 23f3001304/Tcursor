@@ -49,7 +49,7 @@ Every highlight live at output time `region_t`, in the order they must be drawn.
 
 ### Inputs
 
-- `effects` - the document's effect regions, already on the OUTPUT clock (`EditState::load` runs `remap_doc` first), every kind included; everything but Highlight is filtered out here.
+- `effects` - the document's effect regions, already on the OUTPUT clock (`EditState::of` runs `remap_doc` first), every kind included; everything but Highlight is filtered out here.
 - `scene` - this frame's panels and source span. `scene.screen.rect` is where the screen panel sits, `scene.src` is the slice of the recorded canvas being shown (which is how a mid-take display switch moves a mask off the picture).
 - `cam` - the camera pose, applied after the panel mapping.
 - `src_full` - the WHOLE recorded canvas as a rect, `coordmap::full_src(sw, sh)`. The mask's fractions are fractions of this, never of `scene.src`, which is what makes a mask stay put when the live display changes.

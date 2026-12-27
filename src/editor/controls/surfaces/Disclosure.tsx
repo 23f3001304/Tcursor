@@ -31,11 +31,13 @@ export function openDisclosure(id: string): void {
 export function Disclosure({
   id,
   label = "Fine-tune",
+  note,
   start = false,
   children,
 }: {
   id: string;
   label?: string;
+  note?: string;
   start?: boolean;
   children: ReactNode;
 }) {
@@ -72,6 +74,7 @@ export function Disclosure({
         onClick={toggle}
       >
         {label}
+        {note && <span className="e-more-note">{note}</span>}
         <motion.span
           className="e-more-chev"
           initial={false}

@@ -6,6 +6,7 @@ import { hides, strengthOf, strengthShare } from "../../model/strength";
 import type { ShellProps } from "../../shell/shellProps";
 import { amountOf } from "../quick/mainValue";
 import { captionItems } from "./captionItems";
+import { lookItems } from "./kinds/looks/lookItems";
 import { labelOf, pairs, setter } from "./kinds/setter";
 import { textItems } from "./kinds/textItems";
 import { zoomItems } from "./kinds/zoomItems";
@@ -55,6 +56,8 @@ export function kindItems(p: ShellProps, { first, hits }: Picked): MenuItem[] {
         ...(hides(kind) && one ? [swapMask(p, first.effect, kind)] : []),
       ];
     }
+    case "look":
+      return lookItems(p, first.look, hits);
     case "layout": {
       const { layout } = first;
       return [

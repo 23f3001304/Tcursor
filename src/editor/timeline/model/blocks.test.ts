@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EditDoc } from "../../../shared/edit";
-import { blocksOf, seenAt, TRIM_IN, TRIM_OUT, type Block } from "./blocks";
+import { blocksOf, hintId, overBlocks, seenAt, TRIM_IN, TRIM_OUT, type Block } from "./blocks";
 
 const empty = {
   zooms: [],
@@ -82,4 +82,13 @@ describe("seenAt", () => {
   it("goes nowhere for a cut, which is not in the video", () => {
     expect(seenAt({ ...zoom, kind: "cut" }, 6000, 0)).toBeNull();
   });
+});
+
+it("leaves the name to the block a hint lies over", () => {
+  const [mask] = blocksOf(doc({ effects: [fx("a", 0, 900)] }), 20_000).filter((b) => b.id === "a");
+  const hints = [
+    { ...mask, id: hintId("a"), label: "Text" },
+    { ...mask, id: hintId("b"), label: "Tilt" },
+  ];
+  expect(overBlocks(hints, [mask]).map((h) => h.label)).toEqual(["", "Tilt"]);
 });

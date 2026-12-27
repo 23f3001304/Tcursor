@@ -89,8 +89,8 @@ export function useMaskDrag({
   const live = useRef<Rect | null>(null);
 
   const onHandleDown = useCallback(
-    (e: React.PointerEvent, handle: MaskHandle) => {
-      if (!effect?.rect) return;
+    (e: React.PointerEvent, handle: MaskHandle, rect: Rect | undefined = effect?.rect) => {
+      if (!rect) return;
       e.stopPropagation();
       const g = fxFrameGeometry(canvasW, canvasH, layout, cam, 1);
       const a = g.mapCanvas(0, 0);
@@ -99,13 +99,13 @@ export function useMaskDrag({
       from.current = {
         x: e.clientX,
         y: e.clientY,
-        rect: effect.rect,
+        rect,
         sx: b[0] - a[0] || 1,
         sy: b[1] - a[1] || 1,
         handle,
       };
-      live.current = effect.rect;
-      setDraft(effect.rect);
+      live.current = rect;
+      setDraft(rect);
     },
     [effect, layout, cam, canvasW, canvasH],
   );

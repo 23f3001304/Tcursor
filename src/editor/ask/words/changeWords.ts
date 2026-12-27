@@ -1,4 +1,5 @@
 import type { EditDoc, EditOp } from "../../../shared/edit";
+import { isFree } from "../../model/freeText";
 import { pickedOf, selectedClip, wordFor, type SelectedClip } from "../../model/selected";
 import { hides } from "../../model/strength";
 import { movementPatch, type Pace } from "../../inspectors/zoom/movement";
@@ -6,6 +7,7 @@ import { mainValue, RATES, ZOOM_RANGE } from "../../timeline/quick/mainValue";
 import { oneOp, opsForChanges, removeOps, type Change } from "../../timeline/model/blockOps";
 import { blocksOf, overlaps, type Block } from "../../timeline/model/blocks";
 import { freeRow, MIN_LEN, neighbours, room } from "../../timeline/model/place";
+import { sayIn } from "./lookWords";
 
 export interface WordChange {
   op: EditOp;
@@ -44,6 +46,7 @@ const MORE_LESS: Partial<Record<SelectedClip["kind"], [string, string]>> = {
   zoom: ["closer", "wider"],
   speed: ["faster", "slower"],
   text: ["bigger", "smaller"],
+  look: ["stronger", "lighter"],
 };
 
 interface Said {
@@ -70,7 +73,7 @@ export function readWords(query: string): Said | null {
 }
 
 function alike(doc: EditDoc, first: SelectedClip): string[] {
-  return [doc.zooms, doc.effects, doc.layout, doc.cuts, doc.speed, doc.captions, doc.texts]
+  return [doc.zooms, doc.effects, doc.looks ?? [], doc.layout, doc.cuts, doc.speed, doc.captions, doc.texts]
     .flat()
     .map((x) => x.id)
     .filter((id) => {
@@ -114,6 +117,9 @@ export function changeWords(
   if (text && picked.hits.length === 1 && !readWords(query)) {
     if (first.kind === "text")
       return { op: { op: "update_text", id: first.text.id, text }, did: "Words changed" };
+    const says = first.kind === "look" && sayIn(first.look, text);
+    if (first.kind === "look" && says)
+      return { op: { op: "update_look", id: first.look.id, ...says }, did: "Words changed" };
     if (first.kind === "caption")
       return { op: { op: "update_caption", id: first.caption.id, text }, did: "Words changed" };
   }
@@ -139,6 +145,11 @@ export function changeWords(
         verb,
         opsForChanges(resized(blocks, ids, verb === "longer" ? LONGER_MS : -LONGER_MS, q.dur), blocks, q.dur),
       );
+    else if (verb === "whole" && first.kind === "look")
+      put(
+        "as long as the video",
+        [...ids].map((id) => ({ op: "update_look" as const, id, whole: true })),
+      );
     else if (verb === "whole")
       put("as long as the video", opsForChanges(stretched(blocks, ids, q.dur), blocks, q.dur));
     else if (first.kind === "zoom" && (verb === "calm" || verb === "smooth" || verb === "snappy"))
@@ -162,7 +173,8 @@ export function changeWords(
       const masks =
         first.kind === "mask" && hides(first.effect.kind) ? ["stronger", "lighter"] : ["darker", "lighter"];
       if (!value) return null;
-      put((MORE_LESS[first.kind] ?? masks)[up ? 0 : 1], up ? value.more : value.less);
+      const said = first.kind === "look" && isFree(first.look) ? "text" : first.kind;
+      put((MORE_LESS[said] ?? masks)[up ? 0 : 1], up ? value.more : value.less);
     }
   }
   if (said.times !== null) {

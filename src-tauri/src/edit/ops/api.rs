@@ -1,5 +1,6 @@
 use crate::edit::model::{CameraMove, EditDoc, Trim, ZoomTarget, DEFAULT_CAM_ROUNDNESS};
 use crate::edit::ops::ids::{next_cam_id, next_layout_id};
+use crate::edit::ops::looks::LookChange;
 use crate::edit::ops::motion;
 use crate::edit::ops::region::{
     clamp_order, dur_bound, valid_cam_shape, valid_easing, valid_layout, CAM_KF_SNAP_MS,
@@ -56,6 +57,9 @@ pub enum EditOp {
     },
     SetAspect {
         aspect: crate::export::types::Aspect,
+    },
+    SetStyle {
+        style: serde_json::Value,
     },
     AddCut {
         start_ms: u32,
@@ -152,6 +156,27 @@ pub enum EditOp {
     RemoveEffect {
         id: String,
     },
+    AddLook {
+        look: String,
+        start_ms: u32,
+        end_ms: u32,
+        #[serde(flatten)]
+        with: LookChange,
+    },
+    UpdateLook {
+        id: String,
+        #[serde(flatten)]
+        with: LookChange,
+    },
+    RemoveLook {
+        id: String,
+    },
+    ClearLooks,
+    AddMix {
+        mix: String,
+        start_ms: u32,
+        end_ms: u32,
+    },
     AddCameraMove {
         t_ms: u32,
         x: f32,
@@ -208,6 +233,12 @@ pub enum EditOp {
         easing: Option<String>,
         #[serde(default)]
         layer: Option<u32>,
+    },
+    // An older text block becomes a free text. `tone` is the colour its style takes from the settings.
+    TextToFree {
+        id: String,
+        #[serde(default)]
+        tone: Option<String>,
     },
     RemoveText {
         id: String,
@@ -350,6 +381,7 @@ pub(crate) fn apply_one(doc: &mut EditDoc, op: EditOp) {
         EditOp::SetAspect { aspect } => {
             doc.aspect = aspect;
         }
+        EditOp::SetStyle { style } => crate::edit::ops::style::set(doc, &style),
         EditOp::AddCut { .. }
         | EditOp::AddCuts { .. }
         | EditOp::UpdateCut { .. }
@@ -426,6 +458,11 @@ pub(crate) fn apply_one(doc: &mut EditDoc, op: EditOp) {
         op @ (EditOp::AddEffect { .. }
         | EditOp::UpdateEffect { .. }
         | EditOp::RemoveEffect { .. }) => crate::edit::ops::effects::apply_effect(doc, op),
+        op @ (EditOp::AddLook { .. }
+        | EditOp::UpdateLook { .. }
+        | EditOp::RemoveLook { .. }
+        | EditOp::ClearLooks
+        | EditOp::AddMix { .. }) => crate::edit::ops::looks::apply_look(doc, op),
         EditOp::AddCameraMove {
             t_ms,
             x,
@@ -510,6 +547,7 @@ pub(crate) fn apply_one(doc: &mut EditDoc, op: EditOp) {
         EditOp::RemoveCameraMove { id } => {
             doc.camera_moves.retain(|m| m.id != id);
         }
+        EditOp::TextToFree { id, tone } => crate::edit::ops::free::text_to_free(doc, &id, tone),
         op @ (EditOp::AddText { .. } | EditOp::UpdateText { .. } | EditOp::RemoveText { .. }) => {
             crate::edit::ops::textops::apply_text(doc, op)
         }

@@ -1,8 +1,10 @@
 import { useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { IconX } from "@tabler/icons-react";
+import { isMade } from "../../../shared/made/made";
 import { Btn } from "../../controls/Controls";
 import { SOFT } from "../../controls/springs";
+import { EffectName } from "../../inspectors/made/fields/EffectName";
 import { spanFor, type Picked } from "../../model/selected";
 import { clock } from "../../util/clock";
 import { Glyph } from "../glyphs/Glyph";
@@ -17,6 +19,8 @@ export function ItemPanel({ p, atOnce }: { p: ShellProps; atOnce: boolean }) {
   if (onItem) last.current = picked;
   const own = last.current;
   const span = own?.hits.length === 1 ? spanFor(own.first) : null;
+  const first = own?.hits.length === 1 ? own.first : null;
+  const mine = first?.kind === "look" && isMade(first.look.look) ? first.look : null;
   return (
     <AnimatePresence initial={false}>
       {onItem && own && (
@@ -32,7 +36,16 @@ export function ItemPanel({ p, atOnce }: { p: ShellProps; atOnce: boolean }) {
           <div className="e-item-in">
             <PagePane
               id={`${own.mark}-${own.hits.length > 1}`}
-              title={own.label}
+              title={
+                mine ? (
+                  <EffectName
+                    name={own.label}
+                    onName={(name) => p.applyOp({ op: "update_look", id: mine.id, made: { name } })}
+                  />
+                ) : (
+                  own.label
+                )
+              }
               icon={
                 <span className={`e-tile lit t-${own.mark}`}>
                   <Glyph of={own.mark} size={17} />

@@ -224,6 +224,7 @@ pub(crate) fn build_default(paths: &ProjectPaths) -> EditDoc {
         captions: vec![],
         texts: vec![],
         clips: vec![],
+        looks: vec![],
     };
     if doc.settings.zoom.auto_apply {
         let zooms = crate::edit::auto_zooms::click_zooms(paths, &doc);

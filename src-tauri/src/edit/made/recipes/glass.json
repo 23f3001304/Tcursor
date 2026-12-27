@@ -1,0 +1,165 @@
+[
+  {
+    "key": "ribbed-glass",
+    "name": "Ribbed glass",
+    "group": "glass",
+    "secs": 3,
+    "best": 0.3,
+    "say": "A sheet of ribbed glass lies over the picture and slides away.",
+    "made": {
+      "on": "picture",
+      "come": 0,
+      "go": 0,
+      "knobs": [
+        { "key": "ribs", "name": "Ribs", "from": 4, "to": 80, "at": 26 },
+        { "key": "strong", "name": "Bend", "from": 0, "to": 0.1, "at": 0.034 },
+        { "key": "soft", "name": "Frosted", "from": 0, "to": 0.05, "at": 0.006 },
+        { "key": "stay", "name": "How long it stays", "from": 0, "to": 0.9, "at": 0.45 },
+        { "key": "turn", "name": "Angle", "from": -90, "to": 90, "at": 0 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "g = turn * pi / 180; sx = rot_x(x, y, g); e = into((k - stay) / (1 - stay)); on = step(-w / 2 - 0.4 + e * (w + 0.8), x); q = fract(sx * ribs / w) * 2 - 1; a = q * q * q * strong * on; edge1 = smoothstep(0.82, 1, abs(q)) * on; line = fill(abs(x + w / 2 + 0.4 - e * (w + 0.8)) - 0.0012)",
+            "beyond": "mirror",
+            "x": "x + a * cos(g)",
+            "y": "y - a * sin(g)",
+            "blur": "soft * on * (0.4 + abs(q))",
+            "split_x": "a * 0.35",
+            "gain": "1 - edge1 * 0.16 + on * 0.05 * (1 - q * 0.6)",
+            "lift": "on * (0.015 + 0.035 * smoothstep(0.3, 1, -q)) + line * 0.6"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "glass-panel",
+    "name": "Glass panel",
+    "group": "glass",
+    "secs": 4,
+    "say": "A clear piece of glass with a bright rim follows the pointer and makes things larger.",
+    "made": {
+      "on": "window",
+      "come": 0.35,
+      "go": 0.3,
+      "ease": "over",
+      "knobs": [
+        { "key": "wide", "name": "Width", "from": 0.05, "to": 0.8, "at": 0.3 },
+        { "key": "high", "name": "Height", "from": 0.05, "to": 0.6, "at": 0.17 },
+        { "key": "larger", "name": "Larger", "from": 1, "to": 3, "at": 1.45 },
+        { "key": "rim", "name": "Rim", "from": 0.01, "to": 0.1, "at": 0.034 },
+        { "key": "strong", "name": "Bend at the rim", "from": 0, "to": 1, "at": 0.55 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "mx = if(aw < ww * 0.98, ax, px); my = if(aw < ww * 0.98, ay, py); a2 = if(aw < ww * 0.98, aw / 2 + 0.03, wide / 2); b2 = if(aw < ww * 0.98, ah / 2 + 0.03, high / 2); s1 = max(p, 0.001); dx = x - mx; dy = y - my; cr = min(a2, b2) * 0.62; d = box(dx, dy, a2 * s1, b2 * s1, cr * s1); on = fill(d) * step(0.02, p); r1 = clamp(1 + d / rim); f1 = r1 * r1 * r1 * strong; z1 = mix(1, larger, s1); lx1 = dx / max(length(dx, dy), 0.001); ly1 = dy / max(length(dx, dy), 0.001); top = clamp(0.5 - ly1 * 0.9 - lx1 * 0.35)",
+            "beyond": "mirror",
+            "x": "if(on > 0.001, mx + dx / z1 - lx1 * f1 * 0.045, x)",
+            "y": "if(on > 0.001, my + dy / z1 - ly1 * f1 * 0.045, y)",
+            "split_x": "on * f1 * lx1 * 0.02",
+            "split_y": "on * f1 * ly1 * 0.02",
+            "gain": "1 + on * 0.04 - (1 - on) * exp(-max(d, 0) * 30) * 0.32 * p",
+            "lift": "on * (smoothstep(0.9, 1, r1) * (0.18 + 0.6 * top) + r1 * r1 * 0.05)",
+            "show": "1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "ring-of-glass",
+    "name": "Ring of glass",
+    "group": "glass",
+    "secs": 1.4,
+    "best": 0.08,
+    "say": "Every click sends out one thin ring that bends the screen like clear water.",
+    "made": {
+      "on": "window",
+      "come": 0,
+      "go": 0.2,
+      "knobs": [
+        { "key": "speed", "name": "Speed", "from": 0.3, "to": 3, "at": 1.05 },
+        { "key": "thick", "name": "Thickness", "from": 0.01, "to": 0.2, "at": 0.055 },
+        { "key": "strong", "name": "Bend", "from": 0, "to": 0.004, "at": 0.0009 },
+        { "key": "light", "name": "Light", "from": 0, "to": 1, "at": 0.35 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "d = length(x - cx, y - cy); go1 = out(ca * speed * 0.55) * 0.95; q = (d - go1) / thick; fade = exp(-ca * 2.6) * step(ca, 3) * step(edge, 0); d2 = length(x - lx, y - ly); q2 = (d2 - out(la * speed * 0.55) * 0.95) / thick; fade2 = exp(-la * 2.6) * step(la, 3) * step(edge, 0)",
+            "high": "exp(-q * q) * fade + exp(-q2 * q2) * fade2",
+            "bend": "strong",
+            "shine": "light * 0.8",
+            "split_x": "exp(-q * q) * fade * (x - cx) * 0.02",
+            "split_y": "exp(-q * q) * fade * (y - cy) * 0.02",
+            "show": "1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "wide-lens",
+    "name": "Wide lens",
+    "group": "glass",
+    "secs": 3,
+    "say": "The picture bulges like through a wide lens, with colours that split at the edge.",
+    "made": {
+      "on": "picture",
+      "come": 0.5,
+      "go": 0.5,
+      "ease": "out",
+      "knobs": [
+        { "key": "bulge", "name": "Bulge", "from": -0.6, "to": 1.2, "at": 0.42 },
+        { "key": "prism", "name": "Colour edges", "from": 0, "to": 0.1, "at": 0.028 },
+        { "key": "dark", "name": "Dark corners", "from": 0, "to": 1, "at": 0.4 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "r2 = (x * x + y * y); f1 = (1 + bulge * p * r2) / (1 + bulge * p * 0.42)",
+            "beyond": "mirror",
+            "x": "x * f1",
+            "y": "y * f1",
+            "split_x": "x * r2 * prism * p",
+            "split_y": "y * r2 * prism * p",
+            "gain": "1 - smoothstep(0.25, 1.1, r2) * dark * p",
+            "show": "1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "soft-below",
+    "name": "Soft below",
+    "group": "glass",
+    "secs": 5,
+    "say": "The lower part melts away softly and leaves a calm place for words.",
+    "made": {
+      "on": "picture",
+      "come": 0.6,
+      "go": 0.5,
+      "ease": "out",
+      "tones": ["#0d0c0b"],
+      "knobs": [
+        { "key": "from", "name": "Where it begins", "from": -0.5, "to": 0.5, "at": 0.02 },
+        { "key": "soft", "name": "Blur", "from": 0, "to": 0.1, "at": 0.045 },
+        { "key": "shade", "name": "Darker", "from": 0, "to": 1, "at": 0.55 },
+        { "key": "turn", "name": "Side", "from": 0, "to": 360, "at": 0 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "g = turn * pi / 180; d = rot_y(x, y, g); f1 = smoothstep(from, 0.55, d) * p",
+            "blur": "f1 * f1 * soft",
+            "paint": "f1 * shade",
+            "show": "1"
+          }
+        }
+      ]
+    }
+  }
+]

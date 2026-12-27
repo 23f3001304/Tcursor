@@ -2,6 +2,7 @@ import { CameraPanel } from "../../panels/camera/CameraPanel";
 import { BackgroundPanel } from "../../panels/background/BackgroundPanel";
 import { CaptionsPanel } from "../../panels/captions/CaptionsPanel";
 import { EffectsPanel } from "../../panels/effects/EffectsPanel";
+import { ClickLookRow, WavesRow } from "../../panels/effects/pages/LookRows";
 import { LayoutPanel } from "../../panels/layout/LayoutPanel";
 import { CursorPanel } from "../../panels/cursor/CursorPanel";
 import { SoundPanel } from "../../panels/sound/SoundPanel";
@@ -23,7 +24,13 @@ export function SectionPage({
   switch (section) {
     case "background":
       return (
-        <BackgroundPanel folder={p.folder} doc={doc} wallpaper={wallpaper} onSaveSettings={saveDocSettings} />
+        <BackgroundPanel
+          folder={p.folder}
+          doc={doc}
+          wallpaper={wallpaper}
+          waves={<WavesRow p={p} />}
+          onSaveSettings={saveDocSettings}
+        />
       );
     case "effects":
       return <EffectsPanel p={p} picture={wallpaper} />;
@@ -47,6 +54,7 @@ export function SectionPage({
           settings={set.cursor}
           clicks={set.clickfx}
           wallpaper={wallpaper}
+          clickLook={<ClickLookRow p={p} />}
           recordedWithoutCursor={!p.osCursor && p.cursorLyr === null}
           onChange={(cursor) => saveDocSettings({ ...set, cursor })}
           onClicks={(clickfx) => saveDocSettings({ ...set, clickfx })}

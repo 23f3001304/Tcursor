@@ -38,7 +38,7 @@ export interface AiRun {
   note?: string | null;
 }
 
-export type AiErrorKind = "offline" | "no_model" | "failed";
+export type AiErrorKind = "offline" | "no_model" | "unreached" | "key" | "credit" | "stopped" | "failed";
 
 export class AiError extends Error {
   readonly kind: AiErrorKind;
@@ -52,7 +52,15 @@ export class AiError extends Error {
   }
 }
 
-const KINDS: readonly AiErrorKind[] = ["offline", "no_model", "failed"];
+const KINDS: readonly AiErrorKind[] = [
+  "offline",
+  "no_model",
+  "unreached",
+  "key",
+  "credit",
+  "stopped",
+  "failed",
+];
 
 export function toAiError(e: unknown): AiError {
   if (e instanceof AiError) return e;

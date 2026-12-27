@@ -1,7 +1,9 @@
 use crate::events::track::cursortype::CursorType;
 use crate::export::cursor::draw::cursordraw::{bounce_scale, cursor_px};
+use crate::export::cursor::draw::face::face;
 use crate::export::cursor::draw::sprite::CursorSprite;
 use crate::export::cursor::draw::stamp::{Canvas, Clip, Stamp};
+use crate::export::cursor::draw::trail::Trail;
 use crate::export::cursor::pack::cursorset::CursorPrep;
 use crate::settings::cursor::CursorSettings;
 
@@ -45,36 +47,34 @@ fn in_box(spr: &CursorSprite, dest: [f32; 4], alpha: f32, angle_deg: f32) -> Sta
     }
 }
 
-pub struct GlassPose {
+pub struct GlassPose<'a> {
     pub prev: CursorType,
     pub kind: CursorType,
     pub morph: f32,
     pub angle_deg: f32,
     pub panel: f32,
     pub alpha: f32,
+    pub trail: &'a Trail,
+    pub out_t: u32,
 }
 
 pub fn draw_glass(
-    cp: &mut CursorPrep,
+    cp: &CursorPrep,
     out: &mut Canvas,
     pos: (f32, f32),
     g: GlassPose,
     clip: Clip,
-    (ev_t, out_t): (u32, u32),
+    ev_t: u32,
     c: &CursorSettings,
 ) {
-    let fallback = cp.set.get(&CursorType::Arrow);
-    let (Some(cur), Some(prev)) = (
-        cp.set.get(&g.kind).or(fallback),
-        cp.set.get(&g.prev).or(fallback),
-    ) else {
+    let of = |kind| face(cp, kind, g.out_t).map(|f| f.spr);
+    let (Some(cur), Some(prev)) = (of(g.kind), of(g.prev)) else {
         return;
     };
-    cp.recent.reach(out_t, pos);
     let bounce = bounce_scale(&cp.click_ms, ev_t, c.click_bounce, c.bounce_intensity);
     let size_px = cursor_px(c.size, out.h, g.panel);
     let dest = morph_box(prev, cur, g.morph, pos, size_px, bounce);
-    for (at, a) in cp.recent.smear(size_px, c.motion_blur) {
+    for (at, a) in g.trail.smear(size_px, c.motion_blur) {
         let moved = [
             dest[0] + at.0 - pos.0,
             dest[1] + at.1 - pos.1,

@@ -128,8 +128,15 @@ fn kind_name_round_trips_every_variant_through_serde() {
 fn a_v2_pack_declares_its_busy_animation_and_keeps_its_own_busy_sprite() {
     use crate::export::cursor::draw::busy::BusyAnim;
     let spec = busy_spec("cat").expect("the Cat pack declares a busy animation");
-    assert_eq!((spec.anim, spec.frames), (BusyAnim::Pulse, 0));
-    assert!(busy_frames("cat").is_empty(), "no busy_NN.png in this pack");
+    assert_eq!((spec.anim, spec.frames), (BusyAnim::Spin, 30));
+    let frames = busy_frames("cat");
+    assert_eq!(frames.len(), 30);
+    let busy = sprite_sources("cat")
+        .into_iter()
+        .find(|r| r.0 == CursorType::Busy);
+    assert!(frames
+        .iter()
+        .all(|f| Some(f.1) == busy.as_ref().map(|b| b.2)));
     let rows = sprite_sources("cat");
     let (_, arrow, _) = rows.iter().find(|(k, ..)| *k == CursorType::Arrow).unwrap();
     let (_, busy, _) = rows.iter().find(|(k, ..)| *k == CursorType::Busy).unwrap();
@@ -155,6 +162,9 @@ fn every_shipped_pack_declares_a_usable_busy_animation() {
         let rows = sprite_sources(&info.id);
         assert_eq!(rows.len(), SPRITES.len(), "{}", info.id);
         assert!(rows.iter().all(|(_, b, _)| !b.is_empty()), "{}", info.id);
+        let frames = busy_frames(&info.id);
+        let seen: std::collections::HashSet<_> = frames.iter().map(|f| &f.0).collect();
+        assert!(seen.len() >= 12, "{} hardly moves: {}", info.id, seen.len());
     }
 }
 

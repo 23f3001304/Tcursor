@@ -66,12 +66,14 @@ Snaps each axis independently to three lines - the two frame edges and the centr
 
 ```ts
 export function useMaskDrag(args): { box: MaskPx | null; guideX: number | null; guideY: number | null;
-                                     onHandleDown: (e: React.PointerEvent, h: MaskHandle) => void }
+                                     onHandleDown: (e: React.PointerEvent, h: MaskHandle, rect?: Rect) => void }
 ```
 
 Returns the box to draw and the grip handler. `box` is `maskDraws` run over the selected region, with the live draft rect substituted while a drag is in flight. For a Highlight the overlay is then placed by exactly the projection that places the mask itself (`drawMasks` draws from the same `maskDraws`), so it cannot drift from it. A Blur or Pixelate is not drawn from `maskDraws`: it is applied to the screen frame in the video's own pixels and reaches the canvas through `drawPreview`'s panel rect and zoom crop, which take the same `layout` and `cam` this hook is given. The box and the effect are then the same geometry through two implementations (`fxFrameGeometry` here, the panel and crop in `drawPreview` there) rather than one shared call.
 
 **The pixel-to-fraction conversion is exact, and comes from the projection.** `onHandleDown` maps canvas fractions `(0,0)` and `(1,1)` through `fxFrameGeometry` and keeps the span between them: because that map is affine, that span IS the canvas pixels per unit fraction on each axis, so a pointer delta divided by it is a fraction delta whatever the zoom, the layout or the display span happens to be doing. There is no second copy of the geometry to keep in step. The further division by the element's CSS scale (`.e-canvas`'s laid-out width over its backing-store width) is because the canvas is displayed at a different size than it is drawn at.
+
+**A press on another box** passes its own `rect`, because the box that was active is still the one this hook was called with (`useStageMask`).
 
 **One `update_effect` on release, not one per move.** The drag is local state until `pointerup`, so it is ONE undo step and one document write rather than one per frame of the drag. `pastDragThreshold` gates the commit, so a click that merely selects the box writes nothing at all.
 

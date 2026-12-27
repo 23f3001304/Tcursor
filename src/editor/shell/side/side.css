@@ -44,7 +44,8 @@
 .t-sound { --c: 60 195 230; --on: var(--e-tile-cyan); }
 .t-zoom { --c: 100 136 255; --on: var(--e-tile-blue); }
 .t-speed { --c: 70 220 196; --on: var(--e-tile-teal); }
-.t-effects, .t-text, .t-blur, .t-pixelate, .t-highlight, .t-spotlight { --c: 255 90 140; --on: var(--e-tile-pink); }
+.t-effects, .t-text, .t-blur, .t-pixelate, .t-highlight, .t-spotlight,
+.t-depth, .t-clicks, .t-movement, .t-light, .t-point-out, .t-words, .t-business, .t-own { --c: 255 90 140; --on: var(--e-tile-pink); }
 .e-tile .e-glyph { position: relative; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .28)); }
 .e-rail button:hover:not([aria-current="true"]) > .e-tile { filter: brightness(1.14); }
 [aria-current="true"] > .e-tile::before, .e-tile.lit::before { opacity: 1; }
@@ -60,7 +61,10 @@
 .e-page-head h2 { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; white-space: nowrap;
   font-size: var(--e-text-title-size); line-height: 22px; font-weight: var(--e-text-title-weight); letter-spacing: -.005em; }
 .e-page-head .e-tile { flex: none; width: 24px; height: 24px; border-radius: 7px; }
-.e-page-time { color: var(--e-mut); font-size: 12px; white-space: nowrap; }
+/* The times step aside whole, rather than being cut or written over, when the name needs the room. */
+.e-page-head:has(.e-page-time) h2 { flex: 1 0 auto; }
+.e-page-time { display: flex; flex-wrap: wrap; justify-content: flex-end; min-width: 0; height: 20px; overflow: hidden; color: var(--e-mut); font-size: 12px; line-height: 20px; white-space: nowrap; }
+.e-page-time::before { content: ""; width: 0; height: 20px; }
 .e-roll { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-gutter: stable; padding: 4px 6px 24px 16px;
   mask: linear-gradient(transparent, black 4px, black calc(100% - 20px), transparent); }
 .e-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -68,6 +72,7 @@
 .e-roll h3 { margin: 0; font-size: 13px; line-height: 20px; font-weight: 600; }
 .e-more-inner > h3, .e-group > h3:not(:first-child) { margin-top: 8px; }
 .e-roll p { margin: 0; color: var(--e-mut); }
+.e-roll .e-err { color: var(--e-err-fg); }
 
 .e-roll::-webkit-scrollbar, .e-scroll::-webkit-scrollbar { width: 10px; }
 .e-roll::-webkit-scrollbar-thumb, .e-scroll::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 5px; background: var(--e-line-strong) padding-box; }

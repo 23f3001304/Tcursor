@@ -86,12 +86,13 @@
 textarea.e-input { height: auto; padding: 8px 11px; line-height: 20px; resize: none; }
 
 .e-more { min-width: 0; }
-.e-more-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 36px; padding: 0 12px; border: 0;
+.e-more-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 36px; padding: 0 12px; border: 0;
   border-radius: var(--e-r); background: var(--e-fill); color: var(--e-fg); font: inherit; scroll-margin-top: 8px; transition: background-color 120ms, color 120ms; }
 .e-more-btn:hover { background: var(--e-fill-2); }
+.e-more-note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--e-mut); font-size: 12px; text-align: right; }
 .e-more-chev { display: grid; }
 .e-more-body { overflow: hidden; margin: 0 -3px; }
-.e-more-inner { display: grid; gap: 8px; padding: 8px 3px 4px; }
+.e-more-inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px 3px 4px; }
 
 .e-picker-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 36px; padding: 0 12px; border: 0;
   border-radius: var(--e-r); background: var(--e-fill); box-shadow: var(--e-lift); color: var(--e-fg); font: inherit; text-align: left; transition: background-color 120ms; }

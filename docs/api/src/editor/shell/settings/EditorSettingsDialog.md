@@ -1,6 +1,6 @@
 # src/editor/shell/settings/EditorSettingsDialog.tsx
 
-The project settings sheet: what belongs to the whole video and has no page in the sidebar. Theme, zooms at the clicks, how things move, and one Fine-tune.
+The project settings sheet: what belongs to the whole video and has no page in the sidebar. Theme, zooms at the clicks, how things move, one Fine-tune, and the AI.
 
 Cursor, clicks, background, captions, sound and camera are set in the sidebar and are not repeated here. The size of the screen is on the Camera page, which a recording without a camera does not have; its Background page has the padding instead.
 
@@ -23,10 +23,10 @@ Fine-tune holds `ZoomTuning`, the accent colour used by titles and captions, the
 ## EditorSettingsDialog
 
 ```tsx
-export function EditorSettingsDialog({ open, onClose, settings, onSaveSettings, onApplyToAll }): JSX.Element
+export function EditorSettingsDialog({ at, onClose, settings, onSaveSettings, onApplyToAll }): JSX.Element
 ```
 
-`ProjectSettings` in a `Sheet`.
+`ProjectSettings` in a `Sheet`, with `AiSettings` last (`ai/AiSettings.md`). `at` is empty while the sheet is closed; `"all"` opens it at the top and `"ai"` at the AI.
 
 ### Used by
 

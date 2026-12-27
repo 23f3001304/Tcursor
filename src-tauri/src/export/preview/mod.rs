@@ -10,7 +10,7 @@ pub use compose::{at_instants, PreviewAt};
 pub(crate) use session::with_warm_app;
 pub use session::PreviewSession;
 
-const PREVIEW_LONG_EDGE: u32 = 1280;
+pub(crate) const PREVIEW_LONG_EDGE: u32 = 1280;
 
 fn build_renderer(
     paths: &ProjectPaths,
@@ -44,9 +44,8 @@ pub async fn preview_frame(
     app: tauri::AppHandle,
 ) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let jpeg = with_warm_app(&app, &folder, |c, paths| {
-            let bgra = composite_frame(&mut c.renderer, &c.meta, paths, PreviewAt::Out(out_ms))
-                .map_err(|e| e.to_string())?;
+        let jpeg = with_warm_app(&app, &folder, |c, _| {
+            let bgra = c.picture(PreviewAt::Out(out_ms))?;
             jpeg_encode(&bgra, c.meta.out_w, c.meta.out_h).map_err(|e| e.to_string())
         })?;
         Ok(format!("data:image/jpeg;base64,{}", base64_encode(&jpeg)))
@@ -139,6 +138,9 @@ mod tests;
 
 pub mod bg_thumbs;
 pub mod compose;
+pub mod draft;
+pub(crate) mod film;
+pub mod look_stills;
 pub mod peaks;
 pub mod preprocess;
 pub mod preview_fx;
@@ -151,4 +153,8 @@ pub mod thumbs;
 
 #[cfg(test)]
 #[path = "take_tests.rs"]
-mod take_tests;
+pub(crate) mod take_tests;
+
+#[cfg(test)]
+#[path = "looks_sheet_tests.rs"]
+mod looks_sheet_tests;

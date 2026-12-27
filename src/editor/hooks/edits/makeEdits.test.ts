@@ -68,6 +68,7 @@ const io: EditIo = {
   say: vi.fn(),
   show: vi.fn(),
   look: vi.fn(),
+  view: () => ({ cx: 0.5, cy: 0.5, scale: 1 }),
 };
 const edits = makeEdits(io);
 const spans = () => doc.zooms.map((z) => [z.start_ms, z.end_ms]).sort((a, b) => a[0] - b[0]);

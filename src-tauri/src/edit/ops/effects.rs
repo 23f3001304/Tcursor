@@ -68,11 +68,7 @@ pub fn apply_effect(doc: &mut EditDoc, op: EditOp) {
             let id = next_effect_id(doc);
             let dur = dur_bound(doc);
             let (start_ms, end_ms) = (start_ms.min(dur), end_ms.min(dur));
-            let existing: Vec<(u32, u32, u32)> = doc
-                .effects
-                .iter()
-                .map(|e| (e.start_ms, e.end_ms, e.layer))
-                .collect();
+            let existing = crate::edit::ops::looks::taken(doc);
             let layer = layer.unwrap_or_else(|| auto_layer(&existing, start_ms, end_ms));
             doc.effects.push(EffectRegion {
                 id,

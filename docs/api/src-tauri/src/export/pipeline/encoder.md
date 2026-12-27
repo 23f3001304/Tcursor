@@ -45,10 +45,10 @@ Starts the thread behind a channel of 2 frames. It waits for each GPU frame (`Re
 ## Encoder::send
 
 ```rust
-pub fn send(&self, frame: Rendered) -> bool
+fn send(&self, _j: usize, frame: Rendered) -> bool
 ```
 
-Queues a frame, blocking while the channel is full. False once the thread has stopped; `finish` says why.
+`Encoder`'s `Sink` implementation, which the frame loop calls. It queues a frame, blocking while the channel is full. False once the thread has stopped; `finish` says why.
 
 ## Encoder::finish
 

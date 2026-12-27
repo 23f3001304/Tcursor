@@ -1,3 +1,4 @@
+use crate::ai::director::draft::workspace::Workspace;
 use crate::edit::model::{EditDoc, Zoom};
 use crate::edit::ops::api::EditOp;
 use crate::session::paths::ProjectPaths;
@@ -66,17 +67,24 @@ fn apply_and_refit(doc: &mut EditDoc, op: EditOp, p: &ProjectPaths) {
 // precomputes the same ffprobe-backed inputs `load_or_seed` would (unlocked, via
 // `seed::derive_seed_inputs`), then does everything else - the seed/migrate/lift decision
 // AND this command's own op+save - under one lock, via `seed::load_or_seed_locked`.
+pub fn change_saved<T>(
+    p: &ProjectPaths,
+    change: impl FnOnce(&mut EditDoc) -> T,
+) -> Result<(EditDoc, T), String> {
+    let unlocked = crate::edit::seed::read_edit(p)?;
+    let (precomputed_default, shift, true_dur) =
+        crate::edit::seed::derive_seed_inputs(p, &unlocked);
+    let lock = crate::edit::lock::doc_lock(p);
+    let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+    let mut doc = crate::edit::seed::load_or_seed_locked(p, precomputed_default, shift, true_dur)?;
+    let said = change(&mut doc);
+    doc.save(&p.edit()).map_err(|e| e.to_string())?;
+    Ok((doc, said))
+}
+
 pub fn apply_saved(folder: &str, op: EditOp) -> Result<EditDoc, String> {
     let p = paths(folder);
-    let unlocked = crate::edit::seed::read_edit(&p)?;
-    let (precomputed_default, shift, true_dur) =
-        crate::edit::seed::derive_seed_inputs(&p, &unlocked);
-    let lock = crate::edit::lock::doc_lock(&p);
-    let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-    let mut doc = crate::edit::seed::load_or_seed_locked(&p, precomputed_default, shift, true_dur)?;
-    apply_and_refit(&mut doc, op, &p);
-    doc.save(&p.edit()).map_err(|e| e.to_string())?;
-    Ok(doc)
+    change_saved(&p, |doc| apply_and_refit(doc, op, &p)).map(|(doc, ())| doc)
 }
 
 #[tauri::command]
@@ -90,8 +98,11 @@ pub async fn apply_edit_op(folder: String, op: EditOp) -> Result<EditDoc, String
 pub async fn click_zooms(folder: String) -> Result<Vec<Zoom>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let p = paths(&folder);
-        let doc = crate::edit::seed::load_or_seed(&p);
-        crate::edit::auto_zooms::click_zooms(&p, &doc)
+        let seen = Workspace::open(&p).ok().and_then(|mut w| w.quiet_zooms());
+        seen.unwrap_or_else(|| {
+            let doc = crate::edit::seed::load_or_seed(&p);
+            crate::edit::auto_zooms::click_zooms(&p, &doc)
+        })
     })
     .await
     .map_err(|e| e.to_string())

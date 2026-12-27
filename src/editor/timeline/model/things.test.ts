@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addOp, layoutThing, PIECES, SHORTEST_NEW, spotFor, thingOf, thingsFor } from "./things";
+import { FIRST_TEXT } from "../../../shared/words/recipes";
 import type { Block, BlockKind } from "./blocks";
 import { TRACK_OF } from "./blocks";
 
@@ -41,7 +42,7 @@ describe("spotFor", () => {
     expect(spotFor(thingOf("blur"), blocks, DUR, 19_000)).toEqual({ s: 16_000, e: DUR, row: 2 });
   });
   it("fits an effect inside a recording shorter than it", () => {
-    expect(spotFor(thingOf("title"), [], 2500, 2000)).toEqual({ s: 0, e: 2500, row: 0 });
+    expect(spotFor(thingOf("text"), [], 2500, 2000)).toEqual({ s: 0, e: 2500, row: 0 });
   });
 });
 
@@ -62,6 +63,16 @@ describe("addOp", () => {
       { op: "set_speed", ...span, factor: 2 },
       { op: "add_cut", ...span },
     ]);
+  });
+  it("makes a new text from a ready one", () => {
+    const span = { start_ms: 1000, end_ms: 5000 };
+    expect(addOp(thingOf("text"), { s: 1000, e: 5000, row: 2 })).toEqual({
+      op: "add_look",
+      look: "free-text",
+      ...span,
+      layer: 2,
+      words: { like: FIRST_TEXT.key },
+    });
   });
   it("writes the row an effect was dropped on", () => {
     expect(addOp(thingOf("blur"), { s: 100.4, e: 4100.4, row: 3 })).toEqual({

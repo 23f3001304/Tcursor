@@ -1,11 +1,15 @@
 import { layoutName } from "../../model/layoutNames";
-import type { EditDoc } from "../../../shared/edit";
+import type { EditDoc, Look } from "../../../shared/edit";
 import { resolveTrim } from "../../../shared/edit";
-import { selectedClip, wordFor } from "../../model/selected";
+import { entryOf } from "../../../shared/looks/catalog";
+import { coverOf, titleOf } from "../../../shared/looks/look";
+import { firstWords, isFree, textRamps } from "../../model/freeText";
+import { lookMark, selectedClip, wordFor } from "../../model/selected";
+import type { Mark } from "../../shell/glyphs/Glyph";
 
 export type TrackId = "film" | "mic" | "system" | "zoom" | "caption" | "layout" | "camera" | "effect";
 export type BlockKind =
-  "zoom" | "caption" | "layout" | "cam" | "fx" | "text" | "cut" | "speed" | "clip" | "trim";
+  "zoom" | "caption" | "layout" | "cam" | "fx" | "look" | "text" | "cut" | "speed" | "clip" | "trim";
 
 export interface Span {
   s: number;
@@ -21,6 +25,8 @@ export interface Block extends Span {
   hint: string;
   rampIn: number;
   rampOut: number;
+  mark?: Mark;
+  covered?: boolean;
 }
 
 export const TRIM_IN = "trim-in";
@@ -32,6 +38,7 @@ export const TRACK_OF: Record<BlockKind, TrackId> = {
   layout: "layout",
   cam: "camera",
   fx: "effect",
+  look: "effect",
   text: "effect",
   cut: "film",
   speed: "film",
@@ -39,7 +46,7 @@ export const TRACK_OF: Record<BlockKind, TrackId> = {
   trim: "film",
 };
 
-export const LAYERED: ReadonlySet<BlockKind> = new Set(["zoom", "fx", "text"]);
+export const LAYERED: ReadonlySet<BlockKind> = new Set(["zoom", "fx", "look", "text"]);
 
 export const NO_COPY: ReadonlySet<string> = new Set(["speed", "caption", "clip", "cut", "trim"]);
 
@@ -71,6 +78,27 @@ export function restack(blocks: readonly Block[]): Block[] {
   const rows = packRows(blocks.filter((b) => b.kind === "layout").map((b) => ({ ...b, row: 0 })));
   const by = new Map(rows.map((b) => [b.id, b]));
   return blocks.map((b) => by.get(b.id) ?? b);
+}
+
+// The playhead goes to a moment inside these when a look is added: a cut shows best in its middle.
+export function lookRamp(key: string, len: number): number {
+  const cut = entryOf(key)?.place === "cut";
+  return Math.round(cut ? len * 0.45 : Math.min(900, len * 0.3));
+}
+
+function lookBlock(k: Look, all: readonly Look[]): Partial<Block> {
+  const cover = coverOf(k, all);
+  const ramp = lookRamp(k.look, k.end_ms - k.start_ms);
+  const [rampIn, rampOut] = isFree(k) ? textRamps(k) : [ramp, ramp];
+  return {
+    row: k.layer,
+    label: firstWords(k.words) || titleOf(k),
+    mark: lookMark(k.look),
+    hint: cover ? `${cover.full ? "Covered" : "Partly covered"} by ${titleOf(cover.by)}` : "",
+    covered: cover?.full ?? false,
+    rampIn,
+    rampOut,
+  };
 }
 
 export function blocksOf(doc: EditDoc, dur: number): Block[] {
@@ -113,6 +141,9 @@ export function blocksOf(doc: EditDoc, dur: number): Block[] {
         rampOut: f.fade_out_ms,
       }),
     ),
+    ...(doc.looks ?? [])
+      .filter((k) => !k.whole)
+      .map((k) => make("look", k.id, k.start_ms, k.end_ms, lookBlock(k, doc.looks))),
     ...(doc.texts ?? []).map((t) =>
       make("text", t.id, t.start_ms, t.end_ms, {
         row: t.layer ?? 0,
@@ -143,3 +174,9 @@ export function blocksOf(doc: EditDoc, dur: number): Block[] {
     ...packRows(effects),
   ];
 }
+
+export const hintId = (id: string): string => `hint-${id}`;
+
+// A hint over the block it changes has nothing to say: the block keeps its own name.
+export const overBlocks = (hints: readonly Block[], blocks: readonly Block[]): Block[] =>
+  hints.map((h) => (blocks.some((b) => hintId(b.id) === h.id) ? { ...h, label: "" } : h));

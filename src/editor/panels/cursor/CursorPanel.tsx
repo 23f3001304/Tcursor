@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ClickFxSettings, CursorSettings, CursorStyle } from "../../../hud/settings/settings";
 import { Btn, Disclosure, Item, Presets, Segmented, Shelf, Slider, SwitchRow } from "../../controls/Controls";
 import { ClickShelf, ClickTuning, HeldEffect } from "./ClickFields";
@@ -28,6 +29,7 @@ export function CursorPanel({
   onChange,
   onClicks,
   recordedWithoutCursor = false,
+  clickLook,
 }: {
   settings: CursorSettings;
   clicks: ClickFxSettings;
@@ -35,6 +37,7 @@ export function CursorPanel({
   onChange: (v: CursorSettings) => void;
   onClicks: (v: ClickFxSettings) => void;
   recordedWithoutCursor?: boolean;
+  clickLook?: ReactNode;
 }) {
   const set = (patch: Partial<CursorSettings>) => onChange({ ...settings, ...patch });
   const setClicks = (patch: Partial<ClickFxSettings>) => onClicks({ ...clicks, ...patch });
@@ -111,6 +114,7 @@ export function CursorPanel({
       <Item>
         <h3>When you click</h3>
         <ClickShelf clicks={clicks} set={setClicks} />
+        {clickLook}
       </Item>
       <Item>
         <Disclosure id="cursor">

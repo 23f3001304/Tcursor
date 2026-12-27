@@ -14,9 +14,12 @@ const read = (rel: string) => fs.readFileSync(`${SRC}/${rel}`, "utf8");
 const SHEETS = [
   "editor/ask/box/ask.css",
   "editor/controls/controls.css",
+  "editor/director/way/ai.css",
   "editor/editor.css",
   "editor/effects/effects.css",
+  "editor/inspectors/free/free.css",
   "editor/inspectors/items.css",
+  "editor/inspectors/made/made.css",
   "editor/menu/menu.css",
   "editor/motion/motion.css",
   "editor/panels/pages.css",

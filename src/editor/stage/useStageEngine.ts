@@ -5,7 +5,7 @@ import type { StageBgState } from "./canvas/stageBg";
 import { useArrangeDrag } from "./arrange/useArrangeDrag";
 import { useStageMask } from "./mask/useStageMask";
 import { useCompositeLoop } from "../hooks/stage/useCompositeLoop";
-import { useExactFrame } from "../hooks/stage/useExactFrame";
+import { useEnginePicture } from "../hooks/stage/engine/useEnginePicture";
 import { useCursorSprites } from "../hooks/stage/useCursorSprites";
 import { useMediaPlayback } from "../hooks/stage/useMediaPlayback";
 import { useSyncRefs } from "../hooks/stage/useSyncRefs";
@@ -42,8 +42,42 @@ export function useStageEngine(p: StageProps, el: StageElements, canvasW: number
   const mask = useStageMask(p, canvasW, canvasH, tOut, dirtyRef, arranging);
   const dissolves = useMemo(() => clipDissolves(p.map, p.clips), [p.map, p.clips]);
   const preseekMs = useMemo(() => preseekAt(dissolves, p.map, tOut), [dissolves, p.map, tOut]);
-  const refs = useSyncRefs({
+  // INVARIANT: both dep lists below must keep a constant length across renders.
+  const sceneDeps = [
+    p.track,
+    p.layout,
+    arrange.presets,
+    p.layoutSegs,
+    p.cameraMoves,
+    p.zooms,
+    p.zoomSettings,
+    p.clicks,
+    p.effects,
+    p.cursor,
+    p.clickfx,
+    p.grade,
+    p.cursorKinds,
+    captured,
+    arranging,
+    p.captions,
+    p.capStyle,
+    p.accent,
+    p.texts,
+    p.looks,
+  ];
+  const engine = useEnginePicture({
+    folder: p.folder,
     playing: p.playing,
+    outMs: tOut,
+    draft: p.moveMode || arranging,
+    looks: p.looks,
+    dirtyRef,
+    deps: [...sceneDeps, p.moveMode, p.bg],
+  });
+  // The video itself starts with the first picture, a moment after the button when one has to be drawn.
+  const playing = engine.rolling;
+  const refs = useSyncRefs({
+    playing,
     timeMs: p.timeMs,
     onTime: p.onTime,
     onSeek: p.onSeek,
@@ -75,29 +109,6 @@ export function useStageEngine(p: StageProps, el: StageElements, canvasW: number
   });
   const spotSimRef = useRef<SpotlightSimState>(newSpotlightSimState());
 
-  // INVARIANT: both dep lists below must keep a constant length across renders.
-  const sceneDeps = [
-    p.track,
-    p.layout,
-    arrange.presets,
-    p.layoutSegs,
-    p.cameraMoves,
-    p.zooms,
-    p.zoomSettings,
-    p.clicks,
-    p.effects,
-    p.cursor,
-    p.clickfx,
-    p.grade,
-    p.cursorKinds,
-    captured,
-    arranging,
-    p.captions,
-    p.capStyle,
-    p.accent,
-    p.texts,
-  ];
-
   useStageInvalidation({
     bg: p.bg,
     bgRef: bgImg,
@@ -107,7 +118,7 @@ export function useStageEngine(p: StageProps, el: StageElements, canvasW: number
     timeMs: tOut,
     playRef: refs.playRef,
     camDraftRef: p.camDraftRef,
-    drawDeps: [p.timeMs, p.playing, ...sceneDeps],
+    drawDeps: [p.timeMs, playing, ...sceneDeps],
   });
 
   useMediaPlayback({
@@ -115,7 +126,7 @@ export function useStageEngine(p: StageProps, el: StageElements, canvasW: number
     screenBRef: el.screenB,
     webcamRef: el.webcam,
     audioRef: el.audio,
-    playing: p.playing,
+    playing,
     src: p.src,
     muted: p.muted,
     volume: p.volume,
@@ -124,15 +135,6 @@ export function useStageEngine(p: StageProps, el: StageElements, canvasW: number
     preseekMs,
     playRef: refs.playRef,
   });
-  const exact = useExactFrame({
-    folder: p.folder,
-    playing: p.playing,
-    outMs: tOut,
-    draft: p.moveMode || arranging,
-    dirtyRef,
-    deps: [...sceneDeps, p.moveMode, p.bg],
-  });
-
   useCompositeLoop({
     ...refs,
     screenRef: el.screen,
@@ -146,8 +148,7 @@ export function useStageEngine(p: StageProps, el: StageElements, canvasW: number
     dirtyRef,
     bgRef: bgImg,
     spotSimRef,
-    exactRef: exact.exactRef,
-    editGenRef: exact.editGenRef,
+    pictureRef: engine.pictureRef,
   });
 
   return {

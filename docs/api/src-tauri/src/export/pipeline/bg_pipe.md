@@ -2,14 +2,14 @@
 
 The VIDEO/GIF background's decode stream: a third ffmpeg process beside the screen and webcam ones, on the same output clock.
 
-The whole design is **no timestamp math**. ffmpeg is told to loop the asset forever and emit it at the export's own frame rate, already scaled and cropped to cover the output size; the exporter then reads it strictly sequentially, so output frame `i` shows stream frame `i`. Nothing computes a presentation time, nothing seeks, and a re-run produces the same file byte for byte.
+The whole design is **no timestamp math**. ffmpeg is told to loop the asset forever and emit it at the export's own frame rate, already scaled and cropped to cover the output size; a run then reads it strictly sequentially, so output frame `i` shows stream frame `i`. The only time math is where a run that starts later begins in the loop. Nothing else seeks, and a re-run produces the same file byte for byte.
 
 `WebcamPipe` (`pipeline/mod.rs`) is the template - one frame per output frame, no superseding - and `pipeline::spawn_webcam` is reused as the thread body for exactly that reason.
 
 ## bg_decode_args
 
 ```rust
-pub fn bg_decode_args(asset: &Path, w: u32, h: u32, out_fps: u64) -> Vec<String>
+pub fn bg_decode_args(asset: &Path, w: u32, h: u32, out_fps: u64, from_ms: u64) -> Vec<String>
 ```
 
 The ffmpeg CLI for one looping background stream. Pure (no spawn), so the flag ORDER - the thing that makes the stream deterministic - is unit-testable without launching anything. That is also why this is not folded into `ffio_decoder::decode_args`: this shape needs input-side flags that function has no parameters for, and adding them would distort the three call sites that do not want them. `RawDecoder::spawn_args` is the shared half.
@@ -17,6 +17,7 @@ The ffmpeg CLI for one looping background stream. Pure (no spawn), so the flag O
 Flags, and why each one:
 
 - `-stream_loop -1` **before `-i`** - an INPUT option (after `-i` it silently does nothing). A short clip is meant to repeat under a recording of any length, and looping in the demuxer costs nothing and never re-seeks.
+- `-ss` **before `-i`**, only when `from_ms > 0` - where in the first round the stream starts. The rounds after it start at the beginning again.
 - `-an` - a background is never a sound source, even when the file has audio.
 - `-r <out_fps>` **after `-i`** - an OUTPUT rate. This is what makes "frame `i` of the stream" and "output frame `i`" the same thing: ffmpeg duplicates or drops source frames to hit it, once, up front. A 12fps GIF and a 60fps clip both arrive at the export's rate with no arithmetic on this side.
 - `-vf scale=W:H:force_original_aspect_ratio=increase,crop=W:H` - cover the output, the same fit `ffio::decode_image_cover` gives a still, so a video background is framed like every other background.
@@ -33,10 +34,10 @@ The decode thread plus the per-frame hand-off into the renderer's `bg` buffer. H
 ## BgPipe::open
 
 ```rust
-pub fn open(asset: &Path, dims: (u32, u32), dim: f32, depth: usize, out_fps: u64) -> Result<BgPipe>
+pub fn open(asset: &Path, dims: (u32, u32), dim: f32, depth: usize, out_fps: u64, at_ms: u64) -> Result<BgPipe>
 ```
 
-Spawn the looping decoder at the output size. `depth` sizes both the bounded channel and the recycled `BufPool`, exactly as it does for the other two streams, so the background decode overlaps the composite the same way.
+Spawn the looping decoder at the output size. `at_ms` is the output time of the first frame the caller will take; it is wrapped to the asset's length, which is probed. `depth` sizes both the bounded channel and the recycled `BufPool`, exactly as it does for the other two streams, so the background decode overlaps the composite the same way.
 
 An `Err` here is not fatal to an export: the caller logs it and falls back to the still first frame `background::build` already put in `bg`.
 
@@ -84,5 +85,5 @@ The other half of "a video background actually reaches the screen" - that the GP
 
 ### Used by
 
-- `src-tauri/src/export/pipeline/exporter.rs` - opens one when `background::video_source` says the doc has a video background, and pulls a frame on every loop iteration.
+- `src-tauri/src/export/pipeline/film_pipes.rs` - opens one when `background::video_source` says the doc has a video background, and pulls a frame for every output frame.
 - `src-tauri/src/export/render/bg.rs` (`FrameRenderer::swap_bg`) - where the frames land.

@@ -54,10 +54,10 @@ The placeholder a follow-up op carries where the id of the region the previous o
 ## AiErrorKind
 
 ```ts
-export type AiErrorKind = "offline" | "no_model" | "failed";
+export type AiErrorKind = "offline" | "no_model" | "unreached" | "key" | "credit" | "stopped" | "failed";
 ```
 
-`offline` and `no_model` mean there is no AI on this computer to ask. `failed` means it was asked and it did not work.
+`offline` and `no_model` mean there is no AI on this computer to ask. `unreached`, `key` and `credit` are about Claude: no connection, a problem with the key, or no credit. `stopped` means the user ended it. `failed` means it was asked and it did not work.
 
 ## AiError
 
@@ -65,7 +65,7 @@ export type AiErrorKind = "offline" | "no_model" | "failed";
 export class AiError extends Error { readonly kind: AiErrorKind }
 ```
 
-What `aiPropose` rejects with. `message` is written for the user: what happened and what to do. `String(e)` is the message alone, without the class name in front, so an existing `setError(String(e))` stays readable.
+What `aiPropose` and `directorRun` reject with. `message` is written for the user: what happened and what to do. `String(e)` is the message alone, without the class name in front, so an existing `setError(String(e))` stays readable.
 
 ## toAiError
 

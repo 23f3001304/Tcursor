@@ -46,8 +46,8 @@ fn the_outgoing_frame_is_the_one_the_export_latched_not_the_one_after_it() {
     let m = crate::export::remap::clips_tests::clips_fixture();
     let opens_at = m.clip_spans(10)[1].plan_start;
     let prev_out_ms = (opens_at as u64 * 1000 / 10) as u32 - 1;
-    assert_eq!((opens_at, prev_out_ms), (49, 4899));
-    assert_eq!(m.frame_plan(10)[48], 89, "j_prev = 4899 * 10 / 1000 = 48");
+    assert_eq!((opens_at, prev_out_ms), (50, 4999));
+    assert_eq!(m.frame_plan(10)[49], 89, "j_prev = 4999 * 10 / 1000 = 49");
     assert_eq!(latched_ms(&m, prev_out_ms, 10), Some(8900));
 
     let clip = |id: &str, a, b| Clip {
@@ -106,7 +106,7 @@ fn the_paused_dissolve_decodes_the_latched_frame_and_hands_it_to_composite_at() 
     };
     let d = at(0, "fn latched_frame");
     assert!(
-        at(d, "latched_ms(") < at(d, "decode_screen("),
+        at(d, "latched_ms(") < at(d, "film.screen("),
         "latched_frame must find the latched instant, then decode it"
     );
     let body = &src[d..d + at(
@@ -121,10 +121,12 @@ fn the_paused_dissolve_decodes_the_latched_frame_and_hands_it_to_composite_at() 
         !body.contains("blend_into("),
         "the blend belongs to composite_at, after each layer is masked at its own instant"
     );
-    let frame = &src[at(0, "fn composite_frame")..];
+    let before = &src[at(0, "fn from_before")..];
+    assert!(before.contains("latched_frame("));
+    let frame = &src[at(0, "fn composite_from")..];
     assert!(
-        frame.contains("latched_frame(") && frame.contains("latched.as_deref()"),
-        "composite_frame must hand the latched frame to composite_at"
+        frame.contains("from_before(") && frame.contains("latched: latched"),
+        "composite_from must hand the latched frame to composite_at"
     );
     let composite = include_str!("../render/composite.rs");
     let clip = composite

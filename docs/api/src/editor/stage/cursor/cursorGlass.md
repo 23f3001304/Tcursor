@@ -9,7 +9,7 @@ The glass cursor material, as much of it as a 2D canvas can do. Split out of `cu
 - No drop shadow, no click squash, no ink drop or over-text ring.
 - The back does not stretch along a text selection.
 
-What DOES match is every position, size and shape, including the state cross-fade. That is the point: scrubbing to a pause swaps in the backend's exact frame (`useExactFrame`), and nothing may MOVE when it does - the glass simply resolves.
+What DOES match is every position, size and shape, including the state cross-fade. That is the point: the engine's own picture (`useEnginePicture`) replaces the canvas drawing as soon as it arrives, and nothing may MOVE when it does - the glass simply resolves.
 
 ## GLASS_ALPHA
 
@@ -65,7 +65,7 @@ The click effects' ease-out cubic, which the morph shares - Rust `clickfx::ease_
 export function cursorMorphAt(kinds: CursorKindSample[], ms: number): { kind: string; prev: string; m: number }
 ```
 
-One cursor state change in flight at output time `ms`: the kind now in force, the one before it, and how far the change has eased through `MORPH_MS` (1 = settled). The TS mirror of Rust `fx_lens::kind_morph`, down to "an empty track is a settled arrow, never a morph from nothing".
+One cursor state change in flight at output time `ms`: the kind now in force, the one before it, and how far the change has eased through `MORPH_MS` (1 = settled). The TS mirror of Rust `fx_lens::kind_morph`, down to "an empty track is a settled arrow, never a morph from nothing" and "a shape that is on from 0 has nothing before it".
 
 Same binary search as `cursorPreview.ts::cursorAt`, which it supersedes for glass packs - `cursorAt` remains for callers that only want the kind.
 

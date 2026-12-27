@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildTimeMap, clipOf, clipOutMs, crossesBoundary, framePlan, outDurMs, outOf } from "./remap";
+import { buildTimeMap, clipOf, clipOutMs, crossesBoundary, outDurMs, outOf } from "./remap";
 import { clipsFixtureMap, fixtureMap, fixtureParts } from "./remap.fixture";
-import { clipSpans, planBoundaries } from "./remapPlan";
+import { clipSpans, framePlan, planBoundaries } from "./remapPlan";
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
@@ -61,9 +61,7 @@ describe("TimeMap with clips (parity with export::remap clips_fixture)", () => {
   it("a reordered frame plan is the concatenation and is not monotone", () => {
     const plan = framePlan(clipsFixtureMap(), 10);
     expect(plan).toEqual([
-      ...range(60, 79)
-        .flatMap((k) => [k, k])
-        .slice(0, 39),
+      ...range(60, 79).flatMap((k) => [k, k]),
       ...range(80, 89),
       ...range(5, 9),
       ...range(20, 24),
@@ -103,7 +101,7 @@ describe("TimeMap with clips (parity with export::remap clips_fixture)", () => {
 
   it("planBoundaries are the plan indices that open a non-contiguous segment", () => {
     expect(planBoundaries(fixtureMap(), 10)).toEqual([5, 20]);
-    expect(planBoundaries(clipsFixtureMap(), 10)).toEqual([49, 54]);
+    expect(planBoundaries(clipsFixtureMap(), 10)).toEqual([50, 55]);
     const cut = (a: number, b: number) =>
       buildTimeMap({ in_ms: 0, out_ms: 0 }, [{ id: "x", start_ms: a, end_ms: b }], [], [], 10_000);
     const subFrame = cut(1003, 1015);
@@ -169,8 +167,8 @@ describe("clipSpans (parity with export::remap_spans)", () => {
 
   it("is one span over the whole plan with no clips", () => {
     const m = fixtureMap();
-    expect(framePlan(m, 10)).toHaveLength(85);
-    expect(clipSpans(m, 10)).toEqual([{ clip: 0, planStart: 0, planLen: 85, firstK: 5 }]);
+    expect(framePlan(m, 10)).toHaveLength(86);
+    expect(clipSpans(m, 10)).toEqual([{ clip: 0, planStart: 0, planLen: 86, firstK: 5 }]);
   });
 
   it("makes a split in order lossless", () => {
@@ -193,12 +191,12 @@ describe("clipSpans (parity with export::remap_spans)", () => {
     ]);
   });
 
-  it("lines the clips fixture's spans up with its seventy entry plan", () => {
+  it("lines the clips fixture's spans up with its plan of 71 pictures", () => {
     const m = clipsFixtureMap();
-    expect(framePlan(m, 10)).toHaveLength(70);
+    expect(framePlan(m, 10)).toHaveLength(71);
     expect(clipSpans(m, 10)).toEqual([
-      { clip: 0, planStart: 0, planLen: 49, firstK: 60 },
-      { clip: 1, planStart: 49, planLen: 21, firstK: 5 },
+      { clip: 0, planStart: 0, planLen: 50, firstK: 60 },
+      { clip: 1, planStart: 50, planLen: 21, firstK: 5 },
     ]);
   });
 });

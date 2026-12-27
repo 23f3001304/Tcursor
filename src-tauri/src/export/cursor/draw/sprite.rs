@@ -12,6 +12,9 @@ pub struct Art {
     pub ink: [f32; 4],
 }
 
+// Anything clearer than this is the shadow, or the edge that melts into it: it stays dark.
+const SOLID: u8 = 250;
+
 pub struct CursorSprite {
     pub bgra: Vec<u8>,
     pub w: u32,
@@ -125,8 +128,9 @@ impl CursorSprite {
 
     pub fn invert(&mut self) {
         for p in self.bgra.chunks_exact_mut(4) {
+            let solid = p[3] >= SOLID;
             for c in &mut p[..3] {
-                *c = 255 - *c;
+                *c = if solid { 255 - *c } else { 0 };
             }
         }
         let bgra = std::mem::take(&mut self.bgra);

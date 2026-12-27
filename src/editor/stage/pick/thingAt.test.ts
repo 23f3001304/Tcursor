@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Caption, EffectRegion, TextItem } from "../../../shared/edit";
 import type { PreviewLayout } from "../../../shared/ipc";
+import { look } from "../../../shared/looks/look.fixture";
+import { whole } from "../../../shared/words/words";
 import { DOC } from "../../shell/shellFixture";
 import { thingAt, type PictureScene } from "./thingAt";
 
@@ -83,8 +85,27 @@ describe("thingAt", () => {
     expect(thingAt(s, 575, 250).id).toBe("m");
     expect(thingAt({ ...s, frame: scene().frame }, 575, 250).id).toBeNull();
   });
+  it("finds an effect with a box of its own, but not one that follows the pointer", () => {
+    const box = look("k", "circle", 0, 5000, { rect: [0, 0, 1, 1] });
+    expect(thingAt(scene({ looks: [box] }), 500, 250).id).toBe("k");
+    expect(thingAt(scene({ looks: [look("k", "circle", 0, 5000)] }), 500, 250).id).toBeNull();
+    expect(thingAt(scene({ looks: [{ ...box, look: "tilt" }] }), 500, 250).id).toBeNull();
+  });
   it("prefers the higher of two boxes", () => {
     const s = scene({ effects: [mask("a", [0, 0, 1, 1]), mask("b", [0, 0, 1, 1], { layer: 2 })] });
     expect(thingAt(s, 500, 250).id).toBe("b");
+  });
+
+  it("finds a free text inside its turned frame, over everything else", () => {
+    const box = {
+      id: "free",
+      layer: 0,
+      w: whole({ text: "Hello", face: { size: 0.1 }, spot: { turn: 90 } }),
+      ground: { at: [0, 0] as const, size: [1000, 500] as const },
+      room: { half: [0.2, 0.05] as const, size: 0.1 },
+    };
+    const s = scene({ words: [box], texts: [text("t", 9)] });
+    expect(thingAt(s, 500, 420).id).toBe("free");
+    expect(thingAt(s, 650, 250).id).not.toBe("free");
   });
 });

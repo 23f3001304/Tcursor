@@ -154,6 +154,8 @@ pub struct EditDoc {
     pub texts: Vec<crate::edit::text::TextItem>,
     #[serde(default)]
     pub clips: Vec<crate::edit::clip::Clip>,
+    #[serde(default)]
+    pub looks: Vec<crate::edit::look::Look>,
 }
 impl Default for EditDoc {
     fn default() -> Self {
@@ -172,6 +174,7 @@ impl Default for EditDoc {
             captions: vec![],
             texts: vec![],
             clips: vec![],
+            looks: vec![],
         }
     }
 }

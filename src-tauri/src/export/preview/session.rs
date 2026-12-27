@@ -1,3 +1,5 @@
+use super::compose::{composite_from, PreviewAt};
+use super::film::Film;
 use crate::edit::model::EditDoc;
 use crate::export::render::{FrameRenderer, RenderMeta};
 use crate::export::types::Aspect;
@@ -37,10 +39,14 @@ fn saved(paths: &ProjectPaths) -> Option<u64> {
     Some(h.finish())
 }
 
+// Changing an effect under a resting playhead asks for the same moment over and over.
+const KEPT: usize = 6;
+
 pub(crate) struct Cached {
     pub folder: String,
     pub saved: Option<u64>,
     pub built: Built,
+    pub film: Film,
     pub renderer: FrameRenderer,
     pub meta: RenderMeta,
 }
@@ -135,9 +141,17 @@ fn build(
         folder: folder.to_string(),
         saved,
         built,
+        film: Film::of(paths).keeping(KEPT),
         renderer,
         meta,
     })
+}
+
+impl Cached {
+    pub fn picture(&mut self, at: PreviewAt) -> Result<Vec<u8>, String> {
+        composite_from(&mut self.renderer, &self.meta, &mut self.film, at)
+            .map_err(|e| e.to_string())
+    }
 }
 
 pub(crate) fn with_warm<T>(

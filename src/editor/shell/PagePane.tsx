@@ -12,7 +12,7 @@ export function PagePane({
   children,
 }: {
   id: string;
-  title: string;
+  title: ReactNode;
   icon?: ReactNode;
   aside?: ReactNode;
   drag?: boolean;

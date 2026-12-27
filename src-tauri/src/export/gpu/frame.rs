@@ -2,8 +2,10 @@ use crate::export::color::Matrix;
 use crate::export::fx::fx_state::FxState;
 use crate::export::gpu::engine::readback::Pending;
 use crate::export::gpu::layer::Layer;
+use crate::export::looks::plan::Plan;
 use crate::export::scene::Scene;
 use crate::export::types::{Camera, RectF};
+use std::sync::Arc;
 
 #[derive(Clone, Copy)]
 pub struct Nv12<'a> {
@@ -20,6 +22,24 @@ pub struct Outgoing<'a> {
     pub live: f32,
 }
 
+// A moment of the recording that a look shows beside the live window. `key` changes with the pixels.
+#[derive(Clone)]
+pub struct Still {
+    pub key: (u32, u64),
+    pub px: Arc<Vec<u8>>,
+}
+
+#[derive(Clone, Copy)]
+pub struct LooksIn<'a> {
+    pub plan: &'a Plan,
+    // The clip's own effects a second time, placed on the window's picture.
+    pub on_window: &'a [FxState],
+    // What lies over everything: the grade.
+    pub after: &'a [FxState],
+    pub stills: &'a [Still],
+}
+
+#[derive(Clone, Copy)]
 pub struct FrameIn<'a> {
     pub screen: Nv12<'a>,
     pub clip: Option<Outgoing<'a>>,
@@ -31,6 +51,7 @@ pub struct FrameIn<'a> {
     pub scene: &'a Scene,
     pub fx: &'a [FxState],
     pub layers: [&'a Layer; 2],
+    pub looks: Option<LooksIn<'a>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,6 +93,11 @@ impl Rendered {
 
 pub trait FrameEngine: Send {
     fn render(&mut self, f: &FrameIn, want: Pixels) -> anyhow::Result<Rendered>;
+
+    // Keeps this picture as the one the next change-over leaves.
+    fn hold(&mut self, _f: &FrameIn) -> anyhow::Result<()> {
+        Ok(())
+    }
 }
 
 pub fn select_engine(ow: u32, oh: u32) -> Box<dyn FrameEngine> {

@@ -6,6 +6,7 @@ import { pieceAt } from "../../timeline/model/pieces";
 import { addOp, spotFor, startFor, type Spot, type Thing } from "../../timeline/model/things";
 import type { PickedFrom } from "../input/usePicks";
 import { copiesOf, newIds } from "./copies";
+import { makeLooks } from "./makeLooks";
 import { splitThing } from "./split";
 
 export interface EditIo {
@@ -18,6 +19,7 @@ export interface EditIo {
   say: (text: string) => void;
   show: (span: Span) => void;
   look: (ms: number) => void;
+  view: (ms: number) => { cx: number; cy: number; scale: number };
 }
 export interface AddMore {
   after?: (id: string) => EditOp[];
@@ -71,23 +73,30 @@ export function makeEdits(io: EditIo) {
       ...(row === null ? [] : [{ op: "update_zoom", id, layer: row } as EditOp]),
       ...(more?.after?.(id) ?? []),
     ];
-    const ids = await addRun(addOp(t, spot), { ...more, after });
+    const ids = await addRun(addOp(looks.boxed(t, spot.s), spot), { ...more, after });
+    if (t.id === "mix") await looks.boxes(ids);
     if (ids.length) lookAt(ids[0]);
     return ids;
   };
+  const looks = makeLooks({ io, blocks, run, inTurn, place });
 
   return {
     run,
     blocks,
     addRun,
     place,
-    add: (t: Thing, at = startFor(t, io.time()), more?: AddMore): Promise<string[]> =>
-      inTurn(async () => {
+    looks,
+    add: (t: Thing, at = startFor(t, io.time()), more?: AddMore): Promise<string[]> => {
+      if (t.id === "mix") return looks.mix(t.look!, at);
+      if (t.made) return looks.addMade(t, at);
+      if (t.kind === "look") return looks.add(t.look!, { at, rect: t.rect, like: t.like });
+      return inTurn(async () => {
         const spot = spotFor(t, blocks(), io.dur(), at);
         if (spot) return place(t, spot, more);
         io.say(`There is no room for another ${t.name.toLowerCase()}`);
         return [];
-      }),
+      });
+    },
     piece: (kind: "cut" | "speed", at = io.time(), factor = 2): Promise<void> =>
       inTurn(async () => {
         const spot = pieceAt(kind, blocks(), at, io.dur());

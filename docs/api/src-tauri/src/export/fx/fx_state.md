@@ -168,7 +168,7 @@ The project's **colour grade** for this frame: the eleven parameters `export::gr
 
 *Why it is `Option` rather than an identity value.* `params_of` returns `None` for a document that has never picked a look, which is most of them, and that `None` is what keeps an ungraded export byte-identical to one from before the grade existed: no state is built, no shader branch is taken and `pack_grade` writes zeros.
 
-*Why it is constant for the whole export.* A grade is a document setting and not a region, so it is resolved once in `render::render_edit::EditState::load` and carried on `FrameRenderer`, never rebuilt per frame. `reload_edit` refreshes it for free by rebuilding the whole `EditState`.
+*Why it is constant for the whole export.* A grade is a document setting and not a region, so it is resolved once in `render::render_edit::EditState::of` and carried on `FrameRenderer`, never rebuilt per frame. `reload_edit` refreshes it for free by rebuilding the whole `EditState`.
 
 ## FxState::default
 

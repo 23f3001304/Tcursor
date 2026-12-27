@@ -55,15 +55,24 @@ Private fields include:
 - `has_webcam: bool` - whether `webcam.mp4` exists on disk, computed ONCE in `new` via `paths.webcam().exists()` (recording is already finished by render time, so this cannot change - `reload_edit` does not recompute it). Gates the spotlight's "keep camera lit" hole (`fx_state::fx_state_at`'s `has_hole` check) so a recording with no webcam, or a frame where the camera panel isn't visible, never draws an un-dimmed empty rectangle.
 - `sw, sh: u32` - screen capture dimensions, after `meta::even_screen` (so both are even). They are also the frame `privacy_at` multiplies a privacy mask's rect fractions and strength by, and the size `veil::apply_nv12` walks.
 - `events_ms: u64` - wall-clock offset of event-time 0; `t - events_ms` is the EVENT clock, used for the raw streams (cursor position + sprite, click ripples, hold-driven video FX, captions).
-- `clip_mix: ClipMixTrack` - the clip boundary cross-dissolve (`clipmix.md`), built from the RAW document's clip list by `EditState::load` and refreshed by `reload_edit`. It sits next to `map` because it is resolved against it: `walk_plan` calls `clip_mix.resolve(&self.map, fps)` once before the walk, and `step_camera` then reads one window lookup per frame into `FramePose.clip_mix`. Empty (no clips, or no `transition_in_ms`) for every document that has never split a take, and an empty track answers `None` at every instant, so no outgoing clip is ever passed to the engine.
-- `grade: Option<GradeParams>` - the project's colour grade, already resolved from `settings.grade` by `EditState::load` and refreshed by `reload_edit`. `fx_passes` hands it to `fx_state::passes`, which attaches it to the frame's `FxState`. *Why a resolved value and not the settings:* the settings are already here on `settings`, but turning them into parameters means a preset-table lookup, and the answer is the same for every frame of the export. *Why on the renderer at all rather than read off `self.settings` in `fx_passes`:* `params_of` returns `None` for the identity, and that `None` is what lets an ungraded export skip the FX pass entirely; deciding it once is what makes that free.
-- `video_start: u64` - capture timestamp of frame 0; `t - video_start` is the OUTPUT clock, used for everything that came out of `edit.json` (zoom regions, layout segments, effect regions, camera moves). *Why both are kept:* they differ by ~800 ms on a real recording, so a consumer sampled on the wrong one fires visibly early or late. `EditState::load` also gets `events_ms - video_start` from these two, for the one place a recorded (event-clock) track can still reach the renderer.
+- `clip_mix: ClipMixTrack` - the clip boundary cross-dissolve (`clipmix.md`), built from the RAW document's clip list by `EditState::of` and refreshed by `reload_edit`. It sits next to `map` because it is resolved against it: `walk_plan` calls `clip_mix.resolve(&self.map, fps)` once before the walk, and `step_camera` then reads one window lookup per frame into `FramePose.clip_mix`. Empty (no clips, or no `transition_in_ms`) for every document that has never split a take, and an empty track answers `None` at every instant, so no outgoing clip is ever passed to the engine.
+- `grade: Option<GradeParams>` - the project's colour grade, already resolved from `settings.grade` by `EditState::of` and refreshed by `reload_edit`. `fx_passes` hands it to `fx_state::passes`, which attaches it to the frame's `FxState`. *Why a resolved value and not the settings:* the settings are already here on `settings`, but turning them into parameters means a preset-table lookup, and the answer is the same for every frame of the export. *Why on the renderer at all rather than read off `self.settings` in `fx_passes`:* `params_of` returns `None` for the identity, and that `None` is what lets an ungraded export skip the FX pass entirely; deciding it once is what makes that free.
+- `video_start: u64` - capture timestamp of frame 0; `t - video_start` is the OUTPUT clock, used for everything that came out of `edit.json` (zoom regions, layout segments, effect regions, camera moves). *Why both are kept:* they differ by ~800 ms on a real recording, so a consumer sampled on the wrong one fires visibly early or late. `EditState::of` also gets `events_ms - video_start` from these two, for the one place a recorded (event-clock) track can still reach the renderer.
 
 ### Used by
 
 `exporter::export` (the export loop) and `preview` (the preview engine).
 
 `reload_edit`, `background`, `swap_bg` and the `BG_MESH` constant now live in the sibling `render/bg.rs` (this file was at its line budget when the background gained an asset path). They are still methods on this same `FrameRenderer` - see `docs/api/src-tauri/src/export/render/bg.md`.
+
+## FrameRenderer::for_doc
+
+```rust
+pub fn for_doc(paths: &ProjectPaths, doc: &EditDoc, layout: Layout, fps: u32, resolution: Resolution,
+    preview_cap: Option<u32>, system: &dyn SystemPort) -> Result<(Self, RenderMeta)>
+```
+
+A renderer for an edit that need not be saved. `new` is this with the saved one. The AI director looks at its draft through it (`export/preview/draft.md`).
 
 ## FrameRenderer::new
 
@@ -89,7 +98,7 @@ Loads the edit doc and event log, resolves all per-export setup, and returns bot
 
 ### Implementation
 
-Encoder, sink and decoders are not made here. `build_timeline` runs before `EditState::load`, which needs `events_ms - video_start`. `edit::seed::load_or_seed` is read once for `seed.aspect` (resolved into `layout` with `resolution`) and `seed.trim` (carried unresolved in `RenderMeta`).
+Encoder, sink and decoders are not made here. `build_timeline` runs before `EditState::of`, which needs `events_ms - video_start`. `edit::seed::load_or_seed` is read once, here. `for_doc` takes `doc.aspect` (resolved into `layout` with `resolution`) and `doc.trim` (carried unresolved in `RenderMeta`) from it.
 
 The screen is probed with `probe_video`. The webcam is probed only when `webcam.mp4` exists and sized by `meta::webcam_size`; with no webcam or a failed probe it is 2x2. The background and webcam probe run in parallel with engine selection and cursor loading, since each takes a noticeable part of startup.
 

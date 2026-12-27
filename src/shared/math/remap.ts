@@ -177,14 +177,3 @@ export function frameBounds(m: TimeMap, i: number, fps: number): [number, number
       : Math.floor((s.clipEnd * fps + 999) / 1000) - 1;
   return kEnd >= kStart && kEnd >= 0 ? [kStart, kEnd] : null;
 }
-
-export function framePlan(m: TimeMap, fps: number): number[] {
-  const plan: number[] = [];
-  m.segments.forEach((s, i) => {
-    const b = frameBounds(m, i, fps);
-    if (!b) return;
-    const n = Math.floor((b[1] - b[0]) / s.factor) + 1;
-    for (let j = 0; j < n; j++) plan.push(b[0] + Math.floor(j * s.factor));
-  });
-  return plan;
-}

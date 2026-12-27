@@ -26,12 +26,15 @@ export function Segmented<T extends string>({
   onChange,
   ariaLabel,
   columns,
+  lead,
 }: {
   value: T;
   options: { value: T; label: string; title?: string }[];
   onChange: (v: T) => void;
   ariaLabel?: string;
   columns?: number;
+  // The row that is not full stands first, for choices that come before the others.
+  lead?: boolean;
 }) {
   const uid = useId();
   const still = useReducedMotion();
@@ -46,6 +49,10 @@ export function Segmented<T extends string>({
     wrap.current?.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
   };
 
+  // A row that is not full shares the width, so the choices never leave a hole.
+  const over = columns ? options.length % columns : 0;
+  const short = (i: number) => (lead ? i < over : i >= options.length - over);
+  const wide = (i: number) => (short(i) ? columns : over);
   return (
     <div
       ref={wrap}
@@ -53,10 +60,14 @@ export function Segmented<T extends string>({
       role="radiogroup"
       aria-label={ariaLabel}
       data-name={ariaLabel}
-      style={columns ? { display: "grid", gridTemplateColumns: `repeat(${columns}, 1fr)` } : undefined}
+      style={
+        columns
+          ? { display: "grid", gridTemplateColumns: `repeat(${columns * (over || 1)}, 1fr)` }
+          : undefined
+      }
       onKeyDown={onKeyDown}
     >
-      {options.map((o) => {
+      {options.map((o, i) => {
         const on = o.value === value;
         return (
           <button
@@ -67,6 +78,7 @@ export function Segmented<T extends string>({
             title={o.title ?? o.label}
             tabIndex={on || (index < 0 && o === options[0]) ? 0 : -1}
             className={`e-segment${on ? " on" : ""}`}
+            style={over ? { gridColumn: `span ${wide(i)}` } : undefined}
             onClick={() => onChange(o.value)}
           >
             {on && (

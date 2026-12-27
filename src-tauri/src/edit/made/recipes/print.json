@@ -1,0 +1,231 @@
+[
+  {
+    "key": "two-inks",
+    "name": "Two inks",
+    "group": "print",
+    "secs": 4,
+    "say": "Printed like a poster with two inks that do not quite meet.",
+    "made": {
+      "on": "picture",
+      "come": 0.4,
+      "go": 0.4,
+      "ease": "out",
+      "tones": ["#f2ebdc", "#ef4a2f", "#1f3a5f"],
+      "knobs": [
+        { "key": "size", "name": "Dot size", "from": 0.004, "to": 0.04, "at": 0.009 },
+        { "key": "miss", "name": "Misprint", "from": 0, "to": 0.03, "at": 0.006 },
+        { "key": "contrast", "name": "Contrast", "from": 0.5, "to": 2.5, "at": 1.3 },
+        { "key": "tooth", "name": "Paper", "from": 0, "to": 1, "at": 0.4 },
+        { "key": "sharp", "name": "Sharp letters", "from": 0, "to": 1, "at": 0.85 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "ax1 = rot_x(x, y, 0.26) / size; ay1 = rot_y(x, y, 0.26) / size; bx1 = rot_x(x, y, 1.31) / size; by1 = rot_y(x, y, 1.31) / size; h1 = 0.5 + 0.25 * (cos(ax1 * tau) + cos(ay1 * tau)); h2 = 0.5 + 0.25 * (cos(bx1 * tau) + cos(by1 * tau)); r1 = size * mix(0.9, 0.05, sharp); mx = x - miss; my = y - miss * 0.6; w1 = green(x, y, r1) * 0.45 + blue(x, y, r1) * 0.55; i1 = (0.62 - w1) * contrast * 1.1 + 0.3; i2 = (0.52 - red(mx, my, r1)) * contrast + 0.44; c1 = smoothstep(-0.07, 0.07, i1 - 1 + h1); c2 = smoothstep(-0.07, 0.07, i2 - 1 + h2); g1 = 1 + (fbm(x * 70, y * 70) - 0.5) * tooth * 0.22",
+            "red": "(0.949 * mix(1, 0.985, c1) * mix(1, 0.13, c2)) * g1",
+            "green": "(0.922 * mix(1, 0.315, c1) * mix(1, 0.247, c2)) * g1",
+            "blue": "(0.863 * mix(1, 0.213, c1) * mix(1, 0.432, c2)) * g1",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "ink-dots",
+    "name": "Ink dots",
+    "group": "print",
+    "secs": 4,
+    "say": "The picture as round dots of ink that melt together where it is dark.",
+    "made": {
+      "on": "picture",
+      "come": 0.6,
+      "go": 0.4,
+      "ease": "out",
+      "tones": ["#f4f0e8", "#17130f"],
+      "knobs": [
+        { "key": "size", "name": "Dot size", "from": 0.005, "to": 0.06, "at": 0.014 },
+        { "key": "turn", "name": "Grid angle", "from": 0, "to": 90, "at": 30 },
+        { "key": "contrast", "name": "Contrast", "from": 0.5, "to": 3, "at": 1.35 },
+        { "key": "sharp", "name": "Sharp letters", "from": 0, "to": 1, "at": 0.8 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "s1 = size * mix(5, 1, p); g = turn * pi / 180; gx = rot_x(x, y, g) / s1; gy = rot_y(x, y, g) / s1; l1 = lum(x, y, s1 * 0.8 * (1 - sharp * p) + 0.0004); i1 = (0.5 - l1) * contrast + 0.5; dot = 0.5 + 0.25 * (cos(gx * tau) + cos(gy * tau)); on = smoothstep(-0.05, 0.05, i1 - 1 + dot)",
+            "tone": "on",
+            "paint": "1",
+            "show": "clamp(p * 2)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "one-bit",
+    "name": "One bit",
+    "group": "print",
+    "secs": 4,
+    "say": "Two colours and square pixels, like the first computers with a mouse.",
+    "made": {
+      "on": "picture",
+      "come": 0.5,
+      "go": 0.4,
+      "ease": "even",
+      "tones": ["#10231c", "#d8f0c8"],
+      "knobs": [
+        { "key": "size", "name": "Pixel size", "from": 0.002, "to": 0.03, "at": 0.0042 },
+        { "key": "levels", "name": "Steps", "from": 1, "to": 6, "at": 1 },
+        { "key": "contrast", "name": "Contrast", "from": 0.5, "to": 3, "at": 1.4 },
+        { "key": "lighter", "name": "Lighter", "from": -0.5, "to": 0.5, "at": 0 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "s1 = size * mix(7, 1, floor(p * 6) / 6); gx = floor(x / s1); gy = floor(y / s1); l1 = clamp((lum((gx + 0.5) * s1, (gy + 0.5) * s1, s1 * 0.5) - 0.5) * contrast + 0.5 + lighter); n1 = floor(levels + 0.5); d1 = dither(gx, gy)",
+            "tone": "clamp(floor(l1 * n1 + d1) / n1)",
+            "paint": "1",
+            "show": "step(0.02, p)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "copied",
+    "name": "Copied",
+    "group": "print",
+    "secs": 4,
+    "say": "A rough black and white copy with one colour, redrawn twelve times a second.",
+    "made": {
+      "on": "picture",
+      "come": 0,
+      "go": 0,
+      "fps": 12,
+      "tones": ["#17130f", "#f2eee6"],
+      "knobs": [
+        { "key": "contrast", "name": "Contrast", "from": 1, "to": 8, "at": 3.2 },
+        { "key": "lighter", "name": "Lighter", "from": -0.5, "to": 0.5, "at": 0.04 },
+        { "key": "dirt", "name": "Dirt", "from": 0, "to": 1, "at": 0.5 },
+        { "key": "jitter", "name": "Restless", "from": 0, "to": 1, "at": 0.35 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "f1 = floor(frame / 2); jx = (rand(f1, 1) - 0.5) * jitter * 0.008; jy = (rand(f1, 2) - 0.5) * jitter * 0.006; n1 = fbm(x * 40 + f1 * 3, y * 40); n2 = rand(floor(x * 640), floor(y * 640) + f1); spots = step(0.9965 - dirt * 0.004, rand(floor(x * 260), floor(y * 260) + f1 * 7)); l1 = (bright - 0.5) * contrast + 0.5 + lighter * 2 + (n1 - 0.5) * dirt * 0.9 + (n2 - 0.5) * dirt * 0.5",
+            "x": "x + jx",
+            "y": "y + jy",
+            "tone": "clamp(l1 - spots)",
+            "paint": "1",
+            "show": "1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "film-look",
+    "name": "Real film",
+    "group": "print",
+    "secs": 6,
+    "say": "Soft highlights with a red halo, fine moving grain and a gentle S-curve.",
+    "made": {
+      "on": "picture",
+      "come": 0.5,
+      "go": 0.5,
+      "tones": ["#ff4a1c"],
+      "knobs": [
+        { "key": "halo", "name": "Halo", "from": 0, "to": 1.5, "at": 0.5 },
+        { "key": "grain", "name": "Grain", "from": 0, "to": 1, "at": 0.4 },
+        { "key": "curve", "name": "Contrast", "from": 0, "to": 1, "at": 0.45 },
+        { "key": "warm", "name": "Warmth", "from": -1, "to": 1, "at": 0.2 },
+        { "key": "weave", "name": "Weave", "from": 0, "to": 1, "at": 0.3 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "f1 = floor(t * 24); wx1 = (noise(f1 * 0.7, 3) - 0.5) * weave * 0.0035; wy1 = (noise(f1 * 0.7, 9) - 0.5) * weave * 0.0045; h1 = max(lum(x, y, 0.012) - 0.55, 0) * 2.2; h2 = max(lum(x, y, 0.04) - 0.5, 0) * 2; dark = 1 - bright; g1 = (rand(floor(x * 760) + f1 * 17, floor(y * 760)) + rand(floor(x * 430), floor(y * 430) + f1 * 13) - 1) * grain * 0.16 * (0.35 + bright * (1 - bright) * 3); sr = mix(red, smoothstep(0, 1, red), curve); sg = mix(green, smoothstep(0, 1, green), curve); sb = mix(blue, smoothstep(0, 1, blue), curve); edge1 = smoothstep(0.45, 1.05, length(x / w * 1.6, y))",
+            "x": "x + wx1",
+            "y": "y + wy1",
+            "blur": "0.0006",
+            "red": "(sr * 0.965 + 0.022) * (1 + warm * 0.05)",
+            "green": "sg * 0.955 + 0.02",
+            "blue": "(sb * 0.93 + 0.034) * (1 - warm * 0.08)",
+            "gain": "1 - edge1 * 0.2",
+            "lift": "g1",
+            "glow": "(h1 * 0.55 + h2 * 0.45) * dark * halo",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "height-lines",
+    "name": "Height lines",
+    "group": "print",
+    "secs": 5,
+    "say": "Lines like on a map run around bright and dark and drift slowly behind the window.",
+    "made": {
+      "on": "window",
+      "come": 0.8,
+      "go": 0.5,
+      "ease": "out",
+      "tones": ["#12100e", "#f0532d", "#f6e9d5"],
+      "knobs": [
+        { "key": "small", "name": "Window size", "from": 0.4, "to": 1, "at": 0.78 },
+        { "key": "many", "name": "Lines", "from": 3, "to": 40, "at": 13 },
+        { "key": "size", "name": "Size", "from": 0.3, "to": 4, "at": 1.15 },
+        { "key": "speed", "name": "Speed", "from": 0, "to": 1, "at": 0.22 },
+        { "key": "line", "name": "Line width", "from": 0.02, "to": 0.5, "at": 0.1 },
+        { "key": "kick", "name": "Answers clicks", "from": 0, "to": 1, "at": 0.5 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "z1 = mix(1, small, p); mx = (x - (wx - 0.5) * ww) * 1; my = (y - (wy - 0.5) * wh) * 1; dx = x - mx * (1 - p); dy = y - my * (1 - p); hw = ww / 2 * z1; hh = wh / 2 * z1; d = box(dx, dy, hw, hh, wr * z1); out1 = 1 - fill(d); wave1 = exp(-abs(length(x - cx, y - cy) - ca * 0.9) * 9) * exp(-ca * 1.6) * kick; h1 = noise(x * size + t * speed, y * size - t * speed * 0.6) + noise(x * size * 2.1 - t * speed * 0.5, y * size * 2.1) * 0.35 + wave1 * 0.35; q = h1 * many; e = abs(fract(q) - 0.5) * 2; slope = length(noise(x * size + 0.01 + t * speed, y * size - t * speed * 0.6) - noise(x * size + t * speed, y * size - t * speed * 0.6), noise(x * size + t * speed, y * size + 0.01 - t * speed * 0.6) - noise(x * size + t * speed, y * size - t * speed * 0.6)) * 100 * size * many; wd = clamp(slope * 0.0011, 0.01, 0.9); on = 1 - smoothstep(line, line + wd * 2, 1 - e); strong = step(mod(floor(q), 5), 0.5)",
+            "tone": "on * mix(0.5, 0.86, strong) * (0.55 + 0.45 * strong)",
+            "paint": "out1 * clamp(p * 2.5)",
+            "show": "1",
+            "x": "mx + dx / z1",
+            "y": "my + dy / z1",
+            "beyond": "mirror"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "same-place-new-page",
+    "name": "Same place, new page",
+    "group": "print",
+    "secs": 2.4,
+    "say": "What you chose stays still in full colour while the page around it changes again and again.",
+    "made": {
+      "on": "picture",
+      "come": 0,
+      "go": 0,
+      "tones": ["#17130f", "#f2eee6", "#e8432e"],
+      "knobs": [
+        { "key": "pages", "name": "Pages a second", "from": 2, "to": 10, "at": 7 },
+        { "key": "mess", "name": "How different", "from": 0, "to": 1, "at": 0.6 },
+        { "key": "print", "name": "How dark the print", "from": 0.2, "to": 1, "at": 0.7 },
+        { "key": "solid", "name": "Dark parts filled", "from": 0, "to": 1, "at": 1 },
+        { "key": "rim", "name": "Frame", "from": 0, "to": 1, "at": 1 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "own = step(aw, ww * 0.95); hx = if(own, ax, if(ca < 3, cx, 0)); hy = if(own, ay, if(ca < 3, cy, 0)); hw = if(own, aw / 2, 0.17) + 0.008; hh = if(own, ah / 2, 0.05) + 0.008; d = box(x - hx, y - hy, hw, hh, 0.016); push = 1 + 0.07 * k; dx = (x - hx) / push; dy = (y - hy) / push; e1 = box(dx, dy, hw, hh, 0.016); n1 = floor(t * pages); z1 = mix(1, mix(0.7, 2.4, rand(n1, 1)), mess); g1 = (rand(n1, 2) - 0.5) * 0.5 * mess; qx = rot_x(dx, dy, g1) / z1 + hx + (rand(n1, 3) - 0.5) * mess; qy = rot_y(dx, dy, g1) / z1 + hy + (rand(n1, 4) - 0.5) * 0.7 * mess; keep = fill(e1); ink1 = smoothstep(0.05, 0.16, lum(qx, qy, 0.012) - lum(qx, qy, 0.0005)); full1 = smoothstep(0.34, 0.3, lum(qx, qy, 0.0006)) * step(0.5, solid); line1 = max(ink1, full1 * 0.92) * step(abs(qx), w / 2) * step(abs(qy), 0.5); frame1 = fill(abs(e1 - 0.004) - 0.0016) * rim",
+            "beyond": "mirror",
+            "x": "hx + dx",
+            "y": "hy + dy",
+            "tone": "if(frame1 > 0.5, 1, 0.5 * (1 - line1 * print))",
+            "paint": "max(1 - keep, frame1)",
+            "show": "1"
+          }
+        }
+      ]
+    }
+  }
+]

@@ -1,4 +1,5 @@
 use crate::edit::captions::{Caption, CaptionWord};
+use crate::edit::look::Look;
 use crate::edit::model::{EditDoc, Trim};
 use crate::export::remap::TimeMap;
 
@@ -36,6 +37,33 @@ fn words_in(map: &TimeMap, c: &Caption, piece: (u32, u32), only: bool) -> Vec<Ca
         .collect();
     words.reverse();
     words
+}
+
+// INVARIANT: pieces that touch on the output clock stay one block. A cut inside a look would
+// otherwise play its entrance a second time.
+fn looks_on(map: &TimeMap, looks: &[Look]) -> Vec<Look> {
+    let mut out = Vec::new();
+    for k in looks {
+        let mut spans = if k.whole {
+            vec![(0, map.out_dur_ms())]
+        } else {
+            map.out_spans(k.start_ms, k.end_ms)
+        };
+        spans.sort_unstable();
+        let mut joined: Vec<(u32, u32)> = Vec::new();
+        for (s, e) in spans {
+            match joined.last_mut() {
+                Some(last) if s <= last.1 + 1 => last.1 = last.1.max(e),
+                _ => joined.push((s, e)),
+            }
+        }
+        out.extend(joined.into_iter().map(|(start_ms, end_ms)| Look {
+            start_ms,
+            end_ms,
+            ..k.clone()
+        }));
+    }
+    out
 }
 
 pub fn remap_doc(doc: &EditDoc, map: &TimeMap) -> EditDoc {
@@ -82,6 +110,7 @@ pub fn remap_doc(doc: &EditDoc, map: &TimeMap) -> EditDoc {
                 })
         })
         .collect();
+    out.looks = looks_on(map, &doc.looks);
     out.captions = doc
         .captions
         .iter()
@@ -130,3 +159,7 @@ pub fn remap_doc(doc: &EditDoc, map: &TimeMap) -> EditDoc {
 #[cfg(test)]
 #[path = "remap_doc_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "remap_looks_tests.rs"]
+mod looks_tests;

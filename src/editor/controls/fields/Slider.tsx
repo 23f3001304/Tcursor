@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { motion, useReducedMotion, useSpring, useTransform } from "motion/react";
 import { debounce } from "../../util/debounce";
 import { shouldClearOverride } from "../../util/overrideClear";
@@ -20,6 +20,7 @@ export function Slider({
   ariaLabel,
   label,
   formatValue,
+  usual,
 }: {
   value: number;
   min: number;
@@ -30,6 +31,7 @@ export function Slider({
   ariaLabel?: string;
   label?: string;
   formatValue?: (v: number) => string;
+  usual?: number;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const still = useReducedMotion();
@@ -101,6 +103,10 @@ export function Slider({
     commit.cancel();
     latest.current(next);
   };
+  const back = (e: MouseEvent) => {
+    if (usual === undefined || disabled || (e.target as HTMLElement).closest(".e-val, input")) return;
+    commitNow(usual);
+  };
   const onKeyDown = (e: KeyboardEvent) => {
     const next = disabled ? null : sliderKeyValue(e.key, shown, min, max, step);
     if (next === null) return;
@@ -120,6 +126,7 @@ export function Slider({
       onPointerUp={end}
       onPointerCancel={end}
       onLostPointerCapture={end}
+      onDoubleClick={back}
     >
       <div
         className="e-slide-track"
@@ -130,6 +137,7 @@ export function Slider({
         aria-valuenow={shown}
         aria-valuetext={formatValue?.(shown)}
         aria-disabled={disabled || undefined}
+        title={usual === undefined ? undefined : "Double click to put it back"}
         tabIndex={disabled ? -1 : 0}
         onKeyDown={onKeyDown}
       >

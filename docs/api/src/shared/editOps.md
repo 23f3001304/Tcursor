@@ -8,7 +8,7 @@ The edit verb union, split out of `edit.ts`: that file is the document shape, th
 export interface CopyAt { id: string; start_ms: number; layer?: number }
 ```
 
-One copy for the `duplicate` op: the item to copy, where the copy starts, and the row it goes on. Without `layer` it keeps the row of the original; only zooms, effects and texts have rows.
+One copy for the `duplicate` op: the item to copy, where the copy starts, and the row it goes on. Without `layer` it keeps the row of the original; only zooms, effects (both kinds) and texts have rows.
 
 ## EditOp
 
@@ -26,6 +26,7 @@ export type EditOp =
   | { op: "set_zoom_cam_action"; id: string; action: CamZoomAction | null }
   | { op: "set_trim"; in_ms: number; out_ms: number }
   | { op: "set_aspect"; aspect: Aspect }
+  | { op: "set_style"; style: Record<string, unknown> }
   | { op: "add_cut"; start_ms: number; end_ms: number }
   | { op: "add_cuts"; spans: [number, number][] }
   | { op: "update_cut"; id: string; start_ms?: number; end_ms?: number }
@@ -41,6 +42,12 @@ export type EditOp =
   | { op: "add_effect"; kind: EffectKind; start_ms: number; end_ms: number; layer?: number }
   | { op: "update_effect"; id: string; start_ms?: number; end_ms?: number; fade_in_ms?: number; fade_out_ms?: number; mode?: string; dim?: number; radius?: number; feather?: number; layer?: number; rect?: [number, number, number, number]; strength?: number; roundness?: number }
   | { op: "remove_effect"; id: string }
+  | ({ op: "add_look"; look: string; start_ms: number; end_ms: number } & LookChange)
+  | ({ op: "update_look"; id: string } & LookChange)
+  | { op: "remove_look"; id: string }
+  | { op: "text_to_free"; id: string; tone?: string }
+  | { op: "clear_looks" }
+  | { op: "add_mix"; mix: string; start_ms: number; end_ms: number }
   | { op: "add_camera_move"; t_ms: number; x: number; y: number; size: number; shape?: CamMoveShape; roundness?: number }
   | { op: "update_camera_move"; id: string; t_ms?: number; x?: number; y?: number; size?: number; easing?: string; shape?: CamMoveShape; roundness?: number }
   | { op: "remove_camera_move"; id: string }
@@ -64,7 +71,7 @@ export type EditOp =
 Discriminated union of all edit verbs. Each variant is tagged by the `op` string literal field, matching the Rust `EditOp` enum's serde tag. The AI director and the GUI editor both emit these.
 
 - `batch` - applies `ops` in order as one edit: one write to disk, one step to undo. The `$new` placeholder is filled in by `applyOps` in the editor and means nothing inside a batch.
-- `duplicate` - copies items by id to new places. Copies zooms, effects, texts, captions, layout segments, speed spans and camera keyframes; cuts, clips and unknown ids are skipped. A copy is cut at the end of the recording, and one that would start there is not made.
+- `duplicate` - copies items by id to new places. Copies zooms, effects (both kinds), texts, captions, layout segments, speed spans and camera keyframes; cuts, clips and unknown ids are skipped. A copy is cut at the end of the recording, and one that would start there is not made.
 - `add_zooms` - adds whole zooms, such as the ones `clickZooms` offers, with fresh ids. One that would overlap a zoom already there is left out.
 - `add_zoom` - appends a new zoom at `at_ms` with default scale and duration `dur_ms`. *Why a separate variant from `add_zoom_full`:* lets the backend apply sensible defaults (scale from `ZoomConfig`) without the caller specifying them.
 - `add_zoom_full` - appends a zoom with an explicit `scale`. *Why:* the AI director knows what scale to use and must not be overridden by the default.
@@ -87,6 +94,12 @@ Discriminated union of all edit verbs. Each variant is tagged by the `op` string
 - `add_effect` - appends a new `EffectRegion` of `kind` for the given time range, on row `layer`, or on the first free row without one.
 - `update_effect` - patches any subset of an effect region's fields by `id`, including `layer` for overlap stacking, and a mask's `rect`, `strength` and `roundness` (each clamped in Rust; a mask ignores `mode`/`radius` and a Spotlight ignores `rect` - see `effects.md`).
 - `remove_effect` - deletes the effect region with the given `id`.
+- `add_look` - adds an effect of the catalogue, with any of the fields of `LookChange` set at once. Without `layer` it goes on the first free row. An unknown key adds nothing.
+- `update_look` - patches an effect by `id`. A setting of `null` goes back to the catalogue's value, a `rect` of `null` takes the box away, and another `look` keeps only the settings both have.
+- `remove_look` / `clear_looks` - deletes one, or all of them.
+- `words` in `add_look` and `update_look` is a `WordsChange` (`words/types.md`) for a free text. One the engine cannot take is dropped and the text stays as it was; `freeTextTry` (`ipc/looks.md`) says why.
+- `text_to_free` - takes an old text out and puts a free text with a new id in its place, at the same time and spot. `tone` is the accent colour of the settings, for the older styles that use it.
+- `add_mix` - adds every effect of a mix over the given time. A change-over in it keeps its own short length.
 - `add_camera_move` - sets the webcam PiP keyframe (`CameraMove`) at `t_ms` with position `x`/`y`, `size`, and optionally its `shape`/`roundness` (absent = `"layout"` / the backend default). An instant that already holds a keyframe is updated in place, not duplicated (Rust `EditOp::AddCameraMove`), so a slider committing twice before the doc round-trips cannot stack a stale twin.
 - `update_camera_move` - patches any subset of a camera-move keyframe's fields by `id`: time, position, size, `easing`, `shape`, `roundness`.
 - `remove_camera_move` - deletes the camera-move keyframe with the given `id`.

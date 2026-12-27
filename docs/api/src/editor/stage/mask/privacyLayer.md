@@ -12,7 +12,7 @@ Applies the live Blur and Pixelate masks to the screen frame BEFORE the preview 
 4. **The frame's edge.** A stretched-edge margin (see `blurInto`) and a stretched-edge cell grid (see `pixelateInto`) against the export's truncated mean and its cell averages over the samples that exist. Stretching weights the edge pixel more heavily, and the browser's downscale leaves the outermost cells of the staged grid a few percent transparent (measured in headless Chromium, 92 to 96 percent opaque), so a border cell can show a few percent of the sharp picture.
 5. **The resolution.** The preview's frame is a proxy smaller than the recording. Lengths are fractions of the frame's height, so the proportions are the same, but the radius rounds to whole pixels of a different grid.
 
-**The paused exact frame is the truth.** `useExactFrame` stamps the export's own frame over the canvas when the playhead is parked, so the difference is only visible while playing or scrubbing.
+**The engine's picture is the truth.** The stage shows it whenever it has one (`useEnginePicture`), so the difference is only visible while it has not arrived.
 
 ## PrivacyCanvases
 

@@ -4,7 +4,7 @@ The preview half of the caption LAYOUT: the TS mirror of Rust `export::fx::capti
 
 Parity here is over LAYOUT NUMBERS, not pixels (ADDED-5). `ab_glyph` and the browser's rasterizer cannot agree byte for byte, so both sides compute the caption's geometry and its animation state from character counts, timings and the same constants, and each then centres its OWN measured glyph run inside the resulting pill. `captionPreview.test.ts` and `captionlayout_tests.rs` pin the identical worked cases AND the identical 20-row `PARITY` animation fixture, so the two cannot drift apart without a test failing on both sides.
 
-This is the one deliberate departure from the "export is the reference, route preview frames through Rust" rule: a backend PNG per frame would make captions lag by a full IPC round trip during playback, which is the one thing a caption must never do. While the playhead rests, `useExactFrame` still paints the export's real frame over the whole composite, so the resting image remains the export's own.
+This is the one deliberate departure from the "export is the reference, route preview frames through Rust" rule: a backend PNG per frame would make captions lag by a full IPC round trip during playback, which is the one thing a caption must never do. Whenever the engine has its own picture for the moment (`useEnginePicture`), that is shown instead, so this draw is only what stands in until it arrives.
 
 ## ADV
 

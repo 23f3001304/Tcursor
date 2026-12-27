@@ -18,6 +18,14 @@ pub struct Art { levels: Vec<Level>, pub ink: [f32; 4] }
 
 The sprite's mip chain, halved down to 8 texels on the long side. `ink` is the texel box holding everything visible (`x0, y0, x1, y1`).
 
+## SOLID
+
+```rust
+const SOLID: u8 = 250;
+```
+
+The opacity from which a pixel counts as part of the pointer and not of its shadow.
+
 ## CursorSprite
 
 ```rust
@@ -88,4 +96,4 @@ A sprite with its sampled form built.
 pub fn invert(&mut self)
 ```
 
-Inverts the colour channels (dark theme), keeps alpha, and rebuilds `art`.
+Inverts the colours for a dark theme, keeps alpha, and rebuilds `art`. Only solid pixels (`SOLID`) are inverted. Clearer ones are the shadow and the edge that melts into it: they turn black, or the dark shadow would become a white glow.

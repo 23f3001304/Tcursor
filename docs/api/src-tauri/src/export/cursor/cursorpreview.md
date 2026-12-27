@@ -84,11 +84,23 @@ The cursor-type track in **output** time, so the preview picks the right sprite 
 
 ### Returns
 
-`Result<Vec<CursorKindSample>, String>` - the `cursor.json` samples whose output time is >= 0, ascending.
+`Result<Vec<CursorKindSample>, String>` - the `cursor.json` samples in output time, ascending. The shape held when the video starts comes first, at 0.
 
 ### Implementation
 
-Inside `with_warm`, load `CursorTrack` from `paths.cursor()` and map each `(et, kind)` to output ms with `et + events_ms - video_start` (identical to `click_track`), dropping pre-start samples.
+Inside `with_warm`, load `CursorTrack` from `paths.cursor()` and map each `(et, kind)` to output ms with `et + events_ms - video_start` (identical to `click_track`), in `on_the_output`.
+
+## on_the_output
+
+```rust
+fn on_the_output(track: &CursorTrack, off: i64) -> Vec<CursorKindSample>
+```
+
+The track moved by `off` ms. Of the samples from before the video only the last is kept, at 0: it is the shape the pointer has when the video starts. Dropping it would show the arrow until the next change, unlike the export.
+
+### Behaviors
+
+- `the_shape_held_when_the_video_starts_is_kept_from_before_it`
 
 ## CapturedCursorDto
 

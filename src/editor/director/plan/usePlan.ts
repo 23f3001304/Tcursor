@@ -1,16 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useRef, useState, type RefObject } from "react";
 import type { EditDoc, Zoom } from "../../../shared/edit";
 import { toAiError, type AiError } from "../../../shared/aiRun";
-import { aiPropose, applyEditOp } from "../../../shared/ipc";
-import type { Block, Span } from "../../timeline/model/blocks";
+import { applyEditOp } from "../../../shared/ipc";
+import { directorDropWaiting, directorStop, type DirectorPlan } from "../../../shared/ipc/director";
+import type { Span } from "../../timeline/model/blocks";
+import { askDirector, askLocal, foundIn, type Found } from "../run/find";
+import { useDoing } from "../run/useDoing";
+import { useWaiting } from "../run/useWaiting";
+import { aiStatus, chooseAi, needOf, type Need } from "../way/aiWay";
 import { applyOps } from "./applyOps";
-import { kept, rowsOfRun, selectedFor, tidyRows, type PlanRow, type Rect } from "./rows";
+import { keepPlan, lostWords } from "./keepPlan";
+import { kept, selectedFor, tidyRows, type PlanRow } from "./rows";
+import { useOffer } from "./useOffer";
 
-const OUTLINE_MS = 2500;
-const NO_BLOCKS: readonly Block[] = [];
-const NONE: ReadonlySet<string> = new Set();
-
-export type Phase = "" | "asking" | "keeping";
+export type Phase = "" | "asking" | "stopping" | "keeping";
 
 export interface PlanIo {
   folder: string;
@@ -25,12 +28,7 @@ export interface PlanIo {
   goTo: (ms: number) => void;
   sweep: (rows: readonly PlanRow[]) => void;
   tidy: () => Promise<{ zooms: Zoom[]; quiet: readonly Span[] }>;
-}
-
-interface Found {
-  found: PlanRow[];
-  said: string;
-  empty: string;
+  say: (text: string) => void;
 }
 
 export function usePlan(io: PlanIo) {
@@ -38,57 +36,76 @@ export function usePlan(io: PlanIo) {
   at.current = io;
   const turn = useRef(0);
   const [phase, setPhase] = useState<Phase>("");
-  const [rows, setRows] = useState<PlanRow[] | null>(null);
-  const [skipped, setSkipped] = useState(NONE);
   const [note, setNote] = useState("");
   const [error, setError] = useState<AiError | null>(null);
-  const [outline, setOutline] = useState<Rect | null>(null);
+  const [needs, setNeeds] = useState<{ what: Need; text: string } | null>(null);
+  const { doing, running, during } = useDoing(io.folder);
+  const { offer, setOffer, skipped, flip, look, outline, hints } = useOffer(io.goTo);
 
-  const drop = useCallback(() => {
-    turn.current++;
-    setPhase("");
-    setRows(null);
-    setSkipped(NONE);
-    setOutline(null);
+  const quietDown = useCallback(() => {
     setNote("");
     setError(null);
+    setNeeds(null);
   }, []);
-  const offer = useCallback(({ found, said, empty }: Found) => {
-    setNote(found.length ? said : said || empty);
-    if (!found.length) return;
-    at.current.letGo();
-    setRows(found);
-    at.current.sweep(found);
-  }, []);
+  const clear = useCallback(() => {
+    turn.current++;
+    setPhase("");
+    setOffer(null);
+    quietDown();
+  }, [quietDown, setOffer]);
+  const show = useCallback(
+    ({ found, said, empty, plan }: Found, waiting = false) => {
+      setNote(found.length ? said : said || empty);
+      if (!found.length) return;
+      at.current.letGo();
+      setOffer({ rows: found, plan, waiting });
+      at.current.sweep(found);
+    },
+    [setOffer],
+  );
   const start = useCallback(
-    async (get: () => Promise<Found>) => {
-      drop();
+    async (get: () => Promise<Found | Need>, text = "") => {
+      clear();
       const mine = turn.current;
       setPhase("asking");
       try {
-        const found = await get();
-        if (mine === turn.current) offer(found);
+        const got = await get();
+        if (mine !== turn.current) return;
+        if (typeof got === "string") setNeeds({ what: got, text });
+        else show(got);
       } catch (e) {
-        if (mine === turn.current) setError(toAiError(e));
+        const wrong = toAiError(e);
+        if (mine === turn.current && wrong.kind !== "stopped") setError(wrong);
       } finally {
         if (mine === turn.current) setPhase("");
       }
     },
-    [drop, offer],
+    [clear, show],
   );
 
   const ask = useCallback(
     (text: string) =>
       start(async () => {
+        const status = await aiStatus();
+        const need = needOf(status);
+        if (need) return need;
         const { folder, docRef, time, picks } = at.current;
         const doc = docRef.current!;
-        const selected = selectedFor(doc, picks());
-        const model = doc.settings.ai_model || undefined;
-        const run = await aiPropose(folder, model, { text, at_ms: Math.round(time()), selected });
-        return { found: rowsOfRun(run), said: run.note ?? "", empty: "I found nothing to change for that" };
-      }),
-    [start],
+        const wish = { text, at_ms: Math.round(time()), selected: selectedFor(doc, picks()) };
+        if (status.way === "local") return askLocal(folder, doc.settings.ai_model, wish);
+        return during(() => askDirector(folder, wish));
+      }, text),
+    [start, during],
   );
+  const agree = useCallback(async () => {
+    const text = needs?.text;
+    try {
+      await chooseAi({ agreed: true });
+      if (text) await ask(text);
+    } catch (e) {
+      setError(toAiError(e));
+    }
+  }, [needs, ask]);
   const tidy = useCallback(
     () =>
       start(async () => {
@@ -98,51 +115,68 @@ export function usePlan(io: PlanIo) {
     [start],
   );
 
-  const flip = useCallback(
-    (id: string) =>
-      setSkipped((s) => {
-        const next = new Set(s);
-        if (!next.delete(id)) next.add(id);
-        return next;
-      }),
-    [],
-  );
-  const look = useCallback((row: PlanRow) => {
-    at.current.goTo(row.at);
-    setOutline(row.rect);
-  }, []);
-  useEffect(() => {
-    if (!outline) return;
-    const t = setTimeout(() => setOutline(null), OUTLINE_MS);
-    return () => clearTimeout(t);
-  }, [outline]);
+  // A director that is stopped still hands over the steps it had ready, so its answer is awaited.
+  const stop = useCallback(() => {
+    if (!running.current) return clear();
+    setPhase("stopping");
+    void directorStop(at.current.folder);
+  }, [running, clear]);
+  const drop = useCallback(() => {
+    if (offer?.waiting) void directorDropWaiting(at.current.folder);
+    clear();
+  }, [offer, clear]);
+
+  useWaiting(io.folder, (plan: DirectorPlan) => {
+    if (phase || (offer && !offer.waiting)) return;
+    if (offer && JSON.stringify(offer.plan) === JSON.stringify(plan)) return;
+    if (!plan.steps.length) void directorDropWaiting(io.folder);
+    show(foundIn(plan), true);
+  });
 
   const keep = useCallback(async () => {
-    if (!rows) return;
-    const ops = kept(rows, skipped).flatMap((r) => r.ops);
+    if (!offer) return;
+    const { rows, plan } = offer;
     setPhase("keeping");
     try {
-      const { folder, enqueue, record, setDoc, docRef, bumpRev } = at.current;
-      const landed = await enqueue(() =>
-        applyOps(ops, { record, setDoc, docRef, applyOp: (op) => applyEditOp(folder, op) }),
-      );
-      if (landed) bumpRev();
-      drop();
+      const { folder, enqueue, record, setDoc, docRef, bumpRev, say } = at.current;
+      const to = { folder, record, setDoc, docRef, applyOp: applyEditOp.bind(null, folder) };
+      const lost = await enqueue(async () => {
+        if (plan) return keepPlan(plan, [...skipped], to);
+        await applyOps(
+          kept(rows, skipped).flatMap((r) => r.ops),
+          to,
+        );
+        return [];
+      });
+      bumpRev();
+      clear();
+      if (lost.length) say(lostWords(lost));
     } catch (e) {
       setPhase("");
       setError(toAiError(e));
     }
-  }, [rows, skipped, drop]);
+  }, [offer, skipped, clear]);
 
-  const hints = useMemo(
-    () => (rows ? kept(rows, skipped).flatMap((r) => r.blocks) : NO_BLOCKS),
-    [rows, skipped],
-  );
-  const quietDown = useCallback(() => {
-    setNote("");
-    setError(null);
-  }, []);
-  return { phase, rows, skipped, note, error, outline, hints, ask, tidy, flip, look, keep, drop, quietDown };
+  return {
+    phase,
+    rows: offer?.rows ?? null,
+    skipped,
+    note,
+    error,
+    needs,
+    doing,
+    outline,
+    hints,
+    ask,
+    agree,
+    tidy,
+    flip,
+    look,
+    keep,
+    drop,
+    stop,
+    quietDown,
+  };
 }
 
 export type Plan = ReturnType<typeof usePlan>;

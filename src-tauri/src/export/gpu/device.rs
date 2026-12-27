@@ -152,6 +152,17 @@ pub fn draw_pipeline(
     target: wgpu::TextureFormat,
     blend: Option<wgpu::BlendState>,
 ) -> wgpu::RenderPipeline {
+    entry_pipeline(device, (label, "fs_main"), source, layout, target, blend)
+}
+
+pub fn entry_pipeline(
+    device: &wgpu::Device,
+    (label, entry): (&str, &str),
+    source: &str,
+    layout: &wgpu::BindGroupLayout,
+    target: wgpu::TextureFormat,
+    blend: Option<wgpu::BlendState>,
+) -> wgpu::RenderPipeline {
     let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
         label: Some(label),
         source: wgpu::ShaderSource::Wgsl(source.into()),
@@ -172,7 +183,7 @@ pub fn draw_pipeline(
         },
         fragment: Some(wgpu::FragmentState {
             module: &shader,
-            entry_point: "fs_main",
+            entry_point: entry,
             targets: &[Some(wgpu::ColorTargetState {
                 format: target,
                 blend,

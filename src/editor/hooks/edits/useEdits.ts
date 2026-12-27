@@ -16,6 +16,7 @@ export function useEdits(io: EditIo): Edits {
         say: (text) => ref.current.say(text),
         show: (span) => ref.current.show(span),
         look: (ms) => ref.current.look(ms),
+        view: (ms) => ref.current.view(ms),
       }),
     [],
   );

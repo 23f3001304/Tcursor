@@ -12,6 +12,7 @@ import type {
   Zoom,
   ZoomTarget,
 } from "./edit";
+import type { LookChange } from "./looks/types";
 
 export interface CopyAt {
   id: string;
@@ -44,6 +45,7 @@ export type EditOp =
   | { op: "set_zoom_cam_action"; id: string; action: CamZoomAction | null }
   | { op: "set_trim"; in_ms: number; out_ms: number }
   | { op: "set_aspect"; aspect: Aspect }
+  | { op: "set_style"; style: Record<string, unknown> }
   | { op: "add_cut"; start_ms: number; end_ms: number }
   | { op: "add_cuts"; spans: [number, number][] }
   | { op: "update_cut"; id: string; start_ms?: number; end_ms?: number }
@@ -91,6 +93,12 @@ export type EditOp =
       roundness?: number;
     }
   | { op: "remove_effect"; id: string }
+  | ({ op: "add_look"; look: string; start_ms: number; end_ms: number } & LookChange)
+  | ({ op: "update_look"; id: string } & LookChange)
+  | { op: "remove_look"; id: string }
+  | { op: "text_to_free"; id: string; tone?: string }
+  | { op: "clear_looks" }
+  | { op: "add_mix"; mix: string; start_ms: number; end_ms: number }
   | {
       op: "add_camera_move";
       t_ms: number;

@@ -118,12 +118,4 @@ export function frameBounds(m: TimeMap, i: number, fps: number): [number, number
 
 Inclusive recording-frame bounds of segment `i`: the first segment floors its start and the last floors its end (today's trim semantics), a cut edge is exact.
 
-## framePlan
-
-```ts
-export function framePlan(m: TimeMap, fps: number): number[]
-```
-
-For every output frame, the recording frame it shows. Not used by the preview itself (the media run on clip time); kept so the parity table can pin the plan on both sides.
-
-`TimeMap::plan_boundaries`, the last function of the Rust module, mirrors into `remapPlan.ts` rather than this file: `remap.ts` is at the 200-line budget and the plan walk is the one reader that is about the PLAN rather than the clocks.
+Everything about the plan itself, which recorded frame each output frame shows, is in `remapPlan.ts`.

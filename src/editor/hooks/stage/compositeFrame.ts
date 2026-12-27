@@ -13,7 +13,6 @@ import { privacyAt } from "../../stage/mask/privacy";
 import { applyPrivacy, newPrivacyCanvases, type PrivacyCanvases } from "../../stage/mask/privacyLayer";
 import { layoutAlone, layoutAt } from "../../timeline/model/layoutTrack";
 import { newTilt, tiltFromCam, type TiltState } from "../../stage/cursor/cursorTilt";
-import { exactKey } from "./useExactFrame";
 import type { CompositeLoopRefs } from "./compositeLoopRefs";
 
 export interface FrameScratch {
@@ -76,6 +75,8 @@ export function drawCompositeFrame(
   dtOut: number,
 ) {
   try {
+    const engine = r.pictureRef.current(play, tOut);
+    if (engine) return ctx.drawImage(engine, 0, 0, c.width, c.height);
     const sp = r.spritesRef.current,
       cs = r.cursorRef.current;
     const { cam, layout: frameLayout } = viewAt(r, tOut, c.width, c.height);
@@ -151,9 +152,6 @@ export function drawCompositeFrame(
         geom,
       );
     }
-    const ex = r.exactRef.current;
-    if (!play && ex && ex.key === exactKey(tOut, r.editGenRef.current))
-      ctx.drawImage(ex.img, 0, 0, c.width, c.height);
   } catch (e) {
     if (import.meta.env.DEV) console.error("drawPreview", e);
   }

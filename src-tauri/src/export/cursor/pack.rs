@@ -88,15 +88,18 @@ pub fn busy_spec(pack_id: &str) -> Option<BusySpec> {
     Some(spec)
 }
 
-pub fn busy_frames(pack_id: &str) -> Vec<Vec<u8>> {
+pub fn busy_frames(pack_id: &str) -> Vec<(Vec<u8>, (f32, f32))> {
     if pack_id.is_empty() || pack_id == DEFAULT_PACK_ID {
         return Vec::new();
     }
     let dir = resolve_pack_dir(pack_id);
+    let hot = read_hotspots(&dir.join("hotspots.json"))
+        .get(&kind_name(CursorType::Busy))
+        .copied()
+        .unwrap_or((0.5, 0.5));
     (0..MAX_BUSY_FRAMES)
-        .map(|i| std::fs::read(busy_frame_path(&dir, i)))
-        .take_while(|r| r.is_ok())
-        .filter_map(|r| r.ok())
+        .map_while(|i| std::fs::read(busy_frame_path(&dir, i)).ok())
+        .map(|png| (png, hot))
         .collect()
 }
 

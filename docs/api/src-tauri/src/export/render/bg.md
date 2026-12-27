@@ -26,7 +26,15 @@ pub(super) fn build_bg(paths: &ProjectPaths, settings: &BackgroundSettings, w: u
 pub fn reload_edit(&mut self, paths: &ProjectPaths)
 ```
 
-Rebuilds the `EditState` with the renderer's own `full_dur_ms`, so a cut or speed edit in the editor changes the time map (and every remapped region) on the next preview frame without a renderer rebuild.
+`show_doc` with the saved edit.
+
+## show_doc
+
+```rust
+pub fn show_doc(&mut self, paths: &ProjectPaths, doc: &EditDoc)
+```
+
+Shows another edit, saved or not. Rebuilds the `EditState` with the renderer's own `full_dur_ms`, so a cut or speed edit in the editor changes the time map (and every remapped region) on the next preview frame without a renderer rebuild.
 
 Refresh the `edit.json`-derived state in place (zoom/layout/regions/effects/captions/cam_moves/grade/texts/clip_mix) without recreating the frame engine or re-probing dims - this is what makes a warm preview cheap.
 

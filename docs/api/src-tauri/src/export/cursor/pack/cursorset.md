@@ -21,7 +21,6 @@ pub struct CursorPrep {
     pub set: HashMap<CursorType, CursorSprite>,
     pub track: CursorTrack,
     pub click_ms: Vec<u32>,
-    pub recent: Trail,
     pub busy: Option<BusySpec>,
     pub busy_frames: Vec<CursorSprite>,
     pub glass: bool,
@@ -35,7 +34,6 @@ Synthetic cursor state, built once by `prep` and updated each frame by `draw`.
 - `set` - one decoded sprite per `CursorType`; missing kinds fall back to Arrow.
 - `track` - which cursor type was active when.
 - `click_ms` - sorted `Down` times, for the click bounce.
-- `recent` - the pointer's last tenth of a second, for the motion streak (`trail.md`). It is history, so `FrameRenderer::reset_camera` clears it before a seek.
 - `busy`, `busy_frames` - the pack's busy animation and its explicit frames, if any.
 
 ### CursorPrep::glass
@@ -86,71 +84,36 @@ Decodes all cursor sprites and assembles the `CursorPrep` for an export run. Spr
 ### Implementation
 
 1. Return `None` immediately if `!draws_synthetic(cursor, os_cursor_in_video)`.
-2. Decode the `pack::sprite_sources(&cursor.pack)` rows in parallel with `decode_sprite`, calling `CursorSprite::invert` when the theme is dark and `pack::theme_inverts` allows it. Busy frames go the same way.
+2. Decode the `pack::sprite_sources(&cursor.pack)` rows in parallel with `decode_sprite`, calling `CursorSprite::invert` when the theme is dark and `pack::theme_inverts` allows it. The pictures of the waiting state go the same way, but are read only when the track has a `Busy` sample: thirty of them take about as much memory as the other nine shapes together.
 3. Verify `set.get(&CursorType::Arrow)` is `Some`; if not, return `None` (the universal fallback is required).
 4. Extract `click_ms` from `events` filtered to `EventKind::Down`.
-5. Return `Some(CursorPrep { set, track, ..., recent: Trail::default(), ... })`.
+5. Return `Some(CursorPrep { set, track, ... })`.
 
 ### Behaviors
 
 - `prep_is_none_for_system_and_hidden_when_the_video_has_the_os_cursor` - returns `None` for `System` (with a baked cursor) and for `Hidden` (either way) without attempting any decode.
 - `draws_synthetic_covers_every_style_and_bake_combination` - all six style x baked pairs. The row that changed is `System` + no baked cursor, which now draws instead of rendering nothing at all.
-
-## posed
-
-```rust
-fn posed<'a>(set: &'a HashMap<CursorType, CursorSprite>, track: &CursorTrack,
-             busy: Option<BusySpec>, frames: &'a [CursorSprite], ev_t: u32, out_t: u32)
-             -> (Option<&'a CursorSprite>, BusyPose)
-```
-
-The sprite and transform for this frame: normally the type track's own sprite, still. For the **Busy** type on a v2 pack it is `busy_pose`'s answer - an explicit frame when the pack ships them (drawn untransformed), otherwise the single busy sprite plus a rotation or scale.
-
-*Why OUTPUT time and not `ev_t`:* the animation belongs to the rendered timeline, so one instant always yields one pose. Deterministic per exported frame, and a paused preview shows exactly the frame for where the playhead sits rather than something that depends on how the user scrubbed there. The SPRITE choice still comes from `ev_t`, because the cursor-type track is a raw event stream.
-
-*Why it takes the prep's fields separately* (like `sprite_for`, and for the same reason): the caller updates `cp.recent` while holding this sprite, which only works as disjoint field borrows.
-
-
-## sprite_for
-
-```rust
-pub fn sprite_for<'a>(set: &'a HashMap<CursorType, CursorSprite>, track: &CursorTrack, ev_t: u32) -> Option<&'a CursorSprite>
-```
-
-Returns the sprite for the cursor type active at `ev_t`, falling back to Arrow if the specific type is absent from `set`.
-
-### Inputs
-
-- `set: &'a HashMap<CursorType, CursorSprite>` - the decoded sprite set. *Why passed separately from `CursorPrep`:* the caller holds other fields of the prep mutably.
-- `track: &CursorTrack` - the cursor type sequence. 
-- `ev_t: u32` - current frame event-time. *Why:* forwarded to `track.type_at` to determine which `CursorType` was active at this moment in the recording.
-
-### Returns
-
-`Some(&CursorSprite)` for the active type if present, or for `CursorType::Arrow` if not. `None` only when Arrow is also absent - this cannot happen in practice because `prep` verifies Arrow before returning `Some`.
-
-### Behaviors
-
-- `sprite_for_empty_track_falls_back_to_arrow` - on an empty `CursorTrack`, `type_at` returns Arrow, and the Arrow sprite is found in `set`.
+- `the_waiting_pictures_are_read_only_for_a_take_that_waits` - no frames for a take that never waits, all thirty for one that does.
+- `an_inverted_sprite_keeps_a_dark_shadow` - the white ring turns black, the shadow and the soft edge stay black.
 
 ## Shown
 
 ```rust
-pub struct Shown<'a> { pub cur: FramePoint, pub cam: Camera, pub screen: &'a Panel, pub inset_w: f32, pub ev_t: u32, pub out_t: u32, pub tilt_deg: f32 }
+pub struct Shown<'a> { pub cur: FramePoint, pub cam: Camera, pub screen: &'a Panel, pub inset_w: f32, pub ev_t: u32, pub out_t: u32, pub tilt_deg: f32, pub trail: &'a Trail }
 ```
 
-What this frame shows: the cursor in base coordinates, the camera, the screen panel, the full inset width (the cursor size reference), both clocks and the motion lean.
+What this frame shows: the cursor in base coordinates, the camera, the screen panel, the full inset width (the cursor size reference), both clocks, the motion lean and the frame's trail.
 
 ## draw
 
 ```rust
-pub fn draw(cp: &mut CursorPrep, out: &mut Canvas, s: Shown, c: &CursorSettings, plain_os: bool)
+pub fn draw(cp: &CursorPrep, out: &mut Canvas, s: Shown, c: &CursorSettings, plain_os: bool)
 ```
 
 Stamps this frame's synthetic cursor onto `out`, clipped to the screen panel. Does nothing when `frame_placement` returns `None`.
 
 1. A glass pack goes through `cursormorph::draw_glass` with `morph_at`'s angle plus the lean; its alpha is `SPRITE_ALPHA` times the panel's.
-2. Otherwise the position is added to the trail, `posed` picks the sprite and busy pose, the lean is added to the pose angle, and `cursordraw::draw_cursor` stamps it.
+2. Otherwise `fx_lens::kind_morph` says which shape is on, which was before it and how far the change has come, and `face::shares` splits the opacity between the two. For each, `face::face` gives the picture and the busy pose, the lean is added to the angle, and `cursordraw::draw_cursor` stamps it with the streak from `s.trail`.
 
 In plain-OS mode (`System` over a video with no baked cursor) it draws the Arrow with no busy animation, lean, bounce or streak, because that is what a real pointer looks like. The mode is passed per frame, so switching style updates a warm preview at once. The busy animation runs on `out_t`, so one instant always gives one pose; the sprite choice and the bounce use `ev_t`, the clock the streams were recorded on.
 

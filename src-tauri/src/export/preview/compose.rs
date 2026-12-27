@@ -1,5 +1,6 @@
 use crate::export::gpu::frame::Pixels;
-use crate::export::pipeline::ffio::{probe_duration, RawDecoder};
+use crate::export::pipeline::film_pipes::Held;
+use crate::export::preview::film::Film;
 use crate::export::remap::TimeMap;
 use crate::export::render::{FramePose, FrameRenderer, RenderMeta, Shot, OUT_FPS, OUT_STEP_MS};
 use crate::session::paths::ProjectPaths;
@@ -51,109 +52,79 @@ pub(crate) fn walk_to(r: &mut FrameRenderer, video_start: u64, out_ms: u32) -> F
     .expect("plan is non-empty")
 }
 
-const LOOK_BACK_MS: [u64; 2] = [200, 2_000];
-
-fn frame_or_last(
-    film: &std::path::Path,
-    at_ms: u64,
-    buf: &mut [u8],
-    open: impl Fn(u64) -> Result<RawDecoder>,
-) -> Result<bool> {
-    if open(at_ms)?.read_frame(buf)? {
-        return Ok(true);
-    }
-    let end = match (probe_duration(film)? * 1000.0) as u64 {
-        0 => at_ms,
-        end => end.min(at_ms),
-    };
-    for back in LOOK_BACK_MS {
-        let (mut dec, mut found) = (open(end.saturating_sub(back))?, false);
-        while dec.read_frame(buf)? {
-            found = true;
-        }
-        if found {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
-fn decode_screen(
-    paths: &ProjectPaths,
-    meta: &RenderMeta,
-    time_ms: u32,
-    buf: &mut [u8],
-) -> Result<()> {
-    let open = |ms: u64| {
-        RawDecoder::spawn(
-            &paths.video(),
-            0.0,
-            false,
-            Some(ms),
-            meta.screen_crop,
-            None,
-            None,
-            "nv12",
-            meta.screen_bytes,
-        )
-    };
-    if !frame_or_last(&paths.video(), time_ms as u64, buf, open)? {
-        anyhow::bail!("no screen frame at {time_ms}ms or before it");
-    }
-    Ok(())
-}
-
-fn decode_webcam(paths: &ProjectPaths, meta: &RenderMeta, time_ms: u32) -> Option<Vec<u8>> {
-    if !paths.webcam().exists() {
-        return None;
-    }
-    let dims = (meta.webcam_w, meta.webcam_h);
-    let bytes = Pixels::Nv12.bytes(dims.0, dims.1);
-    let mut buf = vec![0u8; bytes];
-    let open = |ms: u64| {
-        RawDecoder::spawn(
-            &paths.webcam(),
-            OUT_FPS as f64,
-            false,
-            Some(ms),
-            None,
-            Some(dims),
-            None,
-            "nv12",
-            bytes,
-        )
-    };
-    let at_ms = meta.video_start + time_ms as u64;
-    match frame_or_last(&paths.webcam(), at_ms, &mut buf, open) {
-        Ok(true) => Some(buf),
-        Ok(false) => None,
-        Err(e) => {
-            eprintln!("[PREVIEW] webcam frame at {time_ms}ms: {e}");
-            None
-        }
-    }
-}
-
 fn latched_frame(
     map: &TimeMap,
     meta: &RenderMeta,
-    paths: &ProjectPaths,
+    film: &mut Film,
     pose: &FramePose,
 ) -> Option<Vec<u8>> {
     let m = pose.clip_mix?;
     let prev_ms = latched_ms(map, m.prev_out_ms, OUT_FPS)?;
     let mut prev = vec![0u8; meta.screen_bytes];
-    if let Err(e) = decode_screen(paths, meta, prev_ms, &mut prev) {
+    if let Err(e) = film.screen(meta, prev_ms, &mut prev) {
         eprintln!("[PREVIEW] outgoing clip frame at {prev_ms}ms: {e}");
         return None;
     }
     Some(prev)
 }
 
-pub(super) fn composite_frame(
+// What is still blending out at this moment: the span and the clip that were on screen before it.
+pub(crate) fn from_before(
+    r: &FrameRenderer,
+    meta: &RenderMeta,
+    film: &mut Film,
+    pose: &FramePose,
+) -> (Held, Held) {
+    let span = pose.mix.and_then(|m| {
+        let mut b = vec![0u8; meta.screen_bytes];
+        let at = r.time_map().clip_of(m.hold_ms);
+        film.screen(meta, at, &mut b)
+            .ok()
+            .map(|()| (m.prev_span, b))
+    });
+    let clip = pose.clip_mix.map(|m| m.prev_clip);
+    let clip = clip.zip(latched_frame(r.time_map(), meta, film, pose));
+    (span, clip)
+}
+
+// The picture a change-over leaves, unless the graphics card still has it from the last frame.
+pub(crate) fn hold_left(
+    r: &mut FrameRenderer,
+    meta: &RenderMeta,
+    film: &mut Film,
+    pose: &FramePose,
+) {
+    let Some(cut) = pose.cut.as_ref().filter(|c| !r.holds(c)) else {
+        return;
+    };
+    let at = cut.pose.as_ref();
+    let at = at.and_then(|p| latched_ms(r.time_map(), p.out_t, OUT_FPS));
+    let mut screen = Vec::new();
+    if let Some(ms) = at {
+        screen = vec![0u8; meta.screen_bytes];
+        if let Err(e) = film.screen(meta, ms, &mut screen) {
+            eprintln!("[PREVIEW] the picture before the change-over at {ms}ms: {e}");
+        }
+    }
+    let shot = Shot::of(&screen);
+    if let Err(e) = r.hold(cut, pose, shot) {
+        eprintln!("[PREVIEW] change-over: {e}");
+    }
+}
+
+pub(crate) fn composite_frame(
     renderer: &mut FrameRenderer,
     meta: &RenderMeta,
     paths: &ProjectPaths,
+    at: PreviewAt,
+) -> Result<Vec<u8>> {
+    composite_from(renderer, meta, &mut Film::of(paths), at)
+}
+
+pub(super) fn composite_from(
+    renderer: &mut FrameRenderer,
+    meta: &RenderMeta,
+    film: &mut Film,
     at: PreviewAt,
 ) -> Result<Vec<u8>> {
     renderer.reset_camera();
@@ -162,20 +133,14 @@ pub(super) fn composite_frame(
     let pose = walk_to(renderer, meta.video_start, out_ms);
 
     let mut screen_buf = vec![0u8; meta.screen_bytes];
-    decode_screen(paths, meta, time_ms, &mut screen_buf)?;
-    let latched = latched_frame(renderer.time_map(), meta, paths, &pose);
-
-    let prev = pose.mix.and_then(|m| {
-        let clip = renderer.time_map().clip_of(m.hold_ms);
-        let mut b = vec![0u8; meta.screen_bytes];
-        decode_screen(paths, meta, clip, &mut b).ok().map(|()| b)
-    });
-
-    let webcam = decode_webcam(paths, meta, time_ms);
+    film.screen(meta, time_ms, &mut screen_buf)?;
+    let (held, latched) = from_before(renderer, meta, film, &pose);
+    let webcam = film.webcam(meta, time_ms);
+    hold_left(renderer, meta, film, &pose);
     let shot = Shot {
         screen: &screen_buf,
-        held: prev.as_deref(),
-        latched: latched.as_deref(),
+        held: held.as_ref().map(|(_, b)| b.as_slice()),
+        latched: latched.as_ref().map(|(_, b)| b.as_slice()),
         webcam: webcam.as_deref(),
     };
     renderer.render_at(&pose, shot, Pixels::Bgra)?.into_vec()

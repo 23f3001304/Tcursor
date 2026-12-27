@@ -2,6 +2,8 @@
 
 MODULE OVERVIEW: the AI director pipeline. It turns the raw artifacts of a recording into something a local model can reason about, asks that model what to change, and returns a list of PROPOSALS the user reviews - it applies nothing itself.
 
+Two drivers live here. The big one is `director` (Claude): it works on a draft with tools until it is satisfied. The small one, described below, asks a local model once.
+
 Two ways in: look over the whole recording, or do what the user asked in their own words.
 
 The flow is a straight line. `context` loads the recording and lists what happens in it and what is already edited; `frames` picks the moments worth looking at and pulls a picture of each; `brief` puts the instructions, the recording and the request together at a size the model can hold; `llm` makes the one HTTP call; `plan` checks the answer and turns it into `EditOp`s that already exist; `run` sequences it, and `commands` wraps `run` behind Tauri IPC. Only `run`, `commands`, `context::take`, `frames::extract` and the `llm` client touch the outside world; everything else is pure.
@@ -19,6 +21,10 @@ Tauri IPC surface: `ai_propose` (the propose pass, applying nothing), `list_olla
 ## context
 
 Submodule folder (`ai/context/`): the recording and the present edit, as the model is told about them. See `ai/context/mod.md`.
+
+## director
+
+Submodule folder (`ai/director/`): the AI director, its tools, and the ways to Claude. See `ai/director/mod.md`.
 
 ## error
 
@@ -39,6 +45,10 @@ Submodule folder (`ai/plan/`): the transcript, what the model may answer, the ch
 ## run
 
 Submodule (`ai/run.rs`): the whole propose pass, blocking. Full per-symbol docs in `ai/run.md`.
+
+## screen
+
+What is on a recorded screen, and how to frame it. See `screen/mod.md`.
 
 ## canned_tests
 

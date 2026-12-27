@@ -5,10 +5,11 @@ use crate::session::record::emit::TakeHooks;
 use crate::session::record::keep::claim::Claim;
 use crate::session::record::recorder::{start_take, Recorder, TakeSpec};
 
+// After a slow save the keeper rests fifty times as long as the save took: long, on a busy disk.
 fn until(what: &str, done: impl Fn() -> bool) {
     let from = Instant::now();
     while !done() {
-        assert!(from.elapsed() < Duration::from_secs(10), "never: {what}");
+        assert!(from.elapsed() < Duration::from_secs(90), "never: {what}");
         std::thread::sleep(Duration::from_millis(5));
     }
 }

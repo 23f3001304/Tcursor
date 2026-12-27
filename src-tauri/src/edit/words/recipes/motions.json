@@ -1,0 +1,660 @@
+{
+ "groups": [
+  {
+   "key": "calm",
+   "name": "Calm"
+  },
+  {
+   "key": "bold",
+   "name": "Bold"
+  },
+  {
+   "key": "shape",
+   "name": "Letters that change"
+  },
+  {
+   "key": "quick",
+   "name": "Quick"
+  },
+  {
+   "key": "deep",
+   "name": "In space"
+  }
+ ],
+ "motions": [
+  {
+   "key": "fade",
+   "name": "Fade",
+   "group": "calm",
+   "secs": 4,
+   "say": "The words appear and go, nothing else.",
+   "words": {
+    "from": {
+     "alpha": 0
+    },
+    "steps": [
+     {
+      "secs": 0.5,
+      "spread": 0,
+      "by": "all",
+      "ease": "out"
+     },
+     {
+      "end": true,
+      "secs": 0.4,
+      "spread": 0,
+      "by": "all",
+      "ease": "in",
+      "to": {
+       "alpha": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "key": "line-up",
+   "name": "Line up",
+   "group": "calm",
+   "secs": 4.5,
+   "say": "Whole lines come up out of nothing, one after the other.",
+   "words": {
+    "from": {
+     "y": 1.1,
+     "slot": true
+    },
+    "steps": [
+     {
+      "secs": 0.8,
+      "spread": 0.16,
+      "by": "line",
+      "ease": "snap"
+     },
+     {
+      "end": true,
+      "secs": 0.35,
+      "spread": 0.12,
+      "by": "line",
+      "ease": "in",
+      "to": {
+       "y": -1.1,
+       "slot": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "key": "settle",
+   "name": "Settle",
+   "group": "calm",
+   "secs": 4.5,
+   "say": "Word by word, from pale and soft to clear.",
+   "words": {
+    "from": {
+     "alpha": 0,
+     "blur": 0.3,
+     "y": 0.16
+    },
+    "steps": [
+     {
+      "secs": 0.5,
+      "spread": 0.4,
+      "by": "word",
+      "ease": "out"
+     },
+     {
+      "end": true,
+      "secs": 0.3,
+      "spread": 0,
+      "by": "all",
+      "ease": "in",
+      "to": {
+       "alpha": 0,
+       "blur": 0.25
+      }
+     }
+    ]
+   }
+  },
+  {
+   "key": "slow-push",
+   "name": "Slow push",
+   "group": "calm",
+   "secs": 4,
+   "say": "There at once, then it comes closer without a stop until the cut.",
+   "words": {
+    "steps": [],
+    "play": [
+     {
+      "by": "all",
+      "size": "0.94 + 0.1 * t / len"
+     }
+    ]
+   }
+  },
+  {
+   "key": "grow-tall",
+   "name": "Grow tall",
+   "group": "bold",
+   "secs": 4.5,
+   "say": "Letters shoot up from the line to their full height.",
+   "words": {
+    "from": {
+     "tall": 0
+    },
+    "steps": [
+     {
+      "secs": 0.55,
+      "spread": 0.3,
+      "ease": "snap",
+      "around": "bottom"
+     },
+     {
+      "end": true,
+      "secs": 0.3,
+      "spread": 0.18,
+      "ease": "in",
+      "around": "top",
+      "to": {
+       "tall": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "key": "up-and-down",
+   "name": "Up and down",
+   "group": "bold",
+   "secs": 4.5,
+   "say": "Every other letter comes from above, the rest from below, and they meet on the line.",
+   "words": {
+    "from": {
+     "slot": true
+    },
+    "steps": [],
+    "play": [
+     {
+      "by": "letter",
+      "slot": true,
+      "y": "e = snap((t - k * 0.28) / 0.6) - into((0.4 - left + k * 0.12) / 0.4); (mod(i, 2) * 2 - 1) * 1.15 * (1 - e)"
+     }
+    ]
+   }
+  },
+  {
+   "key": "slam",
+   "name": "Slam",
+   "group": "bold",
+   "secs": 4,
+   "say": "The words fall towards you, hit hard and stand still.",
+   "words": {
+    "from": {
+     "z": 7,
+     "alpha": 0,
+     "blur": 0.5
+    },
+    "steps": [
+     {
+      "secs": 0.26,
+      "spread": 0.3,
+      "by": "word",
+      "ease": "in"
+     },
+     {
+      "end": true,
+      "secs": 0.16,
+      "spread": 0,
+      "by": "all",
+      "ease": "in",
+      "to": {
+       "alpha": 0
+      }
+     }
+    ],
+    "play": [
+     {
+      "by": "all",
+      "y": "a = t - 0.28; step(0, a) * sin(a * 70) * exp(-a * 14) * 0.05",
+      "size": "1 + 0.03 * t / len"
+     }
+    ]
+   }
+  },
+  {
+   "key": "wide-open",
+   "name": "Wide open",
+   "group": "shape",
+   "secs": 4.5,
+   "say": "Narrow letters open up and push each other apart.",
+   "words": {
+    "from": {
+     "width": -95,
+     "weight": -420,
+     "alpha": 0
+    },
+    "steps": [
+     {
+      "secs": 0.75,
+      "spread": 0.22,
+      "order": "middle",
+      "ease": "snap"
+     },
+     {
+      "end": true,
+      "secs": 0.4,
+      "spread": 0.12,
+      "order": "edges",
+      "ease": "in",
+      "to": {
+       "width": -95,
+       "weight": -420,
+       "alpha": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "key": "weight-wave",
+   "name": "Weight wave",
+   "group": "shape",
+   "secs": 5,
+   "say": "Bold runs through the line like a wave and the letters make room for it.",
+   "words": {
+    "from": {
+     "alpha": 0,
+     "weight": -500
+    },
+    "steps": [
+     {
+      "secs": 0.6,
+      "spread": 0.35,
+      "ease": "out"
+     },
+     {
+      "end": true,
+      "secs": 0.3,
+      "spread": 0,
+      "by": "all",
+      "ease": "in",
+      "to": {
+       "alpha": 0
+      }
+     }
+    ],
+    "waves": [
+     {
+      "what": "weight",
+      "much": 330,
+      "secs": 2.2,
+      "lag": 0.09
+     },
+     {
+      "what": "width",
+      "much": 22,
+      "secs": 2.2,
+      "lag": 0.09
+     }
+    ]
+   }
+  },
+  {
+   "key": "trade-space",
+   "name": "Trade space",
+   "group": "shape",
+   "secs": 5,
+   "say": "One letter gets wide, the others give way, and it moves on.",
+   "words": {
+    "from": {
+     "alpha": 0,
+     "y": 0.4
+    },
+    "steps": [
+     {
+      "secs": 0.45,
+      "spread": 0.25,
+      "ease": "snap"
+     },
+     {
+      "end": true,
+      "secs": 0.25,
+      "spread": 0,
+      "by": "all",
+      "ease": "in",
+      "to": {
+       "alpha": 0
+      }
+     }
+    ],
+    "play": [
+     {
+      "by": "letter",
+      "width": "a = t * 1.5; f = (n - 1) * (0.5 - 0.5 * cos((floor(a) + snap(fract(a) * 1.4)) * 0.55)); -55 + 105 * pulse(i, f, 1.6)",
+      "weight": "a = t * 1.5; f = (n - 1) * (0.5 - 0.5 * cos((floor(a) + snap(fract(a) * 1.4)) * 0.55)); -250 + 420 * pulse(i, f, 1.6)"
+     }
+    ]
+   }
+  },
+  {
+   "key": "finds-its-shape",
+   "name": "Finds its shape",
+   "group": "shape",
+   "secs": 4.5,
+   "say": "Every letter jumps through weights and widths and then locks, from left to right.",
+   "words": {
+    "steps": [
+     {
+      "end": true,
+      "secs": 0.2,
+      "spread": 0,
+      "by": "all",
+      "ease": "in",
+      "to": {
+       "alpha": 0
+      }
+     }
+    ],
+    "play": [
+     {
+      "by": "letter",
+      "weight": "on = step(t, 0.35 + k * 0.55); f = floor(t * 14); on * (rand(f, i) - 0.5) * 900",
+      "width": "on = step(t, 0.35 + k * 0.55); f = floor(t * 14); on * (rand(i, f + 9) - 0.5) * 110",
+      "slant": "on = step(t, 0.35 + k * 0.55); f = floor(t * 14); on * step(0.7, rand(f + 3, i)) * 10"
+     }
+    ]
+   }
+  },
+  {
+   "key": "answers-the-pointer",
+   "name": "Answers the pointer",
+   "group": "shape",
+   "secs": 6,
+   "say": "Letters get bold and wide where the pointer comes near.",
+   "words": {
+    "from": {
+     "alpha": 0,
+     "y": 0.2
+    },
+    "steps": [
+     {
+      "secs": 0.5,
+      "spread": 0.25,
+      "ease": "out"
+     },
+     {
+      "end": true,
+      "secs": 0.3,
+      "spread": 0,
+      "by": "all",
+      "ease": "in",
+      "to": {
+       "alpha": 0
+      }
+     }
+    ],
+    "play": [
+     {
+      "by": "letter",
+      "weight": "d = length(mx, my); 620 * exp(-d * d * 0.22)",
+      "width": "d = length(mx, my); 40 * exp(-d * d * 0.22)"
+     }
+    ]
+   }
+  },
+  {
+   "key": "beats-with-clicks",
+   "name": "Beats with the clicks",
+   "group": "shape",
+   "secs": 6,
+   "say": "Every click makes the whole line bold for a moment.",
+   "words": {
+    "from": {
+     "alpha": 0
+    },
+    "steps": [
+     {
+      "secs": 0.4,
+      "spread": 0,
+      "by": "all",
+      "ease": "out"
+     },
+     {
+      "end": true,
+      "secs": 0.3,
+      "spread": 0,
+      "by": "all",
+      "ease": "in",
+      "to": {
+       "alpha": 0
+      }
+     }
+    ],
+    "play": [
+     {
+      "by": "letter",
+      "weight": "q = max(click - abs(i - (n - 1) / 2) * 0.012, 0); 520 * exp(-q * 5)",
+      "width": "q = max(click - abs(i - (n - 1) / 2) * 0.012, 0); 34 * exp(-q * 5)"
+     }
+    ]
+   }
+  },
+  {
+   "key": "one-by-one",
+   "name": "One by one",
+   "group": "quick",
+   "secs": 3,
+   "say": "One word at a time in the same place, cut hard.",
+   "words": {
+    "show": "word",
+    "from": {
+     "size": 1.14
+    },
+    "steps": [
+     {
+      "secs": 0.16,
+      "spread": 0,
+      "by": "all",
+      "ease": "out"
+     }
+    ]
+   }
+  },
+  {
+   "key": "typed",
+   "name": "Typed",
+   "group": "quick",
+   "secs": 4.5,
+   "say": "Written letter by letter, as fast as somebody types.",
+   "words": {
+    "from": {
+     "alpha": 0
+    },
+    "steps": [
+     {
+      "secs": 0.01,
+      "spread": 1.1,
+      "ease": "ticks"
+     },
+     {
+      "end": true,
+      "secs": 0.12,
+      "spread": 0,
+      "by": "all",
+      "ease": "in",
+      "to": {
+       "alpha": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "key": "decode",
+   "name": "Decode",
+   "group": "quick",
+   "secs": 4.5,
+   "say": "Wrong signs run through the line and turn into the right ones.",
+   "words": {
+    "from": {
+     "wrong": 1,
+     "alpha": 0
+    },
+    "steps": [
+     {
+      "secs": 0.45,
+      "spread": 0.45,
+      "ease": "out"
+     },
+     {
+      "end": true,
+      "secs": 0.3,
+      "spread": 0.15,
+      "order": "chance",
+      "to": {
+       "wrong": 1,
+       "alpha": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "key": "cut-out",
+   "name": "Cut out",
+   "group": "quick",
+   "secs": 4.5,
+   "say": "Placed by hand and moved a little eight times a second.",
+   "words": {
+    "from": {
+     "alpha": 0
+    },
+    "steps": [
+     {
+      "secs": 0.01,
+      "spread": 0.5,
+      "order": "chance",
+      "ease": "ticks"
+     },
+     {
+      "end": true,
+      "secs": 0.01,
+      "spread": 0.3,
+      "order": "chance",
+      "ease": "ticks",
+      "to": {
+       "alpha": 0
+      }
+     }
+    ],
+    "play": [
+     {
+      "by": "letter",
+      "turn": "(rand(floor(t * 8), i) - 0.5) * 9",
+      "y": "(rand(i, floor(t * 8) + 3) - 0.5) * 0.09",
+      "size": "0.97 + rand(i + 5, floor(t * 8)) * 0.08"
+     }
+    ]
+   }
+  },
+  {
+   "key": "boards",
+   "name": "Boards",
+   "group": "deep",
+   "secs": 4.5,
+   "say": "Lines tip up like boards and fall back when they leave.",
+   "words": {
+    "from": {
+     "flip": -88,
+     "alpha": 0
+    },
+    "steps": [
+     {
+      "secs": 0.8,
+      "spread": 0.18,
+      "by": "line",
+      "ease": "snap",
+      "around": "bottom"
+     },
+     {
+      "end": true,
+      "secs": 0.4,
+      "spread": 0.1,
+      "by": "line",
+      "ease": "in",
+      "around": "top",
+      "to": {
+       "flip": 80,
+       "alpha": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "key": "out-of-the-depth",
+   "name": "Out of the depth",
+   "group": "deep",
+   "secs": 4.5,
+   "say": "Letters come forward from far behind and stop in one row.",
+   "words": {
+    "from": {
+     "z": -26,
+     "alpha": 0,
+     "chance": 0.5
+    },
+    "steps": [
+     {
+      "secs": 0.8,
+      "spread": 0.3,
+      "order": "chance",
+      "ease": "snap"
+     },
+     {
+      "end": true,
+      "secs": 0.4,
+      "spread": 0.15,
+      "order": "chance",
+      "ease": "in",
+      "to": {
+       "z": 7,
+       "alpha": 0,
+       "blur": 0.5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "key": "standing-turn",
+   "name": "Standing turn",
+   "group": "deep",
+   "secs": 5,
+   "say": "Letters turn once around themselves like signs on a post.",
+   "words": {
+    "from": {
+     "spin": -180,
+     "alpha": 0
+    },
+    "steps": [
+     {
+      "secs": 0.75,
+      "spread": 0.4,
+      "ease": "snap"
+     },
+     {
+      "end": true,
+      "secs": 0.4,
+      "spread": 0.2,
+      "ease": "in",
+      "to": {
+       "spin": 120,
+       "alpha": 0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

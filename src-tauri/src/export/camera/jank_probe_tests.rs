@@ -132,7 +132,7 @@ mod filter {
         );
         assert_eq!(
             fingerprint(&r),
-            0xa23e_bed8_8898_14ec,
+            0x2ed8_feba_89e2_a029,
             "smoothing_ms = 0 changed the shipped trajectory"
         );
     }

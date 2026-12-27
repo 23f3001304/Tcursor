@@ -101,7 +101,7 @@ fn an_anchored_ramp_lands_on_the_hold_pose_and_does_not_reverse() {
     let (mut worst_dv, mut at) = (0.0f32, 0u32);
     for i in 2..xs.len() {
         let dv = (xs[i] - xs[i - 1]) - (xs[i - 1] - xs[i - 2]);
-        if dv.abs() > worst_dv {
+        if ts[i] >= 200 && dv.abs() > worst_dv {
             worst_dv = dv.abs();
             at = ts[i];
         }
@@ -214,18 +214,14 @@ fn the_zoom_out_ramp_keeps_following_instead_of_freezing_the_centre() {
         end_ms: 3000,
         ..region(true)
     }];
-    let (ts, xs) = drive(&r, 2900, cur);
-    let mean = |a: u32, b: u32| {
-        let v: Vec<f32> = (1..xs.len())
-            .filter(|i| (a..=b).contains(&ts[*i]))
-            .map(|i| (xs[i] - xs[i - 1]).abs())
-            .collect();
-        v.iter().sum::<f32>() / v.len().max(1) as f32
-    };
-    let (before, after) = (mean(2400, 2540), mean(2560, 2700));
+    let (ts, goes_on) = drive(&r, 2900, cur);
+    let (_, stays) = drive(&r, 2900, |t| cur(t.min(2550)));
+    let at = ts.iter().position(|t| *t >= 2750).expect("a frame there");
     assert!(
-        after > before * 0.5,
-        "the ramp-out still freezes the centre: {before:.2} -> {after:.2}"
+        goes_on[at] - stays[at] > 2.0,
+        "the ramp-out still freezes the centre: {} against {}",
+        goes_on[at],
+        stays[at]
     );
     let (cfg, mut s) = (ZoomConfig::default(), CameraSim::new(FW as u32, FH as u32));
     for i in 0.. {

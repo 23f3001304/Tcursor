@@ -131,6 +131,38 @@ The dip after a click: the pointer shrinks by up to 36% (times `intensity`, held
 
 - `dips on a click and never by more than the export does (Rust bounce_scale)`
 
+## Box
+
+```ts
+type Box = [number, number, number, number];
+```
+
+Left, top, width and height in canvas px.
+
+## scaled
+
+```ts
+const scaled = ([x, y, w, h]: Box, [px, py]: [number, number], k: number): Box
+```
+
+The box `k` times as large about a point.
+
+## GROW_FROM
+
+```ts
+const GROW_FROM = 0.7;
+```
+
+How small a shape is when it appears or has gone. Must stay equal to Rust `face::GROW_FROM`.
+
+## grown
+
+```ts
+const grown = (share: number) => number
+```
+
+The size of a shape that has `share` of the opacity.
+
 ## shapeOf
 
 ```ts
@@ -162,13 +194,13 @@ Draws the pointer at `place`. Mirrors the export's `cursorset::draw` with `curso
 1. Nothing when `place.clip` is empty. This comes before the trail is touched.
 2. The recorded pointer draws and returns. It has no trail, so the trail stays as it is.
 3. `reach` adds this frame's place to the trail on `tOut`.
-4. Resolve the shape, the previous shape and how far the change has come (`cursorMorphAt`). A solid pointer snaps to the new shape. A glass one draws both in one interpolated box, the old one at `1 - m` and the new one at `m`.
+4. Resolve the shape, the previous shape and how far the change has come (`cursorMorphAt`). A solid pointer draws both in place, the old one shrinking and fading as the new one grows in (Rust `face::shares`). A glass one draws both in one interpolated box, the old one at `1 - m` and the new one at `m`.
 5. Clip, then draw the glass back, the trail and the pointer. The back is drawn only at half opacity or more, where the export's lens is drawn too (`fx/lens/build.rs`), and it sits on the interpolated box for a solid pointer as well.
 6. The trail's copies are the current picture, upright, never leaning or spinning: copies that each turn on their own read as noise. A glass pointer's copies use the interpolated box moved to each spot.
 
 ### The busy state animates, and the pointer leans
 
-A solid busy pointer takes `busyPose(c.busy, tOut)` whole: its rotation, its pulse, or its picture when the pack ships `busy_NN.png` files. Those pictures belong to the busy shape alone. A glass pointer takes the rotation only, times how much of the busy shape is showing, so the spin comes and goes with the change of shape (Rust `morph_at`). `c.tiltDeg` is added to that angle, and the whole pointer turns once about its hotspot, so it never leaves the point it is pointing at.
+A solid busy pointer takes `busyPose(c.busy, tOut)` whole: its rotation, its pulse, or its picture when the pack ships `busy_NN.png` files. Those pictures belong to the busy shape alone. A glass pointer takes the picture too, or the rotation times how much of the busy shape is showing, so the spin comes and goes with the change of shape (Rust `morph_at`). `c.tiltDeg` is added to that angle, and the whole pointer turns once about its hotspot, so it never leaves the point it is pointing at.
 
 The geometry is the export's; the resampling is Canvas2D's own.
 
@@ -180,4 +212,6 @@ The geometry is the export's; the resampling is Canvas2D's own.
 - `draws the trail on the output clock, oldest first, upright, under the leaning pointer`
 - `drops the glass back below half, like the export's lens, and keeps the pointer`
 - `shows the pictures of a busy pack on the busy pointer only`
+- `hands one shape over to the next, and starts on the first one`
+- `plays the pictures of a waiting glass pointer without turning them`
 - `turns a glass pointer's spin in and out with the change of shape`

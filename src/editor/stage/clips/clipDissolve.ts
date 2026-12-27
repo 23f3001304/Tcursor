@@ -1,6 +1,6 @@
 import type { Clip } from "../../../shared/edit";
-import { framePlan, type TimeMap } from "../../../shared/math/remap";
-import { clipSpans } from "../../../shared/math/remapPlan";
+import type { TimeMap } from "../../../shared/math/remap";
+import { clipSpans, framePlan } from "../../../shared/math/remapPlan";
 import { ease } from "../../timeline/model/layoutTrack";
 
 export const PREVIEW_FPS = 60;

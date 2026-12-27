@@ -1,4 +1,5 @@
 use crate::export::color::Matrix;
+use crate::export::cursor::draw::trail::Trail;
 use crate::export::pipeline::probe::VideoInfo;
 use crate::export::pipeline::timeline::Timeline;
 use crate::export::scene::Scene;
@@ -27,6 +28,7 @@ pub fn even_screen(w: u32, h: u32) -> (u32, u32, Option<(u32, u32)>) {
     (ew, eh, ((ew, eh) != (w, h)).then_some((ew, eh)))
 }
 
+#[derive(Clone)]
 pub struct FramePose {
     pub ev_t: u32,
     pub out_t: u32,
@@ -36,6 +38,12 @@ pub struct FramePose {
     pub mix: Option<crate::export::render::spans::SpanMix>,
     pub hold: Option<usize>,
     pub clip_mix: Option<crate::export::render::clipmix::ClipMix>,
+    pub tilt_deg: f32,
+    pub trail: Trail,
+    pub follow: FramePoint,
+    pub was: Option<(Camera, FramePoint)>,
+    pub dt_ms: f32,
+    pub cut: Option<crate::export::render::looks::Leaves>,
 }
 
 const WEBCAM_ROWS: u32 = 1440;

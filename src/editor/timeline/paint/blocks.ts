@@ -1,5 +1,6 @@
 import type { Live } from "../engine/view/live";
 import type { Block } from "../model/blocks";
+import { drawMark } from "./marks";
 import { fade, FONT, roundBox, smooth, spot, writeIn, type Paint } from "./pen";
 import { drawPatch } from "./patches";
 
@@ -17,6 +18,7 @@ interface Shape {
 }
 
 const RAMP_STEPS = 14;
+const COVERED = 0.5;
 
 export function outline({ pen, tones }: Paint, s: Shape, grips: boolean): void {
   pen.strokeStyle = tones.edge;
@@ -83,7 +85,8 @@ function fillBody({ pen, view, tones }: Paint, b: Block, s: Shape, bright: numbe
   pen.fillRect(s.x, s.y, s.w, 1);
 }
 
-function label({ pen, view, tones }: Paint, b: Block, s: Shape): void {
+function label(p: Paint, b: Block, s: Shape): void {
+  const { pen, view, tones } = p;
   if (b.kind === "clip" || b.kind === "trim" || s.w <= 30 || s.h < 15) return;
   const zoom = b.kind === "zoom";
   const mid = s.y + s.h / 2 + 0.5;
@@ -92,7 +95,10 @@ function label({ pen, view, tones }: Paint, b: Block, s: Shape): void {
   pen.fillStyle = tones.block[b.kind].ink;
   pen.font = `${zoom ? 600 : 460} 12px ${FONT}`;
   if (!zoom) {
-    if (rest > 26) writeIn(pen, b.label, x, mid, rest);
+    const mark = s.w > 34 ? drawMark(p, b.mark, x, mid) : 0;
+    if (rest - mark <= 26) return;
+    const all = b.hint ? `${b.label} · ${b.hint}` : b.label;
+    writeIn(pen, all, x + mark, mid, rest - mark);
     return;
   }
   const lead = Math.max(0, Math.min(s.w / 4, b.rampIn * view.scale * 0.5));
@@ -172,7 +178,10 @@ export function drawBlock(p: Paint, v: Live, look: BlockLook): void {
     roundBox(pen, x, y, w, h, s.r);
     pen.save();
     pen.clip();
+    const alpha = pen.globalAlpha;
+    if (b.covered) pen.globalAlpha = alpha * COVERED;
     fillBody(p, b, s, Math.max(v.glow, picked ? 1 : 0));
+    pen.globalAlpha = alpha;
     label(p, b, s);
     pen.restore();
     if (picked) outline(p, s, true);

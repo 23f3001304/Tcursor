@@ -39,7 +39,9 @@ All information the export (or preview) loop needs to set up its raw decoders an
 
 ```rust
 pub struct FramePose { pub ev_t: u32, pub out_t: u32, pub scene: Scene, pub cur: FramePoint, pub cam: Camera,
-    pub mix: Option<SpanMix>, pub hold: Option<usize>, pub clip_mix: Option<ClipMix> }
+    pub mix: Option<SpanMix>, pub hold: Option<usize>, pub clip_mix: Option<ClipMix>,
+    pub tilt_deg: f32, pub trail: Trail, pub follow: FramePoint, pub was: Option<(Camera, FramePoint)>,
+    pub dt_ms: f32, pub cut: Option<Leaves> }
 ```
 
 `mix` and `hold` are the display-switch cross-dissolve's two halves and are `None` on every frame of a take that never switched. `mix` says this frame is inside a switch and carries the rect to blend FROM plus the eased 0..1 weight of the new picture; `hold` (a span index) says THIS frame's decoded screen buffer is the one to latch, because the next output frame is already past the switch. The latch is the raw decode, and `render_at` masks the held frame at `mix.hold_ms`. See `render::spans`.
@@ -50,6 +52,8 @@ The resolved camera and scene for one output frame, returned by `step_camera` an
 
 **Fields and why each is here:**
 
+- `tilt_deg`, `trail` - the pointer's lean and its last tenth of a second for the motion streak. They travel with the frame, so drawing keeps no history of its own.
+- `follow`, `was`, `dt_ms`, `cut` - for the looks: the slow follower of the pointer, the camera and pointer one frame ago, the frame period, and inside a change-over the frame it left (`looks/mod.md`).
 - `ev_t: u32` - EVENT time in ms (`t - events_ms`). *Why:* the raw recorded streams - mouse events (click ripples), the action log (hold-driven video FX, captions) and the cursor track/sprite - are all timestamped on the input trackers' clock. Pre-computing it in `step_camera` avoids re-doing the subtraction in `render_at`.
 - `out_t: u32` - OUTPUT time in ms (`t - video_start`, 0 = first video frame). *Why:* every `EditDoc` region list (zooms, layout, effects, camera_moves) is stored on this clock, and it is the clock the editor timeline and TS preview use. `render_at` needs it as well as `ev_t` because the FX stage samples effect REGIONS on one clock and raw streams on the other. The two differ by ~800 ms on a real recording.
 - `scene: Scene` - the two-panel layout (screen + camera rects/alphas) possibly modified by camera-shrink. *Why:* the engine, effect passes and cursor draw all need the scene; carrying it in the pose avoids re-calling `track.scene_at`.

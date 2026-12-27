@@ -1,0 +1,45 @@
+{
+  "text": "Move a card,\n*everyone* sees {0>128} of them",
+  "face": { "font": "poster", "weight": 400, "width": 62.0, "slant": 6.0, "round": 0.8, "size": 0.2, "space": 0.05, "leap": 0.95,
+    "case": "upper", "side": "left", "fill": true, "block": true, "steady": true },
+  "ink": {
+    "tones": ["#ff5b3d", "#ffc06a"], "angle": 45.0, "over": "word", "flow": 0.2, "rim": 0.3, "rim_tone": "#0e1a2f", "hollow": true,
+    "shadow": 0.2, "glow": 0.6, "glow_tone": "#2f8fd0", "deep": 0.4, "deep_tone": "#7a2016", "shine": 0.5,
+    "finish": [{ "look": "liquid", "much": 0.4, "when": "ends" }],
+    "stuff": {
+      "look": "grain", "tone": "fbm(x, y)", "red": "u", "green": "v", "blue": "p", "light": "sin(t) * 0.1", "high": "noise(x * 9, y * 9)", "cover": "step(0.1, e)",
+      "over": "letter", "scale": 2.0, "speed": 0.5, "bevel": 0.5, "gloss": 0.4, "metal": 0.3
+    }
+  },
+  "accent": { "tones": ["#ffc06a"], "font": "classic", "weight": 800, "width": 120.0, "slant": 3.0, "hollow": false, "size": 1.3, "stuff": { "tone": "r", "bevel": 0.2 } },
+  "back": { "kind": "accent", "tone": "#ff5b3d", "alpha": 0.8, "round": 0.5, "pad": 0.2 },
+  "spot": { "at": [0.5, 0.3], "wide": 0.7, "turn": -4.0, "lean": [20.0, -15.0], "path": "arc", "bend": 0.4, "hold": "window" },
+  "show": "line",
+  "from": {
+    "x": 1.0, "y": 1.2, "z": 3.0, "turn": 90.0, "flip": -80.0, "spin": 45.0, "size": 0.5, "wide": 0.6, "tall": 1.5, "slant": 12.0,
+    "alpha": 0.0, "blur": 0.4, "bold": 0.3, "weight": -200.0, "width": 20.0, "apart": 0.5, "dust": 0.5, "wrong": 0.6, "tone": "#ff5b3d", "chance": 0.7, "slot": true
+  },
+  "steps": [
+    {
+      "at": 0.2, "end": true, "secs": 0.5, "spread": 0.8, "to": { "y": -1.0, "alpha": 0.0 },
+      "by": "word", "order": "middle", "ease": "spring", "who": "accent", "around": "bottom"
+    }
+  ],
+  "waves": [{ "what": "size", "much": 0.1, "secs": 1.5, "lag": 0.2, "shape": "beat", "by": "word", "who": [0, 2], "around": "bottom" }],
+  "play": [
+    {
+      "by": "word", "who": "odd", "around": "top", "slot": true,
+      "x": "mx * 0.1", "y": "sin(t * 3 - i * 0.4) * 0.2", "z": "k", "turn": "r * 9", "flip": "cx", "spin": "cy", "slant": "word", "apart": "line",
+      "size": "1 + pulse(click, 0, 0.3)", "wide": "1", "tall": "n / n", "alpha": "min(t, left)", "blur": "my * 0", "bold": "x * 0", "dust": "y * 0", "wrong": "t / len * 0",
+      "weight": "300 * sin(t)", "width": "k * 10"
+    }
+  ],
+  "warp": { "x": "sin(y * 4 + t) * 0.1", "y": "p * 0" },
+  "air": { "tones": ["#ffc06a"], "tone": "near", "much": "near * 0.5", "light": true, "front": true },
+  "finish": [{ "look": "glitch", "much": 0.7, "when": "coming" }],
+  "trail": 0.5,
+  "echo": { "many": 3, "x": 0.2, "y": 0.9, "z": -1.0, "lag": 0.1, "fade": 0.4, "both": false, "hollow": false },
+  "behind": { "dark": 0.6, "soft": 0.4, "back": 0.3, "tone": "#1d3354" },
+  "style": "poster-red",
+  "motion": "wide-open"
+}

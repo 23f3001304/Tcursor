@@ -8,12 +8,14 @@ export function Words({
   value,
   rows = 1,
   placeholder,
+  max,
   onChange,
 }: {
   name: string;
   value: string;
   rows?: number;
   placeholder?: string;
+  max?: number;
   onChange: (text: string) => Promise<unknown>;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -40,6 +42,7 @@ export function Words({
       aria-label={name}
       rows={rows}
       placeholder={placeholder}
+      maxLength={max}
       spellCheck
       value={draft ?? value}
       onChange={(e) => {

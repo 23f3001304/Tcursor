@@ -1,4 +1,5 @@
 use super::ease;
+use super::glide::glide;
 use crate::export::types::{Camera, Easing};
 
 fn h10(u: f32) -> f32 {
@@ -30,17 +31,18 @@ impl Transition {
         }
     }
 
-    pub(crate) fn blend(&mut self, dt_ms: f32, target: Camera) -> Option<Camera> {
+    pub(crate) fn blend(&mut self, dt_ms: f32, target: Camera, frame_w: f32) -> Option<Camera> {
         self.t += dt_ms;
         if self.t >= self.dur {
             return None;
         }
         let u = self.t / self.dur;
         let (e, h) = (ease(self.easing, u), h10(u) * self.dur);
+        let c = glide(self.from, target, e, frame_w);
         Some(Camera {
-            cx: self.from.cx + (target.cx - self.from.cx) * e + h * self.vel.0,
-            cy: self.from.cy + (target.cy - self.from.cy) * e + h * self.vel.1,
-            scale: self.from.scale + (target.scale - self.from.scale) * e + h * self.vel.2,
+            cx: c.cx + h * self.vel.0,
+            cy: c.cy + h * self.vel.1,
+            scale: c.scale + h * self.vel.2,
         })
     }
 }

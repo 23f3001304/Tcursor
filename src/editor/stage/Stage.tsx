@@ -10,6 +10,8 @@ import { StageEmpty } from "./StageEmpty";
 import { mediaError, StageMedia } from "./StageMedia";
 import { StageNotice } from "./StageNotice";
 import { useStageEngine } from "./useStageEngine";
+import { useWordBoxes } from "./words/useWordBoxes";
+import { PickedWords } from "./words/WordsFrame";
 import type { StageProps } from "./stageProps";
 import { stageFrameStyle, useFrameSize, useViewMode } from "./transport/viewMode";
 import "./stage.css";
@@ -63,8 +65,18 @@ export const Stage = memo(function Stage(p: StageProps) {
     onAimAt: p.onAimAt,
   });
 
-  const press = usePicturePress(p, { canvasW, canvasH, tOut, arranging, aimUnder: targetUnderPointer });
+  const words = useWordBoxes(p.looks, mask.frame, canvasW, canvasH, tOut);
+  const placing = arranging || p.moveMode || p.aimMode || p.playing;
+  const press = usePicturePress(p, {
+    canvasW,
+    canvasH,
+    tOut,
+    arranging,
+    words,
+    aimUnder: targetUnderPointer,
+  });
 
+  const redraw = () => void (dirtyRef.current = true);
   const view = useViewMode();
   const [frameW, frameH] = useFrameSize(wrap);
 
@@ -126,8 +138,11 @@ export const Stage = memo(function Stage(p: StageProps) {
             guideX={mask.guideX}
             guideY={mask.guideY}
             onHandleDown={mask.onHandleDown}
+            others={mask.others}
+            n={mask.n}
           />
         )}
+        {!placing && <PickedWords boxes={words} canvas={[canvasW, canvasH]} p={p} />}
         {arranging && p.arrangeSeg && arrange.panels && (
           <ArrangeOverlay
             seg={p.arrangeSeg}
@@ -152,11 +167,9 @@ export const Stage = memo(function Stage(p: StageProps) {
           err={err}
           onScreenLoadedData={() => {
             setErr(null);
-            dirtyRef.current = true;
+            redraw();
           }}
-          onScreenSeeked={() => {
-            dirtyRef.current = true;
-          }}
+          onScreenSeeked={redraw}
           onScreenEnded={() => {
             const v = screen.current;
             if (v && isFinite(v.duration)) onTimeRef.current(Math.round(v.duration * 1000));
@@ -169,12 +182,8 @@ export const Stage = memo(function Stage(p: StageProps) {
             if (playRef.current) v.play().catch(() => {});
           }}
           onScreenError={(e) => setErr(mediaError(e.currentTarget.error?.code))}
-          onWebcamLoadedData={() => {
-            dirtyRef.current = true;
-          }}
-          onWebcamSeeked={() => {
-            dirtyRef.current = true;
-          }}
+          onWebcamLoadedData={redraw}
+          onWebcamSeeked={redraw}
           onRetry={() => {
             setErr(null);
             p.onRetryMedia();

@@ -46,6 +46,12 @@
 .e-grab > .s { --y: 100%; } .e-grab > .e { --x: 100%; }
 @container (max-width: 64px) { .e-grab > .n, .e-grab > .s { display: none; } }
 @container (max-height: 64px) { .e-grab > .e, .e-grab > .w { display: none; } }
+.e-wordbox > .turn { --x: 50%; --y: 0%; margin-top: -30px; cursor: crosshair; }
+.e-wordbox > .turn::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1.5px; height: 18px; margin-left: -.75px; background: rgb(255 255 255); box-shadow: 0 0 0 .5px var(--ink); pointer-events: none; }
+.e-grab.e-wordbox::before { box-shadow: 0 0 0 1px var(--ink), 0 0 0 1px var(--ink) inset; }
+.e-grab.rest { z-index: 9; }
+.e-grab.rest::before { border-style: dashed; }
+.e-grab > b { position: absolute; left: 8px; top: 8px; display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 10px; background: rgb(16 18 24 / .82); color: var(--e-on-fill); font-size: 12px; font-weight: 600; pointer-events: none; }
 
 .e-tag { position: absolute; display: flex; align-items: center; justify-content: center; gap: 6px; width: max-content; max-width: calc(100% - 24px);
   height: 26px; margin: 0; padding: 0 10px; border-radius: var(--e-r-sm); overflow: hidden; background: var(--e-pop); backdrop-filter: blur(20px) saturate(1.5);

@@ -118,6 +118,7 @@ export function Editor({ folder, onClose }: { folder: string; onClose: () => voi
       camDraftRef,
       timeMsRef: time.ref,
       onDuration: setVidDurMs,
+      openAi: modals.openAi,
     },
   });
 

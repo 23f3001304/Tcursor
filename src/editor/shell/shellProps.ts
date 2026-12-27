@@ -39,6 +39,7 @@ export interface ShellProps {
   focusWords: () => void;
   ask: (text: string) => void;
   plan: Plan;
+  openAi: () => void;
   captions: Transcribe;
   writeCaptions: () => void;
   dur: number;

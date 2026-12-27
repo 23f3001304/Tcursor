@@ -106,15 +106,12 @@ pub fn audio_segs(map: &TimeMap, out_fps: u64, trim_in_q_ms: u64) -> Vec<AudioSe
     let origin = (trim_in_q_ms * out_fps + 500) / 1000;
     let mut segs: Vec<AudioSeg> = Vec::new();
     let mut last_clip_end = 0.0;
-    for (i, s) in map.segments().iter().enumerate() {
-        let Some((k_start, k_end)) = map.frame_bounds(i, out_fps) else {
-            continue;
-        };
-        let frames = ((k_end - k_start) as f64 / s.factor).floor() + 1.0;
-        let start_s = k_start.saturating_sub(origin) as f64 / fps;
+    for r in map.runs(out_fps) {
+        let s = &map.segments()[r.seg];
+        let start_s = r.k_start.saturating_sub(origin) as f64 / fps;
         segs.push(AudioSeg {
             start_s,
-            end_s: start_s + frames * s.factor / fps,
+            end_s: start_s + r.len as f64 * s.factor / fps,
             factor: s.factor,
         });
         last_clip_end = (s.clip_end as f64 - trim_in_q_ms as f64) / 1000.0;

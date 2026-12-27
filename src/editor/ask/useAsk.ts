@@ -4,6 +4,7 @@ import type { Plan } from "../director/plan/usePlan";
 import type { Auto } from "../hooks/edits/makeAuto";
 import type { Edits } from "../hooks/edits/makeEdits";
 import { changeWords } from "./words/changeWords";
+import { lookSaid } from "./words/lookWords";
 import { wholeWords } from "./words/wholeWords";
 
 export interface AskIo {
@@ -32,6 +33,8 @@ export function useAsk(io: AskIo): (text: string) => void {
       void edits.run(change.op).then((after) => after && say(change.did));
       return;
     }
+    const effect = lookSaid(text);
+    if (effect) return void edits.add(effect).then((ids) => ids.length && say(`Added ${effect.name}`));
     switch (wholeWords(text)) {
       case "tidy":
         return void plan.tidy();

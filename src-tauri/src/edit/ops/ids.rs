@@ -50,6 +50,7 @@ pub(crate) fn separate_caption_ids(doc: &mut EditDoc) {
         .chain(doc.zooms.iter().map(|x| &x.id))
         .chain(doc.layout.iter().map(|x| &x.id))
         .chain(doc.effects.iter().map(|x| &x.id))
+        .chain(doc.looks.iter().map(|x| &x.id))
         .chain(doc.texts.iter().map(|x| &x.id))
         .chain(doc.camera_moves.iter().map(|x| &x.id))
         .chain(doc.speed.iter().map(|x| &x.id))
@@ -75,6 +76,20 @@ pub(crate) fn next_text_id(doc: &EditDoc) -> String {
         .map(|m| m + 1)
         .unwrap_or(doc.texts.len() as u32);
     format!("t{}", n)
+}
+
+pub(crate) fn next_look_id(doc: &EditDoc) -> String {
+    let n = doc
+        .looks
+        .iter()
+        .filter_map(|x| {
+            x.id.strip_prefix("look")
+                .and_then(|d| d.parse::<u32>().ok())
+        })
+        .max()
+        .map(|m| m + 1)
+        .unwrap_or(doc.looks.len() as u32);
+    format!("look{}", n)
 }
 
 pub(crate) fn next_clip_id(doc: &EditDoc) -> String {

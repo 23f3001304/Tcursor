@@ -26,6 +26,14 @@ The caption track's edit ops (M5 T4) - add, re-time, retype, remove, merge, spli
 
 Copies of items at new places (`EditOp::Duplicate`). Key items: `CopyAt`, `duplicate`.
 
+## free
+
+Turns an older text block into a free text (`free.md`).
+
+## looks
+
+The edit ops of looks, and `taken`, the rows that effects and looks already use (`looks.md`).
+
 ## metrics
 
 Read-only summary statistics over an `EditDoc`, split out of `api.rs` (size budget) - the one thing in this group that never mutates the doc. Key items: `metrics(doc) -> Metrics`, `Metrics` struct (`duration_ms`, `kept_ms`, `zoom_count`, `cut_count`).
@@ -47,6 +55,10 @@ Keeps cuts, speed parts and captions from overlapping after an edit. Key item: `
 ## smart_zoom
 
 Smart typing duration for a manual zoom (owner, 2026-09-14). Key items: `smart_end` (pure: where a zoom starting at `start_ms` ends, given keystroke times on the same clock - a chain of keys each within `hold_ms` of the previous, the end one hold after the last), `typing_on_doc_clock` (`typing.json` shifted like the seed shifts every region), `refit` (rewrites a smart zoom's `end_ms`; called by `edit::commands::apply_edit_op` after an `UpdateZoom` that switched the flag on or moved the start).
+
+## style
+
+The look of the whole video in one step. See `style.md`.
 
 ## timeops
 

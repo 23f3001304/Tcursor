@@ -22,6 +22,7 @@ const ZOOM: Zoom = {
 export const DOC = {
   zooms: [ZOOM],
   effects: [],
+  looks: [],
   layout: [],
   camera_moves: [],
   cuts: [],
@@ -62,6 +63,8 @@ export const NO_PLAN: Plan = {
   note: "",
   error: null,
   outline: null,
+  needs: null,
+  doing: [],
   hints: [],
   ask: async () => {},
   tidy: async () => {},
@@ -69,6 +72,8 @@ export const NO_PLAN: Plan = {
   look: noop,
   keep: async () => {},
   drop: noop,
+  stop: noop,
+  agree: async () => {},
   quietDown: noop,
 };
 export const NO_ASR: Transcribe = {
@@ -93,6 +98,7 @@ export const editsFor = (doc: EditDoc, over: Partial<EditIo> = {}) =>
     say: noop,
     show: noop,
     look: noop,
+    view: () => ({ cx: 0.5, cy: 0.5, scale: 1 }),
     ...over,
   });
 
@@ -119,6 +125,7 @@ export function shellProps(over: Partial<ShellProps>): ShellProps {
     focusWords: noop,
     ask: noop,
     plan: NO_PLAN,
+    openAi: noop,
     captions: NO_ASR,
     writeCaptions: noop,
     dur: 5000,

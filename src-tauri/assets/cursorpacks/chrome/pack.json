@@ -1,0 +1,11 @@
+{
+  "id": "chrome",
+  "name": "Chrome",
+  "category": "Glass and glow",
+  "version": 2,
+  "builtin": true,
+  "busy": {
+    "anim": "spin",
+    "fps": 30
+  }
+}

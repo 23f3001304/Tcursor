@@ -18,6 +18,22 @@ pub struct Outgoing<'a> { pub px: &'a [u8], pub shown: RectF, pub live: f32 }
 
 A picture that is fading out under the live screen: an earlier clip or layout span. `px` is nv12 at the screen's size, `shown` the part of it the panel shows, `live` the weight of the live picture over it (0..1).
 
+## Still
+
+```rust
+pub struct Still { pub key: (u32, u64), pub px: Arc<Vec<u8>> }
+```
+
+A moment of the recording that a look shows beside the live window. `key` changes with the pixels.
+
+## LooksIn
+
+```rust
+pub struct LooksIn<'a> { pub plan: &'a Plan, pub on_window: &'a [FxState], pub after: &'a [FxState], pub stills: &'a [Still] }
+```
+
+What a frame with looks adds: the plan, the clip's own effects placed on the window's picture, what lies over everything (the grade), and the stills.
+
 ## FrameIn
 
 ```rust
@@ -32,6 +48,7 @@ pub struct FrameIn<'a> {
     pub scene: &'a Scene,
     pub fx: &'a [FxState],
     pub layers: [&'a Layer; 2],
+    pub looks: Option<LooksIn<'a>>,
 }
 ```
 
@@ -82,10 +99,11 @@ The frame as an owned buffer; copies only for a GPU frame.
 ```rust
 pub trait FrameEngine: Send {
     fn render(&mut self, f: &FrameIn, want: Pixels) -> anyhow::Result<Rendered>;
+    fn hold(&mut self, _f: &FrameIn) -> anyhow::Result<()> { Ok(()) }
 }
 ```
 
-Composites one frame: background, screen panel under the camera zoom, webcam panel, effect passes, layers. Implemented by `GpuEngine` and `CpuEngine`.
+Composites one frame: background, screen panel under the camera zoom, webcam panel, effect passes, layers. `hold` keeps this picture as the one the next change-over leaves. Implemented by `GpuEngine` and `CpuEngine`; only the GPU one does anything in `hold`.
 
 ## select_engine
 

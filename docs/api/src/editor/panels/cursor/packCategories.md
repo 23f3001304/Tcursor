@@ -4,7 +4,7 @@ How the Cursor panel's packs are grouped into its collapsible sections. Added by
 
 **The grouping key is data, never a list of ids.** Every pack states its own `category` in `pack.json`; the embedded default set states it in Rust (`packlist::DEFAULT_PACK_CATEGORY`), because it is the one pack with no manifest. So a new pack joins a section by shipping a folder, and nothing in the frontend has to learn its name. `src-tauri/assets/cursorpacks/README.md` is where that field is documented for whoever adds the next pack.
 
-**Why style and not provenance.** The picker used to split "Built in" from "Imported". The owner's read of that: it says nothing about what a pack LOOKS like, which is the only thing anyone is choosing between here. Fifteen bundled packs under one heading is a wall; the same fifteen under Classic / Glass and glow / Playful / Drawn / Retro is a decision. "Imported" survives as one section among those, because *where a pack came from* is still the one thing a user's own pack has in common.
+**Why style and not provenance.** The picker used to split "Built in" from "Imported". The owner's read of that: it says nothing about what a pack LOOKS like, which is the only thing anyone is choosing between here. Twenty bundled packs under one heading is a wall; the same twenty under Classic / Glass and glow / Playful / Drawn / Retro is a decision. "Imported" survives as one section among those, because *where a pack came from* is still the one thing a user's own pack has in common.
 
 ## CATEGORY_ORDER
 

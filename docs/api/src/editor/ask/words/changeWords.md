@@ -28,10 +28,10 @@ export function changeWords(
 
 Returns `null` unless all picked things are of one kind.
 
-- "say ..." or "change it to ..." rewrites one text or caption.
+- "say ..." or "change it to ..." rewrites one text, old or free, one caption, or the words of an effect.
 - "all" or "every" widens to everything of the same kind and name.
 - "remove" works only on its own.
-- "longer" and "shorter" move the end by 1 second, never into a neighbour. "whole" stretches an effect over the video, on a free row if needed.
+- "longer" and "shorter" move the end by 1 second, never into a neighbour. "whole" stretches one of the older effects over the video, on a free row if needed, and turns on an effect of the catalogue for the whole video.
 - On a zoom, "calmer", "smooth" and "snappier" change the movement and "cursor" makes it follow. On other things "more" and "less" step the same value as the Quick bar.
 - An amount sets a zoom's scale (clamped) or a speed (the nearest preset).
 

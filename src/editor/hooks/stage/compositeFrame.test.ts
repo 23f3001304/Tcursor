@@ -46,7 +46,7 @@ const refs = (arranged: LayoutSeg | null) =>
     arrangeSegRef: at(arranged),
   }) as unknown as CompositeLoopRefs;
 
-it("draws in the order of the export, with the pointer over everything else", () => {
+it("draws in the order of the export, or only the picture the engine has for it", () => {
   const all = {
     ...refs(null),
     spritesRef: at({}),
@@ -62,8 +62,7 @@ it("draws in the order of the export, with the pointer over everything else", ()
     clickfxRef: at({ spotlight_dim: 0 }),
     gradeRef: at(null),
     clicksRef: at([]),
-    exactRef: at(null),
-    editGenRef: at(0),
+    pictureRef: at(() => null),
   } as unknown as CompositeLoopRefs;
   const c = document.createElement("canvas");
   drawCompositeFrame(
@@ -78,6 +77,15 @@ it("draws in the order of the export, with the pointer over everything else", ()
     16,
   );
   expect(drawn).toEqual(["picture", "highlights", "grade", "effects and words", "pointer"]);
+
+  drawn.length = 0;
+  const engine = document.createElement("canvas");
+  const drawImage = vi.fn();
+  const whole = { ...all, pictureRef: at(() => engine) };
+  const ctx = { drawImage } as unknown as CanvasRenderingContext2D;
+  drawCompositeFrame(ctx, c, document.createElement("video"), whole, newFrameScratch(), true, 1500, 1500, 16);
+  expect(drawn).toEqual([]);
+  expect(drawImage).toHaveBeenCalledExactlyOnceWith(engine, 0, 0, c.width, c.height);
 });
 
 describe("viewAt", () => {

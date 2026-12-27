@@ -46,3 +46,23 @@ pub fn current() -> Platform
 The adapter bundle for the platform this binary runs on. Built once, in `lib.rs`'s `setup`, and shared as app state from there. The `#[ignore]`d benches in `export/` construct their own, because they run outside the app.
 
 On a target with no adapter yet - which Phase 1 leaves as everything but Windows - this is `unimplemented!`. *Why a panic rather than a stub bundle:* a stub would let a build that cannot record link and start, and the cross-compile `cargo check` that keeps the ports honest is a compile check, not a run. Reaching here is a build configuration mistake, not a runtime condition to recover from.
+
+## secrets
+
+```rust
+pub fn secrets() -> Box<dyn SecretPort>
+```
+
+The system's store for secrets. *Why it is not a field of `Platform`:* only the AI needs it, and the MCP server, which has no `Platform`, needs it too.
+
+## read_words
+
+The words in a picture, through the reader of this system. On systems without one there are none.
+
+## own_stdio
+
+```rust
+pub fn own_stdio() -> io::Result<(File, File)>
+```
+
+The two pipes this program was started with, taken away from everything else that runs in it. Used by the MCP server only (`platform/windows/stdio.md`).

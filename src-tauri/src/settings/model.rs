@@ -182,6 +182,23 @@ pub struct LayoutPreset {
     pub appearance: AppearanceSettings,
 }
 
+// How a text looks and moves, kept by the user under a name of its own. `words` is a change of a text.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct TextLook {
+    pub id: String,
+    pub name: String,
+    pub words: serde_json::Value,
+}
+
+// An effect the user or the AI made, kept for other videos.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct OwnEffect {
+    pub id: String,
+    pub name: String,
+    pub secs: f32,
+    pub made: serde_json::Value,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Settings {
@@ -200,6 +217,10 @@ pub struct Settings {
     pub ai_model: String,
     #[serde(default)]
     pub layout_presets: Vec<LayoutPreset>,
+    #[serde(default)]
+    pub text_looks: Vec<TextLook>,
+    #[serde(default)]
+    pub own_effects: Vec<OwnEffect>,
     pub captions: CaptionStyle,
     #[serde(default)]
     pub motion: crate::settings::motion::MotionSettings,
@@ -224,6 +245,8 @@ impl Default for Settings {
             audio_sys_volume: 1.0,
             ai_model: String::new(),
             layout_presets: Vec::new(),
+            text_looks: Vec::new(),
+            own_effects: Vec::new(),
             captions: CaptionStyle::default(),
             motion: crate::settings::motion::MotionSettings::default(),
             grade: crate::settings::grade::GradeSettings::default(),

@@ -14,7 +14,7 @@ export const KEY_ROWS: Record<NonNullable<KeyAction>, Shortcut> = {
   overlay: { keys: ["?"], does: "Show this list" },
   add: { keys: ["A"], does: "Everything you can add" },
   zoom: { keys: ["Z"], does: "Zoom" },
-  text: { keys: ["T"], does: "Title" },
+  text: { keys: ["T"], does: "Text" },
   split: { keys: ["S"], does: "Split at the playhead" },
   duplicate: { keys: ["Ctrl", "D"], does: "Duplicate" },
   all: { keys: ["Ctrl", "A"], does: "Pick all of the same kind" },

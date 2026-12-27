@@ -49,15 +49,15 @@ fn write_template(dir: &Path) -> std::io::Result<()> {
 }
 
 const HOTSPOTS_JSON: &str = r#"{
-  "arrow": [0.2188, 0.0625],
-  "ibeam": [0.5, 0.5],
-  "hand": [0.4023, 0.0625],
-  "resize_ns": [0.5, 0.5],
-  "resize_ew": [0.5, 0.5],
-  "resize_nwse": [0.4961, 0.5],
-  "resize_nesw": [0.5, 0.4961],
-  "move": [0.5, 0.5],
-  "busy": [0.5, 0.5]
+  "arrow": [0.1726, 0.1231],
+  "ibeam": [0.5, 0.4844],
+  "hand": [0.3984, 0.0498],
+  "resize_ns": [0.5, 0.4844],
+  "resize_ew": [0.5, 0.4844],
+  "resize_nwse": [0.5, 0.4844],
+  "resize_nesw": [0.5, 0.4844],
+  "move": [0.5, 0.4844],
+  "busy": [0.5, 0.4844]
 }
 "#;
 

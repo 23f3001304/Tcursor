@@ -229,12 +229,10 @@ impl TimeMap {
 
     pub fn frame_plan(&self, fps: u64) -> Vec<u64> {
         let mut plan = Vec::new();
-        for (i, s) in self.segs.iter().enumerate() {
-            let Some((k_start, k_end)) = self.frame_bounds(i, fps) else {
-                continue;
-            };
-            let n = ((k_end - k_start) as f64 / s.factor).floor() as u64 + 1;
-            plan.extend((0..n).map(|j| k_start + (j as f64 * s.factor).floor() as u64));
+        for r in self.runs(fps) {
+            let factor = self.segs[r.seg].factor;
+            let shown = |j| (r.k_start + (j as f64 * factor).floor() as u64).min(r.k_end);
+            plan.extend((0..r.len).map(shown));
         }
         plan
     }
@@ -242,15 +240,13 @@ impl TimeMap {
     pub fn plan_boundaries(&self, fps: u64) -> Vec<usize> {
         let mut out = Vec::new();
         let (mut last_end, mut at) = (None::<u32>, 0usize);
-        for (i, s) in self.segs.iter().enumerate() {
-            let Some((k_start, k_end)) = self.frame_bounds(i, fps) else {
-                continue;
-            };
+        for r in self.runs(fps) {
+            let s = &self.segs[r.seg];
             if last_end.is_some_and(|e| e != s.clip_start) {
                 out.push(at);
             }
             last_end = Some(s.clip_end);
-            at += ((k_end - k_start) as f64 / s.factor).floor() as usize + 1;
+            at += r.len as usize;
         }
         out
     }
@@ -266,4 +262,4 @@ pub(crate) mod clips_tests;
 
 #[path = "remap_spans.rs"]
 mod spans;
-pub use spans::ClipSpan;
+pub use spans::{ClipSpan, Run};

@@ -1,0 +1,11 @@
+{
+  "id": "gold",
+  "name": "Gold",
+  "category": "Glass and glow",
+  "version": 2,
+  "builtin": true,
+  "busy": {
+    "anim": "spin",
+    "fps": 30
+  }
+}

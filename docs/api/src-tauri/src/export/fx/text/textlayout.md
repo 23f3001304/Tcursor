@@ -80,6 +80,22 @@ pub const MAX_W: f32 = 0.88;
 
 The widest a title block may be, as a fraction of the frame's width. The font is sized from the frame's HEIGHT, so in a 9:16 or 1:1 frame a normal title ran off both sides; past this width the font shrinks instead. A title that fits is not touched.
 
+## anchor_frac
+
+```rust
+pub fn anchor_frac(a: TextAnchor) -> (f32, f32)
+```
+
+The anchor as fractions: 0, 0.5 or 1 across and down. Also used by `edit::ops::free`.
+
+## slide_dir
+
+```rust
+pub fn slide_dir(a: TextAnchor) -> (f32, f32)
+```
+
+The direction a sliding text comes from, by its anchor. Also used by `edit::ops::free`.
+
 ## LaidText
 
 ```rust

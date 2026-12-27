@@ -1,0 +1,83 @@
+# src-tauri/src/ai/director/tools/mod.rs
+
+The ten tools, defined once: name, description, schema and function. The Claude driver and the MCP server both read `TOOLS`, so they cannot drift apart.
+
+## edit
+
+`read_edit`, `apply`, `check` and `finish`. See `edit.md`.
+
+## facts
+
+`look_at_recording`. See `facts.md`.
+
+## how
+
+`how_to`. See `how.md`.
+
+## looks
+
+`list_looks`. See `looks.md`.
+
+## screen
+
+`look_at_screen`. See `screen.md`.
+
+## seeing
+
+`see` and `see_motion`. See `seeing.md`.
+
+## Reply
+
+```rust
+pub struct Reply { pub text: String, pub pictures: Vec<Vec<u8>>, pub error: bool }
+```
+
+What a tool answers: words, JPEG pictures, and whether it failed.
+
+## text
+
+An answer of words only.
+
+## error
+
+An answer that says what was wrong, so that the AI can put it right.
+
+## Run
+
+The function behind a tool.
+
+## Tool
+
+`title` is what the user reads while it runs. `timed` adds the sentence about the clock to the description.
+
+## TOOLS
+
+All of them, in the order in which they are usually needed.
+
+## say
+
+The description for the AI.
+
+## schema
+
+The JSON schema of the input.
+
+## doing
+
+```rust
+pub fn doing(&self, given: &Value) -> String
+```
+
+The line the user reads while it runs: the reason of an edit if there is one, else the title.
+
+## tool
+
+A tool by its name.
+
+## run
+
+```rust
+pub fn run(t: &Tool, w: &mut Workspace, given: &Value) -> Reply
+```
+
+Checks the input, runs the tool, and turns a refusal into an answer.

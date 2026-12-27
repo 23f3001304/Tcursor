@@ -74,7 +74,8 @@ impl FrameEngine for CpuEngine {
             let px = nv12_to_bgra(wc.px, wc.w, wc.h, wc.matrix);
             draw_panel(&mut out, ow, oh, &px, wc.w, wc.h, panel, shown);
         }
-        for state in f.fx {
+        let after = f.looks.map_or(&[][..], |l| l.after);
+        for state in f.fx.iter().chain(after) {
             CpuFx.apply(&mut out, ow, oh, state);
         }
         for layer in f.layers {

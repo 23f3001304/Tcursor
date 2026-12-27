@@ -30,7 +30,7 @@ One lock per project folder (H3). Without it, any two of `edit::commands::apply_
 - `src-tauri/src/ai/run.rs` (`propose`)
 - `src-tauri/src/export/preview/session.rs` (`reuse`, `build` - the warm-cache build/reuse)
 - `src-tauri/src/export/render/mod.rs` (`FrameRenderer::new`)
-- `src-tauri/src/export/render/render_edit.rs` (`EditState::load`)
+- `src-tauri/src/export/render/render_edit.rs` (`EditState::of`)
 - `src-tauri/src/export/cursor/cursorpreview.rs` (`cursor_sprites`)
 - `src-tauri/src/export/preview/preprocess.rs` (`run`)
 - `src-tauri/src/export/preview/thumbs.rs` (`preview_audio_shifts`)

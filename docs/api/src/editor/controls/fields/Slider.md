@@ -29,9 +29,9 @@ The most the box gives when dragged past an end.
 ## Slider
 
 ```tsx
-export function Slider({ value, min, max, step, onChange, disabled, ariaLabel, label, formatValue }: {
+export function Slider({ value, min, max, step, onChange, disabled, ariaLabel, label, formatValue, usual }: {
   value: number; min: number; max: number; step?: number; onChange: (v: number) => void;
-  disabled?: boolean; ariaLabel?: string; label?: string; formatValue?: (v: number) => string;
+  disabled?: boolean; ariaLabel?: string; label?: string; formatValue?: (v: number) => string; usual?: number;
 }): JSX.Element
 ```
 
@@ -41,6 +41,7 @@ export function Slider({ value, min, max, step, onChange, disabled, ariaLabel, l
 - The thumb shows a local value while you drag, so it follows the pointer at once. It is dropped when `value` changes from what it was when the gesture began (`shouldClearOverride`), so a clamped value or an undo still shows.
 - Release, cancel and lost capture all end the drag and send the last value. A pending value is also sent on unmount.
 - A key or a typed number is sent at once. The keys are handled by `sliderKeyValue` (`sliderMath.md`) and stop here, so editor shortcuts do not also run.
+- `usual` is the value a double click goes back to. Without it a double click does nothing.
 - With reduced motion the fill jumps and the box does not stretch.
 
 *Why `grip` is declared before the effect that measures:* it starts to listen in an effect of its own, and a size set before that never reaches it.

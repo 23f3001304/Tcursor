@@ -170,7 +170,7 @@ The returned point is raw `WH_MOUSE_LL` desktop coordinates; `lens::build::deskt
 pub fn kind_morph(track: &CursorTrack, t: u32) -> (CursorType, CursorType, f32)
 ```
 
-The cursor state change in flight at event time `t`: `(current kind, previous kind, eased progress)`. `1.0` - settled, nothing to interpolate - for an empty track, for a time before the first sample, and for any sample older than `MORPH_MS`.
+The cursor state change in flight at event time `t`: `(current kind, previous kind, eased progress)`. `1.0` - settled, nothing to interpolate - for an empty track, for a time before the first sample, and for any sample older than `MORPH_MS`. The shape before the first sample is the arrow, unless that sample is at 0: then nothing came before it, and the shape is on from the start.
 
 Read off the recorded track rather than remembered across frames, which is what keeps a scrubbed preview honest: the morph at one instant does not depend on which instant was rendered before it.
 

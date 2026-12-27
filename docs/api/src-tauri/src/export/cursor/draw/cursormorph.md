@@ -2,7 +2,7 @@
 
 Cross-fading one cursor STATE into the next, for a `material: "glass"` pack only.
 
-**Why glass packs alone.** Crystal's shapes are objects, not pictures of pointers - a frosted disc for the pointer, a horizontal pill for text, an oriented capsule for a resize - so snapping from one to the next reads as a different object being swapped in rather than one thing changing. Instead the placed box is interpolated from the previous kind's to the new one's over `fx_lens::MORPH_MS`, both sprites are drawn stretched into THAT box, and their alphas cross-fade through it. Plain packs never come here: their cursors are pictures of pointers, where a snap is what an OS cursor does and a dissolve would look like a bug.
+**Why glass packs alone.** Crystal's shapes are objects, not pictures of pointers - a frosted disc for the pointer, a horizontal pill for text, an oriented capsule for a resize - so snapping from one to the next reads as a different object being swapped in rather than one thing changing. Instead the placed box is interpolated from the previous kind's to the new one's over `fx_lens::MORPH_MS`, both sprites are drawn stretched into THAT box, and their alphas cross-fade through it. Plain packs never come here: their cursors are pictures of pointers, and stretching an arrow into a text bar would look like a bug. They hand over in place instead (`face::shares`).
 
 **Why the lens rides along.** `fx_lensbuild::lens_of` places the refraction on the same box and blends the same two silhouettes (`fx_lens::morph_mask`), so the bent frame morphs with the glass rather than jumping under it. Both sides read `fx_lensbuild::morph_at`, which is the single source of "which shapes, how far along".
 
@@ -49,20 +49,20 @@ The stamp that stretches `spr` into `dest`: the hotspot's place inside the box, 
 ## GlassPose
 
 ```rust
-pub struct GlassPose { pub prev: CursorType, pub kind: CursorType, pub morph: f32, pub angle_deg: f32, pub panel: f32, pub alpha: f32 }
+pub struct GlassPose<'a> { pub prev: CursorType, pub kind: CursorType, pub morph: f32, pub angle_deg: f32, pub panel: f32, pub alpha: f32, pub trail: &'a Trail, pub out_t: u32 }
 ```
 
-The two states, how far the change is along, the angle, the panel factor and the opacity.
+The two states, how far the change is along, the angle, the panel factor, the opacity, the frame's trail and the output time, which picks the picture of the waiting state.
 
 ## draw_glass
 
 ```rust
-pub fn draw_glass(cp: &mut CursorPrep, out: &mut Canvas, pos: (f32, f32), g: GlassPose, clip: Clip, (ev_t, out_t): (u32, u32), c: &CursorSettings)
+pub fn draw_glass(cp: &CursorPrep, out: &mut Canvas, pos: (f32, f32), g: GlassPose, clip: Clip, ev_t: u32, c: &CursorSettings)
 ```
 
 A glass pack's cursor for one frame: the motion streak, then the outgoing state at `1 - morph` and the incoming at `morph`, both in one interpolated box. Missing kinds fall back to Arrow.
 
-The streak uses the current state only; dissolving each copy through a second shape reads as noise. Explicit `busy_NN.png` frames of a glass pack are not used, because the lens mask is per kind.
+The streak uses the current state only; dissolving each copy through a second shape reads as noise. The pictures of the waiting state must keep one outline, because the lens mask is per kind and is taken from `busy.png`.
 
 ### Used by
 

@@ -66,7 +66,7 @@ One SOURCE SPAN for the editor (`export::render::spans`): from `start_ms` on the
 
 - `src: [f32; 4]` - `[x, y, w, h]` as FRACTIONS of the recorded canvas. *Why fractions:* the stage crops a PROXY `<video>` at a different resolution from the source, so a pixel rect would be wrong there; fractions are the same rect at any resolution.
 - `transition_ms: u32` - `spans::SWITCH_MS`, how long the switch takes to ease and cross-dissolve.
-- `fit: [f32; 2]` - how much smaller that span's screen panel is than the full-canvas one on each axis (`FrameRenderer::span_fit`). *Why a ratio rather than a rect:* the panel rect depends on the active layout preset or arrangement, which the TS side already resolves; a ratio composes with whatever it resolved, so the live preview gives a switched-to display its own aspect without re-deriving any of the export's panel math. The PAUSED stage shows the export's own frame either way (`useExactFrame`), so this only has to keep the moving picture honest.
+- `fit: [f32; 2]` - how much smaller that span's screen panel is than the full-canvas one on each axis (`FrameRenderer::span_fit`). *Why a ratio rather than a rect:* the panel rect depends on the active layout preset or arrangement, which the TS side already resolves; a ratio composes with whatever it resolved, so the live preview gives a switched-to display its own aspect without re-deriving any of the export's panel math. The stage shows the engine's own pictures when it has them (`useEnginePicture`), so this only has to keep its own drawing honest.
 
 A take that never switched display has exactly one entry: `start_ms` 0, `src` `[0, 0, 1, 1]`, `fit` `[1, 1]` - the identity everywhere it is applied.
 

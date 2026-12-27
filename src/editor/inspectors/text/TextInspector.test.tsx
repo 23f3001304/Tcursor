@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
+import type { EditOp } from "../../../shared/edit";
+import { editsFor } from "../../shell/shellFixture";
 import {
+  button,
   choose,
+  docWith,
   fromPicker,
   key,
   lit,
@@ -100,4 +104,15 @@ describe("the look of a text", () => {
     fromPicker("Leaves with", "Leaves with pop");
     expect(ops).toEqual([{ op: "update_text", id: "t1", anim_out: "pop" }]);
   });
+});
+
+it("turns one text into the new kind, and leaves several alone", async () => {
+  const doc = docWith({ texts: [TEXT] });
+  const made: EditOp[] = [];
+  const edits = editsFor(doc, { apply: async (op) => (made.push(op), doc) });
+  open({ texts: [TEXT] }, ["t1"], { edits });
+  await act(async () => button("Turn into the new text")!.click());
+  expect(made).toEqual([{ op: "text_to_free", id: "t1" }]);
+  open({ texts: [TEXT, { ...TEXT, id: "t2" }] }, ["t1", "t2"]);
+  expect(button("Turn into the new text")).toBeUndefined();
 });

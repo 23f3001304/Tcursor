@@ -1,5 +1,6 @@
 use crate::encode::export_sink::ExportSink;
 use crate::export::gpu::frame::Rendered;
+use crate::export::pipeline::frame_loop::Sink;
 use anyhow::{anyhow, Result};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -54,17 +55,19 @@ impl Encoder {
         }
     }
 
-    // False once the encoder has stopped. `finish` says why.
-    pub fn send(&self, frame: Rendered) -> bool {
-        self.tx.as_ref().is_some_and(|tx| tx.send(frame).is_ok())
-    }
-
     pub fn finish(mut self) -> Result<()> {
         self.tx = None;
         match self.thread.take().map(JoinHandle::join) {
             Some(Ok(done)) => done,
             _ => Err(anyhow!("the encoder thread panicked")),
         }
+    }
+}
+
+impl Sink for Encoder {
+    // False once the encoder has stopped. `finish` says why.
+    fn send(&self, _j: usize, frame: Rendered) -> bool {
+        self.tx.as_ref().is_some_and(|tx| tx.send(frame).is_ok())
     }
 }
 

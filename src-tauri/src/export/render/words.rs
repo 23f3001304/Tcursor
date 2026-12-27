@@ -32,8 +32,13 @@ impl FrameRenderer {
                 })
                 .flatten(),
             texts: textlayout::texts_at(&self.texts, accent, ow, oh, pose.out_t),
+            // The words of the look take the place of the captions.
             caption: captiondraw::shown_at(
-                &self.captions,
+                if self.spoken_at(pose.out_t) {
+                    &[]
+                } else {
+                    &self.captions
+                },
                 &self.settings.captions,
                 accent,
                 (ow, oh),

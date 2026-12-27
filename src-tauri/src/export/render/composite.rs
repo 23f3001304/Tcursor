@@ -2,7 +2,7 @@ use super::{FramePose, FrameRenderer};
 use crate::edit::model::EffectRegion;
 use crate::export::fx::mask::privacy::privacy_at;
 use crate::export::fx::mask::veil::apply_nv12;
-use crate::export::gpu::frame::{FrameIn, Nv12, Outgoing, Pixels, Rendered};
+use crate::export::gpu::frame::{FrameEngine, FrameIn, LooksIn, Nv12, Outgoing, Pixels, Rendered};
 use anyhow::Result;
 
 pub struct Shot<'a> {
@@ -10,6 +10,17 @@ pub struct Shot<'a> {
     pub held: Option<&'a [u8]>,
     pub latched: Option<&'a [u8]>,
     pub webcam: Option<&'a [u8]>,
+}
+
+impl<'a> Shot<'a> {
+    pub fn of(screen: &'a [u8]) -> Shot<'a> {
+        Shot {
+            screen,
+            held: None,
+            latched: None,
+            webcam: None,
+        }
+    }
 }
 
 fn veiled<'a>(
@@ -20,7 +31,7 @@ fn veiled<'a>(
     t: u32,
 ) -> &'a [u8] {
     let masks = privacy_at(effects, sw, sh, t);
-    if masks.is_empty() {
+    if masks.is_empty() || src.is_empty() {
         return src;
     }
     buf.clear();
@@ -31,13 +42,27 @@ fn veiled<'a>(
 
 impl FrameRenderer {
     pub fn render_at(&mut self, pose: &FramePose, shot: Shot, want: Pixels) -> Result<Rendered> {
-        let fx = self.fx_passes(pose);
+        self.with_frame(pose, shot, false, |e, f| e.render(f, want))
+    }
+
+    // `before` asks for the picture a change-over leaves instead of the finished frame.
+    pub(super) fn with_frame<T>(
+        &mut self,
+        pose: &FramePose,
+        shot: Shot,
+        before: bool,
+        draw: impl FnOnce(&mut dyn FrameEngine, &FrameIn) -> Result<T>,
+    ) -> Result<T> {
+        let ready = self.ready(pose, shot.webcam.is_some(), before);
+        let (fx, after) = self.fx_passes(pose, ready.is_some());
         self.write_words(pose);
         self.draw_pointer(pose);
         let dims = (self.sw, self.sh);
         let [live, clip, span] = &mut self.veils;
         let screen = veiled(live, shot.screen, &self.effects, dims, pose.out_t);
-        let clip = pose.clip_mix.zip(shot.latched).map(|(m, p)| Outgoing {
+        // A change-over already joins the two clips.
+        let mix = pose.clip_mix.filter(|_| pose.cut.is_none());
+        let clip = mix.zip(shot.latched).map(|(m, p)| Outgoing {
             px: veiled(clip, p, &self.effects, dims, m.prev_out_ms),
             shown: pose.scene.src,
             live: m.alpha,
@@ -48,7 +73,8 @@ impl FrameRenderer {
             live: m.alpha,
         });
         let (w, h, matrix) = self.webcam;
-        self.engine.render(
+        draw(
+            self.engine.as_mut(),
             &FrameIn {
                 screen: Nv12 {
                     px: screen,
@@ -65,8 +91,13 @@ impl FrameRenderer {
                 scene: &pose.scene,
                 fx: &fx,
                 layers: [&self.words_layer, &self.pointer_layer],
+                looks: ready.as_ref().map(|r| LooksIn {
+                    plan: &r.plan,
+                    on_window: &r.on_window,
+                    after: &after,
+                    stills: &r.stills,
+                }),
             },
-            want,
         )
     }
 }

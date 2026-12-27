@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { EditDoc } from "../../../shared/edit";
 import type { BackgroundSettings } from "../../../hud/settings/settings";
 import { Btn, Cards, Disclosure, Item, Slider } from "../../controls/Controls";
@@ -11,11 +12,13 @@ export function BackgroundPanel({
   folder,
   doc,
   wallpaper,
+  waves,
   onSaveSettings,
 }: {
   folder: string;
   doc: EditDoc;
   wallpaper: string;
+  waves?: ReactNode;
   onSaveSettings: (next: EditDoc["settings"]) => void;
 }) {
   const { appearance: app, background: bg } = doc.settings;
@@ -27,6 +30,7 @@ export function BackgroundPanel({
     <>
       <Item>
         <Papers folder={folder} bg={bg} setBg={setBg} />
+        {waves}
       </Item>
       <Item>
         <h3>Frame</h3>

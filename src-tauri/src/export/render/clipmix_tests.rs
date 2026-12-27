@@ -33,27 +33,27 @@ fn track(t0: u32, t1: u32) -> ClipMixTrack {
 fn a_document_with_no_transition_has_no_dissolve_at_all() {
     let t = track(0, 0);
     assert!(t.is_empty());
-    for out_t in [0u32, 4899, 4900, 5000, 6999] {
+    for out_t in [0u32, 4999, 5000, 5100, 6999] {
         assert_eq!(t.at(out_t), None, "out {out_t}");
     }
 }
 
 #[test]
-fn the_window_opens_on_the_plan_boundary_not_on_the_segments_out_start() {
+fn the_window_opens_where_the_clip_starts_also_behind_a_slowed_down_part() {
     let t = track(0, 500);
     assert_eq!(
         t.dissolves(),
         &[ClipDissolve {
-            out_start_ms: 4900,
+            out_start_ms: 5000,
             prev_clip: 0,
             dur_ms: 500,
         }],
-        "clip 1 opens at plan index 49, which is 4900 ms, not at its 5000 ms out_start"
+        "clip 1 opens at plan index 50, which is its own out_start of 5000 ms"
     );
-    assert_eq!(t.at(4899), None);
-    assert_eq!(t.at(5400), None, "the window is half open");
-    let m = t.at(4900).expect("the boundary frame is inside the window");
-    assert_eq!((m.prev_clip, m.prev_out_ms), (0, 4899));
+    assert_eq!(t.at(4999), None);
+    assert_eq!(t.at(5500), None, "the window is half open");
+    let m = t.at(5000).expect("the boundary frame is inside the window");
+    assert_eq!((m.prev_clip, m.prev_out_ms), (0, 4999));
     assert_eq!(
         m.alpha, 0.0,
         "the boundary frame is entirely the outgoing clip"
@@ -63,17 +63,17 @@ fn the_window_opens_on_the_plan_boundary_not_on_the_segments_out_start() {
 #[test]
 fn the_alpha_is_the_incoming_clips_weight_on_the_documents_curve() {
     let lin = track(0, 500);
-    assert_eq!(lin.at(5150).unwrap().alpha, 0.5);
-    assert!((lin.at(5399).unwrap().alpha - 0.998).abs() < 1e-6);
+    assert_eq!(lin.at(5250).unwrap().alpha, 0.5);
+    assert!((lin.at(5499).unwrap().alpha - 0.998).abs() < 1e-6);
     let map = crate::export::remap::clips_tests::clips_fixture();
     let mut smooth = ClipMixTrack::new(Easing::Smooth);
     smooth.set_clips(clips(0, 500));
     smooth.resolve(&map, 10);
     assert!(
-        (smooth.at(5025).unwrap().alpha - 0.15625).abs() < 1e-6,
+        (smooth.at(5125).unwrap().alpha - 0.15625).abs() < 1e-6,
         "0.25 * 0.25 * (3 - 0.5) on the smoothstep the rest of the export dissolves on, where linear would give 0.25"
     );
-    assert!((smooth.at(5150).unwrap().alpha - 0.5).abs() < 1e-6);
+    assert!((smooth.at(5250).unwrap().alpha - 0.5).abs() < 1e-6);
 }
 
 #[test]
@@ -122,15 +122,15 @@ fn a_transition_longer_than_its_own_clip_is_clamped_to_the_incoming_span() {
     assert_eq!(
         track(0, 5000).dissolves(),
         &[ClipDissolve {
-            out_start_ms: 4900,
+            out_start_ms: 5000,
             prev_clip: 0,
             dur_ms: 2100,
         }],
-        "the incoming span is 21 plan entries at 10 fps, so the window is [4900, 7000) and not [4900, 9900)"
+        "the incoming span is 21 plan entries at 10 fps, so the window is [5000, 7100) and not [5000, 10000)"
     );
-    assert_eq!(track(0, 5000).at(5950).unwrap().alpha, 0.5);
+    assert_eq!(track(0, 5000).at(6050).unwrap().alpha, 0.5);
     assert_eq!(
-        track(0, 5000).at(7000),
+        track(0, 5000).at(7100),
         None,
         "the take ends with the window"
     );

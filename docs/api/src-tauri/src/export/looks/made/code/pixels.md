@@ -1,0 +1,11 @@
+# src-tauri/src/export/looks/made/code/pixels.rs
+
+The code of a `pixels` part.
+
+## pixels
+
+```rust
+pub fn pixels(m: &Made, nth: usize, p: &Pixels, read: &ReadPart) -> String
+```
+
+The key functions with their defaults, constants (`BEYOND` for what lies past the edge, `TWO`, `WORDS`, `OWN_INK`, `SPLIT`, `SOFT`, `HIGH`) and `pixels.wgsl`. Only the first part of a change-over has both clips. `OWN_INK` is set when a text effect asks for the ink itself and so decides where it shows.

@@ -25,6 +25,8 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(session::record::recorder::Recorder::default())
         .manage(export::preview::PreviewSession::default())
+        .manage(export::preview::look_stills::CardsSession::default())
+        .manage(export::play::PlaySession::default())
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 use tauri::Manager;
@@ -60,13 +62,28 @@ pub fn run() {
             edit::commands::apply_edit_op,
             edit::commands::save_edit,
             edit::commands::click_zooms,
+            edit::words::commands::free_text_area,
+            edit::words::commands::free_text_try,
+            edit::made::commands::made_try,
             ai::commands::ai_propose,
             ai::commands::list_ollama_models,
+            ai::director::desk::commands::director_status,
+            ai::director::desk::commands::director_choose,
+            ai::director::desk::commands::director_set_key,
+            ai::director::desk::commands::director_run,
+            ai::director::desk::commands::director_stop,
+            ai::director::desk::commands::director_keep,
+            ai::director::desk::commands::director_waiting,
+            ai::director::desk::commands::director_drop_waiting,
             asr::commands::whisper_models,
             asr::commands::download_whisper_model,
             asr::commands::transcribe_project,
             export::preview::preview_frame,
+            export::play::play_open,
+            export::play::play_next,
+            export::play::play_stop,
             export::preview::preview_bg,
+            export::preview::look_stills::look_stills,
             export::preview::bg_thumbs::background_thumbs,
             export::preview::preview_track::camera_track,
             export::pipeline::silence::detect_silences,

@@ -1,0 +1,42 @@
+/* The page of a free text: the cards of what it is made of, and the fields for a formula of your own.
+   Distances come from `side.css` and `items.css`. */
+
+.e-stars { font-size: 12px; line-height: 16px; }
+.e-stars b { font-weight: 600; color: var(--e-fg); }
+
+.e-tones em { font-style: normal; font-size: 12px; color: var(--e-mut); }
+.e-tones .e-btn { width: 24px; height: 24px; min-width: 24px; border-radius: var(--e-r-xs); }
+.e-tones > div > span { display: flex; }
+
+/* One step of a movement. Its line underneath shows when it happens in the time of the text. */
+.e-act { border-radius: var(--e-r); background: var(--e-fill); overflow: hidden; }
+.e-act.on { box-shadow: 0 0 0 1px var(--e-line) inset; }
+.e-act-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 52px; padding: 7px 12px 11px; border: 0; border-radius: inherit; background: none; color: var(--e-fg); font: inherit; text-align: left; transition: background-color 120ms; }
+.e-act-head:hover { background: var(--e-fill); }
+.e-act-head > span:first-child { display: grid; min-width: 0; }
+.e-act-head strong { font-weight: 560; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.e-act-head small { font-size: 12px; line-height: 16px; color: var(--e-mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.e-act-when { position: absolute; left: 12px; right: 12px; bottom: 5px; height: 2px; border-radius: 1px; background: var(--e-line); }
+.e-act-when i { position: absolute; top: 0; bottom: 0; min-width: 4px; border-radius: 1px; background: var(--e-primary); }
+.e-act-body { overflow: hidden; }
+.e-act-body > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 4px 8px 8px; }
+.e-act-body h4 { margin: 0; padding-left: 4px; font-size: 12px; line-height: 16px; font-weight: 560; color: var(--e-mut); }
+.e-act-body h4:not(:first-child) { margin-top: 8px; }
+
+.e-prop { display: flex; align-items: center; gap: 4px; }
+.e-prop > :first-child { flex: 1; min-width: 0; }
+.e-prop > .e-btn { flex: none; width: 24px; height: 36px; min-width: 24px; color: var(--e-mut); }
+
+.e-formula.wrong { box-shadow: 0 0 0 1px var(--e-err-fg) inset; }
+.e-names { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; padding: 8px 12px; border-radius: var(--e-r); background: var(--e-fill); font-size: 12px; line-height: 16px; }
+.e-names > div { display: contents; }
+.e-names dt { font-weight: 560; color: var(--e-fg); }
+.e-names dd { margin: 0; color: var(--e-mut); }
+.e-functions { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0 12px; font-size: 12px; line-height: 16px; color: var(--e-mut); }
+
+.e-saved-text > button:first-child { display: flex; align-items: center; gap: 8px; padding-left: 4px; }
+.e-saved-text > button:first-child > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The groups below have headings of their own, two in a row say nothing. */
+.e-shelf:has(+ .e-shelf .e-shelf) > .e-shelf-name:last-child { display: none; }
+.e-own-aa { flex: none; width: 40px; height: 28px; border-radius: var(--e-r-sm); }
+.e-own-aa b { font-size: 14px; background-clip: text; -webkit-background-clip: text; color: transparent; }

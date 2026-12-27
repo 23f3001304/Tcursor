@@ -3,6 +3,10 @@
 pub enum AiErrorKind {
     Offline,
     NoModel,
+    Unreached,
+    Key,
+    Credit,
+    Stopped,
     Failed,
 }
 
@@ -76,6 +80,83 @@ impl AiError {
         )
     }
 
+    pub fn no_key() -> Self {
+        Self::new(
+            AiErrorKind::Key,
+            "There is no key for Claude yet. Open Settings, AI, and paste one there.",
+        )
+    }
+
+    pub fn wrong_key() -> Self {
+        Self::new(
+            AiErrorKind::Key,
+            "Anthropic did not accept the key. Open Settings, AI, and paste it again, or make a new one at console.anthropic.com.",
+        )
+    }
+
+    pub fn not_allowed() -> Self {
+        Self::new(
+            AiErrorKind::Key,
+            "This key may not use that model. Pick another model in Settings, AI, or use another key.",
+        )
+    }
+
+    pub fn no_credit() -> Self {
+        Self::new(
+            AiErrorKind::Credit,
+            "Your Anthropic account has no credit left, or reached its spending limit. Open console.anthropic.com to add some, then try again.",
+        )
+    }
+
+    pub fn no_answer() -> Self {
+        Self::new(
+            AiErrorKind::Unreached,
+            "Claude could not be reached. Check your internet connection and try again.",
+        )
+    }
+
+    pub fn busy() -> Self {
+        Self::new(
+            AiErrorKind::Failed,
+            "Claude is very busy at the moment. Try again in a few minutes.",
+        )
+    }
+
+    pub fn declined() -> Self {
+        Self::new(
+            AiErrorKind::Failed,
+            "Claude did not want to work on this recording. Try again, or say it in other words.",
+        )
+    }
+
+    // What the service said goes along: it names things no list here can foresee, such as an
+    // account that needs a setting changed.
+    pub fn turned_down(said: &str) -> Self {
+        let said: String = said.chars().take(200).collect();
+        Self::new(
+            AiErrorKind::Failed,
+            format!("Claude turned the request down: \"{said}\" Try again, or look at your account at console.anthropic.com."),
+        )
+    }
+
+    pub fn stopped() -> Self {
+        Self::new(AiErrorKind::Stopped, "Stopped. Ask again when you like.")
+    }
+
+    pub fn not_agreed() -> Self {
+        Self::new(
+            AiErrorKind::Failed,
+            "Pictures of the recording are only sent after you agree. Ask again and agree first.",
+        )
+    }
+
+    pub fn no_claude_code() -> Self {
+        Self::new(
+            AiErrorKind::Failed,
+            "Claude Code could not be started on this computer. Install it, sign in, and try again.",
+        )
+    }
+
     pub fn crashed() -> Self {
         Self::new(
             AiErrorKind::Failed,
@@ -110,10 +191,21 @@ mod tests {
             AiError::refused(500),
             AiError::recording(),
             AiError::crashed(),
+            AiError::no_key(),
+            AiError::wrong_key(),
+            AiError::not_allowed(),
+            AiError::no_credit(),
+            AiError::no_answer(),
+            AiError::busy(),
+            AiError::declined(),
+            AiError::turned_down("Your credit balance is too low."),
+            AiError::stopped(),
+            AiError::not_agreed(),
+            AiError::no_claude_code(),
         ] {
             let m = e.message;
             assert!(
-                ["ry again", "Pick", "pick", "Open", "retry"]
+                ["ry again", "Pick", "pick", "Open", "retry", "Ask again"]
                     .iter()
                     .any(|w| m.contains(w)),
                 "says nothing to do: {m}"

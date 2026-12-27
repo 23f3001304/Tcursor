@@ -1,9 +1,12 @@
-import type { Caption, EffectRegion, TextItem } from "../../../shared/edit";
+import type { Caption, EffectRegion, Look, TextItem } from "../../../shared/edit";
 import type { CaptionStyle } from "../../../hud/settings/settings";
 import { captionAt, layoutCaption } from "../fx/captionPreview";
 import { fxCamRect, fxFrameGeometry } from "../fx/fxGeometry";
+import { hasRect } from "../mask/lookBoxes";
 import type { MaskFrame } from "../mask/maskFrame";
 import { layOne } from "../text/textPreview";
+import { halfPx, inFrame, middleOf, sizeOf } from "../words/drag/frameMath";
+import type { WordBox } from "../words/useWordBoxes";
 
 export interface PictureHit {
   id: string | null;
@@ -21,6 +24,8 @@ export interface PictureScene {
   captions: Caption[];
   capStyle: CaptionStyle;
   effects: readonly EffectRegion[];
+  looks?: readonly Look[];
+  words?: readonly WordBox[];
   accent: [number, number, number];
   frame: MaskFrame;
   w: number;
@@ -48,6 +53,14 @@ export function thingAt(s: PictureScene, x: number, y: number): PictureHit {
   const over = (b: Box) =>
     x >= b[0] - slack && x <= b[0] + b[2] + slack && y >= b[1] - slack && y <= b[1] + b[3] + slack;
 
+  const free = [...(s.words ?? [])]
+    .sort((a, b) => b.layer - a.layer)
+    .find(({ w, ground, room }) => {
+      const half = halfPx(ground, room, sizeOf(w));
+      return inFrame([x, y], middleOf(ground, w.spot.at), half, w.spot.turn, slack);
+    });
+  if (free) return { ...NOTHING, id: free.id };
+
   const text = s.texts
     .filter(live(s.t))
     .sort((a, b) => (b.layer ?? 0) - (a.layer ?? 0))
@@ -71,7 +84,7 @@ export function thingAt(s: PictureScene, x: number, y: number): PictureHit {
   const frac: [number, number] = [(x - a[0]) / (b[0] - a[0] || 1), (y - a[1]) / (b[1] - a[1] || 1)];
   const [fx, fy] = frac;
   if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return NOTHING;
-  const mask = s.effects
+  const mask = [...s.effects, ...(s.looks ?? []).filter(hasRect)]
     .filter((e) => e.rect && live(s.t)(e))
     .sort((p, q) => q.layer - p.layer)
     .find(({ rect }) => {

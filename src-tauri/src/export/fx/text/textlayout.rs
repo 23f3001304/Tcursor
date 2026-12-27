@@ -44,7 +44,7 @@ pub fn texts_at(items: &[TextItem], accent: [u8; 3], ow: u32, oh: u32, t_ms: u32
         .collect()
 }
 
-fn anchor_frac(a: TextAnchor) -> (f32, f32) {
+pub fn anchor_frac(a: TextAnchor) -> (f32, f32) {
     use TextAnchor::*;
     let ax = match a {
         TopLeft | MidLeft | BottomLeft => 0.0,
@@ -59,7 +59,7 @@ fn anchor_frac(a: TextAnchor) -> (f32, f32) {
     (ax, ay)
 }
 
-fn slide_dir(a: TextAnchor) -> (f32, f32) {
+pub fn slide_dir(a: TextAnchor) -> (f32, f32) {
     use TextAnchor::*;
     match a {
         TopLeft | TopCenter | TopRight => (0.0, -1.0),

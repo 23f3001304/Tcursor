@@ -132,6 +132,8 @@ pub fn kind_morph(track: &CursorTrack, t: u32) -> (CursorType, CursorType, f32) 
     let (at, kind) = track.samples[i - 1];
     let prev = if i >= 2 {
         track.samples[i - 2].1
+    } else if at == 0 {
+        kind
     } else {
         CursorType::Arrow
     };

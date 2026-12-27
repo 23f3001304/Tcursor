@@ -96,7 +96,7 @@ fn out_of_and_clip_of_are_the_clips_parity_table() {
 #[test]
 fn a_reordered_frame_plan_is_the_concatenation_and_is_not_monotone() {
     let plan = clips_fixture().frame_plan(10);
-    let mut expect: Vec<u64> = (60..=79).flat_map(|k| [k, k]).take(39).collect();
+    let mut expect: Vec<u64> = (60..=79).flat_map(|k| [k, k]).collect();
     expect.extend(80..=89);
     expect.extend(5..=9);
     expect.extend(20..=24);
@@ -136,7 +136,7 @@ fn crosses_boundary_is_true_only_across_a_non_contiguous_segment_join() {
 #[test]
 fn plan_boundaries_are_the_plan_indices_that_open_a_non_contiguous_segment() {
     assert_eq!(fixture().plan_boundaries(10), vec![5, 20]);
-    assert_eq!(clips_fixture().plan_boundaries(10), vec![49, 54]);
+    assert_eq!(clips_fixture().plan_boundaries(10), vec![50, 55]);
     let cut = |a: u32, b: u32| {
         TimeMap::build(
             &Trim::default(),

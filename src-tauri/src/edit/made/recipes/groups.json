@@ -1,0 +1,8 @@
+[
+  { "key": "changes", "name": "Changes" },
+  { "key": "stage", "name": "Stage" },
+  { "key": "print", "name": "Print" },
+  { "key": "glass", "name": "Glass" },
+  { "key": "space", "name": "Space" },
+  { "key": "type", "name": "Type" }
+]

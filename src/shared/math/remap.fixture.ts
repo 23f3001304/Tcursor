@@ -51,6 +51,7 @@ export const emptyDoc = (): EditDoc => ({
   speed: [],
   layout: [],
   effects: [],
+  looks: [],
   camera_moves: [],
   aspect: "16:9" as EditDoc["aspect"],
   settings: {} as EditDoc["settings"],

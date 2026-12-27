@@ -15,11 +15,3 @@ export const TimeArt: ({ of }: { of: TimeThing }) => JSX.Element
 ```
 
 The art is drawn by CSS. Only speed has a word on it ("2x").
-
-## Named
-
-```tsx
-export const Named: ({ art, name }) => JSX.Element
-```
-
-Art with a name under it, the content of a card.

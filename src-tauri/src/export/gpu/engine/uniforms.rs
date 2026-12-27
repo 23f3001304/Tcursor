@@ -74,11 +74,16 @@ impl Uniforms {
             weight: [
                 f.clip.map_or(1.0, |o| o.live.clamp(0.0, 1.0)),
                 f.span.map_or(1.0, |o| o.live.clamp(0.0, 1.0)),
-                0.0,
-                0.0,
+                w,
+                h,
             ],
             foot: [live_foot[0], live_foot[1], span_foot[0], span_foot[1]],
-            cam_foot: [cam_foot[0], cam_foot[1], 0.0, 0.0],
+            cam_foot: [
+                cam_foot[0],
+                cam_foot[1],
+                if f.looks.is_some() { 1.0 } else { 0.0 },
+                0.0,
+            ],
             screen_k: f.screen.matrix.decode(),
             cam_k: wc.matrix.decode(),
         }

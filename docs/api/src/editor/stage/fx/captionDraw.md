@@ -4,7 +4,7 @@ The preview's caption BLIT: the TS mirror of Rust `export::fx::caption::captiond
 
 Split out of `captionPreview.ts` in the M5 look pass, along the same line the Rust side already drew: `captionlayout` decides where and how far in, `captiondraw` decides how the pixels land. Keeping the two mirrors one-to-one is what lets a reviewer read the Rust file and the TS file side by side, and it put both back inside the 200-line budget.
 
-This is the one deliberate departure from the "export is the reference, route preview frames through Rust" rule: a backend PNG per frame would make captions lag by a full IPC round trip during playback, which is the one thing a caption must never do. While the playhead rests, `useExactFrame` still paints the export's real frame over the whole composite, so the resting image remains the export's own.
+This is the one deliberate departure from the "export is the reference, route preview frames through Rust" rule: a backend PNG per frame would make captions lag by a full IPC round trip during playback, which is the one thing a caption must never do. Whenever the engine has its own picture for the moment (`useEnginePicture`), that is shown instead, so this draw is only what stands in until it arrives.
 
 ## drawCaptions
 
@@ -43,7 +43,7 @@ Draw the caption covering `t` onto the preview canvas - the mirror of Rust `capt
 
 ### Used by
 
-- `src/editor/hooks/stage/compositeFrame.ts` - one call per tick, after the FX overlay blit and before `useExactFrame`'s held export frame.
+- `src/editor/hooks/stage/compositeFrame.ts` - one call per tick, after the FX overlay blit, on ticks where the engine has no picture.
 
 ### Private helpers (all called only by `drawCaptions`)
 

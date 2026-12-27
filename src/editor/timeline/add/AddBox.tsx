@@ -1,12 +1,14 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { IconChevronRight } from "@tabler/icons-react";
 import { NONE, QUICK, SOFT } from "../../controls/springs";
 import { placeBox } from "../../menu/place";
 import type { ShellProps } from "../../shell/shellProps";
 import { clock } from "../../util/clock";
-import { thingsFor, type Thing } from "../model/things";
+import { ThingArt, useStills } from "../../panels/effects/gallery/ThingArt";
+import { EVERY_LOOK, wantsWords } from "../model/lookThings";
+import { keyOf, thingsFor, type Thing } from "../model/things";
 import type { AddAt } from "../useLineUi";
-import { Art } from "./Art";
 import { findThings } from "./findThings";
 import { Pulled } from "./Pulled";
 import { useCarry } from "./useCarry";
@@ -28,11 +30,17 @@ function Box({ p, at }: { p: ShellProps; at: AddAt }) {
   const [query, setQuery] = useState("");
   const [lit, setLit] = useState(-1);
   const [pos, setPos] = useState({ left: at.x, top: at.y, origin: "0 100%" });
-  const all = useMemo(() => findThings(thingsFor(p.hasWebcam), query), [p.hasWebcam, query]);
+  const [tall, setTall] = useState<number>();
+  const pics = useStills(p);
+  const all = useMemo(() => {
+    const more = query.trim() ? EVERY_LOOK : [];
+    return findThings([...thingsFor(p.hasWebcam), ...more], query);
+  }, [p.hasWebcam, query]);
 
   useLayoutEffect(() => {
     const b = box.current!;
     setPos(placeBox(at, { w: b.offsetWidth, h: b.offsetHeight }, { w: innerWidth, h: innerHeight }));
+    setTall(b.offsetHeight);
     field.current!.focus({ preventScroll: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -42,7 +50,7 @@ function Box({ p, at }: { p: ShellProps; at: AddAt }) {
     p.lineUi.closeAdd();
   };
   const made = (thing: Thing, ids: readonly string[]) => {
-    if (ids.length && thing.kind === "text") p.focusWords();
+    if (ids.length && wantsWords(thing)) p.focusWords();
   };
   const add = async (thing: Thing) => {
     if (done.current) return;
@@ -74,7 +82,7 @@ function Box({ p, at }: { p: ShellProps; at: AddAt }) {
         className={`e-menu e-add${carry.pulled ? " gone" : ""}`}
         role="dialog"
         aria-label="Add"
-        style={{ left: pos.left, top: pos.top, transformOrigin: pos.origin }}
+        style={{ left: pos.left, top: pos.top, maxHeight: tall, transformOrigin: pos.origin }}
         initial={still ? false : { opacity: 0, scale: 0.88, filter: "blur(8px)" }}
         animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
         exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.1 } }}
@@ -103,7 +111,7 @@ function Box({ p, at }: { p: ShellProps; at: AddAt }) {
         >
           {all.map((t, k) => (
             <motion.button
-              key={t.id}
+              key={keyOf(t)}
               type="button"
               className={`e-thing${k === lit ? " lit" : ""}`}
               variants={TILE}
@@ -111,15 +119,27 @@ function Box({ p, at }: { p: ShellProps; at: AddAt }) {
               onClick={() => void add(t)}
               {...carry.bind(t)}
             >
-              <Art of={t.id} />
+              <ThingArt of={t} pics={pics} />
               <strong>{t.name}</strong>
               <small>{t.hint}</small>
             </motion.button>
           ))}
           {!all.length && <p>Nothing by that name</p>}
         </motion.div>
+        <button
+          type="button"
+          className="e-shelf-all"
+          onClick={() => {
+            shut();
+            if (at.t !== undefined) p.onSeek(at.t);
+            p.picks.openSection("effects");
+          }}
+        >
+          All effects
+          <IconChevronRight size={13} stroke={2.2} />
+        </button>
       </motion.div>
-      <Pulled carry={carry} art={(t) => <Art of={t.id} />} />
+      <Pulled carry={carry} art={(t) => <ThingArt of={t} pics={pics} />} />
     </>
   );
 }

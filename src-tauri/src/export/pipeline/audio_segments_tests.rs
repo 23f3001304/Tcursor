@@ -95,7 +95,7 @@ fn a_reordered_map_trims_audio_in_output_order_and_never_asks_for_a_negative_sta
     assert_eq!(
         got,
         vec![
-            (5.5, 7.45, 0.5),
+            (5.5, 7.5, 0.5),
             (7.5, 8.5, 1.0),
             (0.0, 0.5, 1.0),
             (1.5, 2.0, 1.0),

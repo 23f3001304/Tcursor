@@ -1,0 +1,117 @@
+use super::{Block, BlockKind};
+use crate::ai::director::draft::time;
+use crate::edit::look::Look;
+use crate::edit::made::{recipes, Made};
+use crate::edit::model::{EffectKind, EffectRegion};
+use serde::Serialize;
+
+pub fn name_of(v: &impl Serialize) -> String {
+    let v = serde_json::to_value(v).unwrap_or_default();
+    v.as_str().unwrap_or_default().to_string()
+}
+
+pub fn num(v: f32) -> String {
+    let s = format!("{v:.2}");
+    s.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+pub fn area(r: &[f32; 4]) -> String {
+    format!(
+        "[{}, {}, {}, {}]",
+        num(r[0]),
+        num(r[1]),
+        num(r[2]),
+        num(r[3])
+    )
+}
+
+pub fn mark_name(kind: EffectKind) -> &'static str {
+    match kind {
+        EffectKind::Spotlight => "Spotlight",
+        EffectKind::Blur => "Blur",
+        EffectKind::Pixelate => "Pixelate",
+        EffectKind::Highlight => "Highlight",
+    }
+}
+
+pub fn mark_more(e: &EffectRegion) -> String {
+    match &e.rect {
+        Some(r) => format!("box {}", area(r)),
+        None => "follows the pointer".into(),
+    }
+}
+
+pub fn look_more(k: &Look) -> String {
+    let mut out = vec![format!("strength {}", num(k.strength))];
+    if !k.set.is_empty() {
+        out.push(format!(
+            "set {}",
+            serde_json::to_string(&k.set).unwrap_or_default()
+        ));
+    }
+    if let Some(r) = &k.rect {
+        out.push(format!("box {}", area(r)));
+    }
+    if !k.parts.is_empty() {
+        out.push(format!("{} parts", k.parts.len()));
+    }
+    if !k.stills.is_empty() {
+        let at: Vec<String> = k.stills.iter().map(|&t| time::say(t)).collect();
+        out.push(format!("moments {}", at.join(", ")));
+    }
+    out.join(", ")
+}
+
+// What a free text or a written effect tells about itself: the op it belongs to, its name and the rest.
+pub fn own(k: &Look) -> Option<(&'static str, String, String)> {
+    if let Some(w) = k.words.as_deref() {
+        let mut rest = serde_json::to_value(w).unwrap_or_default();
+        rest.as_object_mut().map(|o| o.remove("text"));
+        let mut more = format!("words {rest}");
+        if let Some(m) = k.made.as_deref() {
+            more += &format!(", made {}, {}", brief(m), look_more(k));
+        }
+        return Some(("text", w.text.clone(), more));
+    }
+    let m = k.made.as_deref()?;
+    let name = if m.name.is_empty() {
+        "Own effect".into()
+    } else {
+        m.name.clone()
+    };
+    Some((
+        "effect",
+        name,
+        format!("made {}, {}", brief(m), look_more(k)),
+    ))
+}
+
+// A ready-made effect that nobody has changed is said with its key, any other one with all it consists of.
+pub fn brief(m: &Made) -> String {
+    if recipes::named(&m.like).is_some_and(|r| r.made == *m) {
+        return format!("{{\"like\": \"{}\"}}", m.like);
+    }
+    serde_json::to_string(m).unwrap_or_default()
+}
+
+// One line for the model: what it is, its id, when, and what matters about it.
+pub fn line(b: &Block) -> String {
+    let when = match b.kind {
+        BlockKind::Camera => time::say(b.from),
+        // Only what is on all the time has no end.
+        BlockKind::Look if b.to == 0 => "whole video".into(),
+        _ => time::say_span(b.from, b.to),
+    };
+    let name = match b.kind {
+        BlockKind::Text | BlockKind::Caption => format!(" \"{}\"", b.name),
+        BlockKind::Look if b.op() == "text" => format!(" \"{}\"", b.name),
+        BlockKind::Cut | BlockKind::Clip | BlockKind::Camera => String::new(),
+        _ => format!(" {}", b.name),
+    };
+    let more = if b.more.is_empty() {
+        String::new()
+    } else {
+        format!(", {}", b.more)
+    };
+    format!("{} {}{name}: {when}{more}", b.op(), b.id)
+}

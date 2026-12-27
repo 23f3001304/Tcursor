@@ -10,6 +10,7 @@ export interface MenuRow {
   off?: boolean;
   picture?: string;
   sub?: MenuItem[];
+  rest?: MenuRow[];
   run?: () => void;
 }
 
@@ -45,8 +46,7 @@ export function searchMenu(items: MenuItem[], query: string): MenuRow[] {
   const hit = (text: string) => words.every((w) => text.toLowerCase().includes(w));
   return items.filter(isRow).flatMap((i) => {
     if (!i.sub) return hit(i.label) ? [i] : [];
-    return i.sub
-      .filter(isRow)
+    return [...i.sub.filter(isRow), ...(i.rest ?? [])]
       .filter((s) => hit(`${i.label} ${s.label} ${s.more ?? ""}`))
       .map((s) => ({
         ...s,

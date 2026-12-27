@@ -44,7 +44,7 @@ pub fn cursor_sprites(
     }
     let busy_frames = pack::busy_frames(pack_id)
         .iter()
-        .filter_map(|png| sprite_dto(CursorType::Busy, png, (0.5, 0.5), dark))
+        .filter_map(|(png, hot)| sprite_dto(CursorType::Busy, png, *hot, dark))
         .collect();
     Ok(CursorPackDto {
         sprites,
@@ -87,18 +87,22 @@ pub async fn cursor_kinds(
     tauri::async_runtime::spawn_blocking(move || {
         with_warm_app(&app, &folder, |c, paths| {
             let off = c.renderer.events_ms() as i64 - c.meta.video_start as i64;
-            Ok(CursorTrack::load(&paths.cursor())
-                .samples
-                .iter()
-                .filter_map(|&(et, kind)| {
-                    let t = et as i64 + off;
-                    (t >= 0).then_some(CursorKindSample { t: t as u32, kind })
-                })
-                .collect())
+            Ok(on_the_output(&CursorTrack::load(&paths.cursor()), off))
         })
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+fn on_the_output(track: &CursorTrack, off: i64) -> Vec<CursorKindSample> {
+    let before = track.samples.partition_point(|s| s.0 as i64 + off < 0);
+    track.samples[before.saturating_sub(1)..]
+        .iter()
+        .map(|&(et, kind)| CursorKindSample {
+            t: (et as i64 + off).max(0) as u32,
+            kind,
+        })
+        .collect()
 }
 
 #[derive(serde::Serialize)]
@@ -192,6 +196,30 @@ mod tests {
         let _ = std::fs::remove_file(paths.sync());
         assert_eq!(output_offset(&paths), 0);
         let _ = std::fs::remove_dir_all(&paths.folder);
+    }
+
+    #[test]
+    fn the_shape_held_when_the_video_starts_is_kept_from_before_it() {
+        let track = CursorTrack {
+            samples: vec![
+                (0, CursorType::Hand),
+                (40, CursorType::IBeam),
+                (900, CursorType::Arrow),
+            ],
+        };
+        let shown = |off| -> Vec<(u32, CursorType)> {
+            on_the_output(&track, off)
+                .iter()
+                .map(|s| (s.t, s.kind))
+                .collect()
+        };
+        assert_eq!(
+            shown(-100),
+            [(0, CursorType::IBeam), (800, CursorType::Arrow)]
+        );
+        assert_eq!(shown(0).len(), 3);
+        assert_eq!(shown(50)[0], (50, CursorType::Hand));
+        assert!(on_the_output(&CursorTrack::default(), -5).is_empty());
     }
 
     #[test]

@@ -1,6 +1,7 @@
 import type { MouseEvent } from "react";
 import type { StageProps } from "../stageProps";
 import { maskFrameAt } from "../mask/maskFrame";
+import type { WordBox } from "../words/useWordBoxes";
 import { thingAt, type PicturePress } from "./thingAt";
 
 export function usePicturePress(
@@ -10,6 +11,7 @@ export function usePicturePress(
     canvasH: number;
     tOut: number;
     arranging: boolean;
+    words: readonly WordBox[];
     aimUnder: (clientX: number, clientY: number) => [number, number] | null;
   },
 ) {
@@ -22,6 +24,8 @@ export function usePicturePress(
         captions: p.captions,
         capStyle: p.capStyle,
         effects: p.effects,
+        looks: p.looks,
+        words: s.words,
         accent: p.accent,
         frame: maskFrameAt(p, t, w, h, null),
         w,

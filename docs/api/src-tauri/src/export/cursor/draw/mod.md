@@ -18,6 +18,10 @@ Submodule (`cursor/draw/cursordraw.rs`). Click bounce, cursor size, and the stam
 
 Submodule (`cursor/draw/cursormorph.rs`). Cross-fading one cursor STATE into the next, for a `material: "glass"` pack only - the arrow does not cut to the I-beam, it dissolves through a moving box between the two poses. Key items: `morph_box`, `MorphState` - full per-symbol docs in `cursor/draw/cursormorph.md`.
 
+## face
+
+Submodule (`cursor/draw/face.rs`). The picture of a shape at one instant, and the short hand-over from one shape to the next. Key items: `Face`, `face`, `Share`, `shares` (`face.md`).
+
 ## sprite
 
 Submodule (`cursor/draw/sprite.rs`). The decoded sprite and its filtered sampling: `Art`, `CursorSprite`, `decode_sprite` (`sprite.md`).

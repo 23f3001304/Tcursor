@@ -1,4 +1,4 @@
-import type { Caption, EditDoc } from "../edit";
+import type { Caption, EditDoc, Look } from "../edit";
 import { outDurMs, outOf, type TimeMap } from "./remap";
 
 export function outSpans(m: TimeMap, start: number, end: number): [number, number][] {
@@ -32,6 +32,21 @@ function wordsIn(map: TimeMap, c: Caption, [from, to]: [number, number], only: b
     .reverse();
 }
 
+// INVARIANT: pieces that touch on the output clock stay one block. A cut inside a look would
+// otherwise play its entrance a second time.
+function looksOn(map: TimeMap, looks: readonly Look[]): Look[] {
+  return looks.flatMap((k) => {
+    const spans = k.whole ? [[0, outDurMs(map)]] : outSpans(map, k.start_ms, k.end_ms);
+    const joined: [number, number][] = [];
+    for (const [s, e] of [...spans].sort((a, b) => a[0] - b[0])) {
+      const last = joined[joined.length - 1];
+      if (last && s <= last[1] + 1) last[1] = Math.max(last[1], e);
+      else joined.push([s, e]);
+    }
+    return joined.map(([start_ms, end_ms]) => ({ ...k, start_ms, end_ms }));
+  });
+}
+
 export function remapDoc(doc: EditDoc, map: TimeMap): EditDoc {
   const moved = <T extends { start_ms: number; end_ms: number }>(list: T[]): T[] =>
     list.flatMap((r) =>
@@ -42,6 +57,7 @@ export function remapDoc(doc: EditDoc, map: TimeMap): EditDoc {
     zooms: moved(doc.zooms),
     layout: moved(doc.layout),
     effects: moved(doc.effects),
+    looks: looksOn(map, doc.looks ?? []),
     texts: moved(doc.texts),
     captions: doc.captions.flatMap((c) => {
       const pieces = outSpans(map, c.start_ms, c.end_ms);

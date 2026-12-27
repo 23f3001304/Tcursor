@@ -1,0 +1,58 @@
+use super::*;
+use crate::edit::made::{self, Made};
+use crate::edit::words::{self, Words};
+use serde_json::Value;
+
+fn examples(about: &str) -> Vec<Value> {
+    let lines = part(about).unwrap().lines().filter(|l| l.starts_with('{'));
+    lines
+        .map(|l| serde_json::from_str(l).unwrap_or_else(|e| panic!("{l}: {e}")))
+        .collect()
+}
+
+#[test]
+fn every_example_works_as_it_is_written() {
+    for about in ["text", "movement", "texture"] {
+        let all = examples(about);
+        assert!(all.len() > 3, "{about}");
+        for v in all {
+            words::patched(&Words::default(), &v).unwrap_or_else(|e| panic!("{about}: {v}: {e}"));
+        }
+    }
+    let all = examples("effects");
+    assert!(all.len() > 3);
+    for v in all {
+        let m = made::patched(&Made::default(), &v).unwrap_or_else(|e| panic!("{v}: {e}"));
+        assert!(!m.parts.is_empty() && !m.name.is_empty());
+    }
+}
+
+#[test]
+fn every_part_can_be_paid_for_and_keeps_the_house_rules() {
+    for about in TOPICS {
+        let text = part(about).unwrap();
+        assert!(
+            text.is_ascii() && text.len() < 6_500,
+            "{about}: {}",
+            text.len()
+        );
+        assert!(text.starts_with(&format!("# {about}")));
+    }
+    assert!(part("nothing").is_none());
+}
+
+// The names are written by hand in the guide, so a new or a renamed one must be noticed here.
+#[test]
+fn every_function_and_every_name_is_explained() {
+    use crate::export::looks::core::formula::fun::{FUNS, PICTURE};
+    let text = part("formulas").unwrap();
+    let same = ["atan2", "lerp"];
+    for (name, ..) in FUNS.iter().chain(&PICTURE) {
+        let known = same.contains(name) || text.contains(&format!("{name}("));
+        assert!(known || text.contains(&format!("{name},")), "{name}");
+    }
+    let text = part("effects").unwrap();
+    for name in made::names::EVERY.iter().chain(&made::names::POINT) {
+        assert!(text.contains(&format!("`{name}`")), "{name}");
+    }
+}

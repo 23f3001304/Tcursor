@@ -1,8 +1,10 @@
 use super::{FramePose, FrameRenderer};
 use crate::export::camera::CameraSim;
 use crate::export::coordmap::to_panel;
+use crate::export::cursor::cursorset::frame_placement;
 use crate::export::fx::fx_state;
 use crate::export::scene::{posed_camera, shown_zoom};
+use crate::export::types::FramePoint;
 
 impl FrameRenderer {
     pub fn reset_camera(&mut self) {
@@ -10,17 +12,13 @@ impl FrameRenderer {
             CameraSim::new(self.layout.out_w, self.layout.out_h),
             fx_state::SpotlightSim::new(),
         );
-        self.cursor.reset();
-        if let Some(cp) = &mut self.cprep {
-            cp.recent.clear();
-        }
+        self.snap_cursor();
     }
 
     pub fn snap_cursor(&mut self) {
         self.cursor.reset();
-        if let Some(cp) = &mut self.cprep {
-            cp.recent.clear();
-        }
+        self.looks.jump();
+        self.trail.clear();
     }
 
     pub fn step_camera(&mut self, t_clip_abs: u64, t_out: u32, dt_ms: f32) -> FramePose {
@@ -45,7 +43,22 @@ impl FrameRenderer {
             ow,
             oh,
         );
+        if let Some(p) = frame_placement(
+            cur,
+            cam,
+            self.layout.out_w,
+            self.layout.out_h,
+            &scene.screen,
+            self.inset_w(),
+        ) {
+            self.trail.reach(out_t, p.pos);
+        }
         let clip_mix = self.clip_mix.at(out_t);
+        let was = self.looks.was();
+        let r = scene.screen.rect;
+        let (w, h) = (r.w.max(1.0), r.h.max(1.0));
+        let share = [(cur.x - r.x) / w, (cur.y - r.y) / h];
+        let [x, y] = self.looks.step(share, (cam, cur), dt_ms);
         FramePose {
             ev_t,
             out_t,
@@ -55,6 +68,15 @@ impl FrameRenderer {
             mix,
             hold,
             clip_mix,
+            tilt_deg: self.cursor.tilt_deg(),
+            trail: self.trail.clone(),
+            follow: FramePoint {
+                x: r.x + x * w,
+                y: r.y + y * h,
+            },
+            was,
+            dt_ms,
+            cut: None,
         }
     }
 
@@ -69,16 +91,19 @@ impl FrameRenderer {
     ) -> Option<FramePose> {
         let snaps = self.map.plan_boundaries(fps);
         self.clip_mix.resolve(&self.map, fps);
+        self.place_clicks(video_start, fps, plan, &snaps);
         let ms = |k: u64| k * 1000 / fps;
         for k in 0..plan.first().copied().unwrap_or(0) {
             self.step_camera(video_start + ms(k), 0, dt_ms);
         }
-        let mut last = None;
+        let (mut last, mut cut): (Option<FramePose>, _) = (None, None);
         for (j, &k) in plan.iter().enumerate().take(last_j.saturating_add(1)) {
             if snaps.binary_search(&j).is_ok() {
                 self.snap_cursor();
             }
-            let pose = self.step_camera(video_start + ms(k), ms(j as u64) as u32, dt_ms);
+            let mut pose = self.step_camera(video_start + ms(k), ms(j as u64) as u32, dt_ms);
+            cut = self.looks.leaves(pose.out_t, last.as_ref(), cut);
+            pose.cut = cut.clone();
             let go = f(self, j, k, &pose);
             last = Some(pose);
             if !go {

@@ -5,6 +5,7 @@ import { fitIn, neighbours } from "../../timeline/model/place";
 const LISTS = [
   "zooms",
   "effects",
+  "looks",
   "layout",
   "camera_moves",
   "cuts",

@@ -1,15 +1,18 @@
 mod lane;
+pub mod looks;
 mod overlay;
 mod planes;
 pub mod readback;
 mod uniforms;
 
 use self::lane::{Lane, Rows};
+use self::looks::LookPass;
 use self::overlay::OverlayPass;
 use self::planes::{Mipper, Planes};
 use self::readback::{target, Packer};
 use self::uniforms::Uniforms;
 use crate::export::fx::fx_gpu::FxPass;
+use crate::export::fx::fx_state::FxState;
 use crate::export::gpu::device::{
     bind, buffer_entry, draw_pipeline, layout, linear_sampler, pass, sampler_entry, shared_device,
     tex_entry, texture, FORMAT,
@@ -41,6 +44,7 @@ pub struct GpuEngine {
     overlay: OverlayPass,
     frames: [wgpu::TextureView; 2],
     packers: [Option<Packer>; 2],
+    looks: Option<LookPass>,
 }
 
 impl GpuEngine {
@@ -75,6 +79,7 @@ impl GpuEngine {
             overlay: OverlayPass::new(&device, (ow, oh)),
             frames: [target(&device, (ow, oh)), target(&device, (ow, oh))],
             packers: [None, None],
+            looks: None,
             dims: (ow, oh),
             layout,
             pipeline,
@@ -91,14 +96,15 @@ impl GpuEngine {
         }
     }
 
-    fn load(&mut self, enc: &mut wgpu::CommandEncoder, f: &FrameIn, u: &Uniforms) {
+    fn load(&mut self, enc: &mut wgpu::CommandEncoder, f: &FrameIn, u: &Uniforms, least: u32) {
         let dims = (f.screen.w, f.screen.h);
-        let mut wanted = vec![(LIVE, dims, f.screen.px, u.live_levels())];
+        let live = u.live_levels().max(least);
+        let mut wanted = vec![(LIVE, dims, f.screen.px, live)];
         if let Some(o) = f.clip.filter(|o| o.live < 0.999) {
-            wanted.push((CLIP, dims, o.px, u.live_levels()));
+            wanted.push((CLIP, dims, o.px, live));
         }
         if let Some(o) = f.span.filter(|o| o.live < 0.999) {
-            wanted.push((SPAN, dims, o.px, u.span_levels()));
+            wanted.push((SPAN, dims, o.px, u.span_levels().max(least)));
         }
         if let Some(c) = f.webcam.filter(|_| u.shape[3] > 0.001) {
             wanted.push((CAM, (c.w, c.h), c.px, u.cam_levels()));
@@ -118,54 +124,90 @@ impl GpuEngine {
             .write_buffer(&self.ubuf, 0, bytemuck::bytes_of(u));
     }
 
-    fn bindings(&mut self) {
-        if self.bind.is_some() {
-            return;
-        }
-        let mut r = vec![wgpu::BindingResource::TextureView(&self.bg_view)];
-        for p in &self.pictures {
+    fn binding(
+        &self,
+        bg: &wgpu::TextureView,
+        live: &Planes,
+        numbers: &wgpu::Buffer,
+    ) -> wgpu::BindGroup {
+        let mut r = vec![wgpu::BindingResource::TextureView(bg)];
+        r.extend(live.views().map(wgpu::BindingResource::TextureView));
+        for p in &self.pictures[1..] {
             r.extend(p.views().map(wgpu::BindingResource::TextureView));
         }
         r.push(wgpu::BindingResource::Sampler(&self.sampler));
-        r.push(self.ubuf.as_entire_binding());
-        self.bind = Some(bind(&self.device, &self.layout, r));
+        r.push(numbers.as_entire_binding());
+        bind(&self.device, &self.layout, r)
+    }
+
+    fn bindings(&mut self) {
+        if self.bind.is_none() {
+            self.bind = Some(self.binding(&self.bg_view, &self.pictures[LIVE], &self.ubuf));
+        }
+    }
+
+    fn compose(
+        &self,
+        enc: &mut wgpu::CommandEncoder,
+        with: &wgpu::BindGroup,
+        onto: &wgpu::TextureView,
+    ) {
+        let mut p = pass(enc, "composite", onto, false);
+        p.set_pipeline(&self.pipeline);
+        p.set_bind_group(0, with, &[]);
+        p.draw(0..3, 0..1);
+    }
+
+    // Runs the clip's own effects from one of the two frames to the other. Says where it ended.
+    fn older(&self, enc: &mut wgpu::CommandEncoder, mut last: usize, states: &[FxState]) -> usize {
+        for state in states {
+            let (on, to) = (&self.frames[last], &self.frames[1 - last]);
+            self.fx.encode(enc, on, to, self.dims, state);
+            last = 1 - last;
+        }
+        last
+    }
+
+    fn sent(&mut self) {
+        self.pictures.iter_mut().for_each(Planes::sent);
+        self.bg_lane.sent();
     }
 }
 
 impl FrameEngine for GpuEngine {
     fn render(&mut self, f: &FrameIn, want: Pixels) -> anyhow::Result<Rendered> {
-        let u = Uniforms::of(f, self.dims.0, self.dims.1);
         let mut enc = self.device.create_command_encoder(&Default::default());
-        self.load(&mut enc, f, &u);
-        self.bindings();
-        {
-            let mut p = pass(&mut enc, "composite", &self.frames[0], false);
-            p.set_pipeline(&self.pipeline);
-            p.set_bind_group(0, self.bind.as_ref().expect("bound above"), &[]);
-            p.draw(0..3, 0..1);
-        }
-        let mut last = 0;
-        for state in f.fx {
-            let (on, to) = (&self.frames[last], &self.frames[1 - last]);
-            self.fx.encode(&mut enc, on, to, self.dims, state);
-            last = 1 - last;
-        }
-        self.overlay.draw(
-            &self.device,
-            &self.queue,
-            &mut enc,
-            &self.frames[last],
-            f.layers,
-        );
+        let last = match &f.looks {
+            Some(l) => self.with_looks(&mut enc, f, l),
+            None => {
+                let u = Uniforms::of(f, self.dims.0, self.dims.1);
+                self.load(&mut enc, f, &u, 1);
+                self.bindings();
+                self.overlay
+                    .load(&self.device, &self.queue, f.layers, false);
+                let with = self.bind.as_ref().expect("bound above");
+                self.compose(&mut enc, with, &self.frames[0]);
+                self.older(&mut enc, 0, f.fx)
+            }
+        };
+        let hand = !f.looks.is_some_and(|l| l.plan.hand);
+        let onto = &self.frames[last];
+        self.overlay.draw(&mut enc, onto, f.layers, [true, hand]);
         if self.packers[last].as_ref().map(Packer::want) != Some(want) {
             let p = Packer::new(&self.device, &self.frames[last], self.dims, want);
             self.packers[last] = Some(p);
         }
         let packer = self.packers[last].as_ref().expect("made above");
         let pending = packer.submit(&self.device, &self.queue, enc)?;
-        self.pictures.iter_mut().for_each(Planes::sent);
-        self.bg_lane.sent();
+        self.sent();
         Ok(Rendered::Gpu(pending))
+    }
+
+    fn hold(&mut self, f: &FrameIn) -> anyhow::Result<()> {
+        if let Some(l) = &f.looks {
+            self.hold_look(f, l);
+        }
+        Ok(())
     }
 }
 

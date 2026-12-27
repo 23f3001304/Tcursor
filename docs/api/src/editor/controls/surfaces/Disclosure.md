@@ -29,10 +29,11 @@ Stores open and tells a mounted row with that id to open. It is how the Ask box 
 ## Disclosure
 
 ```tsx
-export function Disclosure({ id, label = "Fine-tune", start = false, children }): JSX.Element
+export function Disclosure({ id, label = "Fine-tune", start = false, note, children }): JSX.Element
 ```
 
 - Pages keep their open state apart by `id`. `start` is the state before the user has chosen.
+- `note` is a quiet word at the end of the row, for what is in use inside.
 - While closed the children are not in the tree, so they take no Tab stop.
 - After opening, the row is scrolled to the top.
 - Under reduced motion it opens at once.

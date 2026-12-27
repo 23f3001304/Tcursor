@@ -45,3 +45,40 @@
 .e-words button { height: 28px; max-width: 100%; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; border-radius: var(--e-r-sm);
   background: var(--e-fill); box-shadow: var(--e-lift); color: var(--e-fg); font-size: 13px; line-height: 20px; }
 .e-words button:hover { background: var(--e-fill-2); }
+
+/* The page of a picked effect. A choice carries its name inside, like a slider does. */
+.e-worded { display: grid; gap: 4px; color: var(--e-mut); font-size: 12px; line-height: 16px; }
+.e-choice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; min-height: 36px; padding: 5px 5px 5px 12px; border-radius: var(--e-r); background: var(--e-well); box-shadow: var(--e-well-edge); }
+.e-choice > span { flex: none; }
+.e-choice .e-segmented { min-width: 0; margin-left: auto; padding: 0; background: none; box-shadow: none; }
+.e-item .e-colors { flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; padding-block: 6px; }
+.e-item .e-colors > span:first-child { flex: 1 0 auto; }
+
+.e-parts { display: flex; flex-wrap: wrap; gap: 8px; }
+.e-parts > span { display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 2px 0 10px; border-radius: var(--e-r-sm); background: var(--e-fill); box-shadow: var(--e-lift); font-size: 13px; }
+.e-parts button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--e-r-xs); background: none; color: var(--e-mut); }
+.e-parts button:hover { background: var(--e-fill-2); color: var(--e-fg); }
+
+.e-moments { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.e-moments > span { position: relative; display: grid; gap: 4px; text-align: center; }
+.e-moments .pic, .e-moments .add { display: grid; place-items: center; width: 100%; height: 36px; padding: 0; border: 0; border-radius: var(--e-r-sm); background: var(--e-fill) center / cover; box-shadow: 0 0 0 1px var(--e-line) inset; color: var(--e-mut); }
+.e-moments .add { background: none; border: 1.5px dashed var(--e-line-strong); box-shadow: none; }
+.e-moments .add:hover { background: var(--e-fill); color: var(--e-fg); }
+.e-moments .off { position: absolute; right: 2px; top: 2px; display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 9px; background: rgb(16 18 24 / .78); color: var(--e-on-fill); }
+.e-moments small { font-size: 12px; line-height: 16px; color: var(--e-mut); }
+
+.e-picks { display: grid; gap: 4px; }
+.e-picks button { display: flex; align-items: center; gap: 8px; min-width: 0; height: 36px; padding: 0 12px; border: 0; border-radius: var(--e-r); background: var(--e-fill); color: var(--e-fg); font: inherit; text-align: left; }
+.e-picks button:hover { background: var(--e-fill-2); }
+.e-picks span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.e-picks small { font-size: 12px; color: var(--e-mut); }
+
+/* The line that asks for something in words, on the page of a picked thing and with your own effects. */
+.e-describe { position: relative; display: flex; align-items: center; height: 36px; padding: 0 4px 0 12px; border-radius: var(--e-r); background: var(--e-well); box-shadow: var(--e-well-edge); color: var(--e-mut); }
+.e-describe:focus-within { outline: 2px solid var(--e-primary); outline-offset: -1px; }
+.e-describe > svg { flex: none; }
+.e-describe .e-input { flex: 1; min-width: 0; height: 100%; padding: 0 8px; background: none; box-shadow: none; outline: 0; text-overflow: ellipsis; }
+.e-describe .e-input:is(:focus, :focus-visible) { outline: 0; box-shadow: none; }
+.e-describe .e-btn { flex: none; min-width: 28px; height: 28px; border-radius: var(--e-r-sm); }
+.e-describe.busy > svg { animation: e-thinks 1.6s ease-in-out infinite; }
+@keyframes e-thinks { 50% { opacity: .35; } }

@@ -1,0 +1,378 @@
+[
+ {
+  "key": "clean",
+  "name": "Clean",
+  "say": "Light letters with a soft shadow.",
+  "words": {}
+ },
+ {
+  "key": "ink",
+  "name": "Ink",
+  "say": "Dark letters for light pictures.",
+  "words": {
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   }
+  }
+ },
+ {
+  "key": "tight",
+  "name": "Big and tight",
+  "say": "Heavy letters set close together.",
+  "words": {
+   "face": {
+    "weight": 800,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.88,
+    "size": 0.21
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "dark": 0.55,
+    "soft": 0.3
+   }
+  }
+ },
+ {
+  "key": "thin",
+  "name": "Quiet",
+  "say": "Small and light, with room around it.",
+  "words": {
+   "face": {
+    "weight": 380,
+    "width": 104,
+    "size": 0.1,
+    "leap": 1.2
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "dark": 0.5,
+    "soft": 0.35
+   }
+  }
+ },
+ {
+  "key": "tall",
+  "name": "Tall",
+  "say": "Narrow capitals that fill the width.",
+  "words": {
+   "face": {
+    "weight": 900,
+    "width": 38,
+    "case": "upper",
+    "size": 0.42,
+    "leap": 0.86,
+    "fill": true
+   },
+   "spot": {
+    "wide": 0.84
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "dark": 0.6,
+    "soft": 0.3
+   }
+  }
+ },
+ {
+  "key": "contrast",
+  "name": "Light and heavy",
+  "say": "Thin letters, and the marked words in the heaviest cut.",
+  "words": {
+   "face": {
+    "weight": 280,
+    "width": 100,
+    "size": 0.17,
+    "space": -0.01
+   },
+   "accent": {
+    "weight": 950,
+    "width": 135
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "dark": 0.55,
+    "soft": 0.3
+   }
+  }
+ },
+ {
+  "key": "poster-red",
+  "name": "Red poster",
+  "say": "Paper white on flat red.",
+  "words": {
+   "face": {
+    "weight": 850,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.86,
+    "size": 0.24
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "accent": {
+    "tones": [
+     "#17130f"
+    ]
+   },
+   "behind": {
+    "tone": "#e8432e"
+   }
+  }
+ },
+ {
+  "key": "poster-paper",
+  "name": "Paper poster",
+  "say": "Black on warm paper, the marked words in red.",
+  "words": {
+   "face": {
+    "weight": 850,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.86,
+    "size": 0.24
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "accent": {
+    "tones": [
+     "#e8432e"
+    ]
+   },
+   "behind": {
+    "tone": "#f3eee4"
+   }
+  }
+ },
+ {
+  "key": "poster-night",
+  "name": "Night poster",
+  "say": "Paper white on near black, the marked words in lime.",
+  "words": {
+   "face": {
+    "weight": 700,
+    "width": 104,
+    "space": -0.02,
+    "leap": 0.9,
+    "size": 0.22
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "accent": {
+    "tones": [
+     "#d6e264"
+    ]
+   },
+   "behind": {
+    "tone": "#17130f"
+   }
+  }
+ },
+ {
+  "key": "soft",
+  "name": "Soft",
+  "say": "Round letters in sand on deep blue.",
+  "words": {
+   "face": {
+    "weight": 900,
+    "width": 118,
+    "round": 1,
+    "space": -0.02,
+    "leap": 0.9,
+    "size": 0.24
+   },
+   "ink": {
+    "tones": [
+     "#f7c59f"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "tone": "#1d3354"
+   }
+  }
+ },
+ {
+  "key": "labels",
+  "name": "Labels",
+  "say": "Every line on its own strip of colour.",
+  "words": {
+   "face": {
+    "weight": 700,
+    "width": 100,
+    "size": 0.11,
+    "leap": 1.32,
+    "space": -0.01
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "back": {
+    "kind": "line",
+    "tone": "#d6e264",
+    "alpha": 1,
+    "round": 0,
+    "pad": 0.16
+   }
+  }
+ },
+ {
+  "key": "marker",
+  "name": "Marker",
+  "say": "The marked words lie on a stroke of colour.",
+  "words": {
+   "face": {
+    "weight": 700,
+    "size": 0.14,
+    "space": -0.015
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "accent": {
+    "tones": [
+     "#17130f"
+    ]
+   },
+   "back": {
+    "kind": "accent",
+    "tone": "#d6e264",
+    "alpha": 1,
+    "round": 0.12,
+    "pad": 0.12
+   },
+   "behind": {
+    "dark": 0.5,
+    "soft": 0.3
+   }
+  }
+ },
+ {
+  "key": "machine",
+  "name": "Machine",
+  "say": "Small letters of one width, as in a terminal.",
+  "words": {
+   "face": {
+    "font": "typewriter",
+    "weight": 500,
+    "size": 0.075,
+    "side": "left"
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "back": {
+    "kind": "all",
+    "tone": "#17130f",
+    "alpha": 1,
+    "round": 0.18,
+    "pad": 0.5
+   }
+  }
+ },
+ {
+  "key": "opening",
+  "name": "Opening",
+  "say": "Huge letters, and the video is only seen inside them.",
+  "words": {
+   "face": {
+    "weight": 1000,
+    "width": 130,
+    "size": 0.62,
+    "space": -0.03
+   },
+   "spot": {
+    "wide": 0.96
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0,
+    "finish": [
+     {
+      "look": "picture",
+      "much": 1,
+      "when": "always"
+     }
+    ]
+   },
+   "behind": {
+    "tone": "#17130f"
+   }
+  }
+ },
+ {
+  "key": "outline",
+  "name": "Outline",
+  "say": "Only the rim of the letters, the marked words full.",
+  "words": {
+   "face": {
+    "weight": 800,
+    "width": 112,
+    "size": 0.22,
+    "space": -0.02
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "hollow": true,
+    "rim": 0.16,
+    "shadow": 0
+   },
+   "accent": {
+    "hollow": false
+   },
+   "behind": {
+    "dark": 0.6,
+    "soft": 0.3
+   }
+  }
+ }
+]

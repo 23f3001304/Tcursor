@@ -29,6 +29,7 @@ pub enum EditOp {
     SetZoomCamAction { id: String, action: Option<CamZoomAction> },
     SetTrim { in_ms: u32, out_ms: u32 },
     SetAspect { aspect: Aspect },
+    SetStyle { style: Value },
     AddCut { start_ms: u32, end_ms: u32 },
     SetSpeed { start_ms: u32, end_ms: u32, factor: f32 },
     AddLayoutSeg { at_ms: u32, dur_ms: u32, layout: String, transition_out_ms: Option<u32>, easing_out: Option<String> },
@@ -40,6 +41,11 @@ pub enum EditOp {
     UpdateEffect { id: String, start_ms: Option<u32>, end_ms: Option<u32>, fade_in_ms: Option<u32>, fade_out_ms: Option<u32>, mode: Option<String>, dim: Option<f32>, radius: Option<f32>, feather: Option<f32>, layer: Option<u32>,
         #[serde(default)] rect: Option<[f32; 4]>, #[serde(default)] strength: Option<f32>, #[serde(default)] roundness: Option<f32> },
     RemoveEffect { id: String },
+    AddLook { look: String, start_ms: u32, end_ms: u32, #[serde(flatten)] with: LookChange },
+    UpdateLook { id: String, #[serde(flatten)] with: LookChange },
+    RemoveLook { id: String },
+    ClearLooks,
+    AddMix { mix: String, start_ms: u32, end_ms: u32 },
     AddCameraMove { t_ms: u32, x: f32, y: f32, size: f32,
         #[serde(default)] shape: Option<String>, #[serde(default)] roundness: Option<f32> },
     UpdateCameraMove { id: String, t_ms: Option<u32>, x: Option<f32>, y: Option<f32>, size: Option<f32>, easing: Option<String>,
@@ -56,6 +62,7 @@ pub enum EditOp {
         in_ms: Option<u32>, out_ms: Option<u32>, easing: Option<String>,
         #[serde(default)] layer: Option<u32>,
     },
+    TextToFree { id: String, tone: Option<String> },
     RemoveText { id: String },
     SplitAt { at_ms: u32 },
     MoveClip { id: String, to_index: usize },
@@ -82,16 +89,19 @@ Discriminated-union command type serialized to/from the Tauri IPC channel and th
 - `SetZoomCamAction` - *set (`Some`) or clear (`None`) one zoom's webcam-on-zoom override. **Why a dedicated op rather than a field on `UpdateZoom`:** that op's "field is `None` => leave unchanged" convention cannot express "clear back to inherit the global default" without an `Option<Option<_>>`, which serializes ambiguously over IPC.*
 - `SetTrim` - *replace the trim window atomically, or shorten the clips of a split video to it (`clipops::trim`); in/out always travel together so no partial-update variant is needed.*
 - `SetAspect` - *replace the output frame aspect ratio (`EditDoc.aspect`); `FrameRenderer::new` re-resolves `Layout` from it on the next build (export or preview).*
+- `SetStyle` - *lay changes over the settings that make up the look of the video (`style.rs`); only the director sends it.*
 - `AddCut` - *append a cut segment; cut order and overlap resolution are rendering concerns, not enforced here.*
 - `SetSpeed` - *append a speed segment with the given `factor`; the id is auto-assigned and the caller controls ordering via the plan.*
 - `AddLayoutSeg` / `UpdateLayoutSeg` / `RemoveLayoutSeg` - *add/patch/remove a named-layout segment (`"screen"`, `"camera"`, `"presenter"`, ...), auto-id `l{n}`, clamped to the clip duration. Both carry the exit-transition pair as `Option`s: on `Add` they seed the segment (omitted = `NEW_LAYOUT_TRANSITION_MS`, the same value the entry gets, so a new segment is symmetric - see that const), on `Update` they follow the usual "only `Some` fields are written" rule. `easing_out` runs through `valid_easing` like every other easing setter, and defaults to `"smooth"` - again the same as the entry.*
 - `SetArrangement` / `ClearArrangement` - *set/hide a segment's panel poses, or drop the arrangement so the segment resolves from its `layout` preset again (T34); dispatched to `edit::ops::arrangement::apply_arrangement`, which documents the full semantics. Each panel field is THREE-valued on the wire - key absent = "leave this panel alone", `null` = hide it, an object = that pose - which needs `arrangement::double_option` to deserialize, because plain `Option<Option<_>>` folds `null` into the outer `None` and would make "hide" indistinguishable from "don't touch". (This is the same ambiguity `SetZoomCamAction` exists to avoid; here the three-valued shape is unavoidable because two independent panels are patched by one op, so it is handled explicitly instead.)*
+- `AddLook` / `UpdateLook` / `RemoveLook` / `ClearLooks` / `AddMix` - *effects of the catalogue; dispatched to `edit::ops::looks::apply_look` (`looks.md`).*
 - `AddEffect` / `UpdateEffect` / `RemoveEffect` - *add/patch/remove an effect region (Spotlight or a mask kind); dispatched to `edit::ops::effects::apply_effect`. `UpdateEffect` also carries a mask's `rect`, `strength` and `roundness` (all three `#[serde(default)]` - absent leaves the field unchanged); a mask ignores `mode`/`radius`, a Spotlight ignores `rect` - see `effects.md` for the clamps.*
 - `AddCameraMove` - *set the webcam PiP keyframe at `t_ms`: center `(x, y)`, `size`, and optionally `shape` (`valid_cam_shape`, default `"layout"`) and `roundness` (clamped `[0.0, 0.5]`, default `DEFAULT_CAM_ROUNDNESS`); default easing `"smooth"`; auto-id `k{n}` (max existing `k`-suffix + 1); `t_ms` clamped to `[0, dur_bound(doc)]`, `x`/`y`/`size` clamped to `[0.0, 1.0]`. **One keyframe per instant:** if a keyframe already sits within `CAM_KF_SNAP_MS` (60 ms, the panel's own snap window - `region.md`) of the clamped `t_ms`, the nearest one is updated in place - its pose always, its `shape`/`roundness` only when the op carried them, its id/easing kept - rather than a duplicate pushed. The Move-mode slider commits with whatever doc it rendered with, which can be one IPC round-trip stale, so two quick commits both saying "add" used to stack a coincident duplicate that the sampler (which prefers the LAST coincident keyframe) then showed instead of the latest value; and an add that omitted the shape used to reset a circle keyframe to `"layout"` (bug sweep 2026-09-15). `doc.camera_moves` is kept sorted by `t_ms` after every add.*
 - `UpdateCameraMove` - *partial patch by `id`; only `Some` fields are written, same clamps/validation as `AddCameraMove`; re-sorts `doc.camera_moves` by `t_ms` only when `t_ms` itself changed.*
 - `RemoveCameraMove` - *drop a keyframe by id via `retain`; unknown ids are a no-op.*
 - `AddText` / `UpdateText` / `RemoveText` - *add/patch/remove an animated text overlay (a title, lower third, stat or callout); dispatched to `edit::ops::textops::apply_text`, which documents the full validation (`textops.md`). `AddText` seeds `text`/`sub`/`size`/`pos`/`style`/`anim_in` from a fixed table keyed by `kind`; auto-id `t{n}` (max existing `t`-suffix + 1, `ids::next_text_id`), span clamped to `[0, dur_bound(doc)]`. `UpdateText`'s `sub` is double-optional on the wire the same way `SetArrangement`'s panels are (key absent = leave it, `null` = clear to `None`, a string = set it), deserialized through the same `arrangement::double_option` helper. Nothing renders `EditDoc.texts` yet - this batch only adds the ops.*
 - `SplitAt` / `MoveClip` / `UpdateClip` / `RemoveClip` - *the clip track (spec 6.6): split the recording, reorder, retime a source range and its cross-dissolve, remove; dispatched to `edit::ops::clipops::apply_clip`, which documents the full semantics (`clipops.md`). `SplitAt` materialises `doc.clips` from the trim on its first call and auto-ids every new clip `cl{n}` (`ids::next_clip_id`); `RemoveClip` never takes the list below one clip. Every one of the four is a no-op on a doc whose length cannot yet be resolved (`region::dur_bound(doc) == u32::MAX`). Nothing renders `EditDoc.clips` yet - this batch only adds the ops (Batch 4 renders them).*
+- `TextToFree` - *an older text block becomes a free text; dispatched to `edit::ops::free::text_to_free` (`free.md`).*
 - `AddCaption` / `UpdateCaption` / `RemoveCaption` / `MergeCaptions` / `SplitCaption` / `SetCaptions` / `ClearCaptions` - *the caption track (M5), dispatched in one arm to `edit::ops::captions::apply_caption`, which documents the full semantics. `SetCaptions` is the one a human never sends: the ASR pass writes the whole track through it under the doc lock (plan ADDED-8), so a transcription is one undoable step and no caption array ever travels back over IPC. The other five are the timeline lane's and the Captions panel's: a drag commits `UpdateCaption`, which also carries the text edit, and Merge/Split are the two structural edits a caption line needs that no other region has.*
 
 ### Used by

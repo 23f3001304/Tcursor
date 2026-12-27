@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import type { Clip, Cut, Speed } from "../../../shared/edit";
+import { look } from "../../../shared/looks/look.fixture";
 import { clipsFixtureMap } from "../../../shared/math/remap.fixture";
 import {
   choose,
@@ -86,6 +87,12 @@ describe("the speed page", () => {
 
 describe("the clip page", () => {
   const map = clipsFixtureMap();
+
+  it("names the effect that changes over to it, instead of a blend that would do nothing", () => {
+    open({ clips: CLIPS, looks: [look("k", "page-turn", 500, 1400)] }, ["cl0"], { map });
+    expect(text()).toContain("Page turn changes over to this clip.");
+    expect(named("Blend in")).toBeNull();
+  });
 
   it("blends a clip in, up to what the op will take", () => {
     open({ clips: CLIPS }, ["cl0"], { map });

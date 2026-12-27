@@ -66,6 +66,14 @@ pub fn draw_pipeline(device: &wgpu::Device, label: &str, source: &str, layout: &
 
 Compiles `source` into a pipeline with entry points `vs_main` and `fs_main`, no vertex buffers, one colour target.
 
+## entry_pipeline
+
+```rust
+pub fn entry_pipeline(device: &wgpu::Device, (label, entry): (&str, &str), source: &str, layout: &wgpu::BindGroupLayout, target: wgpu::TextureFormat, blend: Option<wgpu::BlendState>) -> wgpu::RenderPipeline
+```
+
+The same with another fragment entry point. `draw_pipeline` calls it with `fs_main`.
+
 ## tex_entry
 
 ```rust

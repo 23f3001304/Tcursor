@@ -29,14 +29,14 @@ export function keyJobs(a: {
     line.current?.show({ s: to, e: to });
   };
   const add = (id: ThingId) =>
-    void edits.add(thingOf(id)).then((ids) => ids.length && id === "title" && focusWords());
+    void edits.add(thingOf(id)).then((ids) => ids.length && id === "text" && focusWords());
   return {
     play: a.onPlayToggle,
     back: (big) => step(big ? -BIG_STEP_MS : -STEP_MS),
     forward: (big) => step(big ? BIG_STEP_MS : STEP_MS),
     add: () => openAddFrom(lineUi),
     zoom: () => add("zoom"),
-    text: () => add("title"),
+    text: () => add("text"),
     ask: () => document.getElementById("e-ask")?.focus(),
     split: () => void edits.split(),
     duplicate: () => void edits.duplicate(),

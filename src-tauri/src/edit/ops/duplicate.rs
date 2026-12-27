@@ -1,8 +1,9 @@
 use crate::edit::captions::{Caption, CaptionWord};
+use crate::edit::look::Look;
 use crate::edit::model::{CameraMove, EditDoc, EffectRegion, LayoutSeg, Speed, Zoom};
 use crate::edit::ops::effects::next_effect_id;
 use crate::edit::ops::ids::{
-    next_cam_id, next_caption_id, next_layout_id, next_text_id, next_zoom_id,
+    next_cam_id, next_caption_id, next_layout_id, next_look_id, next_text_id, next_zoom_id,
 };
 use crate::edit::ops::region::dur_bound;
 use crate::edit::ops::timeops::next_speed_id;
@@ -67,6 +68,16 @@ fn copy_one(src: &EditDoc, doc: &mut EditDoc, item: &CopyAt, dur: u32) {
                 end_ms,
                 layer: row(e.layer),
                 ..e.clone()
+            });
+        }
+    } else if let Some(k) = src.looks.iter().find(|k| k.id == item.id) {
+        if let Some((start_ms, end_ms)) = at(k.start_ms, k.end_ms) {
+            doc.looks.push(Look {
+                id: next_look_id(doc),
+                start_ms,
+                end_ms,
+                layer: row(k.layer),
+                ..k.clone()
             });
         }
     } else if let Some(t) = src.texts.iter().find(|t| t.id == item.id) {

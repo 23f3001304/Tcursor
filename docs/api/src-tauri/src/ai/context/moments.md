@@ -17,13 +17,14 @@ The plain constructor.
 ## What
 
 ```rust
-pub enum What { Clicks(Vec<(f32, f32, &'static str)>), Layout(String), Typing(u32), Quiet(u32), Idle(u32), Field, Said(String) }
+pub enum What { Clicks(Vec<(f32, f32, &'static str)>), Layout(String), Typing(u32), Quiet(u32), Idle(u32), Field, Said(String), Stir(String) }
 ```
 
 - `Clicks` - one or more clicks, each with its point as parts of the frame and its region's name.
 - `Typing`, `Quiet`, `Idle` - carry how many stretches the moment stands for: 1 as collected, more after `thin` joined some.
 - `Field` - the pointer rests on text. A hint, and the first thing dropped when space is short.
 - `Said` - what the captions say.
+- `Stir` - the screen changes without a click: what and where, in words. Only the director adds these (`ai/director/draft/sight/stirs.md`), because it takes a look at the whole film.
 
 ## collect
 

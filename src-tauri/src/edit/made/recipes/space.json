@@ -1,0 +1,201 @@
+[
+  {
+    "key": "slow-arc",
+    "name": "Slow arc",
+    "group": "space",
+    "secs": 5,
+    "say": "The camera moves in a calm arc around the window, near parts sharp and far parts soft.",
+    "made": {
+      "on": "space",
+      "come": 0.9,
+      "go": 0.7,
+      "ease": "smooth",
+      "knobs": [
+        { "key": "from", "name": "From", "from": -50, "to": 50, "at": -26 },
+        { "key": "to", "name": "To", "from": -50, "to": 50, "at": 20 },
+        { "key": "lean", "name": "Leans back", "from": -40, "to": 60, "at": 20 },
+        { "key": "near1", "name": "Closer", "from": 0.6, "to": 2, "at": 1.12 },
+        { "key": "soft", "name": "Out of focus", "from": 0, "to": 0.05, "at": 0.014 }
+      ],
+      "parts": [
+        {
+          "sheets": {
+            "cells": [12, 8],
+            "turn_y": "mix(from, to, ease(k)) * p",
+            "turn_x": "lean * p",
+            "grow": "mix(1, near1, p)",
+            "blur": "clamp(abs(rot_x(fy, fx, 0.9)) - 0.12) * soft * p",
+            "gloss": "0.35 * p",
+            "shadow": "0.7",
+            "eye": 34
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "flight-over",
+    "name": "Flight over",
+    "group": "space",
+    "secs": 4,
+    "say": "The window lies down like a landscape and the camera flies low over it to the pointer.",
+    "made": {
+      "on": "space",
+      "come": 0.8,
+      "go": 0.7,
+      "ease": "smooth",
+      "tones": ["#0c0f14"],
+      "knobs": [
+        { "key": "lean", "name": "How flat", "from": 20, "to": 78, "at": 58 },
+        { "key": "near1", "name": "How low", "from": 1, "to": 4, "at": 2.1 },
+        { "key": "turn", "name": "From the side", "from": -60, "to": 60, "at": -18 },
+        { "key": "soft", "name": "Out of focus", "from": 0, "to": 0.05, "at": 0.016 },
+        { "key": "far1", "name": "Far away dark", "from": 0, "to": 1, "at": 0.6 }
+      ],
+      "parts": [
+        {
+          "sheets": {
+            "cells": [12, 8],
+            "x": "fx - px * p * 0.8",
+            "y": "fy - py * p * 0.8 - p * mix(0.1, -0.06, k)",
+            "turn_x": "lean * p",
+            "turn_z": "turn * p * mix(1, 0.6, k)",
+            "grow": "mix(1, near1, p)",
+            "move_y": "0.1 * p",
+            "blur": "abs(fy - py * 0.8) * soft * p * step(0.1, abs(fy - py * 0.8))",
+            "tone": "0",
+            "paint": "smoothstep(0.2, 1.6, z) * far1 * p",
+            "lit": "0.4",
+            "gloss": "0.25 * p",
+            "shadow": "0.6",
+            "eye": 42
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "wall-of-windows",
+    "name": "Wall of windows",
+    "group": "space",
+    "secs": 4.5,
+    "say": "The camera draws back until your window is one of many on an endless wall.",
+    "made": {
+      "on": "space",
+      "come": 1.4,
+      "go": 0.9,
+      "ease": "smooth",
+      "tones": ["#0c0d10"],
+      "knobs": [
+        { "key": "lean", "name": "Leans", "from": 0, "to": 65, "at": 34 },
+        { "key": "turn", "name": "Turned", "from": -60, "to": 60, "at": -24 },
+        { "key": "small", "name": "How far back", "from": 0.15, "to": 0.9, "at": 0.4 },
+        { "key": "gap", "name": "Gap", "from": 0, "to": 0.4, "at": 0.07 },
+        { "key": "drift", "name": "Drift", "from": 0, "to": 0.4, "at": 0.12 }
+      ],
+      "parts": [
+        {
+          "sheets": {
+            "many": 63,
+            "cells": [1, 1],
+            "under": "tone",
+            "with": "col = mod(i, 9) - 4; row = floor(i / 9) - 3; own = step(abs(col) + abs(row), 0.5); g1 = gap + (1 - p) * 1.4",
+            "x": "fx + col * (ww + g1) + (mod(row + 40, 2) * 2 - 1) * drift * t * p * step(0.5, abs(row))",
+            "y": "fy + row * (wh + g1)",
+            "z": "if(own, 0, (1 - p) * (0.6 + r * 1.2))",
+            "turn_x": "lean * p",
+            "turn_z": "turn * p",
+            "grow": "mix(1, small, p)",
+            "gain": "if(own, 1, mix(0.55, 0.9, r))",
+            "lit": "0.5",
+            "shadow": "0.6",
+            "eye": 40
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "ribbon",
+    "name": "Ribbon",
+    "group": "space",
+    "secs": 5,
+    "say": "The screen becomes a long ribbon that winds and twists through space.",
+    "made": {
+      "on": "space",
+      "come": 1,
+      "go": 0.8,
+      "ease": "smooth",
+      "tones": ["#101318"],
+      "knobs": [
+        { "key": "wave", "name": "Waves", "from": 0, "to": 1, "at": 0.42 },
+        { "key": "twist", "name": "Twist", "from": 0, "to": 3, "at": 1.1 },
+        { "key": "speed", "name": "Speed", "from": -1, "to": 1, "at": 0.22 },
+        { "key": "high1", "name": "Ribbon height", "from": 0.2, "to": 1, "at": 0.62 },
+        { "key": "turn", "name": "Turned", "from": -60, "to": 60, "at": 14 }
+      ],
+      "parts": [
+        {
+          "sheets": {
+            "cells": [240, 8],
+            "wrap": true,
+            "under": "tone",
+            "with": "long = 7; s1 = (u - 0.5) * long * ww; tw = (sin(s1 * 0.9 + t * 0.7) * twist) * p; off = (v - 0.5) * wh * mix(1, high1, p); a1 = s1 * 1.5 + t * 0.6",
+            "x": "s1 * mix(1, 0.72, p) + off * sin(a1) * 0.25 * p",
+            "y": "off * cos(tw) + sin(a1) * wave * p",
+            "z": "off * sin(tw) + (cos(a1 * 0.8) * 0.9 + 0.35) * wave * p * 1.6",
+            "pu": "(u - 0.5) * long + 0.5 + ease(k) * speed * len * p",
+            "pv": "v",
+            "turn_y": "turn * p",
+            "turn_z": "-9 * p",
+            "gain": "if(face > 0, 1, 0.42)",
+            "show": "if(abs(u - 0.5) * long < 0.5, 1, smoothstep(0.02, 0.25, p))",
+            "gloss": "0.5 * p",
+            "shadow": "0",
+            "eye": 46
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "turning-slats",
+    "name": "Turning slats",
+    "group": "space",
+    "secs": 2.6,
+    "best": 0.5,
+    "say": "The window is made of slats that turn once in a wave and close again.",
+    "made": {
+      "on": "space",
+      "come": 0.3,
+      "go": 0.3,
+      "tones": ["#e8432e", "#f3eee4"],
+      "knobs": [
+        { "key": "turns", "name": "Turns", "from": 1, "to": 3, "at": 1 },
+        { "key": "lag", "name": "One after the other", "from": 0, "to": 0.9, "at": 0.5 },
+        { "key": "lean", "name": "From the side", "from": -40, "to": 40, "at": -18 }
+      ],
+      "parts": [
+        {
+          "sheets": {
+            "many": 16,
+            "cells": [1, 1],
+            "wide": "ww / 16",
+            "high": "wh",
+            "with": "h1 = snap((k - i / n * lag) / (1 - lag)); g = h1 * floor(turns + 0.5) * tau",
+            "x": "((i + 0.5) / n - 0.5) * ww + fx * cos(g)",
+            "z": "fx * sin(g)",
+            "pu": "(i + u) / n",
+            "pv": "v",
+            "tone": "i / n",
+            "paint": "step(face, 0)",
+            "turn_y": "lean * sin(k * pi)",
+            "turn_x": "8 * sin(k * pi)",
+            "gloss": "0.4 * sin(k * pi)",
+            "shadow": "0.7"
+          }
+        }
+      ]
+    }
+  }
+]

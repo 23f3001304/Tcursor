@@ -1,4 +1,7 @@
 import type { EditOp, TextSize } from "../../../shared/edit";
+import { hasStrength } from "../../../shared/looks/look";
+import { whole } from "../../../shared/words/words";
+import { isFree } from "../../model/freeText";
 import type { SelectedClip } from "../../model/selected";
 import { DEFAULT_STRENGTH, DIM_RANGE, hides, strengthOf, strengthShare } from "../../model/strength";
 
@@ -15,6 +18,9 @@ export const ZOOM_RANGE = [1.1, 4] as const;
 const ZOOM_STEP = 0.2;
 const DIM_STEP = 0.1;
 const SHARE_STEP = 10;
+const LOOK_STEP = 0.1;
+const LETTER_STEP = 1.15;
+const LETTERS = [0.02, 0.6] as const;
 const EPS = 1e-4;
 
 const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.max(lo, Math.min(hi, v));
@@ -53,6 +59,14 @@ function stepped(hit: SelectedClip, by: 1 | -1, dimDefault: number): EditOp | nu
       }
       return { op: "update_effect", id, dim: tidy(clamp(now + by * DIM_STEP, DIM_RANGE)) };
     }
+    case "look": {
+      const { id, strength } = hit.look;
+      if (isFree(hit.look)) {
+        const size = tidy(clamp(whole(hit.look.words).face.size * LETTER_STEP ** by, LETTERS));
+        return { op: "update_look", id, words: { face: { size } } };
+      }
+      return { op: "update_look", id, strength: tidy(clamp(strength + by * LOOK_STEP, [0, 1])) };
+    }
     default:
       return null;
   }
@@ -73,6 +87,9 @@ function shownAs(hit: SelectedClip, dimDefault: number): [name: string, text: st
       if (hides(kind)) return ["Strength", `${strengthShare(v)}%`];
       return ["Darkness", `${Math.round(v * 100)}%`];
     }
+    case "look":
+      if (isFree(hit.look)) return ["Text size", `${Math.round(whole(hit.look.words).face.size * 100)}%`];
+      return !hasStrength(hit.look) ? null : ["Strength", `${Math.round(hit.look.strength * 100)}%`];
     default:
       return null;
   }

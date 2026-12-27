@@ -1,3 +1,6 @@
+import type { MadeChange } from "../../shared/made/types";
+import type { WordsChange } from "../../shared/words/types";
+
 export type CamShape = "circle" | "rounded" | "rect";
 export type CamCorner = "bottom_left" | "bottom_right" | "top_left" | "top_right";
 export type CamAspect = "square" | "wide";
@@ -147,6 +150,19 @@ export interface BackgroundSettings {
   asset?: string | null;
   dim: number;
 }
+// A look, a movement or both of a text that the person has kept under a name.
+export interface TextLook {
+  id: string;
+  name: string;
+  words: WordsChange;
+}
+// An effect the person or the AI made, kept for other videos.
+export interface OwnEffect {
+  id: string;
+  name: string;
+  secs: number;
+  made: MadeChange;
+}
 export interface Settings {
   zoom: ZoomSettings;
   clickfx: ClickFxSettings;
@@ -160,6 +176,8 @@ export interface Settings {
   audio_sys_volume: number;
   ai_model: string;
   layout_presets: LayoutPreset[];
+  text_looks?: TextLook[];
+  own_effects?: OwnEffect[];
   captions: CaptionStyle;
   motion: MotionSettings;
   grade: GradeSettings;

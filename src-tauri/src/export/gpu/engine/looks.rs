@@ -1,0 +1,252 @@
+use super::planes::Planes;
+use super::uniforms::Uniforms;
+use super::{GpuEngine, FORMAT, LIVE};
+use crate::export::gpu::device::{entry_pipeline, pass, texture};
+use crate::export::gpu::frame::{FrameIn, LooksIn, Nv12};
+use crate::export::looks::gpu::pipes::HDR;
+use crate::export::looks::gpu::rooms::Reg;
+use crate::export::looks::gpu::{Chain, Sources};
+use crate::export::scene::{Panel, Scene};
+use crate::export::types::{Camera, RectF};
+use wgpu::{BlendState, BufferUsages, CommandEncoder, TextureUsages, TextureView};
+
+const MOST: u32 = 4096;
+
+// What the engine needs for looks only, made when the first one comes.
+pub struct LookPass {
+    chain: Chain,
+    camera: wgpu::RenderPipeline,
+    numbers: wgpu::Buffer,
+    still: Planes,
+    spare: Option<((u32, u32), TextureView)>,
+}
+
+// The window as a picture of its own: twice the recording's size where that is not too big, so a
+// window that comes close stays as sharp as the flat one.
+pub fn window_dims((w, h): (u32, u32), stills: usize) -> (u32, u32) {
+    let (w, h) = (w.max(1), h.max(1));
+    if stills == 0 && w.max(h) * 2 <= MOST {
+        return (w * 2, h * 2);
+    }
+    let k = (MOST as f32 / w.max(h) as f32).min(1.0);
+    let of = |v: u32| ((v as f32 * k).round() as u32).max(1);
+    (of(w), of(h))
+}
+
+// The same scene with nothing but the window, which fills all of `dims`.
+pub fn only_window(scene: &Scene, (w, h): (u32, u32)) -> (Scene, Camera) {
+    let (w, h) = (w as f32, h as f32);
+    let panel = |alpha| Panel {
+        rect: RectF {
+            x: 0.0,
+            y: 0.0,
+            w,
+            h,
+        },
+        radius: 0.0,
+        alpha,
+        ring_px: 0.0,
+        ring_color: [0; 3],
+    };
+    let scene = Scene {
+        screen: panel(1.0),
+        camera: panel(0.0),
+        src: scene.src,
+    };
+    let cam = Camera {
+        cx: w / 2.0,
+        cy: h / 2.0,
+        scale: 1.0,
+    };
+    (scene, cam)
+}
+
+fn window_numbers(f: &FrameIn, dims: (u32, u32)) -> Uniforms {
+    let (scene, cam) = only_window(f.scene, dims);
+    let alone = FrameIn {
+        scene: &scene,
+        cam,
+        webcam: None,
+        looks: None,
+        ..*f
+    };
+    Uniforms::of(&alone, dims.0, dims.1)
+}
+
+impl GpuEngine {
+    fn look_pass(&self) -> LookPass {
+        let source = include_str!("../shaders/composite.wgsl");
+        let over = Some(BlendState::PREMULTIPLIED_ALPHA_BLENDING);
+        let device = &self.device;
+        LookPass {
+            chain: Chain::new(device, &self.queue, self.dims),
+            camera: entry_pipeline(
+                device,
+                ("camera", "fs_cam"),
+                source,
+                &self.layout,
+                HDR,
+                over,
+            ),
+            numbers: device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("window"),
+                size: std::mem::size_of::<Uniforms>() as u64,
+                usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            }),
+            still: Planes::new(device, &self.mipper, (2, 2)),
+            spare: None,
+        }
+    }
+
+    // Draws a frame with looks. Says which of the two frames it ended on.
+    pub(super) fn with_looks(
+        &mut self,
+        enc: &mut CommandEncoder,
+        f: &FrameIn,
+        l: &LooksIn,
+    ) -> usize {
+        let mut looks = self.looks.take().unwrap_or_else(|| self.look_pass());
+        let done = self.looked(enc, f, l, &mut looks);
+        looks.chain.finish(enc, done, &self.frames[0]);
+        self.looks = Some(looks);
+        self.older(enc, 0, l.after)
+    }
+
+    pub(super) fn hold_look(&mut self, f: &FrameIn, l: &LooksIn) {
+        let mut looks = self.looks.take().unwrap_or_else(|| self.look_pass());
+        let mut enc = self.device.create_command_encoder(&Default::default());
+        let done = self.looked(&mut enc, f, l, &mut looks);
+        self.queue.submit([enc.finish()]);
+        self.sent();
+        looks.chain.keep(done);
+        self.looks = Some(looks);
+    }
+
+    fn looked(
+        &mut self,
+        enc: &mut CommandEncoder,
+        f: &FrameIn,
+        l: &LooksIn,
+        looks: &mut LookPass,
+    ) -> Reg {
+        let (ow, oh) = self.dims;
+        let dims = window_dims((f.screen.w, f.screen.h), l.stills.len());
+        let alone = window_numbers(f, dims);
+        let u = Uniforms::of(f, ow, oh);
+        looks.chain.begin();
+        if l.plan.window {
+            self.stills(f, l, looks, dims);
+        }
+        self.load(
+            enc,
+            f,
+            &u,
+            if l.plan.window {
+                alone.live_levels()
+            } else {
+                1
+            },
+        );
+        self.bindings();
+        self.overlay
+            .load(&self.device, &self.queue, f.layers, l.plan.hand);
+        if l.plan.window {
+            self.window(enc, l, looks, dims, &alone);
+        }
+        let sea = looks.chain.sea(enc, &l.plan.seas, &self.bg_view);
+        let wall = sea.as_deref().unwrap_or(&self.bg_view);
+        let own = sea
+            .is_some()
+            .then(|| self.binding(wall, &self.pictures[LIVE], &self.ubuf));
+        let with = own.as_ref().or(self.bind.as_ref()).expect("bound above");
+        self.compose(enc, with, &self.frames[0]);
+        let last = self.older(enc, 0, f.fx);
+        let from = Sources {
+            flat: &self.frames[last],
+            wall,
+            hand: f.layers[1].rect().and_then(|_| self.overlay.view(1)),
+        };
+        let (camera, bound) = (&looks.camera, self.bind.as_ref().expect("bound above"));
+        looks.chain.run(enc, l.plan, from, &mut |enc, onto| {
+            let mut p = pass(enc, "camera", onto, true);
+            p.set_pipeline(camera);
+            p.set_bind_group(0, bound, &[]);
+            p.draw(0..3, 0..1);
+        })
+    }
+
+    // The window as it is now, with the clip's own effects on it.
+    fn window(
+        &self,
+        enc: &mut CommandEncoder,
+        l: &LooksIn,
+        looks: &mut LookPass,
+        dims: (u32, u32),
+        u: &Uniforms,
+    ) {
+        self.queue
+            .write_buffer(&looks.numbers, 0, bytemuck::bytes_of(u));
+        let with = self.binding(&self.bg_view, &self.pictures[LIVE], &looks.numbers);
+        if !l.on_window.is_empty() && looks.spare.as_ref().map(|s| s.0) != Some(dims) {
+            let usage = TextureUsages::TEXTURE_BINDING | TextureUsages::RENDER_ATTACHMENT;
+            let t = texture(&self.device, "look spare", dims, 1, FORMAT, usage);
+            looks.spare = Some((dims, t.create_view(&Default::default())));
+        }
+        let top = looks.chain.window(dims, l.stills.len()).top(0);
+        let spare = looks.spare.as_ref().map_or(top, |s| &s.1);
+        // The last effect has to end on the window's own picture.
+        let onto = |left: usize| if left % 2 == 0 { top } else { spare };
+        let count = l.on_window.len();
+        self.compose(enc, &with, onto(count));
+        for (i, state) in l.on_window.iter().enumerate() {
+            let left = count - i;
+            self.fx.encode(enc, onto(left), onto(left - 1), dims, state);
+        }
+        looks.chain.window_done(enc, 0);
+    }
+
+    // INVARIANT: each still goes to the card in a submission of its own. They share one set of
+    // numbers and one staging lane with nothing else in between.
+    fn stills(&mut self, f: &FrameIn, l: &LooksIn, looks: &mut LookPass, dims: (u32, u32)) {
+        for (i, s) in l.stills.iter().enumerate() {
+            let room = looks.chain.window(dims, l.stills.len());
+            let key = (s.key, f.scene.src);
+            if room.stills.get(i) == Some(&key) {
+                continue;
+            }
+            room.stills.truncate(i);
+            room.stills.push(key);
+            let one = FrameIn {
+                screen: Nv12 {
+                    px: &s.px,
+                    ..f.screen
+                },
+                clip: None,
+                span: None,
+                ..*f
+            };
+            let u = window_numbers(&one, dims);
+            let size = (f.screen.w, f.screen.h);
+            if looks.still.dims() != size {
+                looks.still = Planes::new(&self.device, &self.mipper, size);
+            }
+            let mut enc = self.device.create_command_encoder(&Default::default());
+            looks
+                .still
+                .load(&mut enc, &self.mipper, &s.px, u.live_levels());
+            self.queue
+                .write_buffer(&looks.numbers, 0, bytemuck::bytes_of(&u));
+            let with = self.binding(&self.bg_view, &looks.still, &looks.numbers);
+            let onto = looks.chain.window(dims, l.stills.len()).top(i + 1);
+            self.compose(&mut enc, &with, onto);
+            looks.chain.window_done(&mut enc, i + 1);
+            self.queue.submit([enc.finish()]);
+            looks.still.sent();
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "looks_tests.rs"]
+mod tests;

@@ -14,7 +14,7 @@ export function keyJobs(a: {
 
 - Arrows step one thirtieth of a second, or one second with Shift, and keep the playhead in view.
 - Escape undoes one thing at a time: a drag in progress, then nothing more if `escOwned` (something else wants the key), then AI suggestions, then the pick and aiming.
-- Adding a title also focuses its words.
+- T adds a text and puts the keyboard in its words.
 
 ### Used by
 

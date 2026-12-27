@@ -63,7 +63,7 @@ Returns the resolved `Scene` at `t_ms`: the active segment (else `base`), cross-
 
 ### Inputs
 
-- `t_ms: u32` - OUTPUT time in milliseconds (0 = the first video frame). *Why:* the track's segments come from `doc.layout`, and every `EditDoc` region list is stored on the output clock, so the query must use the same base. `FrameRenderer::step_camera` passes `pose.out_t`; `anchor_regions` passes a zoom's `start_ms`, which is output time too. The recorded-action fallback track (`LayoutTrack::new`) is shifted onto the output clock by its builder (`EditState::load`) so this holds for both construction paths.*
+- `t_ms: u32` - OUTPUT time in milliseconds (0 = the first video frame). *Why:* the track's segments come from `doc.layout`, and every `EditDoc` region list is stored on the output clock, so the query must use the same base. `FrameRenderer::step_camera` passes `pose.out_t`; `anchor_regions` passes a zoom's `start_ms`, which is output time too. The recorded-action fallback track (`LayoutTrack::new`) is shifted onto the output clock by its builder (`EditState::of`) so this holds for both construction paths.*
 
 ### Returns
 

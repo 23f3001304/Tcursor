@@ -1,0 +1,106 @@
+use crate::edit::look::Look;
+use crate::export::looks::catalog::{entry, Entry, Place, PLACES};
+use crate::export::looks::story::gear;
+use crate::export::looks::story::gear::Gear;
+
+// Less than half a frame: two blocks this near to each other touch.
+const NEAR_MS: u32 = 8;
+
+// A look that is on at this moment, and how far into its block we are, in seconds.
+#[derive(Clone, Copy)]
+pub struct Live<'a> {
+    pub look: &'a Look,
+    pub entry: &'static Entry,
+    pub gear: &'static Gear,
+    pub run: f32,
+    pub len: f32,
+    // There is nothing to come from or go to: the block touches the start or the end of the video, it fills
+    // the picture with a colour of its own, or it is a change-over that such a colour lies right next to.
+    pub open: (bool, bool),
+}
+
+impl Live<'_> {
+    pub fn place(&self) -> Place {
+        self.entry.place
+    }
+
+    // 0 to 1 within the first and the last `secs` of the block. A look for the whole video has no ends.
+    pub fn edge(&self, secs: f32) -> f32 {
+        match self.look.whole {
+            true => 1.0,
+            false => {
+                let side = |open: bool, t: f32| if open { secs } else { t };
+                let (come, go) = (
+                    side(self.open.0, self.run),
+                    side(self.open.1, self.len - self.run),
+                );
+                (come.min(go) / secs).clamp(0.0, 1.0)
+            }
+        }
+    }
+}
+
+// Words on a flat ground, which covers the whole picture from its first moment to its last.
+pub fn covers(look: &Look) -> bool {
+    let words = look.words.as_deref();
+    words.is_some_and(|w| w.behind.tone.is_some())
+}
+
+fn covered(looks: &[Look], ms: u32) -> bool {
+    let on = |k: &Look| k.whole || (k.start_ms <= ms + NEAR_MS && ms < k.end_ms + NEAR_MS);
+    looks.iter().any(|k| covers(k) && on(k))
+}
+
+fn live<'a>(looks: &[Look], look: &'a Look, out_ms: u32, all_ms: u32) -> Option<Live<'a>> {
+    let (entry, gear) = (entry(&look.look)?, gear(&look.look)?);
+    let (start, end) = match look.whole {
+        true if entry.place == Place::Cut => return None,
+        true => (0, all_ms.max(1)),
+        false => (look.start_ms, look.end_ms),
+    };
+    let bare = |ms: Option<u32>| match entry.place {
+        Place::Cut => ms.is_some_and(|ms| covered(looks, ms)),
+        _ => covers(look),
+    };
+    (start <= out_ms && (out_ms < end || look.whole)).then(|| Live {
+        look,
+        entry,
+        gear,
+        run: (out_ms - start) as f32 / 1000.0,
+        len: (end - start) as f32 / 1000.0,
+        open: (
+            start == 0 || bare(start.checked_sub(1)),
+            end >= all_ms || bare(Some(end)),
+        ),
+    })
+}
+
+// Every look that is on, in the order they are drawn: place by place, and within a place first the
+// ones for the whole video, then row by row, then by age. So the higher row lies on top.
+// INVARIANT: a change-over replaces the whole picture, so only the topmost one is on. The editor marks
+// the covered block by the same rule.
+pub fn live_at(looks: &[Look], out_ms: u32, all_ms: u32) -> Vec<Live<'_>> {
+    let on = looks.iter().filter_map(|k| live(looks, k, out_ms, all_ms));
+    let mut on: Vec<Live> = on.collect();
+    let place = |l: &Live| PLACES.iter().position(|p| *p == l.place());
+    on.sort_by_key(|l| (place(l), !l.look.whole, l.look.layer));
+    let cuts = on.iter().filter(|l| l.place() == Place::Cut).count();
+    let mut below = cuts.saturating_sub(1);
+    on.retain(|l| {
+        let covered = l.place() == Place::Cut && below > 0;
+        below -= covered as usize;
+        !covered
+    });
+    on
+}
+
+// The change-over that is on at this moment, if there is one.
+pub fn cut_at(looks: &[Look], out_ms: u32) -> Option<Live<'_>> {
+    live_at(looks, out_ms, out_ms)
+        .into_iter()
+        .find(|l| l.place() == Place::Cut)
+}
+
+#[cfg(test)]
+#[path = "live_tests.rs"]
+mod tests;

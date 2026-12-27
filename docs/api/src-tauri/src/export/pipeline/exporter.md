@@ -1,14 +1,6 @@
 # src-tauri/src/export/pipeline/exporter.rs
 
-The export from start to finish: build the renderer, start the sound, start the encoder and decoders, run the frame loop, join sound and picture into `final.<ext>`.
-
-## DEPTH
-
-```rust
-const DEPTH: usize = 6;
-```
-
-Channel and buffer pool depth of the decode pipes.
+The export from start to finish: build the renderer, start the sound, start the encoder and decoders, run the frame loop, join sound and picture into `final.<ext>`. The loop is in `frame_loop.md` and the decoders are in `film_pipes.md`. `Cancelled` comes from `frame_loop` and is re-exported here.
 
 ## GIF_MAX_FPS
 
@@ -17,31 +9,6 @@ const GIF_MAX_FPS: u64 = 50;
 ```
 
 A GIF counts delays in hundredths of a second and players slow anything under two of them down.
-
-## Cancelled
-
-```rust
-#[derive(Debug)]
-pub struct Cancelled;
-```
-
-The error of a cancelled export ("the export was cancelled"). `run_export` recognises it and reports cancellation, not failure.
-
-## Cancelled::fmt
-
-```rust
-fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result
-```
-
-The message above.
-
-## open_pipes
-
-```rust
-fn open_pipes(paths: &ProjectPaths, r: &FrameRenderer, meta: &RenderMeta, out_fps: u64) -> Result<frame_loop::Pipes>
-```
-
-Spawns the screen pipe (never seeked), the webcam pipe when `webcam.mp4` exists, and the background video pipe when the background is a video. A background that fails to open is logged and its still first frame stays.
 
 ## export
 
@@ -69,7 +36,7 @@ Warnings about things left out: an unreadable sound track, a webcam that failed.
 2. `FrameRenderer::new` without a preview cap, then `TimeMap::frame_plan`. An empty plan is refused ("everything is cut - there is nothing to export") before anything else starts.
 3. `Sound::start` begins making the sound beside the frames. The audio shift counts from `audio_origin_q`, the frame-floored time of the earliest source frame the plan uses, not of its first entry, because reordered clips can open on a later frame than a clip that plays after them. The length is the plan's.
 4. `Draft` names `tmp_export.<ext>` and deletes it when the export ends, however it ends. `ExportSink` takes NV12 for MP4 and WebM and BGRA for GIF, on the `Encoder` thread.
-5. `open_pipes`, then `frame_loop::run`.
+5. `Pipes::open`, then `frame_loop::run` with the `Encoder` as its sink, drawing every frame from the first.
 6. `Encoder::finish`, `Pipes::close` (its webcam warning is added), `exporter_report::log_timing`, and `audio_mux::join`, which replaces `final.<ext>` only with a finished file.
 
 The screen decode is rate-converted by ffmpeg to the output rate, so output frames pull decoded frames 1:1.

@@ -10,6 +10,8 @@ import { useExportState } from "./useExportState";
 import { useDocSettings } from "./useDocSettings";
 
 const UNSAVED = "That change was not saved";
+// These do not move the camera or the layout, so nothing worked out from the document is read again.
+const DRAWN_ONLY = /_(effect|looks?|mix)$/;
 
 export function useEditorSession(folder: string, quality: number, vidDurMs: number) {
   const [rev, setRev] = useState(0);
@@ -57,7 +59,7 @@ export function useEditorSession(folder: string, quality: number, vidDurMs: numb
           setDoc(d);
           docRef.current = d;
           setNotice(null);
-          if (!op.op.endsWith("_effect")) bumpRev();
+          if (!DRAWN_ONLY.test(op.op)) bumpRev();
           return d;
         } catch (e) {
           if (token) unrecord(token);

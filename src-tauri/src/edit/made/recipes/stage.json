@@ -1,0 +1,209 @@
+[
+  {
+    "key": "paper-stage",
+    "name": "Paper stage",
+    "group": "stage",
+    "secs": 5,
+    "best": 0.5,
+    "say": "The background becomes white paper, with thin dotted lines drawn from the edges of the window.",
+    "made": {
+      "on": "window",
+      "come": 0.7,
+      "go": 0.4,
+      "ease": "out",
+      "tones": ["#f4f1ea", "#e8432e"],
+      "knobs": [
+        { "key": "small", "name": "Window size", "from": 0.4, "to": 1, "at": 0.78 },
+        { "key": "lines", "name": "Lines", "from": 0, "to": 1, "at": 1 },
+        { "key": "dots", "name": "Dots", "from": 0.004, "to": 0.05, "at": 0.012 },
+        { "key": "tooth", "name": "Paper grain", "from": 0, "to": 1, "at": 0.35 },
+        { "key": "under", "name": "Shadow", "from": 0, "to": 1, "at": 0.35 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "z1 = mix(1, small, p); mx = (x - (wx - 0.5) * ww) * 1; my = (y - (wy - 0.5) * wh) * 1; dx = x - mx * (1 - p); dy = y - my * (1 - p); hw = ww / 2 * z1; hh = wh / 2 * z1; d = box(dx, dy, hw, hh, wr * z1); out1 = 1 - fill(d)",
+            "x": "mx + dx / z1",
+            "y": "my + dy / z1",
+            "tone": "0",
+            "paint": "out1 * clamp(p * 2.5)",
+            "show": "1",
+            "beyond": "mirror"
+          }
+        },
+        {
+          "pixels": {
+            "with": "z1 = mix(1, small, p); mx = (x - (wx - 0.5) * ww) * 1; my = (y - (wy - 0.5) * wh) * 1; dx = x - mx * (1 - p); dy = y - my * (1 - p); hw = ww / 2 * z1; hh = wh / 2 * z1; d = box(dx, dy, hw, hh, wr * z1); out1 = 1 - fill(d); g1 = (fbm(x * 90, y * 90) - 0.5) * 0.10 + (rand(floor(x * 900), floor(y * 900)) - 0.5) * 0.05; s1 = exp(-max(d + 0.004 - dy * 0.03, 0) * 20) * under * 0.3; lx1 = min(abs(dx - hw), abs(dx + hw)); ly1 = min(abs(dy - hh), abs(dy + hh)); on1 = step(0.45, fract(y / dots)); on2 = step(0.45, fract(x / dots)); q1 = clamp(p * 1.6 - 0.6); l1 = fill(lx1 - 0.0011) * on1 * step(abs(y), 0.6 * q1); l2 = fill(ly1 - 0.0011) * on2 * step(abs(x), 1.1 * q1)",
+            "gain": "1 + out1 * p * (g1 * tooth - s1)",
+            "tone": "1",
+            "paint": "max(l1, l2) * out1 * lines",
+            "show": "1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "colour-ground",
+    "name": "Colour ground",
+    "group": "stage",
+    "secs": 6,
+    "say": "One flat colour behind the window, and every click brings the next one in.",
+    "made": {
+      "on": "window",
+      "come": 0.5,
+      "go": 0.4,
+      "ease": "out",
+      "tones": ["#e8432e", "#17130f", "#f3eee4"],
+      "knobs": [
+        { "key": "small", "name": "Window size", "from": 0.4, "to": 1, "at": 0.78 },
+        { "key": "speed", "name": "Speed", "from": 0.5, "to": 4, "at": 1.6 },
+        { "key": "under", "name": "Shadow", "from": 0, "to": 1, "at": 0.45 },
+        { "key": "tooth", "name": "Grain", "from": 0, "to": 1, "at": 0.3 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "z1 = mix(1, small, p); mx = (x - (wx - 0.5) * ww) * 1; my = (y - (wy - 0.5) * wh) * 1; dx = x - mx * (1 - p); dy = y - my * (1 - p); hw = ww / 2 * z1; hh = wh / 2 * z1; d = box(dx, dy, hw, hh, wr * z1); out1 = 1 - fill(d); e = out(ca * speed) * 2.2; hit = step(length(x - cx, y - cy), e); n1 = mod(cn - 1 + hit, 3); f1 = step(0.02, clamp(p * 2.3 - length(x, y) * 1.1 + 0.02))",
+            "tone": "if(cn < 0.5, 0, n1 / 2)",
+            "paint": "out1 * f1",
+            "show": "1",
+            "x": "mx + dx / z1",
+            "y": "my + dy / z1",
+            "beyond": "mirror"
+          }
+        },
+        {
+          "pixels": {
+            "with": "z1 = mix(1, small, p); mx = (x - (wx - 0.5) * ww) * 1; my = (y - (wy - 0.5) * wh) * 1; dx = x - mx * (1 - p); dy = y - my * (1 - p); hw = ww / 2 * z1; hh = wh / 2 * z1; d = box(dx, dy, hw, hh, wr * z1); out1 = 1 - fill(d); s1 = exp(-max(d + 0.004 - dy * 0.03, 0) * 16) * under * 0.5; g1 = (rand(floor(x * 720), floor(y * 720)) - 0.5) * tooth * 0.12",
+            "gain": "1 + out1 * p * (g1 - s1)",
+            "lift": "out1 * p * g1 * 0.3",
+            "show": "1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "focus-falls-off",
+    "name": "Focus falls off",
+    "group": "stage",
+    "secs": 3.5,
+    "say": "One place stays sharp while everything around it goes softly out of focus.",
+    "made": {
+      "on": "window",
+      "come": 0.5,
+      "go": 0.4,
+      "ease": "out",
+      "knobs": [
+        { "key": "soft", "name": "Blur", "from": 0, "to": 0.06, "at": 0.02 },
+        { "key": "reach", "name": "Sharp around it", "from": 0.02, "to": 0.6, "at": 0.16 },
+        { "key": "dim", "name": "Darker around it", "from": 0, "to": 1, "at": 0.3 },
+        { "key": "closer", "name": "Closer", "from": 0, "to": 0.4, "at": 0.1 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "mx = if(aw < ww * 0.98, ax, px); my = if(aw < ww * 0.98, ay, py); far = if(aw < ww * 0.98, max(near, 0), max(length(x - mx, y - my) - reach, 0)); f1 = smoothstep(0, 0.45, far) * p; z1 = 1 + closer * p",
+            "x": "mx + (x - mx) / z1",
+            "y": "my + (y - my) / z1",
+            "beyond": "mirror",
+            "blur": "f1 * soft",
+            "gain": "1 - f1 * dim"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "one-colour-left",
+    "name": "One colour left",
+    "group": "stage",
+    "secs": 3.5,
+    "say": "Everything turns to ink and paper, only the place that matters keeps its colours.",
+    "made": {
+      "on": "window",
+      "come": 0.45,
+      "go": 0.35,
+      "ease": "out",
+      "tones": ["#1c1714", "#efe7d8"],
+      "knobs": [
+        { "key": "reach", "name": "Size of the place", "from": 0.05, "to": 0.8, "at": 0.24 },
+        { "key": "contrast", "name": "Contrast", "from": 0.5, "to": 2.5, "at": 1.25 },
+        { "key": "tooth", "name": "Grain", "from": 0, "to": 1, "at": 0.4 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "mx = if(aw < ww * 0.98, ax, px); my = if(aw < ww * 0.98, ay, py); d = if(aw < ww * 0.98, near, length(x - mx, y - my) - reach); far = clamp(p * 1.6) * 1.6; on = fill(-d) * step(length(x - mx, y - my) - reach, far); g1 = (rand(floor(x * 800), floor(y * 800) + frame) - 0.5) * tooth * 0.22; l1 = (bright - 0.5) * contrast + 0.5 + g1",
+            "tone": "l1",
+            "paint": "(1 - fill(d)) * p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "edges-only",
+    "name": "Edges only",
+    "group": "stage",
+    "secs": 2.6,
+    "best": 0.5,
+    "say": "A line of light runs over the window and shows for a moment how it is built.",
+    "made": {
+      "on": "window",
+      "come": 0.2,
+      "go": 0.3,
+      "ease": "even",
+      "tones": ["#0e1a2b", "#cfe6ff"],
+      "knobs": [
+        { "key": "wide", "name": "How wide", "from": 0.1, "to": 2, "at": 0.65 },
+        { "key": "fine", "name": "Line width", "from": 0.0005, "to": 0.006, "at": 0.0014 },
+        { "key": "slant", "name": "Slant", "from": -1, "to": 1, "at": 0.25 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "e = ease(k); mid = mix(-w / 2 - wide, w / 2 + wide, e); d = x + y * slant - mid; on = fill(abs(d) - wide / 2) * step(edge, 0); gx = lum(x + fine, y) - lum(x - fine, y); gy = lum(x, y + fine) - lum(x, y - fine); l1 = clamp(length(gx, gy) * 3); rim = fill(abs(abs(d) - wide / 2) - 0.0015) * step(edge, 0)",
+            "tone": "l1",
+            "paint": "on * 0.96",
+            "glow": "rim",
+            "show": "1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "pull-of-the-hand",
+    "name": "Pull of the hand",
+    "group": "stage",
+    "secs": 4,
+    "say": "The screen gives way like cloth where the pointer moves fast.",
+    "made": {
+      "on": "window",
+      "come": 0.2,
+      "go": 0.2,
+      "knobs": [
+        { "key": "pull", "name": "Pull", "from": 0, "to": 0.2, "at": 0.07 },
+        { "key": "reach", "name": "How far around", "from": 0.05, "to": 0.6, "at": 0.22 },
+        { "key": "prism", "name": "Colour edges", "from": 0, "to": 1, "at": 0.35 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "d = length(x - px, y - py) / reach; g = exp(-d * d * 2.5) * p; sx = clamp(vx, -2.5, 2.5) * pull * g; sy = clamp(vy, -2.5, 2.5) * pull * g",
+            "beyond": "mirror",
+            "x": "x - sx",
+            "y": "y - sy",
+            "smear_x": "sx * 0.5",
+            "smear_y": "sy * 0.5",
+            "split_x": "sx * prism",
+            "split_y": "sy * prism",
+            "show": "1"
+          }
+        }
+      ]
+    }
+  }
+]

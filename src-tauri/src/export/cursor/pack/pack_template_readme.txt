@@ -20,7 +20,7 @@ Any state you leave out simply falls back to TCursor's built-in sprite for
 that state, so a pack does not need to cover all nine to be valid - it is
 only invalid if it has none of them. An empty (0-byte) file counts as left
 out too. Sprites should be square RGBA PNGs with straight (not premultiplied)
-alpha; the bundled packs use 128x128, which is a good default size.
+alpha; the bundled packs use 384x384, which stays sharp at every pointer size.
 
 hotspots.json (optional)
 -------------------------

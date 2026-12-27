@@ -1,7 +1,8 @@
-# assetgen - how the bundled wallpapers and cursor packs were made
+# assetgen - how the bundled wallpapers were made
 
 Small Python scripts (Pillow + the OpenAI Images API, no other deps) that produced
-`src-tauri/assets/backgrounds/wallpapers/` and `src-tauri/assets/cursorpacks/` on 2026-09-13.
+`src-tauri/assets/backgrounds/wallpapers/` on 2026-09-13, and the first cursor packs. The packs that ship
+today come from `tools/cursors`; the cursor scripts here still work for trying out a theme.
 Kept so the sets are reproducible and extendable rather than a pile of opaque binaries.
 
 - `oai.py` - the one API call (`gen`), model `gpt-image-2.5-sunburst`; reads `OPENAI_API_KEY` from the

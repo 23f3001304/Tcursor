@@ -9,7 +9,7 @@ fn ffmpeg_present() -> bool {
 
 #[test]
 fn the_stream_loops_forever_is_muted_and_covers_the_output() {
-    let a = bg_decode_args(Path::new("loop.mp4"), 1920, 1080, 60);
+    let a = bg_decode_args(Path::new("loop.mp4"), 1920, 1080, 60, 0);
     let i = a.iter().position(|x| x == "-i").unwrap();
     let sl = a
         .iter()
@@ -53,7 +53,7 @@ fn a_two_frame_clip_loops_so_frame_three_is_frame_one() {
         eprintln!("SKIPPED: this ffmpeg could not build the fixture");
         return;
     }
-    let mut p = BgPipe::open(&clip, (4, 4), 0.0, 2, 1).expect("open");
+    let mut p = BgPipe::open(&clip, (4, 4), 0.0, 2, 1, 0).expect("open");
     let f: Vec<Vec<u8>> = (0..3).map(|_| p.take().expect("frame")).collect();
     assert_eq!(
         f[0].len(),
@@ -82,11 +82,11 @@ fn dim_is_applied_to_every_streamed_frame() {
         eprintln!("SKIPPED: this ffmpeg could not build the fixture");
         return;
     }
-    let plain = BgPipe::open(&clip, (4, 4), 0.0, 2, 1)
+    let plain = BgPipe::open(&clip, (4, 4), 0.0, 2, 1, 0)
         .expect("open")
         .take()
         .expect("frame");
-    let dimmed = BgPipe::open(&clip, (4, 4), 0.5, 2, 1)
+    let dimmed = BgPipe::open(&clip, (4, 4), 0.5, 2, 1, 0)
         .expect("open")
         .take()
         .expect("frame");

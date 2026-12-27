@@ -83,6 +83,7 @@ fn line(m: &Moment) -> String {
         What::Idle(n) => format!("idle{}", many(*n, "stretches")),
         What::Field => "text field".into(),
         What::Said(text) => format!("says \"{text}\""),
+        What::Stir(what) => format!("changes {what}"),
     };
     format!("{span} {what}")
 }

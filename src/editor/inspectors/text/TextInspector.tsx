@@ -1,12 +1,18 @@
 import type { TextAnim, TextItem } from "../../../shared/edit";
-import { Cards, Disclosure, Item, Segmented } from "../../controls/Controls";
+import { Btn, Cards, Disclosure, Item, Segmented } from "../../controls/Controls";
 import { TEXT_STYLE_OPTIONS } from "../../panels/textStyles";
 import { choice, type ItemProps, type PatchOf } from "../parts/item";
 import { ANIM_OPTIONS, slideIsPointless } from "./textModel";
 import { TextTuning } from "./TextTuning";
 import { Words } from "./fields/Words";
 
-export function TextInspector({ item, ids, room, onApply }: ItemProps & { item: TextItem }) {
+export function TextInspector({
+  item,
+  ids,
+  room,
+  onApply,
+  onFree,
+}: ItemProps & { item: TextItem; onFree: () => void }) {
   const upd = (patch: PatchOf<"update_text">) => onApply({ op: "update_text", id: item.id, ...patch });
   const ways = ANIM_OPTIONS.map((o) => ({
     value: o.value as TextAnim,
@@ -61,6 +67,15 @@ export function TextInspector({ item, ids, room, onApply }: ItemProps & { item: 
         <Disclosure id="text">
           <TextTuning item={item} ids={ids} ways={ways} room={room} upd={(patch) => void upd(patch)} />
         </Disclosure>
+        {ids.length < 2 && (
+          <Btn
+            kind="soft"
+            title="More looks, textures and motions. The words, the place and the time stay."
+            onClick={onFree}
+          >
+            Turn into the new text
+          </Btn>
+        )}
       </Item>
     </>
   );

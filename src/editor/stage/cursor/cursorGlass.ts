@@ -30,7 +30,7 @@ export function cursorMorphAt(
   const at = kinds[lo - 1];
   return {
     kind: at.kind,
-    prev: lo >= 2 ? kinds[lo - 2].kind : "arrow",
+    prev: lo >= 2 ? kinds[lo - 2].kind : at.t === 0 ? at.kind : "arrow",
     m: morphEase((ms - at.t) / MORPH_MS),
   };
 }

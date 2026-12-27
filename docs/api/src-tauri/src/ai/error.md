@@ -5,10 +5,17 @@ What can go wrong when the AI is asked, in words for a person who has never hear
 ## AiErrorKind
 
 ```rust
-pub enum AiErrorKind { Offline, NoModel, Failed }
+pub enum AiErrorKind { Offline, NoModel, Unreached, Key, Credit, Stopped, Failed }
 ```
 
-On the wire `"offline"`, `"no_model"`, `"failed"`. The first two mean no AI is available: the Ask box offers what it can do by itself and does not show an error state. The third means a model was asked.
+In snake_case on the wire.
+
+- `Offline`, `NoModel`: there is no AI on this computer to ask.
+- `Unreached`: Claude could not be reached.
+- `Key`: the key is missing, wrong, or may not use the model. The Ask box offers the settings.
+- `Credit`: the user's account at Anthropic has none left.
+- `Stopped`: the user stopped it. Nothing is shown.
+- `Failed`: it was asked and it did not work.
 
 ## AiError
 
@@ -16,7 +23,7 @@ On the wire `"offline"`, `"no_model"`, `"failed"`. The first two mean no AI is a
 pub struct AiError { pub kind: AiErrorKind, pub message: String }
 ```
 
-The error type of `ai_propose`. Serialised as `{ kind, message }`; the TypeScript side turns it into the `AiError` class in `src/shared/aiRun.ts`.
+The error type of `ai_propose` and `director_run`. Serialised as `{ kind, message }`; the TypeScript side turns it into the `AiError` class in `src/shared/aiRun.ts`.
 
 ### Behaviors
 
@@ -57,3 +64,47 @@ The event log of the project could not be read, so there are no clicks to go on.
 ## AiError::crashed
 
 The worker thread died. Nothing a person can do except try again.
+
+## AiError::no_key
+
+No key is stored. Kind `key`.
+
+## AiError::wrong_key
+
+The service does not know the key. Kind `key`.
+
+## AiError::not_allowed
+
+The key is right and may not use this model. Kind `key`.
+
+## AiError::no_credit
+
+The account has no credit, or reached the limit its owner set. Kind `credit`.
+
+## AiError::no_answer
+
+No connection, or one that went silent. Kind `unreached`.
+
+## AiError::busy
+
+The service was still too busy after every try.
+
+## AiError::declined
+
+Claude did not want to answer, and neither did the model that took over.
+
+## AiError::turned_down
+
+Any other refusal, with the first 200 characters of what the service said.
+
+## AiError::stopped
+
+The user stopped it before anything was ready. Kind `stopped`.
+
+## AiError::not_agreed
+
+Nothing is sent before the user agreed. The interface asks first, so this is only seen when something else calls the command.
+
+## AiError::no_claude_code
+
+Claude Code could not be started.

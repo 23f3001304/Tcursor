@@ -20,4 +20,24 @@ describe("the grip of a slider", () => {
     expect(host.querySelector<HTMLElement>(".e-slide-track b")!.style.opacity).toBe("1");
     act(() => root.unmount());
   });
+
+  it("goes back to the usual value with a double click, where there is one", () => {
+    const [host, moved] = [document.createElement("div"), vi.fn()];
+    const root = createRoot(host);
+    const show = (value: number, usual?: number) =>
+      act(() =>
+        root.render(<Slider label="Halo" value={value} usual={usual} min={0} max={1} onChange={moved} />),
+      );
+    const twice = () =>
+      act(() => {
+        host.querySelector('[role="slider"]')!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      });
+    show(0.8, 0.5);
+    twice();
+    expect(moved).toHaveBeenCalledWith(0.5);
+    show(0.8);
+    twice();
+    expect(moved).toHaveBeenCalledTimes(1);
+    act(() => root.unmount());
+  });
 });

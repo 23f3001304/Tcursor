@@ -21,6 +21,8 @@ pub enum What {
     Idle(u32),
     Field,
     Said(String),
+    // The screen changes without a click: what and where, in words.
+    Stir(String),
 }
 
 #[derive(Clone, Debug, PartialEq)]

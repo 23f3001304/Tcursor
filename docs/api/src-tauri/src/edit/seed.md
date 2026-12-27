@@ -239,7 +239,7 @@ Moves zoom regions from the event clock to the output clock in place, saturating
 pub fn actions_on_output_clock(actions: &[ActionEvent], shift: i64) -> Vec<ActionEvent>
 ```
 
-PURE: the recorded action log with every timestamp moved onto the output clock by `shift` (`events_ms - video_start`), saturating at 0; `kind` is untouched. Both region seeders (`layout_from_actions`, `spotlight_effects`) and the renderer's recorded-layout fallback (`EditState::load`, used when `doc.layout` is empty) build from the SAME shifted log, so a seeded track and a fallback track can never end up on different clocks.
+PURE: the recorded action log with every timestamp moved onto the output clock by `shift` (`events_ms - video_start`), saturating at 0; `kind` is untouched. Both region seeders (`layout_from_actions`, `spotlight_effects`) and the renderer's recorded-layout fallback (`EditState::of`, used when `doc.layout` is empty) build from the SAME shifted log, so a seeded track and a fallback track can never end up on different clocks.
 
 ### Behaviors
 
@@ -248,6 +248,6 @@ PURE: the recorded action log with every timestamp moved onto the output clock b
 ### Used by
 
 - `src-tauri/src/edit/seed.rs` - `build_default`, before deriving layout segments and spotlight regions
-- `src-tauri/src/export/render/render_edit.rs` - `EditState::load`'s recorded-action layout fallback
+- `src-tauri/src/export/render/render_edit.rs` - `EditState::of`'s recorded-action layout fallback
 
 `true_duration_ms` and `output_shift` are re-exported here (`use crate::edit::migrate::{true_duration_ms, output_shift};`) so existing callers keep using the `seed::` path; their migration/clock siblings live in `docs/api/src-tauri/src/edit/migrate.md`.

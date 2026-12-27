@@ -15,10 +15,9 @@ uniform float cols[5], rise[6];
 const vec2 L = normalize(vec2(-.55, .83));
 const vec3 RED = vec3(1., .235, .165), INK = vec3(.105, .110, .128);
 
-vec3 wave(int k) {
-  return vec3[6](vec3(1., .79, .54), vec3(1., .60, .35), vec3(.043, .31, .47),
-    vec3(.05, .455, .64), vec3(.086, .64, .77), vec3(.53, .88, .88))[k];
-}
+const vec3 WAVES[6] = vec3[6](vec3(1., .79, .54), vec3(1., .60, .35), vec3(.043, .31, .47),
+  vec3(.05, .455, .64), vec3(.086, .64, .77), vec3(.53, .88, .88));
+vec3 wave(int k) { return WAVES[k]; }
 vec3 night(vec3 c) {
   float l = dot(c, vec3(.3, .55, .15));
   return mix(vec3(.04, .09, .21), vec3(.17, .38, .70), l) * (.35 + .75 * l);
@@ -98,13 +97,26 @@ void main() {
   vec2 q = rot(tilt) * p;
   q.y += ripple(p) * open;
 
-  vec3 sky = mix(vec3(1., .80, .55), vec3(1., .60, .36), smoothstep(1.2, .1, q.y));
-  sky = hour(sky) * mix(.8, 1., dawn);
-  vec2 cell = floor(p * 5.5), at = fract(p * 5.5) - .5 - .5 * (vec2(hash(cell), hash(cell + 7.)) - .5);
-  sky += stars * step(.62, hash(cell + 3.)) * (1. - dawn) * exp(-dot(at, at) * 700.) * (.6 + .4 * sin(beat * 4. + cell.x * 2.));
-  vec3 col = mix(INK * mix(1.35, .85, smoothstep(.4, -.4, p.y)), sky, open);
+  // The nearest wave that hides this pixel. Nothing behind it can be seen, so nothing behind it is drawn.
+  int start = int(layers.x);
+  float tops[6];
+  for (int k = int(layers.y); k >= int(layers.x); k--) {
+    tops[k] = 0.;
+    if (rise[k] <= -2.4 && flow >= 1.) continue;
+    float i = float(k), u = i / 5., y0 = mix(.72, -.92, u) + rise[k] + lean.y * (.25 + u);
+    tops[k] = swell(i, (q.x + lean.x * (.25 + u)) * 1.05, y0);
+    if (flow >= 1. && q.y - y0 - tops[k] < -3. * px) { start = k; break; }
+  }
+
   float ink = step(layers.x, 0.);
-  col *= ink;
+  vec3 col = vec3(0.);
+  if (ink > 0. && start == 0) {
+    vec3 sky = mix(vec3(1., .80, .55), vec3(1., .60, .36), smoothstep(1.2, .1, q.y));
+    sky = hour(sky) * mix(.8, 1., dawn);
+    vec2 cell = floor(p * 5.5), at = fract(p * 5.5) - .5 - .5 * (vec2(hash(cell), hash(cell + 7.)) - .5);
+    sky += stars * step(.62, hash(cell + 3.)) * (1. - dawn) * exp(-dot(at, at) * 700.) * (.6 + .4 * sin(beat * 4. + cell.x * 2.));
+    col = mix(INK * mix(1.35, .85, smoothstep(.4, -.4, p.y)), sky, open);
+  }
 
   vec2 sp = rot(-turn) * (p - sun);
   sp /= vec2(1. + stretch, 1. / (1. + stretch));
@@ -113,7 +125,7 @@ void main() {
 
   for (int k = 0; k < 6; k++) {
     float i = float(k), u = i / 5.;
-    if (i < layers.x || i > layers.y) continue;
+    if (k < start || i > layers.y) continue;
     if (k == 2) {
       col += RED * glow * exp(-max(dr, 0.) * 3.2);
       float a = smoothstep(px, -px, dr);
@@ -138,7 +150,8 @@ void main() {
     bool front = k == 5 && flow < 1.;
     if (rise[k] <= -2.4 && !front) continue;
     vec2 far = lean * (.25 + u);
-    float x = (q.x + far.x) * 1.05, y0 = mix(.72, -.92, u) + rise[k] + far.y, h = swell(i, x, y0), d = q.y - y0 - h;
+    float x = (q.x + far.x) * 1.05, y0 = mix(.72, -.92, u) + rise[k] + far.y, h = tops[k], d = q.y - y0 - h;
+    if (!front && d > 1.2) continue;
     float s = (swell(i, x + .01, y0) - h) / .01, paint = 1.;
     d /= sqrt(1. + s * s);
     if (front) {
@@ -162,6 +175,10 @@ void main() {
     cover *= 1. - a;
   }
 
+  if (tl < -.04) {
+    O = vec4(col, ink);
+    return;
+  }
   float edge = (1. - smoothstep(0., .03, -tl)) * (1. - cover);
   vec2 g = normalize(vec2(tile(p + e.xy) - tile(p - e.xy), tile(p + e.yx) - tile(p - e.yx)) + 1e-5);
   col += max(dot(g, L), 0.) * edge * .30;

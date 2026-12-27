@@ -7,13 +7,15 @@ The two tile-heavy tabs live in their own files for the 200-line budget: `Wallpa
 ## BackgroundPanel
 
 ```tsx
-export function BackgroundPanel({ folder, doc, onSaveSettings, onClose }: {
-  folder: string; doc: EditDoc;
+export function BackgroundPanel({ folder, doc, waves, onSaveSettings, onClose }: {
+  folder: string; doc: EditDoc; waves?: ReactNode;
   onSaveSettings: (nextSettings: EditDoc["settings"]) => void; onClose: () => void;
 }): JSX.Element
 ```
 
 ### Behavior
+
+**`waves`** is the switch for the living waves (`effects/pages/LookRows.tsx`), under the kind of background.
 
 **Flow.** **Background Type** and the chosen kind's own choices (what the background IS), then the `Disclosure` holding **Look** (Background Blur, Dim) and **Frame** (Corner Radius, Padding), and last, OUTSIDE the disclosure, **Color** (`GradeSection`).
 

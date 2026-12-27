@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useMenu } from "../menu/MenuHost";
+import { isFree } from "../model/freeText";
 import { useTimeStore } from "../model/timeStore";
 import type { ShellProps } from "../shell/shellProps";
 import { Engine } from "./engine/Engine";
 import type { EngineEvents, Look } from "./engine/state";
 import { menuAt } from "./menus/menuAt";
-import type { Block, TrackId } from "./model/blocks";
+import { overBlocks, type Block, type TrackId } from "./model/blocks";
 import { thingOf } from "./model/things";
 import { useTones } from "./useTones";
 
@@ -21,7 +22,8 @@ export const useLook = (line: Engine | null): Look =>
 
 function openBlock(p: ShellProps, b: Block): void {
   p.picks.openItem();
-  if (b.kind === "text" || b.kind === "caption") p.focusWords();
+  const free = b.kind === "look" && isFree(p.doc.looks.find((k) => k.id === b.id));
+  if (free || b.kind === "text" || b.kind === "caption") p.focusWords();
 }
 
 export function useLine(p: ShellProps, blocks: readonly Block[], draw: (line: Engine) => void) {
@@ -77,7 +79,8 @@ export function useLine(p: ShellProps, blocks: readonly Block[], draw: (line: En
     return new Set(ids.filter((id): id is TrackId => !!id));
   }, [mic, system, shown]);
   const clicks = useMemo(() => p.clicks.map((c) => c.t), [p.clicks]);
-  const { sound, thumbs, dur, playing, lineUi, hints, hasWebcam } = p;
+  const { sound, thumbs, dur, playing, lineUi, hasWebcam } = p;
+  const hints = useMemo(() => overBlocks(p.hints, blocks), [p.hints, blocks]);
   useEffect(() => {
     line?.set({
       blocks,

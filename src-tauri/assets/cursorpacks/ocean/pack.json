@@ -1,0 +1,11 @@
+{
+  "id": "ocean",
+  "name": "Ocean",
+  "category": "Classic",
+  "version": 2,
+  "builtin": true,
+  "busy": {
+    "anim": "spin",
+    "fps": 30
+  }
+}

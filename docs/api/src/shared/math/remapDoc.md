@@ -27,7 +27,7 @@ A caption's words for one of its pieces, a port of Rust `words_in`. Every word s
 export function remapDoc(doc: EditDoc, map: TimeMap): EditDoc
 ```
 
-A copy of `doc` on the output clock. `zooms`, `layout`, `effects`, `texts` and `captions` go through `outSpans`: a block becomes one block per piece, each with the id and the fades of the original, and one that lies inside a cut is dropped. `camera_moves` map `t_ms` through `outOf`. `trim`, `cuts`, `clips` and `speed` are cleared because the map has consumed them, and `clip_ms` becomes `outDurMs(map)`.
+A copy of `doc` on the output clock. `zooms`, `layout`, `effects`, `texts` and `captions` go through `outSpans`: a block becomes one block per piece, each with the id and the fades of the original, and one that lies inside a cut is dropped. `camera_moves` map `t_ms` through `outOf`. `looks` go through `outSpans` too, but pieces that touch become one block again, so a cut inside an effect does not play its entrance twice; one for the whole video runs over all of the output. `trim`, `cuts`, `clips` and `speed` are cleared because the map has consumed them, and `clip_ms` becomes `outDurMs(map)`.
 
 A block used to go from `outOf(start)` to `outOf(end)` in one piece. With clips in another order that is not where its moments play: a block that ended at a join vanished, and one across a join ran over the wrong clip.
 

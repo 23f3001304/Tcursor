@@ -8,15 +8,16 @@ import {
 } from "@tabler/icons-react";
 import type { EditOp, Zoom } from "../../../shared/edit";
 import { tidy, type MenuItem, type MenuSpec } from "../../menu/types";
-import type { Picked } from "../../model/selected";
+import { nounOf, type Picked } from "../../model/selected";
 import type { ShellProps } from "../../shell/shellProps";
 import { oneOp } from "../model/blockOps";
 import { NO_COPY, type Block } from "../model/blocks";
 import { freeRow } from "../model/place";
+import { changeOver } from "./effects/changeOver";
 import { kindItems } from "./kindItems";
 import { icon } from "./parts";
 
-function cutItems(p: ShellProps, many: boolean): MenuItem[] {
+function cutItems(p: ShellProps, many: boolean, end: number): MenuItem[] {
   const all = p.doc.cuts.map((c) => c.id);
   const back = icon(IconRotateClockwise);
   return tidy([
@@ -32,11 +33,12 @@ function cutItems(p: ShellProps, many: boolean): MenuItem[] {
         icon: icon(IconSelectAll),
         run: () => void p.edits.remove(all),
       },
+    !many && changeOver(p, end),
   ]);
 }
 
 function wholeVideo(p: ShellProps, b: Block): MenuItem | null {
-  if (b.track !== "effect" || (b.s === 0 && b.e === p.dur)) return null;
+  if (b.track !== "effect" || b.kind === "look" || (b.s === 0 && b.e === p.dur)) return null;
   const run = () => {
     const others = p.edits.blocks().filter((o) => o.track === "effect" && o.id !== b.id);
     const to = { ...b, s: 0, e: p.dur, row: freeRow({ s: 0, e: p.dur }, others) };
@@ -58,14 +60,14 @@ export function clipMenu(p: ShellProps, t: number): MenuSpec {
   if (!picked) return { title: "", hint: "", items: [] };
   const { first, hits, same, label } = picked as Picked;
   const one = hits.length === 1;
-  const noun = label.toLowerCase();
+  const noun = nounOf(picked);
   const spec = (items: MenuItem[]): MenuSpec => ({
     title: label,
     hint: one ? `Change this ${noun}` : `Change these ${noun}`,
     ask: p.ask,
     items,
   });
-  if (same && first.kind === "cut") return spec(cutItems(p, !one));
+  if (same && first.kind === "cut") return spec(cutItems(p, !one, first.cut.end_ms));
 
   const blocks = p.edits.blocks();
   const b = one ? blocks.find((q) => q.id === p.picks.sel) : undefined;
@@ -74,6 +76,7 @@ export function clipMenu(p: ShellProps, t: number): MenuSpec {
   return spec(
     tidy([
       ...(same ? kindItems(p, picked) : []),
+      same && first.kind === "clip" && changeOver(p, t),
       "-",
       p.edits.canSplit(t) && {
         label: "Split here",
@@ -81,7 +84,7 @@ export function clipMenu(p: ShellProps, t: number): MenuSpec {
         keys: "S",
         run: () => void p.edits.split(t),
       },
-      !hits.every((h) => NO_COPY.has(h.kind)) && {
+      !hits.every((h) => NO_COPY.has(h.kind) || (h.kind === "look" && h.look.whole)) && {
         label: "Duplicate",
         icon: icon(IconCopy),
         keys: "Ctrl D",

@@ -7,10 +7,26 @@ The warm-preview cache: one live `FrameRenderer` per open recording, shared by e
 ## Cached
 
 ```rust
-pub(crate) struct Cached { pub folder: String, pub saved: Option<u64>, pub built: Built, pub renderer: FrameRenderer, pub meta: RenderMeta }
+pub(crate) struct Cached { pub folder: String, pub saved: Option<u64>, pub built: Built, pub film: Film, pub renderer: FrameRenderer, pub meta: RenderMeta }
 ```
 
-One warm preview renderer plus the key it is cached under: the project `folder`, a hash of `edit.json`'s bytes (`saved`) and the settings the renderer was built with (`Built`). *Why not the file's time stamp:* two saves within one tick of the clock share it, and the preview then kept showing the first one. `renderer`/`meta` are what the preview commands actually use.
+One warm preview renderer plus the key it is cached under: the project `folder`, a hash of `edit.json`'s bytes (`saved`) and the settings the renderer was built with (`Built`). *Why not the file's time stamp:* two saves within one tick of the clock share it, and the preview then kept showing the first one. `renderer`/`meta` are what the preview commands actually use. `film` keeps the last decoded frames of the recording.
+
+## KEPT
+
+```rust
+const KEPT: usize = 6;
+```
+
+How many decoded frames `film` keeps. Changing an effect under a resting playhead asks for the same moment again and again.
+
+## Cached::picture
+
+```rust
+pub fn picture(&mut self, at: PreviewAt) -> Result<Vec<u8>, String>
+```
+
+The export's own frame at `at`, as BGRA (`composite_from`).
 
 ## Built
 

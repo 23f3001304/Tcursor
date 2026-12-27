@@ -16,8 +16,13 @@ pub(super) fn build_bg(
 
 impl FrameRenderer {
     pub fn reload_edit(&mut self, paths: &ProjectPaths) {
-        let es = EditState::load(
+        self.show_doc(paths, &crate::edit::seed::load_or_seed(paths));
+    }
+
+    pub fn show_doc(&mut self, paths: &ProjectPaths, doc: &crate::edit::model::EditDoc) {
+        let es = EditState::of(
             paths,
+            doc,
             &self.actions,
             &self.layout,
             self.sw,
@@ -54,6 +59,8 @@ impl FrameRenderer {
         self.captions = es.captions;
         self.grade = es.grade;
         self.texts = es.texts;
+        self.looks.stills.masks = es.still_masks;
+        self.looks.change(es.looks);
     }
 
     pub fn background(&self) -> &BackgroundSettings {

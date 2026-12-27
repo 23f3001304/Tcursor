@@ -44,7 +44,7 @@ Builds a blend with its clock at 0 and `dur = dur_ms + dt_ms` (floored at 1, so 
 ## Transition::blend
 
 ```rust
-pub(crate) fn blend(&mut self, dt_ms: f32, target: Camera) -> Option<Camera>
+pub(crate) fn blend(&mut self, dt_ms: f32, target: Camera, frame_w: f32) -> Option<Camera>
 ```
 
 Advances the blend by one frame and returns the pose on the way to `target`.
@@ -54,12 +54,14 @@ Advances the blend by one frame and returns the pose on the way to `target`.
 - `dt_ms: f32` - the caller's exact frame period, added to the blend's clock before sampling.
 - `target: Camera` - the new winner's natural target for THIS instant, recomputed by the caller every step. *Why a parameter and not stored:* while a blend is in flight the natural target is the winner's STEADY pose, which for a cursor-aimed region moves with the cursor - the blend has to chase it, not a snapshot of it.
 
+- `frame_w: f32` - the width of the frame, which `glide` measures sizes against.
+
 ### Returns
 
-`Some(pose)` while `t < dur`, where each channel is
+`Some(pose)` while `t < dur`, where the pose is
 
 ```
-from + (target - from) * ease(easing, u) + u(u-1)^2 * dur * v0
+glide(from, target, ease(easing, u)) + u(u-1)^2 * dur * v0
 ```
 
 and `None` once the blend has run its course - at which point the caller drops the `Transition` and takes `target` exactly.

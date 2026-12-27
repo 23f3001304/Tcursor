@@ -1,113 +1,111 @@
 # src-tauri/src/export/pipeline/frame_loop.rs
 
-The exporter's per-frame loop, moved out of `exporter.rs` (at the size cap) when the time remap replaced "every recording frame between the trim bounds" with "every output frame of the plan". A private child module of `exporter` (`#[path]`), so it shares `exporter_report`.
+One run through the frames of a plan: decode, draw and hand on. The export and the playing preview both use it, so both draw the same pictures. The decoders are in `film_pipes.md`.
 
-## Pipes
+## Cancelled
 
 ```rust
-pub(super) struct Pipes { pub spipe: ScreenPipe, pub wpipe: Option<WebcamPipe>, pub bgpipe: Option<BgPipe>,
-    pub last_webcam: Option<Vec<u8>>, pub wc_fail: Option<String>, pub wc_frames: u64,
-    pub held: Option<(usize, Vec<u8>)>, pub clip_held: Option<(usize, Vec<u8>)> }
+#[derive(Debug)]
+pub struct Cancelled;
 ```
 
-`held` is the last screen frame of the span before a mid-take display switch, with that span's index: what the switch's cross-dissolve blends FROM (`render::spans`). The loop latches it on the one output frame `FramePose::hold` names - copied while the decode buffer is still borrowed, stored after the composite releases it - and only uses it while `FramePose::mix` names that same span, so a cut that skipped the latch frame drops the dissolve instead of blending a stale picture. `None` all take long for a recording that never switched display, which costs that (overwhelmingly common) case nothing. **The latch is the RAW decode:** it is copied before any dissolve or mask, and `FrameRenderer::render_at` masks it with the privacy masks live at `mix.hold_ms` when it uses it (`composite.md`), so a mask is never applied to it twice.
+The error of a stopped run ("the export was cancelled"). `run_export` reports it as a cancellation, not a failure; the player ignores it.
 
-`clip_held` is the same idea one level up: the last screen frame of the OUTGOING clip, with that clip's index, latched by `latch_clip` at EVERY clip join, whether or not that join respawns anything. It is what a clip's `transition_in_ms` dissolve blends from, and the dissolve wants it at a forward join as much as at a backwards one, which is why the latch does not live inside `rewind`. It too is raw: the loop hands it to `render_at`, which masks it at `clip_mix.prev_out_ms`; the engine blends it.
+## Cancelled::fmt
 
-The loop owns no dissolve buffer: masking and blending happen in `render_at` and the engine.
+```rust
+fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result
+```
 
-The three decoders plus the held webcam frame and the webcam failure bookkeeping that `webcam_warning` reads after the loop. `advance` decodes ONE recording frame on the screen pipe (which then holds it) and the webcam pipe (holding its latest frame; a shorter webcam stream freezes on its last). `feed_bg` pulls one background-video frame per OUTPUT frame: the background runs on the output clock, so its frame index is the output frame index.
+The message above.
+
+## Sink
+
+```rust
+pub trait Sink
+```
+
+Where finished pictures go: the encoder for an export, the JPEG packers for the player.
+
+## Sink::send
+
+```rust
+fn send(&self, j: usize, frame: Rendered) -> bool
+```
+
+Takes output frame `j`. False once nobody takes pictures any more, which stops the run.
+
+## Sink::wants
+
+```rust
+fn wants(&self, _j: usize) -> bool
+```
+
+True by default. A picture that would arrive too late is not drawn; it is still decoded and walked through.
 
 ## Timing
 
 ```rust
-pub(super) struct Timing { pub dec: u128, pub comp: u128, pub send: u128 }
+#[derive(Default)]
+pub struct Timing { pub dec: u128, pub comp: u128, pub send: u128 }
 ```
 
-Microseconds spent decoding, compositing and waiting on the encoder channel, for `exporter_report::log_timing`.
+Microseconds spent decoding, compositing and handing on, for `exporter_report::log_timing`.
 
-## Pipes::advance
+## Job
 
 ```rust
-fn advance(&mut self, video: &Path) -> Result<()>
+pub struct Job<'a> { pub plan: &'a [u64], pub spans: &'a [ClipSpan], pub dec: ClipDecode,
+    pub clock: Clock, pub want: Pixels, pub from: usize, pub stop: &'a AtomicBool }
 ```
 
-Decodes one recording frame on the screen pipe, which holds it, and one on the webcam pipe. The previous webcam buffer goes back to its pool; a webcam that has ended keeps its last picture, and a webcam error is stored for the warning.
+What to run. `from` is the first frame that is drawn; everything before it is only walked through, so that the camera and the pointer arrive as they would have.
 
-## Pipes::feed_bg
+## Job::base
 
 ```rust
-fn feed_bg(&mut self, r: &mut FrameRenderer)
+fn base(&self) -> u64
 ```
 
-Swaps one background video frame into the renderer. If the stream ends early it is dropped and its last frame stays.
+The recording frame the decoders start at: 0 for a run from the beginning, else `run_up` before frame `from`.
 
-## Pipes::close
+## Job::seek_ms
 
 ```rust
-pub fn close(self) -> Result<Option<String>>
+pub fn seek_ms(&self) -> Option<u64>
 ```
 
-Joins the decoders. A screen decode error is an `Err`; a background error is logged; the webcam's outcome comes back as `webcam_warning`'s text.
-
-## Pipes::latch_clip
-
-```rust
-fn latch_clip(&mut self, prev_clip: usize)
-```
-
-Copies the screen pipe's currently held frame into `clip_held` under the outgoing clip's index. Called at EVERY clip join, before anything else happens at it, because a forward join replaces no decoder and would otherwise walk past the frame the dissolve needs without keeping it.
-
-The latch is unconditional. It costs one screen-frame copy per join, a handful over a whole export, and the alternative is threading the clip list and its transitions down into the loop to find out whether this join happens to want one.
-
-## Pipes::rewind
-
-```rust
-fn rewind(&mut self, d: &ClipDecode, clock: &Clock, first_k: u64) -> Result<u64>
-```
-
-Restarts the screen and webcam decoders for a clip that goes BACKWARDS (`ClipJoin::respawn`, `plan_walk.md`) and returns the source frame the new stream starts at, for `PlanCursor::rebase`. Forward joins are decoded through like cuts.
-
-The seek is half a second (`out_fps / 2` frames) before `first_k`: a seek begins with the first picture AFTER the instant, while the frame on screen at that instant is the last one before it. The new screen pipe is spawned before the old one is joined, so a failure leaves the old one in place. The background pipe is not restarted; it runs on the output clock.
-
-## Pipes::rewind_webcam
-
-```rust
-fn rewind_webcam(&mut self, d: &ClipDecode, clock: &Clock, seek: u64)
-```
-
-Restarts the webcam at `video_start + seek`. It never fails the export: a failed spawn or join goes into `wc_fail`, and the panel then keeps `last_webcam`, frozen. A recording without a webcam is left alone.
-
-## Clock
-
-```rust
-pub(super) struct Clock { pub video_start: u64, pub out_fps: u64 }
-```
-
-## ClipDecode
-
-```rust
-pub(super) struct ClipDecode { pub video: PathBuf, pub webcam: Option<PathBuf>, pub screen_bytes: usize,
-    pub screen_crop: Option<(u32, u32)>, pub wc_dims: (u32, u32), pub depth: usize }
-```
-
-Everything a respawn needs that the loop does not otherwise carry: the two source files and the decode shapes the exporter worked out once, before the first spawn. The loop gets one of these by reference for the whole export, because every clip decodes the same files at the same size; only the seek changes. `webcam` is an `Option` and is `None` when `paths.webcam()` does not exist, which is the same test the exporter's own first spawn makes: a recording with no camera must not acquire one at a clip boundary.
+`base` in ms, or `None` when it is 0, so a run from the start never seeks.
 
 ## run
 
 ```rust
-pub(super) fn run(r: &mut FrameRenderer, pipes: &mut Pipes, plan: &[u64], spans: &[ClipSpan], dec: &ClipDecode,
-                  video: &Path, clock: &Clock, want: Pixels, encoder: &Encoder, stop: &AtomicBool,
-                  on_progress: &impl Fn(u8)) -> Result<(u64, Timing)>
+pub fn run(r: &mut FrameRenderer, pipes: &mut Pipes, job: &Job,
+    prime: impl FnOnce(&mut FrameRenderer, &FramePose) -> (Held, Held),
+    sink: &impl Sink, done: impl FnMut(usize)) -> Result<(u64, Timing)>
 ```
 
-Rides `FrameRenderer::walk_plan`, which steps the camera once per output frame. For each frame:
+Rides `FrameRenderer::walk_plan`, which steps the camera once per output frame. `prime` is asked once, at the first drawn frame when it is not frame 0, for the pictures that were on screen before it. `done` is called after each handled frame. Returns how many frames were sent and the time spent. A decode or render error comes back after the walk stops; a sink that refuses only stops it.
 
-1. Stop with `Cancelled` if `stop` is set.
+## Went
+
+```rust
+enum Went { Drawn, Skipped, Refused }
+```
+
+What happened to one frame.
+
+## frame
+
+```rust
+fn frame(r, pipes, job, cursor, sink, (j, pose), timing) -> Result<Went>
+```
+
+One output frame:
+
+1. Before anything is decoded, keep the picture a change-over leaves (`pose.cut`), if the card does not have it.
 2. At a clip join (`plan_walk::join_at`), latch the outgoing frame, and rewind only if the plan goes backwards.
 3. Advance the pipes by the cursor's `decodes_needed` and feed the background.
-4. Call `render_at` with the held screen and webcam pictures. `latched` is passed only when `clip_held`'s index equals `clip_mix.prev_clip`, and the held display-switch frame only when its span equals `mix.prev_span`, so a stale latch is never blended.
-5. Latch this frame for a coming display switch (`pose.hold`); the copy is the raw decode.
-6. Send the result to the encoder and report progress.
-
-A decode or render error is returned after the walk stops; a closed encoder only stops it, and `Encoder::finish` says why. Returns the frames sent and the time spent decoding, rendering and waiting for the encoder.
+4. If the sink wants it, call `render_at`. `latched` is passed only when `clip_held`'s number equals `clip_mix.prev_clip`, and the display switch frame only when its span equals `mix.prev_span`.
+5. Latch this frame for a coming display switch (`pose.hold`), after the render; the copy is the raw decode.
+6. Send the picture to the sink.

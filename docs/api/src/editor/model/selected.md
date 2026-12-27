@@ -8,7 +8,7 @@ Finds what the picked ids are, and gives the word, the icon and the time span fo
 export type SelectedClip = { kind: "zoom"; zoom: Zoom } | { kind: "fx"; effect: EffectRegion } | { kind: "mask"; effect: EffectRegion } | ...
 ```
 
-One picked thing with its data. Effects are split into `fx` (spotlight) and `mask` (blur, pixelate, highlight), although the project keeps them in one list.
+One picked thing with its data. Effects are split into `fx` (spotlight) and `mask` (blur, pixelate, highlight), although the project keeps them in one list. An effect of the catalogue is `look`.
 
 ## SelectedKind
 
@@ -30,7 +30,15 @@ Looks the id up in every list of the project. `null` for no id, or for an id tha
 export function wordFor(hit: SelectedClip): string
 ```
 
-The name shown for it. A text is named by its kind ("Lower third", "Big number") and a mask by its own ("Blur").
+The name shown for it. A text is named by its kind ("Lower third", "Big number") and a mask by its own ("Blur"), and so is an effect ("Tilt"). An effect that somebody made goes by the name they gave it.
+
+## lookMark
+
+```ts
+export const lookMark = (key: string): Mark
+```
+
+The icon of its group.
 
 ## markFor
 
@@ -46,7 +54,7 @@ The glyph for it.
 export function spanFor(hit: SelectedClip): [number, number] | null
 ```
 
-Start and end in ms. A clip gives its range in the recording. A camera move is one instant, so it gives `null`.
+Start and end in ms. A clip gives its range in the recording. A camera move is one instant and an effect for the whole video has no place in time, so they give `null`.
 
 ## Picked
 
@@ -54,13 +62,21 @@ Start and end in ms. A clip gives its range in the recording. A camera move is o
 export interface Picked { hits: SelectedClip[]; first: SelectedClip; same: boolean; label: string; mark: Mark }
 ```
 
+## nounOf
+
+```ts
+export const nounOf = (picked: Picked): string
+```
+
+What to call the picked things in the middle of a sentence. A free text is "text". An effect is "effect", because its own name reads badly there ("Change this word by word").
+
 ## pickedOf
 
 ```ts
 export function pickedOf(doc: EditDoc, picks: readonly string[]): Picked | null
 ```
 
-Ids that are gone are dropped. `same` means one kind and one word, so a blur and a spotlight are not the same. The label is the word, "3 zooms", or "3 things" for a mix.
+Ids that are gone are dropped. `same` means one kind and one word, so a blur and a spotlight are not the same. The label is the word, "3 zooms", "Tilt × 3" for effects, "2 texts" for free ones, or "3 things" for different kinds.
 
 ### Behaviours
 

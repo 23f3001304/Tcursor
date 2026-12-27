@@ -5,16 +5,32 @@ Everything the person can add, and where and how it is added.
 ## ThingId
 
 ```ts
-export type ThingId = "zoom" | TextKind | EffectKind | "layout" | "camera" | "speed" | "cut"
+export type ThingId = "zoom" | "text" | EffectKind | "layout" | "camera" | "speed" | "cut" | "look" | "mix"
 ```
+
+## MadeThing
+
+```ts
+export interface MadeThing { id: string; kept: boolean; say: string; still?: string; change: MadeChange }
+```
+
+A ready-made effect, or one the person kept. `still` names the picture of it.
 
 ## Thing
 
 ```ts
-export interface Thing { id; name; hint; words; mark; kind; len; layout? }
+export interface Thing { id; name; hint; words; mark; kind; len; layout?; look?; like?; made?; rect? }
 ```
 
-`words` are extra search words, `len` the default length.
+`words` are extra search words, `len` the default length. `look` is the key in the catalogue of an effect or a mix, `like` the ready text a free text begins as, `made` the effect somebody made that it brings, and `rect` its box. Those things are made in `lookThings.ts`.
+
+## keyOf
+
+```ts
+export const keyOf = (t: Thing): string
+```
+
+One of a kind for every thing. The `id` is not: all effects have the same.
 
 ## Spot
 
@@ -28,7 +44,7 @@ export interface Spot extends Span { row: number }
 export const THINGS: readonly Thing[]
 ```
 
-Zoom, the four texts and the four effects.
+Zoom, Text and the four effects. Text is a free text with the usual ready text.
 
 ## CAMERA_THINGS
 

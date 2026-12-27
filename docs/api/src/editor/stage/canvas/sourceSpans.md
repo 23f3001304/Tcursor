@@ -2,7 +2,7 @@
 
 TS mirror of the export's SOURCE SPANS (`export::render::spans`). A mid-take display switch keeps one encoder canvas and fits the new display into it, so the recorded file carries black bars from the switch on; the render crops them away by showing only that span's `src` rect, and the screen panel takes the span's own aspect. This file is the live preview's mirror of that: which rect to crop the proxy `<video>` by, and how much to squeeze the resolved screen panel.
 
-The PAUSED stage draws the export's own composited frame over the whole canvas (`useExactFrame`), so parity there is the export's by construction. This only has to keep the MOVING picture honest, which is why the panel squeeze rides on ratios Rust computed (`SourceSpanDto.fit`) instead of re-deriving `inset_rect` in TS, and why the live path deliberately does not attempt the cross-dissolve.
+The stage shows the engine's own pictures, paused and playing (`useEnginePicture`), so parity there is the export's by construction. This only has to keep the canvas drawing honest while a picture is missing, which is why the panel squeeze rides on ratios Rust computed (`SourceSpanDto.fit`) instead of re-deriving `inset_rect` in TS, and why the live path deliberately does not attempt the cross-dissolve.
 
 ## lerpN
 

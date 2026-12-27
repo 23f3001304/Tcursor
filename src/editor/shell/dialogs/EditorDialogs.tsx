@@ -6,7 +6,7 @@ export function EditorDialogs({
   settings,
   showShortcuts,
   onCloseShortcuts,
-  showSettings,
+  settingsAt,
   onCloseSettings,
   onSaveSettings,
   onApplyMotion,
@@ -14,7 +14,7 @@ export function EditorDialogs({
   settings: EditDoc["settings"];
   showShortcuts: boolean;
   onCloseShortcuts: () => void;
-  showSettings: boolean;
+  settingsAt: "" | "all" | "ai";
   onCloseSettings: () => void;
   onSaveSettings: (s: EditDoc["settings"]) => void;
   onApplyMotion: () => void;
@@ -23,7 +23,7 @@ export function EditorDialogs({
     <>
       <ShortcutsOverlay open={showShortcuts} onClose={onCloseShortcuts} />
       <EditorSettingsDialog
-        open={showSettings}
+        at={settingsAt}
         settings={settings}
         onClose={onCloseSettings}
         onSaveSettings={onSaveSettings}

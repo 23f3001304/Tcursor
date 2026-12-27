@@ -89,6 +89,16 @@ describe("Segmented", () => {
     expect(picked).toEqual(["enhanced", "system"]);
   });
 
+  it("lets a last row that is not full share the width", () => {
+    const five = ["a", "b", "c", "d", "e"].map((value) => ({ value, label: value }));
+    act(() => root.render(<Segmented value="a" options={five} columns={3} onChange={() => {}} />));
+    expect(radios().map((b) => b.style.gridColumn)).toEqual([...Array(3).fill("span 2"), "span 3", "span 3"]);
+    act(() => root.render(<Segmented value="a" options={five} columns={3} lead onChange={() => {}} />));
+    expect(radios().map((b) => b.style.gridColumn)).toEqual(["span 3", "span 3", ...Array(3).fill("span 2")]);
+    act(() => root.render(<Segmented value="a" options={five.slice(2)} columns={3} onChange={() => {}} />));
+    expect(radios().map((b) => b.style.gridColumn)).toEqual(["", "", ""]);
+  });
+
   it("keeps only the chosen segment in the tab order, as a radio group should", () => {
     show("hidden");
     expect(radios().map((b) => b.tabIndex)).toEqual([-1, -1, 0]);

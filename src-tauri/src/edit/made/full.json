@@ -1,0 +1,94 @@
+{
+ "like": "x",
+ "name": "Everything",
+ "say": "All keys.",
+ "on": "window",
+ "knobs": [
+  {
+   "key": "size",
+   "name": "Size",
+   "from": 0.1,
+   "to": 2.0,
+   "at": 1.0
+  }
+ ],
+ "tones": [
+  "#ff5533"
+ ],
+ "come": 0.4,
+ "go": 0.3,
+ "ease": "out",
+ "fps": 12.0,
+ "parts": [
+  {
+   "pixels": {
+    "with": "a1 = t",
+    "words": true,
+    "beyond": "mirror",
+    "x": "1",
+    "y": "1",
+    "x2": "1",
+    "y2": "1",
+    "next": "1",
+    "smear_x": "1",
+    "smear_y": "1",
+    "split_x": "1",
+    "split_y": "1",
+    "blur": "1",
+    "high": "1",
+    "bend": "1",
+    "shine": "1",
+    "red": "1",
+    "green": "1",
+    "blue": "1",
+    "gain": "1",
+    "lift": "1",
+    "tone": "1",
+    "paint": "1",
+    "glow": "1",
+    "show": "1"
+   },
+   "sheets": {
+    "with": "a1 = t",
+    "of": "picture",
+    "under": "next",
+    "many": 2,
+    "cells": [
+     2,
+     2
+    ],
+    "wide": "1",
+    "high": "1",
+    "x": "1",
+    "y": "1",
+    "z": "1",
+    "pu": "1",
+    "pv": "1",
+    "wrap": true,
+    "red": "1",
+    "green": "1",
+    "blue": "1",
+    "gain": "1",
+    "lift": "1",
+    "tone": "1",
+    "paint": "1",
+    "glow": "1",
+    "show": "1",
+    "blur": "1",
+    "turn_x": "1",
+    "turn_y": "1",
+    "turn_z": "1",
+    "move_x": "1",
+    "move_y": "1",
+    "move_z": "1",
+    "grow": "1",
+    "corner": "1",
+    "lit": "1",
+    "gloss": "1",
+    "shadow": "1",
+    "glass": true,
+    "eye": 40.0
+   }
+  }
+ ]
+}

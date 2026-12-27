@@ -1,0 +1,98 @@
+use super::draft::time::CLOCK;
+use super::draft::workspace::Workspace;
+use super::ops::kinds::{object, Field};
+use super::ops::read::{fields, Args};
+use serde_json::Value;
+
+mod edit;
+mod facts;
+mod how;
+mod looks;
+pub mod screen;
+mod seeing;
+
+#[derive(Debug, Default)]
+pub struct Reply {
+    pub text: String,
+    pub pictures: Vec<Vec<u8>>,
+    pub error: bool,
+}
+
+impl Reply {
+    pub fn text(text: impl Into<String>) -> Self {
+        Self {
+            text: text.into(),
+            ..Default::default()
+        }
+    }
+
+    pub fn error(text: impl Into<String>) -> Self {
+        Self {
+            text: text.into(),
+            error: true,
+            ..Default::default()
+        }
+    }
+}
+
+type Run = fn(&mut Workspace, &Args) -> Result<Reply, String>;
+
+// One tool, defined once for every AI that may drive the director.
+pub struct Tool {
+    pub name: &'static str,
+    pub title: &'static str,
+    say: &'static str,
+    timed: bool,
+    fields: &'static [Field],
+    run: Run,
+}
+
+pub static TOOLS: [Tool; 10] = [
+    facts::LOOK_AT_RECORDING,
+    screen::LOOK_AT_SCREEN,
+    seeing::SEE,
+    seeing::SEE_MOTION,
+    looks::LIST_LOOKS,
+    how::HOW_TO,
+    edit::READ_EDIT,
+    edit::APPLY,
+    edit::CHECK,
+    edit::FINISH,
+];
+
+impl Tool {
+    pub fn say(&self) -> String {
+        let clock = if self.timed { CLOCK } else { "" };
+        format!("{} {clock}", self.say).trim_end().to_string()
+    }
+
+    pub fn schema(&self) -> Value {
+        object(self.fields)
+    }
+
+    // What the user reads while it runs: the reason of an edit, or what the tool does.
+    pub fn doing(&self, given: &Value) -> String {
+        let why = given["why"].as_str().unwrap_or_default().trim();
+        if why.is_empty() {
+            self.title.to_string()
+        } else {
+            why.to_string()
+        }
+    }
+}
+
+pub fn tool(name: &str) -> Option<&'static Tool> {
+    TOOLS.iter().find(|t| t.name == name)
+}
+
+pub fn run(t: &Tool, w: &mut Workspace, given: &Value) -> Reply {
+    let empty = Value::Object(Default::default());
+    let given = if given.is_null() { &empty } else { given };
+    fields(given, t.name, t.fields, false, w.take.dur_ms)
+        .and_then(|a| (t.run)(w, &a))
+        .unwrap_or_else(Reply::error)
+}
+
+#[cfg(test)]
+#[path = "tools_tests.rs"]
+mod tests;

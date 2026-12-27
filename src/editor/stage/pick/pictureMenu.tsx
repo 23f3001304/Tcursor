@@ -4,18 +4,12 @@ import { tidy, type MenuItem, type MenuPoint, type MenuSpec } from "../../menu/t
 import { Glyph } from "../../shell/glyphs/Glyph";
 import type { ShellProps } from "../../shell/shellProps";
 import { clipMenu } from "../../timeline/menus/clipMenu";
+import { addEffect } from "../../timeline/menus/effects/addEffect";
 import { icon } from "../../timeline/menus/parts";
 import { withPicks } from "../../timeline/menus/withPicks";
+import { boxAround } from "../../timeline/model/lookThings";
 import { thingOf, type ThingId } from "../../timeline/model/things";
 import type { PicturePress } from "./thingAt";
-
-const BOX_W = 0.24;
-const BOX_H = 0.16;
-
-export function boxAround([x, y]: [number, number]): [number, number, number, number] {
-  const from = (at: number, size: number) => Math.max(0, Math.min(1 - size, at - size / 2));
-  return [from(x, BOX_W), from(y, BOX_H), BOX_W, BOX_H];
-}
 
 export function pictureMenu(p: ShellProps, { hit, aim }: PicturePress, at: MenuPoint): MenuSpec {
   if (hit.id) return clipMenu(withPicks(p, [hit.id]), p.timeMsRef.current);
@@ -56,6 +50,7 @@ export function pictureMenu(p: ShellProps, { hit, aim }: PicturePress, at: MenuP
       frac && add("zoom", "Zoom in here", aimed),
       frac && add("blur", "Blur this part", boxed),
       frac && add("highlight", "Highlight this part", boxed),
+      addEffect(p, p.timeMsRef.current, box ?? undefined),
       {
         label: "Add something else",
         icon: icon(IconPlus),

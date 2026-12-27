@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TextItem } from "../edit";
+import { look } from "../looks/look.fixture";
 import { identityMap, outDurMs } from "./remap";
 import { emptyDoc as base, fixtureMap, spot } from "./remap.fixture";
 import { remapDoc } from "./remapDoc";
@@ -50,6 +51,31 @@ describe("remapDoc (parity with edit::remap_doc)", () => {
     d.effects.push(spot("e0", 1100, 1900), spot("e1", 800, 2200));
     const r = remapDoc(d, fixtureMap());
     expect(r.effects.map((e) => [e.id, e.start_ms, e.end_ms])).toEqual([["e1", 300, 700]]);
+  });
+
+  it("moves an effect with its place in the picture, and drops one inside a cut", () => {
+    const d = base();
+    d.looks.push(look("k0", "tilt", 2200, 3200, { set: { from: "right" } }), look("k1", "tilt", 1100, 1900));
+    const r = remapDoc(d, fixtureMap());
+    expect(r.looks).toEqual([look("k0", "tilt", 700, 1350, { set: { from: "right" } })]);
+  });
+
+  it("keeps an effect over a cut in one piece", () => {
+    const d = base();
+    d.looks.push(look("k0", "tilt", 800, 2200));
+    expect(remapDoc(d, fixtureMap()).looks.map((k) => [k.start_ms, k.end_ms])).toEqual([[300, 700]]);
+  });
+
+  it("stretches an effect for the whole video over all of the output", () => {
+    const d = base();
+    d.looks.push(look("k0", "sunlight", 1100, 1900, { whole: true }));
+    const [k] = remapDoc(d, fixtureMap()).looks;
+    expect([k.start_ms, k.end_ms]).toEqual([0, outDurMs(fixtureMap())]);
+  });
+
+  it("reads a project from before there were effects like these", () => {
+    const { looks: _, ...old } = base();
+    expect(remapDoc(old as never, fixtureMap()).looks).toEqual([]);
   });
 
   it("maps camera moves and clears the consumed fields", () => {

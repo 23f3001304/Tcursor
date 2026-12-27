@@ -98,6 +98,7 @@ impl Stage {
             scene: &self.scene,
             fx: &[],
             layers: [&self.layers[0], &self.layers[1]],
+            looks: None,
         }
     }
 

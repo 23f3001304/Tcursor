@@ -30,3 +30,40 @@ pub fn current() -> Platform {
         unimplemented!("no platform adapter for this target yet")
     }
 }
+
+pub fn secrets() -> Box<dyn crate::ports::secrets::SecretPort> {
+    #[cfg(windows)]
+    {
+        Box::new(windows::secrets::Win32Secrets)
+    }
+    #[cfg(not(windows))]
+    {
+        unimplemented!("no platform adapter for this target yet")
+    }
+}
+
+// The pipes this program was started with, taken away from everything else that runs in it.
+pub fn own_stdio() -> std::io::Result<(std::fs::File, std::fs::File)> {
+    #[cfg(windows)]
+    {
+        windows::stdio::own()
+    }
+    #[cfg(not(windows))]
+    {
+        unimplemented!("no platform adapter for this target yet")
+    }
+}
+
+// What is written in a picture. Where nothing can read it there are no words, which is never an error.
+pub fn read_words(px: &[u8], w: u32, h: u32) -> Vec<Vec<crate::ports::words::Word>> {
+    #[cfg(windows)]
+    {
+        use crate::ports::words::WordsPort;
+        windows::words::Win32Words.read(px, w, h)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (px, w, h);
+        Vec::new()
+    }
+}

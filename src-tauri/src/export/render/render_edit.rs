@@ -1,6 +1,6 @@
 use crate::actions::model::ActionEvent;
 use crate::edit::captions::Caption;
-use crate::edit::model::EffectRegion;
+use crate::edit::model::{EditDoc, EffectRegion};
 use crate::export::camera::moves::CameraMoveTrack;
 use crate::export::remap::TimeMap;
 use crate::export::render::spans::{self, SpanTrack};
@@ -23,11 +23,14 @@ pub(crate) struct EditState {
     pub cam_moves: CameraMoveTrack,
     pub grade: Option<crate::export::grade::GradeParams>,
     pub clip_mix: crate::export::render::clipmix::ClipMixTrack,
+    pub looks: Vec<crate::edit::look::Look>,
+    pub still_masks: Vec<EffectRegion>,
 }
 
 impl EditState {
-    pub(crate) fn load(
+    pub(crate) fn of(
         paths: &ProjectPaths,
+        raw: &EditDoc,
         actions: &[ActionEvent],
         layout: &Layout,
         sw: u32,
@@ -36,7 +39,6 @@ impl EditState {
         video_start: u64,
         full_dur_ms: u32,
     ) -> Self {
-        let raw = crate::edit::seed::load_or_seed(paths);
         let map = TimeMap::build(&raw.trim, &raw.cuts, &raw.speed, &raw.clips, full_dur_ms);
         let mut clip_mix = crate::export::render::clipmix::ClipMixTrack::new(
             crate::export::render::fromedit::easing_from(
@@ -45,7 +47,7 @@ impl EditState {
             ),
         );
         clip_mix.set_clips(raw.clips.clone());
-        let doc = crate::edit::remap_doc::remap_doc(&raw, &map);
+        let doc = crate::edit::remap_doc::remap_doc(raw, &map);
         let settings = doc.settings.clone();
         let cfg = settings.zoom.to_zoom_config();
         let grade = crate::export::grade::params_of(&settings.grade);
@@ -95,6 +97,8 @@ impl EditState {
             cam_moves,
             grade,
             clip_mix,
+            looks: doc.looks.clone(),
+            still_masks: raw.effects.clone(),
         }
     }
 }
@@ -123,10 +127,11 @@ mod tests {
             .filter_map(|l| l.split_once(':'))
             .map(|(name, _)| name)
             .collect();
-        assert_eq!(fields.len(), 11, "fields found: {fields:?}");
+        assert_eq!(fields.len(), 13, "fields found: {fields:?}");
         for f in fields {
             assert!(
-                reload.contains(&format!("self.{f} = es.{f};")),
+                reload.contains(&format!(" = es.{f};"))
+                    || reload.contains(&format!("(es.{f});")),
                 "reload_edit never copies {f}, so an edit to it would load on a cold build and then never refresh"
             );
         }

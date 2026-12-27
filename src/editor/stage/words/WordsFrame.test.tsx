@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { EditOp } from "../../../shared/edit";
+import { whole } from "../../../shared/words/words";
+import { PickedWords } from "./WordsFrame";
+import type { WordBox } from "./useWordBoxes";
+
+const box: WordBox = {
+  id: "k",
+  layer: 0,
+  w: whole({ text: "Hello", face: { size: 0.1 } }),
+  ground: { at: [0, 0], size: [1000, 500] },
+  room: { half: [0.2, 0.05], size: 0.1 },
+};
+let root: Root, at: HTMLDivElement;
+let ops: EditOp[];
+const onWords = vi.fn();
+
+beforeEach(() => {
+  (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.useFakeTimers();
+  ops = [];
+  at = document.body.appendChild(document.createElement("div"));
+  at.className = "e-canvas";
+  at.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 500 }) as DOMRect;
+  root = createRoot(at);
+  const onApply = async (op: EditOp) => (ops.push(op), null);
+  const p = { sel: "k", onApply, onWords };
+  act(() => root.render(<PickedWords boxes={[box]} canvas={[1000, 500]} p={p} />));
+});
+afterEach(() => {
+  act(() => root.unmount());
+  at.remove();
+  vi.useRealTimers();
+});
+
+const frame = () => at.querySelector<HTMLElement>(".e-wordbox")!;
+const send = (to: EventTarget, type: string, x: number, y: number, more: MouseEventInit = {}) =>
+  act(() => {
+    to.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0, ...more }));
+  });
+
+describe("the frame of a free text", () => {
+  it("stands around the words", () => {
+    const { left, top, width, height } = frame().style;
+    expect([left, top, width, height]).toEqual(["30%", "45%", "40%", "10%"]);
+  });
+
+  it("follows the pointer at once and changes the words when it is let go", async () => {
+    send(frame(), "pointerdown", 500, 250);
+    send(window, "pointermove", 501, 250);
+    expect(ops).toEqual([]);
+    send(window, "pointermove", 560, 310, { altKey: true });
+    expect(frame().style.left).toBe("36%");
+    expect(ops).toEqual([]);
+    send(window, "pointerup", 560, 310);
+    expect(ops).toEqual([{ op: "update_look", id: "k", words: { spot: { at: [0.56, 0.62] } } }]);
+  });
+
+  it("changes the size at a corner and says it", () => {
+    send(at.querySelector(".br")!, "pointerdown", 700, 275);
+    send(window, "pointermove", 900, 300);
+    expect(at.querySelector(".e-tag")!.textContent).toBe("20%");
+    send(window, "pointerup", 900, 300);
+    expect(ops).toMatchObject([{ words: { face: { size: 0.2 } } }]);
+  });
+
+  it("turns at the handle above", () => {
+    send(at.querySelector(".turn")!, "pointerdown", 500, 200);
+    send(window, "pointermove", 549, 251);
+    expect(frame().style.rotate).toBe("90deg");
+  });
+
+  it("goes to the words with a double click", () => {
+    send(frame(), "click", 500, 250, { detail: 1 });
+    expect(onWords).not.toHaveBeenCalled();
+    send(frame(), "click", 500, 250, { detail: 2 });
+    expect(onWords).toHaveBeenCalled();
+  });
+});

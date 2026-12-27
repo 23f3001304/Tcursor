@@ -1,6 +1,6 @@
 # src/editor/hooks/stage/compositeFrame.ts
 
-Paints one frame of the preview. The loop (`useCompositeLoop.ts`) owns the clock and the video elements; this file owns the picture, and everything it needs comes in as an argument.
+Paints one frame of the preview. When the engine has a picture for the moment, that is all that is drawn; the rest of this file is the stage's own drawing for when it has not. The loop (`useCompositeLoop.ts`) owns the clock and the video elements; this file owns the picture, and everything it needs comes in as an argument.
 
 The order is the order of the export (`FrameRenderer::render_at`), which is the reference: the recording with its blurred parts, background and camera on the canvas; the highlights; the colour look; the effects and the words (`drawOverlays`); the pointer on top of everything.
 
@@ -43,13 +43,13 @@ export function drawCompositeFrame(
 
 Paints one frame. `t` is the clock of the recording and `tOut` that of the finished video (`useCompositeLoop.md` explains why there are two). `dtOut` is how far `tOut` moved since the last painted frame, `0` across a jump. A frame that throws is logged in development only, so one bad frame never stops the loop.
 
+0. **The engine's picture.** `r.pictureRef.current(play, tOut)` (`engine/useEnginePicture.md`). If it gives one, it is drawn over the canvas and the frame is done.
 1. **Where everything is.** `viewAt` gives the camera and the panels at `tOut`. A camera being dragged wins over its keyframes, and those win over the layout (`../../stage/camera/frameCam.md`).
 2. **The cursor.** Its settings, pictures and trail (`r.trailRef`) are gathered and its tilt moves on one step (`tiltFromCam`). The tilt is worked out exactly once per frame, which is why its state lives in the scratch object.
 3. **Blur and Pixelate** are applied to the recording before it is placed (`applyPrivacy`). So the camera bubble is never blurred, and a zoom magnifies the blurred part with the rest. In a dissolve between two clips the outgoing picture is frozen at `prevOutMs` and keeps the masks of that moment. With the masks of `tOut`, a hidden part would show through once its range had ended.
 4. **The picture.** `drawPreview` draws background, recording and camera, with the dissolve when there is one. `drawMasks` then draws the highlights and `gradeCanvas` applies the colour look, so both cover the whole picture and neither touches the words or the pointer.
 5. **Effects and words.** `drawOverlays` (`../../stage/fx/overlayDraw.md`).
 6. **The pointer.** `drawCursorLayer`, placed with the geometry `drawPreview` returned. Without a drawing context there is no geometry and no pointer.
-7. **When paused**, the export's own frame of this instant is drawn over all of it as soon as it has arrived. Its key holds `tOut` and the edit generation, so a frame of another moment or of an older edit is never shown (`useExactFrame.md`).
 
 ### Notes
 

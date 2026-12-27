@@ -7,8 +7,10 @@ export type { CopyAt, EditOp } from "./editOps";
 export type { TextAnchor, TextAnim, TextItem, TextKind, TextSize } from "./editText";
 export { TEXT_SIZE_FRACS } from "./editText";
 export type { Clip } from "./editClips";
+export type { Look, LookChange, LookValue, Rect4 } from "./looks/types";
 import type { TextItem } from "./editText";
 import type { Clip } from "./editClips";
+import type { Look } from "./looks/types";
 import type { CamZoomAction } from "../hud/settings/settings";
 
 export interface Zoom {
@@ -128,6 +130,7 @@ export interface EditDoc {
   speed: Speed[];
   layout: LayoutSeg[];
   effects: EffectRegion[];
+  looks: Look[];
   camera_moves: CameraMove[];
   aspect: Aspect;
   settings: Settings;

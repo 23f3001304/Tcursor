@@ -20,7 +20,7 @@ import type { ClipDissolve } from "../../stage/clips/clipDissolve";
 import type { Trail } from "../../stage/cursor/cursorTrail";
 import type { SpotlightSimState } from "../../stage/fx/spotlightPreview";
 import type { TimeMap } from "../../../shared/math/remap";
-import type { ExactFrame } from "./useExactFrame";
+import type { EnginePicture } from "./engine/useEnginePicture";
 import type { CursorSpritesState } from "./useCursorSprites";
 
 export interface CompositeLoopRefs {
@@ -60,6 +60,5 @@ export interface CompositeLoopRefs {
   mapRef: RefObject<TimeMap>;
   dissolvesRef: RefObject<ClipDissolve[]>;
   motionEasingRef: RefObject<string>;
-  exactRef: RefObject<ExactFrame | null>;
-  editGenRef: RefObject<number>;
+  pictureRef: RefObject<EnginePicture>;
 }

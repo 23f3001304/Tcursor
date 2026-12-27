@@ -23,6 +23,15 @@ impl PlanCursor {
             base: 0,
         }
     }
+    // The first step is frame `j`, with the decoder standing just before picture `base` of the clip.
+    pub fn starting(plan: Vec<u64>, j: usize, base: u64) -> Self {
+        PlanCursor {
+            plan,
+            j,
+            decoded: None,
+            base,
+        }
+    }
     pub fn len(&self) -> usize {
         self.plan.len()
     }

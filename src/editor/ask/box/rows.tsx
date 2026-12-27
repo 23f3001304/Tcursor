@@ -3,7 +3,8 @@ import { IconAdjustments, IconMessageCircle, IconPlus } from "@tabler/icons-reac
 import type { ShellProps } from "../../shell/shellProps";
 import { SECTIONS } from "../../shell/side/sections";
 import { findThings } from "../../timeline/add/findThings";
-import { thingsFor, type Thing } from "../../timeline/model/things";
+import { EVERY_LOOK, wantsWords } from "../../timeline/model/lookThings";
+import { keyOf, thingsFor, type Thing } from "../../timeline/model/things";
 import { findSettings } from "../words/find";
 import { ideasFor } from "../words/ideas";
 import { showSetting } from "./showSetting";
@@ -28,14 +29,15 @@ export function askRows(p: ShellProps, query: string): AskRow[] {
     );
   const add = /^add\b/i.test(said) ? said.slice(3).trim() : said;
   const toAdd = (t: Thing): AskRow => ({
-    id: `add-${t.id}`,
+    id: `add-${keyOf(t)}`,
     label: `Add ${t.name.toLowerCase()}`,
     more: t.hint,
     icon: <IconPlus size={17} />,
-    run: () => void p.edits.add(t).then((ids) => ids.length && t.kind === "text" && p.focusWords()),
+    run: () => void p.edits.add(t).then((ids) => ids.length && wantsWords(t) && p.focusWords()),
   });
-  const things = findThings(thingsFor(p.hasWebcam), add).slice(0, MOST_THINGS);
   const meant = (t: Thing) => t.name.toLowerCase().startsWith(add.toLowerCase());
+  const all = [...thingsFor(p.hasWebcam), ...EVERY_LOOK];
+  const things = findThings(all, add).slice(0, MOST_THINGS);
   const settings = findSettings(said, p.hasWebcam)
     .slice(0, MOST_SETTINGS)
     .map((s): AskRow => ({

@@ -43,6 +43,7 @@ export function ShellStage({ p }: { p: ShellProps }) {
         osCursorInVideo={p.osCursor}
         cursor={p.doc.settings.cursor}
         effects={p.outDoc.effects}
+        looks={p.outDoc.looks}
         clickfx={p.doc.settings.clickfx}
         grade={p.doc.settings.grade}
         captions={p.outDoc.captions}
@@ -68,6 +69,7 @@ export function ShellStage({ p }: { p: ShellProps }) {
         onMenu={onMenu}
         onAimAt={p.aimAt}
         onApply={p.applyOp}
+        onWords={p.focusWords}
         onRetryMedia={p.retryMedia}
         notice={p.notice}
       />

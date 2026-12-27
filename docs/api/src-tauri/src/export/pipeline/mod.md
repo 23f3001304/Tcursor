@@ -1,6 +1,6 @@
 # src-tauri/src/export/pipeline/mod.rs
 
-The 3-stage export pipeline that overlaps decode, composite, and encode. The screen and webcam decoders each run on their own thread (bodies below: `spawn_screen` and `spawn_webcam`), reading frames into pooled buffers and streaming them over bounded channels; the exporter's composite loop pulls from those channels via `ScreenPipe`/`WebcamPipe` while the encoder thread drains the finished frames. The result is that decoding frame N+1 overlaps compositing frame N overlaps encoding frame N-1, so wall time trends from `sum(decode, composite)` toward `max(decode, composite)`.
+The 3-stage export pipeline that overlaps decode, composite, and encode. The screen and webcam decoders each run on their own thread (bodies below: `spawn_screen` and `spawn_webcam`), reading frames into pooled buffers and streaming them over bounded channels; the composite loop (`frame_loop.md`) pulls from those channels via `ScreenPipe`/`WebcamPipe` while the encoder thread drains the finished frames. The result is that decoding frame N+1 overlaps compositing frame N overlaps encoding frame N-1, so wall time trends from `sum(decode, composite)` toward `max(decode, composite)`.
 
 The screen decodes 1:1 with output frames (`ScreenPipe::next`): the screen `RawDecoder` is spawned with `-r out_fps` (same as `WebcamPipe`), so ffmpeg itself rate-converts the decode to the export's output rate and output frame k is decoded frame k regardless of whether `out_fps` matches the source capture rate - there is no frame-selection or re-timing step (re-timing against `sync.json` was the old A/V-drift bug, since a fixed-rate re-time has more/fewer frames than the recorded delivered-frame timestamps). Before this, `ScreenPipe::spawn` passed a `0.0` rate (no `-r`, native source rate), which was only correct when `out_fps` happened to equal the capture rate - any other export fps played the decoded video at the wrong speed against real-time audio. The threads only move bytes between stages and never change them. Decode-thread errors are stored in a shared `Arc<Mutex<Option<Error>>>` and surfaced on the main side (via the pipe's `next` calls or `join`), which distinguishes a real decode failure from a clean EOF (channel closed with no stored error).
 
@@ -219,7 +219,19 @@ The webcam decode loop: one buffer per output frame, after dropping the first `s
 
 ## exporter
 
-The export itself: `export(paths, settings, system, stop, on_progress)` and `Cancelled` (`exporter.md`).
+The export itself: `export(paths, settings, system, stop, on_progress)` (`exporter.md`).
+
+## frame_loop
+
+The one run through a frame plan that the export and the player share: `run`, `Job`, `Sink`, `Cancelled` (`frame_loop.md`).
+
+## film_pipes
+
+The decoders of a run and what it keeps between frames: `Pipes`, `Clock`, `ClipDecode` (`film_pipes.md`).
+
+## one_frame
+
+One picture of a video, for the paused preview and the looks' stills: `screen_at`, `frame_or_last` (`one_frame.md`).
 
 ## encoder
 

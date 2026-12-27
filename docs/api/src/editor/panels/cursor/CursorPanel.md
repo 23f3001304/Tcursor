@@ -29,11 +29,12 @@ A percent label.
 ## CursorPanel
 
 ```tsx
-export function CursorPanel({ settings, clicks, wallpaper, onChange, onClicks, recordedWithoutCursor }): JSX.Element
+export function CursorPanel({ settings, clicks, wallpaper, onChange, onClicks, clickLook, recordedWithoutCursor }): JSX.Element
 ```
 
 - `settings` / `onChange` - the video's `CursorSettings`, passed back whole.
 - `clicks` / `onClicks` - the video's `ClickFxSettings`.
+- `clickLook` - the row for click effects of the catalogue (`effects/pages/LookRows.tsx`), under "When you click".
 - `wallpaper` - the background behind the try-out box (`TryCursor`).
 - `recordedWithoutCursor` - with style Original, adds a note that the cursor is drawn again from the path, because the recording has none in the picture.
 

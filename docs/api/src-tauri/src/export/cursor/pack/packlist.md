@@ -2,7 +2,7 @@
 
 What cursor packs exist, and how the Cursor panel's grid shows them. Split from `pack.rs`, which is now purely "id to sprite bytes": this file never decodes a pixel, it only names folders and files. The one thing both halves share is `pack.json` (`pack::read_meta`).
 
-**The embedded pack is a real folder now.** `assets/cursors` ships as a resource alongside `assets/cursorpacks`, so "Default" lists with a `dir` and a `files` map exactly like the fifteen bundled packs, and its grid tile shows a sprite and cycles on hover. What it does NOT change is the export: `pack::sprite_sources("default")` still returns `cursorset::SPRITES` - the bytes compiled into the binary - and never reads that folder. Pinned by `pack_tests::the_default_pack_still_exports_from_the_embedded_sprites_not_its_folder`, which checks both the bytes and one actually drawn frame.
+**The embedded pack is a real folder now.** `assets/cursors` ships as a resource alongside `assets/cursorpacks`, so "Default" lists with a `dir` and a `files` map exactly like the bundled packs, and its grid tile shows a sprite and cycles on hover. What it does NOT change is the export: `pack::sprite_sources("default")` still returns `cursorset::SPRITES` - the bytes compiled into the binary - and never reads that folder. Pinned by `pack_tests::the_default_pack_still_exports_from_the_embedded_sprites_not_its_folder`, which checks both the bytes and one actually drawn frame.
 
 ## IMPORTED_CATEGORY
 
@@ -40,7 +40,7 @@ One selectable cursor pack, as the panel's grid sees it.
 - `name` - shown on the tile, from the pack's own `pack.json` (hardcoded for the embedded one).
 - `category` - the STYLE section the editor's picker lists this pack under (`Classic`, `Glass and glow`, `Playful`, `Drawn`, `Retro`, `Imported`). Never empty. *Why this one IS trusted to the pack's own JSON, when `builtin` is not:* a category is a claim about the pack's ARTWORK, which is the pack's to make; `builtin` is a claim about provenance, which only the folder can settle. The frontend therefore holds no list of pack ids at all (`packCategories.md`), and adding a pack to a section is a one-line edit in `assets/cursorpacks/<pack>/pack.json`.
 - `builtin` - the user cannot delete it: the embedded set, or a BUNDLED folder. Decided by which folder the pack was found in (`packdirs`), never by what its own `pack.json` claims.
-- `dir` - absolute path to the pack's folder, so the grid loads each tile's sprite through the asset protocol. *Why a path and not data URLs:* base64ing 15 packs x 9 PNGs into one reply is roughly a megabyte, and each sprite would have to go through `decode_sprite` - which shells out to ffmpeg - so opening the Cursor panel would launch 135 subprocesses.
+- `dir` - absolute path to the pack's folder, so the grid loads each tile's sprite through the asset protocol. *Why a path and not data URLs:* base64ing 20 packs x 9 PNGs into one reply is several megabytes, each decoded and encoded again before the panel could open.
 - `files` - kind wire name to filename inside `dir`. Already alias-resolved and already carrying the busy-is-arrow substitution, so the grid needs to know neither rule. A kind the pack does not ship is simply absent, so the grid never points an `<img>` at a file that is not there.
 - `busy` - the pack's busy animation, so a hovered tile previews it with the same `busyPose` the export runs. `None` when the busy state is a still.
 

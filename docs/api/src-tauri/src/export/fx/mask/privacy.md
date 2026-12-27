@@ -78,7 +78,7 @@ Every privacy mask live at output time `t`, in the order they must be applied.
 
 ### Inputs
 
-- `effects` - the document's effect regions, already on the OUTPUT clock (`EditState::load` runs `remap_doc` first), every kind included and everything but Blur and Pixelate filtered out here.
+- `effects` - the document's effect regions, already on the OUTPUT clock (`EditState::of` runs `remap_doc` first), every kind included and everything but Blur and Pixelate filtered out here.
 - `sw`, `sh` - the recording's decoded size, `FrameRenderer::sw` and `sh` (after `meta::even_screen`, so both are even). The rect fractions and the strength are multiplied by these.
 - `t` - output-clock milliseconds: the instant of the layer being masked. `render_at` asks for `FramePose::out_t` for the current frame, `ClipMix::prev_out_ms` for a clip dissolve's latched frame and `SpanMix::hold_ms` for a display switch's held frame, because each is a picture from its own moment (`composite.md`).
 

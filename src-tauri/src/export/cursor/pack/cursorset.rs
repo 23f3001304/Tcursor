@@ -1,8 +1,9 @@
 use crate::events::model::{EventKind, MouseEvent};
 use crate::events::track::cursortype::{CursorTrack, CursorType};
-use crate::export::cursor::draw::busy::{busy_pose, BusyPose, BusySpec};
+use crate::export::cursor::draw::busy::BusySpec;
 use crate::export::cursor::draw::cursordraw::{bounce_scale, cursor_px, draw_cursor, Look};
 use crate::export::cursor::draw::cursormorph::{draw_glass, GlassPose};
+use crate::export::cursor::draw::face::{face, shares, Face};
 use crate::export::cursor::draw::sprite::{decode_sprite, CursorSprite};
 use crate::export::cursor::draw::stamp::{Canvas, Clip};
 use crate::export::cursor::draw::trail::Trail;
@@ -16,47 +17,47 @@ pub(crate) const SPRITES: &[(CursorType, &[u8], (f32, f32))] = &[
     (
         CursorType::Arrow,
         include_bytes!("../../../../assets/cursors/pointer.png"),
-        (0.155, 0.045),
+        (0.1648, 0.1153),
     ),
     (
         CursorType::Hand,
         include_bytes!("../../../../assets/cursors/hand.png"),
-        (0.49, 0.22),
+        (0.3984, 0.0393),
     ),
     (
         CursorType::IBeam,
         include_bytes!("../../../../assets/cursors/ibeam.png"),
-        (0.50, 0.50),
+        (0.5, 0.4844),
     ),
     (
         CursorType::ResizeNs,
         include_bytes!("../../../../assets/cursors/resize_ns.png"),
-        (0.50, 0.50),
+        (0.5, 0.4844),
     ),
     (
         CursorType::ResizeEw,
         include_bytes!("../../../../assets/cursors/resize_ew.png"),
-        (0.50, 0.50),
+        (0.5, 0.4844),
     ),
     (
         CursorType::ResizeNwse,
         include_bytes!("../../../../assets/cursors/resize_nwse.png"),
-        (0.50, 0.50),
+        (0.5, 0.4844),
     ),
     (
         CursorType::ResizeNesw,
         include_bytes!("../../../../assets/cursors/resize_nesw.png"),
-        (0.50, 0.50),
+        (0.5, 0.4844),
     ),
     (
         CursorType::Move,
         include_bytes!("../../../../assets/cursors/move.png"),
-        (0.50, 0.50),
+        (0.5, 0.4844),
     ),
     (
         CursorType::Busy,
         include_bytes!("../../../../assets/cursors/busy.png"),
-        (0.50, 0.50),
+        (0.5, 0.4844),
     ),
 ];
 
@@ -64,7 +65,6 @@ pub struct CursorPrep {
     pub set: HashMap<CursorType, CursorSprite>,
     pub track: CursorTrack,
     pub click_ms: Vec<u32>,
-    pub recent: Trail,
     pub busy: Option<BusySpec>,
     pub busy_frames: Vec<CursorSprite>,
     pub glass: bool,
@@ -105,9 +105,12 @@ pub fn prep(
         .filter(|e| e.kind == EventKind::Down)
         .map(|e| e.t)
         .collect();
-    let busy_frames = crate::export::cursor::pack::busy_frames(&cursor.pack)
+    let waits = track.samples.iter().any(|s| s.1 == CursorType::Busy);
+    let busy_frames = waits
+        .then(|| crate::export::cursor::pack::busy_frames(&cursor.pack))
+        .unwrap_or_default()
         .par_iter()
-        .filter_map(|png| load(png, (0.5, 0.5)))
+        .filter_map(|(png, hot)| load(png, *hot))
         .collect();
     let busy = crate::export::cursor::pack::busy_spec(&cursor.pack);
     let glass = crate::export::cursor::pack::is_glass(&cursor.pack);
@@ -128,44 +131,12 @@ pub fn prep(
         set,
         track,
         click_ms,
-        recent: Trail::default(),
         busy,
         busy_frames,
         glass,
         masks,
         drags,
     })
-}
-
-fn posed<'a>(
-    set: &'a HashMap<CursorType, CursorSprite>,
-    track: &CursorTrack,
-    busy: Option<BusySpec>,
-    frames: &'a [CursorSprite],
-    ev_t: u32,
-    out_t: u32,
-) -> (Option<&'a CursorSprite>, BusyPose) {
-    let spr = sprite_for(set, track, ev_t);
-    if track.type_at(ev_t) != CursorType::Busy {
-        return (spr, BusyPose::still());
-    }
-    let Some(spec) = busy else {
-        return (spr, BusyPose::still());
-    };
-    let pose = busy_pose(&spec, out_t);
-    match frames.get(pose.frame as usize) {
-        Some(frame) => (Some(frame), BusyPose::still()),
-        None => (spr, pose),
-    }
-}
-
-pub fn sprite_for<'a>(
-    set: &'a HashMap<CursorType, CursorSprite>,
-    track: &CursorTrack,
-    ev_t: u32,
-) -> Option<&'a CursorSprite> {
-    let t = track.type_at(ev_t);
-    set.get(&t).or_else(|| set.get(&CursorType::Arrow))
 }
 
 pub struct Shown<'a> {
@@ -176,9 +147,10 @@ pub struct Shown<'a> {
     pub ev_t: u32,
     pub out_t: u32,
     pub tilt_deg: f32,
+    pub trail: &'a Trail,
 }
 
-pub fn draw(cp: &mut CursorPrep, out: &mut Canvas, s: Shown, c: &CursorSettings, plain_os: bool) {
+pub fn draw(cp: &CursorPrep, out: &mut Canvas, s: Shown, c: &CursorSettings, plain_os: bool) {
     let place = frame_placement(s.cur, s.cam, out.w, out.h, s.screen, s.inset_w);
     let Some(Place {
         pos,
@@ -200,36 +172,36 @@ pub fn draw(cp: &mut CursorPrep, out: &mut Canvas, s: Shown, c: &CursorSettings,
             angle_deg: angle + tilt,
             panel,
             alpha: crate::export::fx::fx_lens::SPRITE_ALPHA * alpha,
+            trail: s.trail,
+            out_t: s.out_t,
         };
-        draw_glass(cp, out, pos, g, clip, (s.ev_t, s.out_t), c);
+        draw_glass(cp, out, pos, g, clip, s.ev_t, c);
         return;
     }
-    cp.recent.reach(s.out_t, pos);
-    let (spr, mut pose) = if plain_os {
-        (cp.set.get(&CursorType::Arrow), BusyPose::still())
-    } else {
-        posed(
-            &cp.set,
-            &cp.track,
-            cp.busy,
-            &cp.busy_frames,
-            s.ev_t,
-            s.out_t,
-        )
+    let now = match plain_os {
+        true => (CursorType::Arrow, CursorType::Arrow, 1.0),
+        false => crate::export::fx::fx_lens::kind_morph(&cp.track, s.ev_t),
     };
-    pose.angle_deg += tilt;
-    let Some(spr) = spr else {
-        return;
-    };
-    let bounce = c.click_bounce && !plain_os;
-    let look = Look {
-        size_px: cursor_px(c.size, out.h, panel),
-        blur: if plain_os { 0.0 } else { c.motion_blur },
-        bounce: bounce_scale(&cp.click_ms, s.ev_t, bounce, c.bounce_intensity),
-        pose,
-        alpha,
-    };
-    draw_cursor(out, spr, &cp.recent, &look, clip);
+    let bounce = bounce_scale(
+        &cp.click_ms,
+        s.ev_t,
+        c.click_bounce && !plain_os,
+        c.bounce_intensity,
+    );
+    for share in shares(now) {
+        let Some(Face { spr, mut pose }) = face(cp, share.kind, s.out_t) else {
+            continue;
+        };
+        pose.angle_deg += tilt;
+        let look = Look {
+            size_px: cursor_px(c.size, out.h, panel),
+            blur: if plain_os { 0.0 } else { c.motion_blur },
+            bounce: bounce * share.scale,
+            pose,
+            alpha: alpha * share.alpha,
+        };
+        draw_cursor(out, spr, s.trail, &look, clip);
+    }
 }
 
 pub struct Place {

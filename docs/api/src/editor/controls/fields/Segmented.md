@@ -26,18 +26,20 @@ The option index an arrow, `Home` or `End` press should move the selection to, o
 ## Segmented
 
 ```tsx
-export function Segmented<T extends string>({ value, options, onChange, ariaLabel, columns }: {
+export function Segmented<T extends string>({ value, options, onChange, ariaLabel, columns, lead }: {
   value: T;
   options: { value: T; label: string; title?: string }[];
   onChange: (v: T) => void;
   ariaLabel?: string;
   columns?: number;
+  lead?: boolean;
 }): JSX.Element
 ```
 
 ### Props
 
-- `columns?: number` - lay the segments out as a grid of this many columns instead of one row. For four short labels that read better 2x2 than four-up. No call site needs it today; it exists because `CORNERS` is one label-length change away from wanting it.
+- `columns?: number` - lay the segments out as a grid of this many columns instead of one row. The kinds of effects use it. A row that is not full shares the width, so the choices never leave a hole.
+- `lead?: boolean` - the row that is not full stands first instead of last, for choices that come before the others: Studio and Yours above the nine groups of effects.
 
 ### Accessibility
 
@@ -51,8 +53,13 @@ The active segment's raised plane is one `motion.span` with a `layoutId` (unique
 
 `.e-segmented` / `.e-segment` / `.e-segment-slot` / `.e-segment-label` in `controls/controls.css`. The track is a sunken plane (`--e-bg`) and the active slot a raised one (`--e-raised`) - deliberately NOT an accent fill, which would spend the panel's one accent on something that is not a selection marker in the sense the benchmark means (an accent fill on a three-wide row reads as a filled tab bar, not as state).
 
+### Behaviors
+
+- `lets a last row that is not full share the width`
+
 ### Used by
 
 - `src/editor/panels/cursor/CursorPanel.tsx` - cursor style.
 - `src/editor/panels/background/BackgroundPanel.tsx` - background kind.
 - `src/editor/panels/camera/CameraPanel.tsx` - webcam shape, aspect, dock location.
+- `src/editor/panels/effects/EffectsPanel.tsx` - the kinds of effects.

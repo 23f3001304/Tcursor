@@ -117,6 +117,28 @@ describe("drawCursorSprite", () => {
     expect(draw(busy, 1, [1000, 1100]).drawn[0].name).toBe("busy_1");
   });
 
+  it("hands one shape over to the next, and starts on the first one", () => {
+    const kinds = [
+      { t: 0, kind: "arrow" },
+      { t: 1000, kind: "hand" },
+    ];
+    const at = (ms: number) => draw(cursor({ kinds }), 1, [ms, ms]).drawn;
+    expect(at(1080).map((d) => d.name)).toEqual(["arrow", "hand"]);
+    expect(at(1080).map((d) => d.alpha)).toEqual([expect.closeTo(0.125, 9), expect.closeTo(0.875, 9)]);
+    expect(at(1160).map((d) => [d.name, d.alpha])).toEqual([["hand", 1]]);
+    const first = draw(cursor({ kinds: [{ t: 0, kind: "hand" }] }), 1, [40, 40]).drawn;
+    expect(first.map((d) => [d.name, d.alpha])).toEqual([["hand", 1]]);
+  });
+
+  it("plays the pictures of a waiting glass pointer without turning them", () => {
+    const busy = { anim: "spin", fps: 10, frames: 2 } as const;
+    const kinds = [{ t: 0, kind: "busy" }];
+    const glass = { material: "glass", busy, busyFrames: [img("busy_0"), img("busy_1")], kinds };
+    expect(draw(cursor(glass), 1, [1000, 1100]).drawn).toEqual([
+      { name: "busy_1", x: 500, alpha: GLASS_ALPHA, deg: 0 },
+    ]);
+  });
+
   it("turns a glass pointer's spin in and out with the change of shape", () => {
     const glass = (kinds: DrawCursor["kinds"]) =>
       draw(cursor({ material: "glass", busy: { anim: "spin", fps: 24, frames: 0 }, kinds }), 1, [1080, 250])

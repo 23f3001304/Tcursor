@@ -16,6 +16,7 @@ export interface Look {
   halo?: number;
   cradle?: [number, number, number];
   lean?: Point;
+  band?: Point;
 }
 
 const PLAIN = {
@@ -52,8 +53,13 @@ function program(gl: WebGL2RenderingContext): WebGLProgram | null {
   return gl.getProgramParameter(made, gl.LINK_STATUS) ? made : null;
 }
 
-export function sunrise(canvas: HTMLCanvasElement): Draw | null {
-  const gl = canvas.getContext("webgl2", { alpha: true, antialias: false, preserveDrawingBuffer: true });
+export function sunrise(canvas: HTMLCanvasElement, keep = true): Draw | null {
+  const gl = canvas.getContext("webgl2", {
+    alpha: true,
+    antialias: false,
+    depth: false,
+    preserveDrawingBuffer: keep,
+  });
   const made = gl && program(gl);
   if (!gl || !made) return null;
   gl.useProgram(made);
@@ -67,8 +73,15 @@ export function sunrise(canvas: HTMLCanvasElement): Draw | null {
     else gl.uniform1fv(place, value);
   };
   return (pose, look) => {
-    const { time, energy, ripple, ...others } = { ...PLAIN, ...look };
+    const { time, energy, ripple, band, ...others } = { ...PLAIN, ...look };
     gl.viewport(0, 0, canvas.width, canvas.height);
+    if (band) {
+      const [low, high] = band.map((v) => Math.round(Math.max(0, Math.min(1, v)) * canvas.height));
+      gl.disable(gl.SCISSOR_TEST);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, low, canvas.width, Math.max(0, high - low));
+    } else gl.disable(gl.SCISSOR_TEST);
     for (const [name, value] of Object.entries(pose)) set(name, value);
     for (const [name, value] of Object.entries({ T: time, E: energy, C: ripple, ...others }))
       set(name, value);

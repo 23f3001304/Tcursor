@@ -1,0 +1,251 @@
+[
+ {
+  "key": "rise",
+  "name": "Headline",
+  "group": "calm",
+  "secs": 4.5,
+  "say": "Two heavy lines that come up one after the other.",
+  "words": {
+   "style": "tight",
+   "motion": "line-up",
+   "text": "Everything\nin one place"
+  }
+ },
+ {
+  "key": "quiet",
+  "name": "Quiet line",
+  "group": "calm",
+  "secs": 4.5,
+  "say": "A small sentence that becomes clear word by word.",
+  "words": {
+   "style": "thin",
+   "motion": "settle",
+   "text": "A calmer way to plan the week"
+  }
+ },
+ {
+  "key": "red-poster",
+  "name": "Red poster",
+  "group": "bold",
+  "secs": 4,
+  "say": "A flat red ground and tall letters shooting up.",
+  "words": {
+   "style": "poster-red",
+   "motion": "grow-tall",
+   "text": "Now\nit is *live*"
+  }
+ },
+ {
+  "key": "paper-poster",
+  "name": "Paper poster",
+  "group": "bold",
+  "secs": 4,
+  "say": "Black on paper, letters meeting from above and below.",
+  "words": {
+   "style": "poster-paper",
+   "motion": "up-and-down",
+   "text": "Made for\n*two* hands"
+  }
+ },
+ {
+  "key": "hit",
+  "name": "Hit",
+  "group": "bold",
+  "secs": 3.5,
+  "say": "One word that lands hard.",
+  "words": {
+   "style": "tall",
+   "motion": "slam",
+   "text": "Faster"
+  }
+ },
+ {
+  "key": "open-wide",
+  "name": "Open wide",
+  "group": "shape",
+  "secs": 4.5,
+  "say": "Narrow letters that push each other apart.",
+  "words": {
+   "style": "poster-night",
+   "motion": "wide-open",
+   "text": "Room to\n*think*"
+  }
+ },
+ {
+  "key": "weight",
+  "name": "Weight wave",
+  "group": "shape",
+  "secs": 5,
+  "say": "Bold runs through the line.",
+  "words": {
+   "style": "soft",
+   "motion": "weight-wave",
+   "text": "Listen closely"
+  }
+ },
+ {
+  "key": "trade",
+  "name": "Trade space",
+  "group": "shape",
+  "secs": 5,
+  "say": "One letter after the other takes the room.",
+  "words": {
+   "style": "poster-red",
+   "motion": "trade-space",
+   "text": "Move",
+   "face": {
+    "size": 0.42
+   },
+   "spot": {
+    "wide": 0.72
+   }
+  }
+ },
+ {
+  "key": "pointer",
+  "name": "Answers the pointer",
+  "group": "shape",
+  "secs": 6,
+  "say": "Letters get bold where the pointer is.",
+  "words": {
+   "style": "tight",
+   "motion": "answers-the-pointer",
+   "text": "Follow the pointer",
+   "face": {
+    "weight": 300,
+    "width": 80,
+    "size": 0.17
+   },
+   "spot": {
+    "wide": 0.74
+   }
+  }
+ },
+ {
+  "key": "words-in-a-row",
+  "name": "One by one",
+  "group": "quick",
+  "secs": 3,
+  "say": "One huge word after the other.",
+  "words": {
+   "style": "poster-paper",
+   "motion": "one-by-one",
+   "text": "Plan Share Swim Repeat",
+   "face": {
+    "size": 0.44
+   },
+   "spot": {
+    "wide": 0.9
+   }
+  }
+ },
+ {
+  "key": "terminal",
+  "name": "Terminal",
+  "group": "quick",
+  "secs": 4.5,
+  "say": "A command being typed.",
+  "words": {
+   "style": "machine",
+   "motion": "typed",
+   "text": "export finished in 4 s"
+  }
+ },
+ {
+  "key": "tape",
+  "name": "Labels",
+  "group": "quick",
+  "secs": 4.5,
+  "say": "Strips of colour with short facts.",
+  "words": {
+   "style": "labels",
+   "motion": "line-up",
+   "text": "New today\nShared lists"
+  }
+ },
+ {
+  "key": "cut-by-hand",
+  "name": "Cut by hand",
+  "group": "quick",
+  "secs": 4.5,
+  "say": "Rough black letters laid down by hand on paper.",
+  "words": {
+   "style": "poster-paper",
+   "motion": "cut-out",
+   "text": "Do it your way",
+   "ink": {
+    "stuff": {
+     "look": "rough-ink"
+    }
+   }
+  }
+ },
+ {
+  "key": "count",
+  "name": "Counter",
+  "group": "calm",
+  "secs": 4,
+  "say": "A number that runs up beside a few light words.",
+  "words": {
+   "style": "contrast",
+   "motion": "settle",
+   "text": "*{0>128}* cards a day",
+   "face": {
+    "size": 0.2
+   }
+  }
+ },
+ {
+  "key": "grainy",
+  "name": "Grainy",
+  "group": "shape",
+  "secs": 4.5,
+  "say": "Soft letters with grains of colour.",
+  "words": {
+   "style": "soft",
+   "motion": "wide-open",
+   "text": "Warm",
+   "face": {
+    "size": 0.5
+   },
+   "spot": {
+    "wide": 0.96
+   },
+   "ink": {
+    "stuff": {
+     "look": "grain"
+    }
+   },
+   "behind": {
+    "tone": "#17130f"
+   }
+  }
+ },
+ {
+  "key": "window",
+  "name": "Opening",
+  "group": "deep",
+  "secs": 4.5,
+  "say": "The video is seen through huge letters.",
+  "words": {
+   "style": "opening",
+   "motion": "slow-push",
+   "text": "Open",
+   "spot": {
+    "wide": 0.86
+   }
+  }
+ },
+ {
+  "key": "boards",
+  "name": "Boards",
+  "group": "deep",
+  "secs": 4.5,
+  "say": "Lines that stand up like boards.",
+  "words": {
+   "style": "poster-night",
+   "motion": "boards",
+   "text": "First plan\nthen *swim*"
+  }
+ }
+]

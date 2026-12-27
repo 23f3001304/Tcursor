@@ -35,11 +35,11 @@ fn the_zoom_out_ramp_follows_easing_out_not_easing() {
     let soft = scale_at(&[region(Easing::Smooth, Easing::Smooth)], 1800);
     let hard = scale_at(&[region(Easing::Smooth, Easing::EaseIn)], 1800);
     assert!(
-        (soft - 2.0).abs() < 0.1,
+        (soft - 3f32.powf(0.5)).abs() < 0.1,
         "smooth out ramp should be half way back: {soft}"
     );
     assert!(
-        (hard - 1.5).abs() < 0.1,
+        (hard - 3f32.powf(0.25)).abs() < 0.1,
         "ease_in out ramp should be a quarter of the way back: {hard}"
     );
 }
@@ -50,7 +50,7 @@ fn the_zoom_in_ramp_still_follows_easing() {
     let b = scale_at(&[region(Easing::EaseIn, Easing::EaseIn)], 200);
     assert_eq!(a, b);
     assert!(
-        (a - 1.5).abs() < 0.05,
+        (a - 3f32.powf(0.25)).abs() < 0.05,
         "ease_in in-ramp should be a quarter of the way up: {a}"
     );
 }

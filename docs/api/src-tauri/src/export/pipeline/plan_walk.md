@@ -24,6 +24,14 @@ Output frame `j` shows recording frame `k`; `decodes_needed` is how many recordi
 pub fn new(plan: Vec<u64>) -> Self
 ```
 
+## PlanCursor::starting
+
+```rust
+pub fn starting(plan: Vec<u64>, j: usize, base: u64) -> Self
+```
+
+A cursor whose first step is frame `j`, with the decoder standing just before recording frame `base`. A run that begins in the middle of the plan uses it.
+
 ## PlanCursor::len
 
 ```rust

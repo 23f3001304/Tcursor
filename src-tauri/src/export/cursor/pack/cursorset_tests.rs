@@ -84,6 +84,19 @@ fn an_inverted_sprite_is_white_where_it_was_black_and_drawn_that_way() {
     assert_eq!(p, [255.0, 255.0, 255.0, 1.0]);
 }
 
+#[test]
+fn an_inverted_sprite_keeps_a_dark_shadow() {
+    let mut spr = CursorSprite::new(
+        vec![255, 255, 255, 255, 120, 120, 120, 128, 0, 0, 0, 60],
+        3,
+        1,
+        (0.0, 0.0),
+        1,
+    );
+    spr.invert();
+    assert_eq!(spr.bgra, [0, 0, 0, 255, 0, 0, 0, 128, 0, 0, 0, 60]);
+}
+
 fn block(w: u32, h: u32) -> CursorSprite {
     CursorSprite::new(vec![255; (w * h * 4) as usize], w, h, (0.5, 0.5), h)
 }
@@ -95,7 +108,6 @@ fn prep_of(spr: CursorSprite) -> CursorPrep {
         set,
         track: CursorTrack::default(),
         click_ms: vec![],
-        recent: Default::default(),
         busy: None,
         busy_frames: vec![],
         glass: false,
@@ -145,7 +157,9 @@ fn a_tilted_cursor_is_the_same_sprite_rotated_about_its_hotspot() {
         ..Default::default()
     };
     let boxed = |tilt: f32| {
-        let mut cp = prep_of(block(8, 16));
+        let cp = prep_of(block(8, 16));
+        let mut trail = Trail::default();
+        trail.reach(0, (500.0, 500.0));
         let mut out = vec![0u8; (ow * oh * 4) as usize];
         let shown = Shown {
             cur: FramePoint { x: 500.0, y: 500.0 },
@@ -155,9 +169,10 @@ fn a_tilted_cursor_is_the_same_sprite_rotated_about_its_hotspot() {
             ev_t: 0,
             out_t: 0,
             tilt_deg: tilt,
+            trail: &trail,
         };
         let mut canvas = Canvas::new(ow, oh);
-        draw(&mut cp, &mut canvas, shown, &c, false);
+        draw(&cp, &mut canvas, shown, &c, false);
         canvas.paint(&mut out);
         ink_box(&out, ow)
     };
@@ -192,10 +207,19 @@ fn a_tilted_cursor_is_the_same_sprite_rotated_about_its_hotspot() {
 }
 
 #[test]
-fn sprite_for_empty_track_falls_back_to_arrow() {
-    let mut set = HashMap::new();
-    set.insert(CursorType::Arrow, tiny_sprite());
-    let track = CursorTrack::default();
-    assert!(sprite_for(&set, &track, 0).is_some());
-    assert!(sprite_for(&set, &track, 9999).is_some());
+fn the_waiting_pictures_are_read_only_for_a_take_that_waits() {
+    let mut c = cursor_with(CursorStyle::Enhanced);
+    c.pack = "cat".into();
+    let with = |samples| {
+        let track = CursorTrack { samples };
+        prep(&c, &[], track, false, true).unwrap().busy_frames.len()
+    };
+    assert_eq!(
+        with(vec![(0, CursorType::Arrow), (900, CursorType::Hand)]),
+        0
+    );
+    assert_eq!(
+        with(vec![(0, CursorType::Arrow), (900, CursorType::Busy)]),
+        30
+    );
 }

@@ -1,0 +1,311 @@
+[
+  {
+    "key": "dive",
+    "name": "Dive",
+    "group": "changes",
+    "secs": 0.7,
+    "best": 0.4,
+    "say": "The camera rushes at the last click and comes out in the next clip.",
+    "made": {
+      "on": "cut",
+      "knobs": [
+        { "key": "far", "name": "How deep", "from": 0.2, "to": 4, "at": 1.8 },
+        { "key": "streak", "name": "Streaks", "from": 0, "to": 1, "at": 0.45 },
+        { "key": "prism", "name": "Colour edges", "from": 0, "to": 1, "at": 0.25 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "a = into(k * 2); b = out(k * 2 - 1); on = if(k < 0.5, 1, 0); mx = if(ca < 3, cx, 0); my = if(ca < 3, cy, 0); ox = mix(0, mx, on); oy = mix(0, my, on); size = if(on, 1 + far * a, mix(1 / (1 + far * 0.6), 1, b)); fast = if(on, a, 1 - b)",
+            "beyond": "mirror",
+            "x": "ox + (x - ox) / size",
+            "y": "oy + (y - oy) / size",
+            "smear_x": "(x - ox) * fast * streak",
+            "smear_y": "(y - oy) * fast * streak",
+            "split_x": "x * fast * prism * 0.12",
+            "split_y": "y * fast * prism * 0.12",
+            "next": "step(0.5, k)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "swing",
+    "name": "Swing",
+    "group": "changes",
+    "secs": 0.7,
+    "best": 0.42,
+    "say": "The picture swings out around a far point and the next clip swings in.",
+    "made": {
+      "on": "cut",
+      "knobs": [
+        { "key": "angle", "name": "How far", "from": -90, "to": 90, "at": 42 },
+        { "key": "pivot", "name": "Pivot", "from": -3, "to": 3, "at": 1.3 },
+        { "key": "streak", "name": "Streaks", "from": 0, "to": 1, "at": 0.5 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "a = into(k * 2); b = out(k * 2 - 1); on = if(k < 0.5, 1, 0); g = angle * pi / 180 * if(on, a, b - 1); fast = if(on, a, 1 - b); q = y - pivot",
+            "beyond": "mirror",
+            "x": "rot_x(x, q, -g)",
+            "y": "rot_y(x, q, -g) + pivot",
+            "smear_x": "-q * fast * streak * angle / 90",
+            "smear_y": "x * fast * streak * angle / 90",
+            "next": "step(0.5, k)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "colour-doors",
+    "name": "Colour doors",
+    "group": "changes",
+    "secs": 0.9,
+    "best": 0.36,
+    "say": "Flat sheets of colour slide across, and the last one opens on the next clip.",
+    "made": {
+      "on": "cut",
+      "tones": ["#e8432e", "#f3eee4", "#17130f"],
+      "knobs": [
+        { "key": "slant", "name": "Slant", "from": -1, "to": 1, "at": 0 },
+        { "key": "apart", "name": "Time between", "from": 0.02, "to": 0.25, "at": 0.12 },
+        { "key": "way", "name": "Direction", "from": 0, "to": 360, "at": 0 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "g = way * pi / 180; d = rot_x(x, y, -g) + rot_y(x, y, -g) * slant; most = abs(cos(g)) * w * 0.5 + abs(sin(g)) * 0.5 + abs(slant) * 0.5; run = 1 - apart * 3; e0 = snap(k / run) * 2 * most - most; e1 = snap((k - apart) / run) * 2 * most - most; e2 = snap((k - apart * 2) / run) * 2 * most - most; e3 = snap((k - apart * 3) / run) * 2 * most - most; c0 = fill(d - e0); c1 = fill(d - e1); c2 = fill(d - e2); c3 = fill(d - e3)",
+            "next": "c3",
+            "x": "x + (1 - c0) * snap(k / run) * 0.12 * cos(g)",
+            "x2": "x + (1 - snap((k - apart * 3) / run)) * 0.18 * cos(g)",
+            "y2": "y",
+            "tone": "c1 * 0.5 + c2 * 0.5",
+            "paint": "clamp(c0 - c3)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "trade-places",
+    "name": "Trade places",
+    "group": "changes",
+    "secs": 0.9,
+    "best": 0.45,
+    "say": "Every row opens from nothing and squeezes the old picture flat.",
+    "made": {
+      "on": "cut",
+      "knobs": [
+        { "key": "rows", "name": "Rows", "from": 1, "to": 12, "at": 5 },
+        { "key": "lag", "name": "One after the other", "from": 0, "to": 1, "at": 0.45 },
+        { "key": "upright", "name": "Columns", "from": 0, "to": 1, "at": 0 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "many = floor(rows + 0.5); up = step(0.5, upright); s1 = mix(v, u, up); r1 = floor(s1 * many); q = fract(s1 * many); e = snap((k * (1 + lag) - r1 / many * lag)); f = clamp(e, 0.0001, 0.9999); on = step(q, f); a = (r1 + q / f) / many; b = (r1 + (q - f) / (1 - f)) / many",
+            "x": "if(up, (b - 0.5) * w, x)",
+            "y": "if(up, y, b - 0.5)",
+            "x2": "if(up, (a - 0.5) * w, x)",
+            "y2": "if(up, y, a - 0.5)",
+            "next": "on"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "from-the-click",
+    "name": "From the click",
+    "group": "changes",
+    "secs": 0.8,
+    "best": 0.32,
+    "say": "A dot of colour grows out of the last click until it is the whole picture.",
+    "made": {
+      "on": "cut",
+      "tones": ["#e8432e"],
+      "knobs": [
+        { "key": "ring", "name": "Colour", "from": 0, "to": 0.6, "at": 0.3 },
+        { "key": "circle", "name": "Round or square", "from": 0, "to": 1, "at": 1 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "mx = if(ca < 3, cx, 0); my = if(ca < 3, cy, 0); far = length(abs(mx) + w / 2, abs(my) + 0.5) * 1.02; d = mix(max(abs(x - mx) / w * 1.78, abs(y - my)), length(x - mx, y - my), circle); e1 = snap(k / (1 - ring)) * far; e2 = snap((k - ring) / (1 - ring)) * far; c1 = fill(d - e1); c2 = fill(d - e2); z = mix(1.18, 1, out((k - ring) / (1 - ring)))",
+            "next": "c2",
+            "x2": "mx + (x - mx) / z",
+            "y2": "my + (y - my) / z",
+            "paint": "clamp(c1 - c2)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "pulled-lines",
+    "name": "Pulled lines",
+    "group": "changes",
+    "secs": 0.9,
+    "best": 0.23,
+    "say": "The picture is pulled out into long lines, and the next clip runs back out of them.",
+    "made": {
+      "on": "cut",
+      "knobs": [
+        { "key": "wave", "name": "Uneven", "from": 0, "to": 1, "at": 0.35 },
+        { "key": "soft", "name": "Softness", "from": 0, "to": 0.2, "at": 0.02 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "n1 = (noise(y * 5, 3) - 0.5) * wave; a = snap(k * 2) ; b = snap(k * 2 - 1); ea = mix(w * 0.75, -w * 0.75, a) + n1 * (1 - abs(2 * a - 1)); eb = mix(w * 0.75, -w * 0.75, b) + n1 * (1 - abs(2 * b - 1))",
+            "x": "if(x < ea, x, max(ea, -0.3 * w))",
+            "x2": "if(x > eb, x, min(eb, 0.3 * w))",
+            "smear_x": "soft * (step(ea, x) * (1 - step(0.5, k)) + step(x, eb) * step(0.5, k))",
+            "next": "smoothstep(0.4, 0.6, k)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "bright-parts-first",
+    "name": "Bright parts first",
+    "group": "changes",
+    "secs": 0.9,
+    "best": 0.42,
+    "say": "The next clip floods in through the bright parts of the old one.",
+    "made": {
+      "on": "cut",
+      "knobs": [
+        { "key": "push", "name": "Push", "from": 0, "to": 1, "at": 0.4 },
+        { "key": "grain", "name": "Torn edge", "from": 0, "to": 1, "at": 0.35 },
+        { "key": "soft", "name": "Soft edge", "from": 0.01, "to": 0.6, "at": 0.12 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "l1 = lum(x, y, 0.012); n1 = fbm(x * 6, y * 6); h1 = mix(1 - l1, n1, grain); e = ease(k); on = smoothstep(h1 - soft, h1 + soft, e * (1 + 2 * soft) - soft); d1 = l1 - 0.5; v1 = 1 - abs(2 * k - 1)",
+            "x": "x + d1 * push * e * 0.35",
+            "y": "y - d1 * push * e * 0.2",
+            "x2": "x - (next(x, y, 0.012) - 0.5) * push * (1 - e) * 0.35",
+            "y2": "y + (next(x, y, 0.012) - 0.5) * push * (1 - e) * 0.2",
+            "split_x": "v1 * push * 0.03",
+            "next": "on"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "broken-signal",
+    "name": "Broken signal",
+    "group": "changes",
+    "secs": 0.35,
+    "best": 0.5,
+    "say": "For a third of a second blocks of both clips get mixed up, then all is clean.",
+    "made": {
+      "on": "cut",
+      "fps": 24,
+      "knobs": [
+        { "key": "size", "name": "Block size", "from": 0.02, "to": 0.3, "at": 0.12 },
+        { "key": "shift", "name": "Shift", "from": 0, "to": 1, "at": 0.4 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "s2 = size * mix(0.35, 1, rand(floor(y / size), frame)); bx = floor(x / size / 2.4); by = floor(y / s2); r1 = rand(bx + frame * 7, by); r2 = rand(by, frame * 3 + 1); v1 = 1 - abs(2 * k - 1); on = step(r1, v1 * 0.55)",
+            "beyond": "repeat",
+            "x": "x + on * (r2 - 0.5) * shift * 0.7",
+            "y": "y + on * (rand(by + 9, bx) - 0.5) * shift * 0.12",
+            "split_x": "on * v1 * 0.035 * step(0.6, r2)",
+            "next": "step(rand(bx + 31, by + frame * 5), k * 1.1 - 0.05)",
+            "gain": "1 + on * step(0.86, r2) * 0.35"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "exposure",
+    "name": "Exposure",
+    "group": "changes",
+    "secs": 0.6,
+    "best": 0.32,
+    "say": "The picture blows out warm, like the end of a film roll, and settles in the next clip.",
+    "made": {
+      "on": "cut",
+      "ease": "out",
+      "tones": ["#ff4b1f", "#ffb469", "#fff1dc"],
+      "knobs": [
+        { "key": "heat", "name": "Strength", "from": 0.2, "to": 1.5, "at": 0.85 },
+        { "key": "side", "name": "From the side", "from": -1, "to": 1, "at": 0.6 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "v1 = if(k < 0.45, ease(k / 0.45), 1 - ease((k - 0.45) / 0.55)); n1 = fbm(x * 1.3 + k * 1.2, y * 1.1 - k); g1 = clamp(v1 * 1.7 * heat + side * x * 0.7 + n1 * 0.9 - 0.95)",
+            "next": "smoothstep(0.38, 0.52, k)",
+            "blur": "v1 * 0.012",
+            "smear_y": "v1 * 0.03",
+            "gain": "1 + v1 * 0.25 * heat",
+            "tone": "g1 * v1 * 1.1",
+            "paint": "clamp(g1 * v1 * 2.2) * 0.92"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "printed-over",
+    "name": "Printed over",
+    "group": "changes",
+    "secs": 0.9,
+    "best": 0.5,
+    "say": "Dots of the next clip grow on a turned grid until they touch and fill the picture.",
+    "made": {
+      "on": "cut",
+      "knobs": [
+        { "key": "size", "name": "Dot size", "from": 0.015, "to": 0.15, "at": 0.055 },
+        { "key": "turn", "name": "Grid angle", "from": 0, "to": 90, "at": 22 },
+        { "key": "wave", "name": "From one side", "from": 0, "to": 1, "at": 0.6 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "g = turn * pi / 180; gx = rot_x(x, y, g) / size; gy = rot_y(x, y, g) / size; mx = floor(gx) + 0.5; my = floor(gy) + 0.5; px1 = rot_x(mx, my, -g) * size; e = clamp(ease(k) * (1 + wave) - (px1 / w + 0.5) * wave); d = length(gx - mx, gy - my) - e * 0.76",
+            "next": "fill(d, 0.03)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "one-thing-stays",
+    "name": "One thing stays",
+    "group": "changes",
+    "secs": 0.9,
+    "best": 0.42,
+    "say": "A match cut. Everything leaves but the thing you chose, and the next clip opens around it.",
+    "made": {
+      "on": "cut",
+      "tones": ["#f2eee6", "#17130f"],
+      "knobs": [
+        { "key": "alone", "name": "Time alone", "from": 0, "to": 0.4, "at": 0.16 },
+        { "key": "guides", "name": "Guide lines", "from": 0, "to": 1, "at": 0.35 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "own = step(aw, ww * 0.95); hx = if(own, ax, if(ca < 3, cx, 0)); hy = if(own, ay, if(ca < 3, cy, 0)); hw = if(own, aw / 2, 0.17) + 0.008; hh = if(own, ah / 2, 0.05) + 0.008; d = box(x - hx, y - hy, hw, hh, 0.016); e1 = (1 - alone) / 2; far = w + 0.6; r1 = far * (1 - snap(k / e1)); r2 = far * snap((k - 1 + e1) / e1); open = fill(d - if(k < 0.5, r1, r2)); e2 = min(abs(abs(x - hx) - hw), abs(abs(y - hy) - hh)); hair = fill(e2 - 0.0007) * guides * pulse(k, 0.5, 0.42)",
+            "next": "step(0.5, k)",
+            "tone": "hair",
+            "paint": "1 - open"
+          }
+        }
+      ]
+    }
+  }
+]

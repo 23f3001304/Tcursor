@@ -128,7 +128,7 @@ Once `build` emits clips in output order (Batch 1), the edges this floors ARE th
 pub fn frame_plan(&self, fps: u64) -> Vec<u64>
 ```
 
-For every output frame `j`, the recording frame it shows: within a segment with bounds `(k_start, k_end)` there are `floor((k_end - k_start) / factor) + 1` output frames, the `i`-th showing `k_start + floor(i * factor)`. A factor above 1 skips frames, one below 1 repeats them. The exporter walks this with `pipeline::plan_walk::PlanCursor`; `preview::render_frame` and `camera_track` walk the same plan so the preview's camera is the export's.
+For every output frame `j`, the recording frame it shows: within a segment with bounds `(k_start, k_end)` the `i`-th of its frames shows `k_start + floor(i * factor)`, never past `k_end`. How many frames a segment gets is decided by `runs` (`remap_spans.md`): a slow or fast one ends on the frame where the output clock says it ends, so the picture stays on the clock that sound, zooms and effects follow, however many speed changes lie before it. A factor above 1 skips frames, one below 1 repeats them. The exporter walks this with `pipeline::plan_walk::PlanCursor`; `preview::render_frame` and `camera_track` walk the same plan so the preview's camera is the export's.
 
 Monotone non-decreasing for a doc with no clips (or with clips in source order), which is what lets the exporter's decoders only ever advance. A REORDERED clip list breaks that: the plan is each clip's own plan concatenated, so it steps backwards at a clip join (the two-clip fixture ends its first clip at 89 and opens its second at 5). Batch 4's per-clip decoder is what consumes a plan like that; nothing seeds a reordered doc until then.
 
@@ -140,7 +140,7 @@ Read per clip by `clip_spans` (`remap_spans.rs`, `docs/api/src-tauri/src/export/
 pub fn plan_boundaries(&self, fps: u64) -> Vec<usize>
 ```
 
-The ascending `frame_plan` indices at which a segment opens that is NOT contiguous in source time with the segment before it - the entries `FrameRenderer::walk_plan` snaps the cursor on, tested with `binary_search`. One walk over the segments using the same `frame_bounds` arithmetic and the same per-segment entry count as `frame_plan` (`floor((k_end - k_start) / factor) + 1`), so the running total is exactly the plan index of each segment's first entry.
+The ascending `frame_plan` indices at which a segment opens that is NOT contiguous in source time with the segment before it - the entries `FrameRenderer::walk_plan` snaps the cursor on, tested with `binary_search`. One walk over the same `runs` as `frame_plan`, so the running total is exactly the plan index of each segment's first entry.
 
 `last_end` is the `clip_end` of the last segment that PRODUCED at least one entry, not of the last segment: one with no frames at this rate (`frame_bounds` is `None`) contributes nothing and does not touch it, so the join is judged between the segments that are actually in the plan. Index 0 is never pushed (`last_end` is `None` until a segment has produced entries), so `walk_plan` needs no `j > 0` guard.
 

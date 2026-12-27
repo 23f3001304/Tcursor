@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { IconArrowUp, IconSearch, IconX } from "@tabler/icons-react";
+import { IconArrowUp, IconSearch } from "@tabler/icons-react";
 import { Btn } from "../../controls/Controls";
 import { NONE, QUICK, SOFT } from "../../controls/springs";
+import { nounOf } from "../../model/selected";
 import type { ShellProps } from "../../shell/shellProps";
 import { askError } from "./askError";
-import { PlanCard } from "./PlanCard";
+import { DoingCard } from "./cards/DoingCard";
+import { NeedsCard } from "./cards/NeedsCard";
+import { OfferActs, PlanCard } from "./cards/PlanCard";
+import { SaidCard } from "./cards/SaidCard";
+import { WayLine } from "./cards/WayLine";
 import { askRows, type AskRow } from "./rows";
 import "./ask.css";
 
@@ -25,7 +30,7 @@ export function AskBox({ p }: { p: ShellProps }) {
   const [lit, setLit] = useState(0);
   const sent = useRef(false);
   const { picked } = p.picks;
-  const busy = plan.phase === "asking";
+  const busy = plan.phase === "asking" || plan.phase === "stopping";
   const offer = plan.rows;
   const rows = open && !busy && !offer ? askRows(p, query) : NO_ROWS;
   const said = useMemo<[string, string] | null>(
@@ -90,15 +95,7 @@ export function AskBox({ p }: { p: ShellProps }) {
       <AnimatePresence mode="popLayout" initial={false}>
         {offer ? (
           <motion.div key="offer" className="e-ask-bar" {...(still ? {} : SWAP)} transition={SOFT}>
-            <span>{offer.length > 1 ? `${offer.length} suggestions` : offer[0].name}</span>
-            <Btn onClick={plan.drop}>Discard</Btn>
-            <Btn
-              kind="solid"
-              disabled={plan.phase === "keeping" || plan.skipped.size === offer.length}
-              onClick={() => void plan.keep()}
-            >
-              Keep
-            </Btn>
+            <OfferActs plan={plan} />
           </motion.div>
         ) : (
           <motion.div key="ask" className="e-ask-bar" {...(still ? {} : SWAP)} transition={SOFT}>
@@ -109,7 +106,7 @@ export function AskBox({ p }: { p: ShellProps }) {
               aria-label="Ask for a change, or find anything"
               placeholder={
                 hint
-                  ? `Change ${picked.hits.length > 1 ? "these" : "this"} ${picked.label.toLowerCase()}`
+                  ? `Change ${picked.hits.length > 1 ? "these" : "this"} ${nounOf(picked)}`
                   : "Ask, or find anything"
               }
               value={query}
@@ -130,8 +127,10 @@ export function AskBox({ p }: { p: ShellProps }) {
             />
             {busy ? (
               <>
-                <em>Looking</em>
-                <Btn label="Stop looking" icon={<IconX size={16} />} onClick={plan.drop} />
+                <em>{plan.phase === "stopping" ? "Stopping" : "Looking"}</em>
+                <Btn disabled={plan.phase === "stopping"} onClick={plan.stop}>
+                  Stop
+                </Btn>
               </>
             ) : open && query.trim() ? (
               <span onPointerDown={(e) => e.preventDefault()}>
@@ -153,35 +152,46 @@ export function AskBox({ p }: { p: ShellProps }) {
           up(
             "rows",
             "",
-            rows.map((r, k) => (
-              <button
-                key={r.id}
-                type="button"
-                tabIndex={-1}
-                className={`e-menu-row${k === lit ? " lit" : ""}`}
-                onPointerEnter={() => setLit(k)}
-                onPointerDown={(e) => e.preventDefault()}
-                onClick={() => go(r)}
-              >
-                <span className="ic">{r.icon}</span>
-                <span className="name">{r.label}</span>
-                {r.more && <small>{r.more}</small>}
-              </button>
-            )),
+            <>
+              {rows.map((r, k) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  tabIndex={-1}
+                  className={`e-menu-row${k === lit ? " lit" : ""}`}
+                  onPointerEnter={() => setLit(k)}
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => go(r)}
+                >
+                  <span className="ic">{r.icon}</span>
+                  <span className="name">{r.label}</span>
+                  {r.more && <small>{r.more}</small>}
+                </button>
+              ))}
+              <WayLine
+                onOpen={() => {
+                  leave();
+                  p.openAi();
+                }}
+              />
+            </>,
           )}
+        {busy && plan.doing.length > 0 && up("doing", "doing", <DoingCard lines={plan.doing} />)}
+        {plan.needs &&
+          !open &&
+          !busy &&
+          up("needs", "needs", <NeedsCard plan={plan} folder={p.folder} openAi={p.openAi} />)}
         {offer && (offer.length > 1 || plan.note) && up("plan", "plan", <PlanCard plan={plan} />)}
         {said &&
           !open &&
           up(
             "said",
             "said",
-            <div role="status">
-              <span>
-                <b>{said[0]}</b>
-                {said[1] && <small>{said[1]}</small>}
-              </span>
-              <Btn label="Close" icon={<IconX size={16} />} onClick={plan.quietDown} />
-            </div>,
+            <SaidCard
+              said={said}
+              onSettings={plan.error?.kind === "key" ? p.openAi : undefined}
+              onClose={plan.quietDown}
+            />,
           )}
       </AnimatePresence>
     </div>

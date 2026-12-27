@@ -5,74 +5,19 @@ use crate::encode::export_sink::ExportSink;
 use crate::export::gpu::frame::Pixels;
 use crate::export::pipeline::audio_mux::{join, Sound};
 use crate::export::pipeline::audio_segments::{audio_origin_q, audio_segs};
-use crate::export::pipeline::bg_pipe::BgPipe;
+use crate::export::pipeline::audio_shift_ms;
 use crate::export::pipeline::encoder::{Draft, Encoder};
-use crate::export::pipeline::{audio_shift_ms, ScreenPipe, WebcamPipe};
-use crate::export::render::{FrameRenderer, RenderMeta};
-use crate::export::scene::background::video_source;
+use crate::export::pipeline::film_pipes::{ClipDecode, Clock, Pipes};
+pub use crate::export::pipeline::frame_loop::Cancelled;
+use crate::export::pipeline::frame_loop::{self, Job};
+use crate::export::render::FrameRenderer;
 use crate::export::settings::{ExportSettings, Format};
 use crate::export::types::Layout;
 use crate::ports::system::SystemPort;
 use crate::session::paths::ProjectPaths;
 
-const DEPTH: usize = 6;
-
 // A GIF counts its delays in hundredths of a second, and players slow anything under two of them down.
 const GIF_MAX_FPS: u64 = 50;
-
-#[derive(Debug)]
-pub struct Cancelled;
-
-impl std::fmt::Display for Cancelled {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("the export was cancelled")
-    }
-}
-
-impl std::error::Error for Cancelled {}
-
-fn open_pipes(
-    paths: &ProjectPaths,
-    r: &FrameRenderer,
-    meta: &RenderMeta,
-    out_fps: u64,
-) -> Result<frame_loop::Pipes> {
-    let spipe = ScreenPipe::spawn(
-        &paths.video(),
-        meta.screen_bytes,
-        meta.screen_crop,
-        None,
-        DEPTH,
-        out_fps,
-        None,
-    )?;
-    let wpipe = match paths.webcam().exists() {
-        true => Some(WebcamPipe::spawn(
-            &paths.webcam(),
-            meta.video_start,
-            (meta.webcam_w, meta.webcam_h),
-            DEPTH,
-            out_fps,
-        )?),
-        false => None,
-    };
-    let bgpipe = video_source(r.background(), &paths.folder).and_then(|src| {
-        let dim = r.background().dim_clamped();
-        BgPipe::open(&src, (meta.out_w, meta.out_h), dim, DEPTH, out_fps)
-            .map_err(|e| eprintln!("[EXPORT] background video: {e} - using its still first frame"))
-            .ok()
-    });
-    Ok(frame_loop::Pipes {
-        spipe,
-        wpipe,
-        bgpipe,
-        last_webcam: None,
-        wc_fail: None,
-        wc_frames: 0,
-        held: None,
-        clip_held: None,
-    })
-}
 
 pub fn export(
     paths: &ProjectPaths,
@@ -131,33 +76,33 @@ pub fn export(
     let sink = ExportSink::new(draft_str, (out_w, out_h), out_fps, &settings, want)
         .context("create encode sink")?;
     let encoder = Encoder::start(sink);
-    let mut pipes = open_pipes(paths, &r, &meta, out_fps)?;
+    let job = Job {
+        plan: &plan,
+        spans: &spans,
+        dec: ClipDecode::of(paths, &meta),
+        clock: Clock {
+            video_start: meta.video_start,
+            out_fps,
+        },
+        want,
+        from: 0,
+        stop,
+    };
+    let mut pipes = Pipes::open(paths, &r, &meta, &job)?;
 
-    let export_start = std::time::Instant::now();
-    let clock = frame_loop::Clock {
-        video_start: meta.video_start,
-        out_fps,
-    };
-    let dec = frame_loop::ClipDecode {
-        video: paths.video(),
-        webcam: paths.webcam().exists().then(|| paths.webcam()),
-        screen_bytes: meta.screen_bytes,
-        screen_crop: meta.screen_crop,
-        wc_dims: (meta.webcam_w, meta.webcam_h),
-        depth: DEPTH,
-    };
+    let (export_start, total) = (std::time::Instant::now(), plan.len() as u64);
+    let mut last_pct = u8::MAX;
     let (sent, timing) = frame_loop::run(
         &mut r,
         &mut pipes,
-        &plan,
-        &spans,
-        &dec,
-        &paths.video(),
-        &clock,
-        want,
+        &job,
+        |_, _| (None, None),
         &encoder,
-        stop,
-        &on_progress,
+        |j| {
+            let at = (j as u64 + 1, total);
+            last_pct =
+                exporter_report::tick_progress(at.0, at.1, last_pct, export_start, &on_progress);
+        },
     )?;
     encoder.finish()?;
     let warning = pipes.close()?;
@@ -178,8 +123,6 @@ pub fn export(
 
 #[path = "exporter_report.rs"]
 mod exporter_report;
-#[path = "frame_loop.rs"]
-mod frame_loop;
 
 #[cfg(test)]
 mod bench {

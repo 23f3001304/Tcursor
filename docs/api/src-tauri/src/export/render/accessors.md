@@ -56,7 +56,7 @@ The take's source spans (`render::spans`) - one full-canvas span unless a mid-ta
 pub fn span_fit(&self, src: RectF) -> (f32, f32)
 ```
 
-How much smaller (w, h) a span's screen panel is than the full-canvas one, as ratios about the panel centre: `inset_rect` at the span's own size over `inset_rect` at the canvas's. The live TS preview scales its layout-resolved screen rect by this to give a switched-to display its own aspect without re-running any pose math of its own; it is exact for the inset-based presets, and the paused stage shows the export's own frame either way (`useExactFrame`).
+How much smaller (w, h) a span's screen panel is than the full-canvas one, as ratios about the panel centre: `inset_rect` at the span's own size over `inset_rect` at the canvas's. The live TS preview scales its layout-resolved screen rect by this to give a switched-to display its own aspect without re-running any pose math of its own; it is exact for the inset-based presets, and the stage shows the engine's own pictures when it has them (`useEnginePicture`).
 
 ## FrameRenderer::time_map
 
@@ -64,7 +64,7 @@ How much smaller (w, h) a span's screen panel is than the full-canvas one, as ra
 pub fn time_map(&self) -> &TimeMap
 ```
 
-The clip-to-output clock map built from the doc's trim, cuts and speed spans in `EditState::load` (`export/remap.md`). The exporter reads its `frame_plan`; `preview::compose::walk_to` and `camera_track` walk the same plan.
+The clip-to-output clock map built from the doc's trim, cuts and speed spans in `EditState::of` (`export/remap.md`). The exporter reads its `frame_plan`; `preview::compose::walk_to` and `camera_track` walk the same plan.
 
 ## FrameRenderer::actions
 
@@ -89,6 +89,10 @@ pub fn resolve_seg(&self, seg: &crate::edit::model::LayoutSeg) -> crate::export:
 ```
 
 One `LayoutSeg`'s resolved `Scene` - its own poses when it carries an `arrangement`, else its preset's `Scene` - through `scene::layout::resolve_seg_scene` (`scene/layout.md`), the exact function `LayoutTrack::from_segs` uses per segment when the export runs. Lets `preview_layouts` (T34 L2) report a posed segment's true panels to the editor preview with no second pose-math path to drift out of sync with the export.
+
+## FrameRenderer::window_at
+
+The box of the recorded picture in the finished one at a moment, in pixels. The director works out its zooms with it.
 
 ## FrameRenderer::inset_w_frac
 

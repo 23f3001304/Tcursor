@@ -295,6 +295,22 @@ The backend only stores and returns these - nothing in the render path reads the
 - `src/hud/settings/settings.ts` (`LayoutPreset`) - the TypeScript mirror
 - `src/editor/panels/layout/LayoutsPanel.tsx` / `layoutPresets.ts` - the only reader and writer
 
+## TextLook
+
+```rust
+pub struct TextLook { pub id: String, pub name: String, pub words: serde_json::Value }
+```
+
+How a text looks and moves, saved by the user under a name. `words` is a change of a free text. The backend only stores it.
+
+## OwnEffect
+
+```rust
+pub struct OwnEffect { pub id: String, pub name: String, pub secs: f32, pub made: serde_json::Value }
+```
+
+A written effect kept for other videos, with its usual length in seconds. The backend only stores it.
+
 ## Settings
 
 ```rust
@@ -313,6 +329,8 @@ pub struct Settings {
     pub audio_sys_volume: f32,
     pub ai_model: String,
     #[serde(default)] pub layout_presets: Vec<LayoutPreset>,
+    #[serde(default)] pub text_looks: Vec<TextLook>,
+    #[serde(default)] pub own_effects: Vec<OwnEffect>,
     pub captions: CaptionStyle,
     #[serde(default)] pub motion: MotionSettings,
     #[serde(default)] pub grade: GradeSettings,
@@ -335,6 +353,8 @@ Fields:
 - `ai_model: String` - Ollama model name for the AI director. Default `""` (empty = let the backend pick its own default, `"llama3.2"`), so configs saved before this field existed behave identically.
 - `motion: MotionSettings` - the project's ONE motion language (M3): the curve pair every newly added zoom, layout segment and camera keyframe inherits, and what `EditOp::ApplyMotionDefault` stamps onto the ones already placed. Lives in the sibling `settings/motion.rs` (see `motion.md`) rather than here, both for this file's line budget and because the default has a real story behind it. Default Soft, which is the bare word `"smooth"` - exactly what the add ops used to hardcode - so a config written before this field existed behaves identically and every existing region reads back as Soft rather than Custom.
 - `layout_presets: Vec<LayoutPreset>` - the user's saved layout looks, newest last. Default empty. *Why an explicit field-level `#[serde(default)]` on top of the container's:* same belt-and-suspenders as the two volumes - a `config.json` written before this field existed must load with an empty list under either code path rather than failing the whole `Settings` parse and silently resetting every other setting. `layout_presets_round_trip_and_default_empty` (`model_tests.rs`) pins both halves: `{}` loads empty, and a saved look survives a write/read cycle with all five layouts intact.
+- `text_looks: Vec<TextLook>` - saved looks of free texts. Default empty.
+- `own_effects: Vec<OwnEffect>` - saved written effects. Default empty.
 - `captions: CaptionStyle` - the caption look plus its ASR inputs (`settings::captions::CaptionStyle`). Distinct from `clickfx.captions`, the OLD hotkey-chord toggle, which keeps its name and meaning unchanged.
 - `grade: GradeSettings` - the colour grade (spec 3.1, `docs/superpowers/specs/2026-09-15-editor-parity-features-design.md`): a preset name plus the three absolute numbers it seeds (`exposure`, `contrast`, `vignette`); the preset's other eight parameters stay a fixed lookup Batch 2b resolves in `export/grade`. Lives in the sibling `settings/grade.rs` (see `grade.md`), both for this file's line budget and because the model has a real story behind it, the same reason as `motion`. Default the identity, so a config written before this field existed loads and exports byte-identically.
 

@@ -42,6 +42,14 @@ pub async fn apply_edit_op(folder: String, op: EditOp) -> Result<EditDoc, String
 
 `apply_saved` on a worker thread. The frontend waits for each answer before it sends the next change (`opQueue.ts`), so the order of changes is kept.
 
+## change_saved
+
+```rust
+pub fn change_saved<T>(p: &ProjectPaths, change: impl FnOnce(&mut EditDoc) -> T) -> Result<(EditDoc, T), String>
+```
+
+Loads the edit, lets `change` work on it and saves it, all under the project's one lock, so nothing can write in between. Gives back the new edit and whatever `change` said. `apply_saved` is this with one op; `ai/director/desk/run.rs` repeats a whole plan in it.
+
 ## apply_saved
 
 ```rust
@@ -118,7 +126,7 @@ Whether an update moved a zoom without changing its length: the start is new, an
 pub async fn click_zooms(folder: String) -> Result<Vec<Zoom>, String>
 ```
 
-The zooms the app would add by itself for this recording (`auto_zooms.md`). Nothing is changed: the frontend sends the ones to keep back in one `EditOp::AddZooms`. Runs off the main thread, since it reads the whole event log.
+The zooms the app would add by itself for this recording: framed by what is on the screen (`ai/director/draft/sight/quiet.md`), or on the bare clicks (`auto_zooms.md`) when the recording cannot be looked at. Nothing is changed: the frontend sends the ones to keep back in one `EditOp::AddZooms`. Runs off the main thread: it looks at the picture around every click and takes a few seconds.
 
 ### Used by
 

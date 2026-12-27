@@ -1,0 +1,91 @@
+[
+ {
+  "key": "grain",
+  "name": "Grain",
+  "say": "One colour runs into the next in fine grains.",
+  "words": {
+   "tones": [
+    "#e8432e",
+    "#f7c59f",
+    "#f3eee4"
+   ],
+   "stuff": {
+    "tone": "v * 1.1 + (rand(floor(x * 150), floor(y * 150)) - 0.5) * 0.7",
+    "over": "line"
+   }
+  }
+ },
+ {
+  "key": "rough-ink",
+  "name": "Rough ink",
+  "say": "Printed on rough paper: worn edges and small holes.",
+  "words": {
+   "tones": [
+    "#17130f"
+   ],
+   "stuff": {
+    "cover": "n1 = fbm(x * 22, y * 22); smoothstep(0.36, 0.44, n1 + smoothstep(0, 0.035, e) * 0.24)"
+   }
+  }
+ },
+ {
+  "key": "print-dots",
+  "name": "Print dots",
+  "say": "Dots that get smaller from top to bottom.",
+  "words": {
+   "tones": [
+    "#f3eee4"
+   ],
+   "stuff": {
+    "cover": "a = x * 17 + y * 17; b = y * 17 - x * 17; smoothstep(-0.07, 0.07, 0.92 - v * 0.72 - length(fract(a) - 0.5, fract(b) - 0.5))",
+    "over": "line"
+   }
+  }
+ },
+ {
+  "key": "hatching",
+  "name": "Hatching",
+  "say": "Drawn lines that get thinner to one side.",
+  "words": {
+   "tones": [
+    "#17130f"
+   ],
+   "stuff": {
+    "cover": "q = abs(fract((x + y) * 13 + noise(x * 3, y * 3) * 0.5) - 0.5) * 2; smoothstep(-0.12, 0.12, 1.08 - v * 0.85 - q)",
+    "over": "line"
+   }
+  }
+ },
+ {
+  "key": "moving-colour",
+  "name": "Moving colour",
+  "say": "Soft fields of colour that drift through the letters.",
+  "words": {
+   "tones": [
+    "#1d3354",
+    "#e8432e",
+    "#f7c59f",
+    "#f3eee4"
+   ],
+   "stuff": {
+    "tone": "fbm(x * 0.45 + t * 0.12, y * 0.7 - t * 0.09) * 1.9 - 0.45",
+    "over": "all"
+   }
+  }
+ },
+ {
+  "key": "stripes",
+  "name": "Stripes",
+  "say": "Flat stripes that travel through the letters.",
+  "words": {
+   "tones": [
+    "#e8432e",
+    "#f3eee4"
+   ],
+   "stuff": {
+    "tone": "step(0.5, fract(y * 4.5 - t * 0.35))",
+    "over": "all"
+   }
+  }
+ }
+]

@@ -1,15 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildTimeMap,
-  clipOf,
-  crossesBoundary,
-  factorAt,
-  framePlan,
-  outDurMs,
-  outOf,
-  resolveTrim,
-} from "./remap";
+import { buildTimeMap, clipOf, crossesBoundary, factorAt, outDurMs, outOf, resolveTrim } from "./remap";
 import { fixtureMap } from "./remap.fixture";
+import { framePlan } from "./remapPlan";
 
 const trimFrameBounds = (inMs: number, outMs: number, fps: number): [number, number] => {
   const kIn = Math.floor((inMs * fps) / 1000);
@@ -81,13 +73,11 @@ describe("TimeMap (parity with export::remap)", () => {
       33,
       ...range(35, 39),
       ...range(45, 59),
-      ...range(60, 79)
-        .flatMap((k) => [k, k])
-        .slice(0, 39),
+      ...range(60, 79).flatMap((k) => [k, k]),
       ...range(80, 90),
     ];
     expect(plan).toEqual(expected);
-    expect(plan.length).toBe(85);
+    expect(plan.length).toBe(86);
     for (let i = 1; i < plan.length; i++) expect(plan[i]).toBeGreaterThanOrEqual(plan[i - 1]);
   });
 

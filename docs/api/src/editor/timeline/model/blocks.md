@@ -11,7 +11,7 @@ export type TrackId = "film" | "mic" | "system" | "zoom" | "caption" | "layout" 
 ## BlockKind
 
 ```ts
-export type BlockKind = "zoom" | "caption" | "layout" | "cam" | "fx" | "text" | "cut" | "speed" | "clip" | "trim"
+export type BlockKind = "zoom" | "caption" | "layout" | "cam" | "fx" | "look" | "text" | "cut" | "speed" | "clip" | "trim"
 ```
 
 ## Span
@@ -25,10 +25,10 @@ Start and end in ms.
 ## Block
 
 ```ts
-export interface Block extends Span { id; kind; track; row; label; hint; rampIn; rampOut }
+export interface Block extends Span { id; kind; track; row; label; hint; rampIn; rampOut; mark?; covered? }
 ```
 
-`rampIn` and `rampOut` are the ms the item takes to come and go.
+`rampIn` and `rampOut` are the ms the item takes to come and go. `mark` is the icon at its start. `covered` means another change-over hides it all the time it is there.
 
 ## TRIM_IN
 
@@ -58,7 +58,7 @@ export const TRACK_OF: Record<BlockKind, TrackId>
 export const LAYERED: ReadonlySet<BlockKind>
 ```
 
-Kinds whose row is saved in the document (`layer`): zoom, effect and text.
+Kinds whose row is saved in the document (`layer`): zoom, effects and text.
 
 ## NO_COPY
 
@@ -98,14 +98,38 @@ export function restack(blocks: readonly Block[]): Block[]
 
 Packs layout rows again from 0. Layout rows are not saved, they follow from the times.
 
+## lookRamp
+
+```ts
+export function lookRamp(key: string, len: number): number
+```
+
+How far into an effect of the catalogue the playhead goes when it was added. A change-over is best seen in its middle.
+
 ## blocksOf
 
 ```ts
 export function blocksOf(doc: EditDoc, dur: number): Block[]
 ```
 
-The film is either clips or the two trim blocks. A block that would hide another on its row is moved to the next row. Effects and texts share the effect track.
+The film is either clips or the two trim blocks. A block that would hide another on its row is moved to the next row. Effects and texts share the effect track. An effect that is on for the whole video has no block. An effect that somebody made has the name they gave it. A free text is named by its first line, and its ramps are the time it needs to come in and to leave. Effects run together, but a change-over that is hidden by another one says "Covered by Melt", or "Partly covered by Melt".
+
+## hintId
+
+```ts
+export const hintId = (id: string): string
+```
+
+The id of the hint that stands for a change to this block.
+
+## overBlocks
+
+```ts
+export const overBlocks = (hints: readonly Block[], blocks: readonly Block[]): Block[]
+```
+
+Takes the name off a hint that lies over the block it changes, so the two names are not drawn on top of each other.
 
 ### Behaviours
 
-`blocks.test.ts`: trim handles, clip numbering, row packing and `seenAt`.
+`blocks.test.ts`: trim handles, clip numbering, row packing and `seenAt`. `lookBlocks.test.ts`: the effects of the catalogue.

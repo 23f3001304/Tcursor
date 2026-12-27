@@ -1,0 +1,152 @@
+// Words and shapes. One instance is one letter, box, ring or line; `ink/pen` in Rust writes them. Places are
+// in page units: the short side of the video is 1080 of them.
+struct Q {
+  @location(0) turn: vec4f,   // from the shape's own units to the page: a, b, c, d
+  @location(1) to: vec4f,     // shift, kind, how many units one step of the atlas is
+  @location(2) shape: vec4f,  // the box, or the places that make the shape
+  @location(3) more: vec4f,   // where the letter lies in the atlas (texels), or more about the shape
+  @location(4) edge: vec4f,   // corner, filled from here to there around the edge, softness
+  @location(5) tones: vec4f,  // four colours, three bytes in each
+  @location(6) alphas: vec4f, // their opacities, two in one; where the two in the middle stand
+  @location(7) along: vec4f,  // the line of the colours; the corner of the clip
+  @location(8) clip: vec4f,   // from the page into the clip: a, b, c, d
+  @location(9) clip2: vec4f,  // shift, half its size
+  @location(10) far: vec4f,   // how much farther away the shape gets along x and y; the same for the clip
+  @location(11) own: vec4f,   // for a texture: where the letter lies in it, the height of a letter, which one it is
+  @location(12) own2: vec4f,  // half the size of what the texture is laid over, number and chance, how much has come in
+};
+struct I {
+  @builtin(position) pos: vec4f,
+  @location(0) p: vec2f,
+  @location(1) q: vec3f,
+  @location(2) @interpolate(flat) kind: vec4f,
+  @location(3) @interpolate(flat) shape: vec4f,
+  @location(4) @interpolate(flat) more: vec4f,
+  @location(5) @interpolate(flat) edge: vec4f,
+  @location(6) @interpolate(flat) tones: vec4f,
+  @location(7) @interpolate(flat) alphas: vec4f,
+  @location(8) @interpolate(flat) along: vec4f,
+  @location(9) @interpolate(flat) half: vec2f,
+  @location(10) @interpolate(flat) own: vec4f,
+  @location(11) @interpolate(flat) own2: vec4f,
+};
+const BOX = 0; const LETTER = 1; const ARC = 2; const LINE = 3; const UNDER = 4; const CORNER = 5; const PICTURE = 6;
+
+@vertex fn vs_ink(@builtin(vertex_index) v: u32, i: Q) -> I {
+  let k = min(u.size.x, u.size.y) / 1080.0; let kind = i32(i.to.z + 0.5); let s = i.shape;
+  var lo = min(s.xy, s.zw); var hi = max(s.xy, s.zw);
+  if (kind == ARC) { lo = s.xy - s.z; hi = s.xy + s.z; }
+  if (kind == UNDER) { hi.y = i.more.x; }
+  if (kind == CORNER) { lo = min(lo, i.more.xy); hi = max(hi, i.more.xy); }
+  let m = (lo + hi) * 0.5; let mw = max(1.0 + dot(i.far.xy, m), 1e-3); let mid = (i.turn.xy * m.x + i.turn.zw * m.y + i.to.xy) / mw;
+  let px = 1.5 * max(mw, 1.0) / max(k * vec2f(length(i.turn.xy - mid * i.far.x), length(i.turn.zw - mid * i.far.y)), vec2f(1e-4));
+  let room = max(i.edge.y, 0.0) * f32(kind != LETTER) + i.edge.w * 3.0 + px;
+  var c = array<vec2f, 6>(vec2f(0, 0), vec2f(1, 0), vec2f(0, 1), vec2f(0, 1), vec2f(1, 0), vec2f(1, 1));
+  let p = mix(lo - room, hi + room, c[v % 6u]);
+  let at_ = i.turn.xy * p.x + i.turn.zw * p.y + i.to.xy;
+  let uv = at_ * k / u.size.xy; let w = 1.0 + dot(i.far.xy, p);
+  return I(vec4f(uv.x * 2.0 - w, w - uv.y * 2.0, 0.0, w), p, vec3f(i.clip.xy * at_.x + i.clip.zw * at_.y + i.clip2.xy * w, dot(i.far.zw, at_) + w),
+    vec4f(i.to.zw, 0.0, 0.0), s, i.more, i.edge, i.tones, i.alphas, i.along, i.clip2.zw, i.own, i.own2);
+}
+
+fn tone(v: f32) -> vec3f { return vec3f(floor(v / 65536.0), floor(v / 256.0) % 256.0, v % 256.0) / 255.0; }
+fn alphas(v: f32) -> vec2f { return vec2f(floor(v / 4096.0), v % 4096.0) / 4095.0; }
+fn paint(i: I) -> vec4f { return ramp(i, dot(i.p, i.along.xy) + i.along.z); }
+// The colour at `t`, with its opacity already in it.
+fn ramp(i: I, at_: f32) -> vec4f {
+  let t = clamp(at_, 0.0, 1.0); let a = vec4f(alphas(i.alphas.x), alphas(i.alphas.y));
+  var c0 = i.tones.x; var c1 = i.tones.y; var a0 = a.x; var a1 = a.y; var from_ = 0.0; var to_ = i.alphas.z;
+  if (t >= i.alphas.z) { c0 = i.tones.y; c1 = i.tones.z; a0 = a.y; a1 = a.z; from_ = i.alphas.z; to_ = i.alphas.w; }
+  if (t >= i.alphas.w) { c0 = i.tones.z; c1 = i.tones.w; a0 = a.z; a1 = a.w; from_ = i.alphas.w; to_ = 1.0; }
+  let q = clamp((t - from_) / max(to_ - from_, 1e-5), 0.0, 1.0);
+  return mix(vec4f(tone(c0) * a0, a0), vec4f(tone(c1) * a1, a1), q);
+}
+
+// How far a point is from the edge of the letter, in the letter's own units. Below zero it is inside.
+fn letter(p: vec2f, i: I) -> f32 {
+  let size = i.shape.zw - i.shape.xy; let on = i.more.zw - i.more.xy;
+  let want = i.more.xy + (p - i.shape.xy) / size * on; let have = clamp(want, i.more.xy + 0.5, i.more.zw - 0.5);
+  let v = textureSampleLevel(wall_t, samp, have / vec2f(textureDimensions(wall_t)), 0.0).r;
+  return (128.0 / 255.0 - v) * i.kind.y + length((want - have) * size / on);
+}
+// An emoji from the atlas of pictures, its opacity already in it. A pixel takes as many points as it covers texels.
+fn picture(i: I, dx: vec2f, dy: vec2f) -> vec4f {
+  let k = (i.more.zw - i.more.xy) / (i.shape.zw - i.shape.xy); let size = vec2f(textureDimensions(hand_t));
+  let n = clamp(ceil(max(length(dx * k), length(dy * k)) * 0.8), 2.0, 8.0); var sum = vec4f(0.0);
+  for (var j = 0.0; j < n * n; j += 1.0) {
+    let to_ = (vec2f(j % n, floor(j / n)) + 0.5) / n - 0.5;
+    let at_ = i.more.xy + (i.p + dx * to_.x + dy * to_.y - i.shape.xy) * k;
+    sum += textureSampleLevel(hand_t, samp, clamp(at_, i.more.xy + 0.5, i.more.zw - 0.5) / size, 0.0);
+  }
+  return sum / (n * n);
+}
+// The shadow of a letter: the letter seen through many small blurs around the point.
+fn letter_shade(p: vec2f, i: I) -> f32 {
+  let s = i.edge.w; let far = letter(p, i); if (far > s * 3.2) { return 0.0; }
+  let h = min(s * 0.95, i.kind.y * 0.45); var sum = 0.0; let many = select(16, 40, s > h * 1.6);
+  for (var n = 0; n < many; n++) {
+    let f = (f32(n) + 0.5) / f32(many); let r = s * 0.92 * sqrt(-2.0 * log(1.0 - f)); let a = f32(n) * 2.3999632;
+    sum += 1.0 - smoothstep(-h, h, letter(p + vec2f(cos(a), sin(a)) * r, i) - i.edge.y);
+  }
+  return sum / f32(many);
+}
+// What is left of a letter that is eaten away in grains.
+fn grains(i: I) -> f32 {
+  let d = i.edge.x * 1.15; if (d <= 0.0) { return 1.0; }
+  return smoothstep(d - 0.15, d, clamp((fbm(i.p * 0.16 + i.more.xy * 0.37) - 0.2) / 0.55, 0.0, 1.0));
+}
+fn arc(p: vec2f, i: I) -> f32 {
+  let v = p - i.shape.xy; let r = i.shape.z; let a = i.shape.w; let m = i.more.xy;
+  let q = vec2f(abs(v.x * m.y - v.y * m.x), dot(v, m)); let e = vec2f(sin(a), cos(a));
+  return select(abs(length(q) - r), length(q - e * r), e.y * q.x > e.x * q.y);
+}
+fn line(p: vec2f, i: I) -> f32 {
+  let a = i.shape.xy; let b = i.shape.zw;
+  if (dot(p - a, i.more.xy) < 0.0 || (dot(p - b, i.more.zw) >= 0.0 && dot(i.more.zw, i.more.zw) > 0.0)) { return 1e6; }
+  let d = b - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0));
+}
+fn under(p: vec2f, i: I) -> f32 {
+  let a = i.shape.xy; let b = i.shape.zw; if (p.x < a.x || p.x >= b.x) { return 1e6; }
+  return max(mix(a.y, b.y, (p.x - a.x) / (b.x - a.x)) - p.y, p.y - i.more.x);
+}
+fn side(p: vec2f, a: vec2f, b: vec2f) -> f32 { let d = normalize(b - a); return (p.x - a.x) * d.y - (p.y - a.y) * d.x; }
+fn corner_(p: vec2f, i: I) -> f32 {
+  let a = i.shape.xy; let b = i.shape.zw; let c = i.more.xy; let way = sign(side(c, a, b));
+  return max(max(side(p, a, b), side(p, b, c)), side(p, c, a)) * step(way, 0.0) + max(max(-side(p, a, b), -side(p, b, c)), -side(p, c, a)) * step(0.0, way);
+}
+
+// How much of the pixel lies in a box: `dx` and `dy` say how far one pixel goes.
+fn in_box(p: vec2f, half: vec2f, r: f32, dx: vec2f, dy: vec2f, grow: f32) -> f32 {
+  let h = half + grow; let round = max(r + grow, 0.0) * step(0.001, r);
+  if (round < 0.01) {
+    let w = max(vec2f(length(vec2f(dx.x, dy.x)), length(vec2f(dx.y, dy.y))), vec2f(1e-5)); let c = clamp((h - abs(p)) / w + 0.5, vec2f(0.0), vec2f(1.0));
+    return c.x * c.y;
+  }
+  let q = abs(p) - h + round; var n = select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), q.x > q.y); if (q.x > 0.0 && q.y > 0.0) { n = normalize(q); }
+  n *= sign(p + 1e-7); let w = max(length(vec2f(dot(n, dx), dot(n, dy))), 1e-5);
+  return clamp(0.5 - box(p, h, round) / w, 0.0, 1.0);
+}
+
+@fragment fn fs_ink(i: I) -> @location(0) vec4f {
+  let dx = dpdx(i.p); let dy = dpdy(i.p); let q = i.q.xy / i.q.z; let qx = dpdx(q); let qy = dpdy(q); let kind = i32(i.kind.x + 0.5); let e = i.edge;
+  let px = max(sqrt(abs(dx.x * dy.y - dx.y * dy.x)), 1e-5); var d = 1e6; var c = 0.0; var w = px; var left = 1.0;
+  if (kind == LETTER) { d = letter(i.p, i); }
+  // A letter that is squeezed has wider pixels in one direction than in the other.
+  let slope = vec2f(dpdx(d), dpdy(d)); let sx = length(vec2f(dx.x, dy.x)); let sy = length(vec2f(dx.y, dy.y));
+  if (kind == PICTURE) { return picture(i, dx, dy) * grains(i) * paint(i).a * in_box(q, i.half, i.along.w, qx, qy, 0.0); }
+  if (kind == LETTER) {
+    if (max(sx, sy) > 1.04 * min(sx, sy)) { w = clamp(length(slope), min(sx, sy), max(sx, sy)); }
+    left = grains(i); if (e.w > 0.0) { c = letter_shade(i.p, i); }
+  }
+  if (kind == BOX) {
+    let mid = (i.shape.xy + i.shape.zw) * 0.5; let half = (i.shape.zw - i.shape.xy) * 0.5;
+    if (e.w > 0.0) { c = soft_box(i.p - mid, half, max(e.x, 0.01), e.w); }
+    else { c = in_box(i.p - mid, half, e.x, dx, dy, e.y); if (e.z > -1e5) { c -= in_box(i.p - mid, half, e.x, dx, dy, e.z); } }
+  } else if (kind != LETTER || e.w <= 0.0) {
+    if (kind == ARC) { d = arc(i.p, i); } if (kind == LINE) { d = line(i.p, i); } if (kind == UNDER) { d = under(i.p, i); } if (kind == CORNER) { d = corner_(i.p, i); }
+    if (e.w > 0.0) { let s = e.w; let v = erf2(vec2f(d + e.y, d - e.y) * (0.70710678 / s)); c = 0.5 * (v.x - v.y); }
+    else { c = clamp(0.5 - (d - e.y) / w, 0.0, 1.0); if (e.z > -1e5 && kind == LETTER) { c -= clamp(0.5 - (d - e.z) / w, 0.0, 1.0); } }
+  }
+  var fill = vec4f(0.0); if (i.own.w > 0.5 && kind == LETTER) { fill = stuffed(i, d, dx, dy); } else { fill = paint(i); }
+  return fill * clamp(c, 0.0, 1.0) * left * in_box(q, i.half, i.along.w, qx, qy, 0.0);
+}

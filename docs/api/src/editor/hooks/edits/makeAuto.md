@@ -19,13 +19,17 @@ export const apart = (found: readonly Zoom[], have: readonly Zoom[]): Zoom[]
 
 The found zooms that do not overlap one the person already has, so their own zooms are never doubled.
 
+## SAY_AFTER_MS
+
+Looking at the clicks can take a few seconds. When it takes longer than this, the editor says what it is doing.
+
 ## makeAuto
 
 ```ts
 export function makeAuto(io: AutoIo): { zoomClicks: () => Promise<number>; cutQuiet: () => Promise<number> }
 ```
 
-Both return how many were added, and always say why when the answer is none. Each sends one operation.
+Both return how many were added, and always say why when the answer is none. Each sends one operation. A second press while the first is still looking does nothing.
 
 ## Auto
 

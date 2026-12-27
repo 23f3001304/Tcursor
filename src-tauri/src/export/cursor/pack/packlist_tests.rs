@@ -61,7 +61,7 @@ fn a_v2_pack_keeps_its_own_busy_file_and_its_animation() {
         .expect("the Cat pack should be listed");
     assert_eq!(
         cat.busy.map(|b| (b.anim, b.frames)),
-        Some((BusyAnim::Pulse, 0))
+        Some((BusyAnim::Spin, 30))
     );
     assert_eq!(
         cat.files[&kind_name(CursorType::Busy)],

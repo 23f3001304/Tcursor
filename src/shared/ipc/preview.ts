@@ -74,6 +74,13 @@ export const previewBg = (folder: string) => invoke<string>("preview_bg", { fold
 export const previewFrame = (folder: string, outMs: number) =>
   invoke<string>("preview_frame", { folder, outMs });
 
+// The playing preview: a run of the export's own pictures. `playNext` answers with the picture's
+// number (u32, little endian) and a JPEG, or with nothing once there are no more.
+export const playOpen = (id: number, folder: string, outMs: number) =>
+  invoke<void>("play_open", { id, folder, outMs });
+export const playNext = (id: number, outMs: number) => invoke<ArrayBuffer>("play_next", { id, outMs });
+export const playStop = (id: number) => invoke<void>("play_stop", { id });
+
 export interface GradientStops {
   from: [number, number, number];
   mid: [number, number, number] | null;

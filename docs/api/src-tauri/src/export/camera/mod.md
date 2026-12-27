@@ -1,6 +1,6 @@
 # src-tauri/src/export/camera/mod.rs
 
-Stateful virtual camera that follows a deterministic eased scale curve fully contained within each zoom region: scale ramps 1 -> target over `zoom_in_ms`, holds, then ramps target -> 1 over `zoom_out_ms`, reaching exactly 1.0 at `end_ms`. Produces a `Camera` value each frame consumed by the compositors and FX overlay. When regions overlap the **highest `layer`** wins (ties broken by the later array index); when the winner changes, a `Transition` (`handoff.md`) eases the output from wherever the camera actually is - and at whatever velocity it has - toward the new winner's steady pose. Every phase aims at one shared point (`follow.md`), which is what keeps the phase boundaries continuous.
+Stateful virtual camera that follows a deterministic eased scale curve fully contained within each zoom region: the picture grows from full to the target over `zoom_in_ms`, holds, then goes back over `zoom_out_ms`, reaching exactly full at `end_ms`. Between two framings it goes the way of `glide.md`. Zooms that touch are one camera: it travels from the first place to the second without going out in between. Produces a `Camera` value each frame consumed by the compositors and FX overlay. When regions overlap the **highest `layer`** wins (ties broken by the later array index); when the winner changes, a `Transition` (`handoff.md`) eases the output from wherever the camera actually is - and at whatever velocity it has - toward the new winner's steady pose. Every phase aims at one shared point (`follow.md`), which is what keeps the phase boundaries continuous.
 
 ## ease
 
@@ -65,7 +65,7 @@ Shrinks `(zi, zo)` proportionally so their sum never exceeds `span`, keeping bot
 ```rust
 pub struct CameraSim { frame_w: u32, frame_h: u32, cx: f32, cy: f32, scale: f32,
     driver: Option<usize>, driver_zoom_out_ms: u32, driver_easing: Easing,
-    transition: Option<handoff::Transition>, vel: (f32, f32, f32), stepped: bool,
+    transition: Option<handoff::Transition>, held: Option<Camera>, vel: (f32, f32, f32), stepped: bool,
     smooth: smoothing::Damped2 }
 ```
 
@@ -78,6 +78,7 @@ The virtual camera's mutable state.
 - `driver_zoom_out_ms: u32, driver_easing: Easing` - the current driver's own exit settings, refreshed every step it drives. *Why:* a handoff to `None` must build its exit blend without re-indexing into the CURRENT call's `regions`, which may be a shorter/rebuilt slice (callers legitimately pass `&[]` once a region has elapsed).
 - `smooth: smoothing::Damped2` - the opt-in critically damped output filter (`smoothing.md`). *Why a field and not a wrapper:* it is per-sim state that must reset with the sim (`FrameRenderer::reset_camera` rebuilds `CameraSim`, so a preview scrub re-primes it for free). Idle and never primed while `ZoomConfig::smoothing_ms` is 0, which is every shipped path today.
 - `transition: Option<handoff::Transition>` - the in-flight handoff blend, if any (`handoff.md`). *Why:* while it is `Some` the natural target is read as the winner's STEADY pose (see `CameraSim::step`), and it is cleared both when it completes and when a genuine `None -> Some` fresh start arrives.
+- `held: Option<Camera>` - where the zoom that is leaving would stand if it stayed. *Why:* the way out goes from there to the full picture, and a zoom that follows the pointer has to go on following it meanwhile, or it freezes.
 - `vel: (f32, f32, f32)` - the `(cx, cy, scale)` velocity of the step just taken, **per millisecond**, measured after the in-frame clamp. *Why:* it is what a new `Transition` carries across the seam, so a moving camera is not stopped dead by a handoff (H2, `handoff.md`).
 - `stepped: bool` - whether there has been a previous step to measure `vel` over. *Why:* on the very first call the "previous" pose is the constructor's frame-centre default, not a place the camera ever was, so its velocity would be fiction.
 
@@ -116,7 +117,15 @@ The index of the highest-`layer` region active at `t_ms`, or `None` if none is.
 
 ### Returns
 
-`Some(index)` of the winner - ties on `layer` broken by the LARGER index, i.e. the most recently added region. Priority is `layer` first, array position only as a tiebreak (`highest_layer_wins_not_most_recent`).
+`Some(index)` of the winner - ties on `layer` broken by the LARGER index, i.e. the most recently added region. Priority is `layer` first, array position only as a tiebreak (`highest_layer_wins_not_most_recent`). In the short gap between two zooms that touch, the first one still wins.
+
+## TOUCH_MS
+
+A gap between two zooms that nobody sees, 120 ms. Up to it they count as touching.
+
+## CameraSim::next_to
+
+When the zoom that touches the end of this one begins, or `None`. A zoom with such a neighbour does not go out; it holds until the handoff.
 
 ## CameraSim::remaining_zoom_in
 
@@ -161,9 +170,11 @@ Advances the simulation one frame at time `t_ms` and returns the resulting `Came
 2. If the winner CHANGED: when there was a previous driver, open a `Transition` (`handoff.md`) from the camera's current pose AND its current velocity - `dur_ms = remaining_zoom_in(new_winner, t_ms)` for a handoff into a region, or the outgoing driver's `zoom_out_ms` for a handoff to `None`, both backdated by one step so the blend's `u = 0` falls on the previous sample rather than re-emitting it. When there was NO previous driver (a genuine `None -> Some` fresh start) the natural zoom-in-from-center below is already correct, so instead **clear** any transition still in flight - it is the previous driver's stale exit blend and would otherwise attenuate this region's entire ramp.
 3. No active region: snap `scale = 1.0`, `cx/cy` to the frame midpoint.
 4. Active region `r`: compute `span = (r.end_ms - r.start_ms).max(1)` and fit the ramps with `fit_durations(r.zoom_in_ms, r.zoom_out_ms, span)` so `zi + zo <= span`, then resolve the region's aim ONCE with `follow::aim(r, cursor)` (`follow.md`). *Why once, before the phase split:* every phase uses the same point, which is what makes the phase boundaries continuous - the ramp lands exactly where the hold then holds, so the target cannot teleport when the phase changes (the probe's H1b, the scene's largest spike, was precisely that teleport).
-   - Zoom-in phase (`t_ms < r.start_ms + zi`): `e = ease(r.easing, (t_ms - r.start_ms) / zi)`, **except** while a transition is in flight, where `e = 1` so the natural target is `r`'s steady pose; `scale = 1 + (target_scale - 1) * e`; `cx/cy` eased in lockstep from the frame midpoint toward the aim. *Why a live aim:* a cursor-target zoom's stored anchor is screen centre (`fromedit::anchor_for` has no cursor track to resolve against), so easing toward it zoomed into the middle and left the whole pan to the hold phase - the reported "first zooms to a spot, then goes to the cursor". An anchored region's aim is its anchor, wherever the cursor is.
-   - Hold AND zoom-out phase (everything at or past `zin_end`) share one centre rule: damp `cx/cy` toward `aim` by `cfg.follow_damping`. The lerp factor is `follow::damping(cfg.follow_damping, dt)` - the setting read as a time constant rather than a per-step fraction, so the export's 16/17ms grid and the preview's flat 16ms follow at the same rate (H4), and at exactly 16.667ms it is the configured value untouched. Only the SCALE differs - `r.target_scale` while holding, and `1 + (target_scale - 1) * ease(r.easing_out, (r.end_ms - t_ms) / zo)` once `t_ms >= r.end_ms - zo`, which is exactly `1.0` at `end_ms`. **This one line is the only place `easing_out` is read** (M3): every other curve in this file is the region's `easing`. On every region built before M3, and on every project whose two ramps agree, `easing_out == easing` and the trajectory is bit-identical - `regions_from_doc` falls the absent case back to the zoom's own `easing`, `autozoom`/`manual` set both from `cfg.easing`, and the jank probe's fingerprint (`0x0344_71a2_2d18_869f`) still holds. *Why the ramp-out follows too:* holding the centre fixed for the whole zoom-out stopped a moving camera dead mid-gesture, and from a CLAMPED pose the in-frame clamp then released as one large reverse sweep as its bound relaxed (H5 in the probe, and the scene's `+19 px/frame^2` spike at t=7050). Letting the centre keep tracking means the clamp relaxes underneath a centre already heading the right way.
-5. Blend: `Transition::blend` advances the blend by `dt_ms` and returns the blended pose while one is in flight, `None` once it has run its `dur`, at which point it is dropped and the natural target is taken directly. The blended value is written back into `self.*` so the next step's hold-phase cursor-follow damps from the blended pose - with the scale floored at `1.0` on the way in: a handoff's velocity carry (`h10 * vel`, `handoff.md`) can push a zoom-out that ends at speed (Linear, Spring) below full frame for a few frames, which drew the picture smaller than the output with black to the right and below (`the_camera_never_zooms_out_past_full_frame`).
+   - The goal is that aim, moved so that the picture at `target_scale` stays inside the frame. *Why clamp the goal and not only the result:* the way there is then straight and does not slide along the edge of the frame.
+   - Zoom-in phase (`t_ms < r.start_ms + zi`): `e = ease(r.easing, (t_ms - r.start_ms) / zi)`, **except** while a transition is in flight, where `e = 1` so the natural target is `r`'s steady pose; the pose is `glide(full, goal, e)`. A live aim is read every step, so the way in tracks a moving pointer.
+   - Hold: `cx/cy` damp toward the goal by `follow::damping(cfg.follow_damping, dt)` - the setting read as a time constant rather than a per-step fraction, so the export's 16/17ms grid and the preview's flat 16ms follow at the same rate (H4).
+   - Zoom-out phase (`t_ms >= r.end_ms - zo`, and no zoom touches the end): the held pose goes on damping in `held`, and the picture is `glide(full, held, ease(r.easing_out, (r.end_ms - t_ms) / zo))`, exactly full at `end_ms`. **This is the only place `easing_out` is read.**
+5. Blend: `Transition::blend` advances the blend by `dt_ms` along `glide` and returns the blended pose while one is in flight, `None` once it has run its `dur`, at which point it is dropped and the natural target is taken directly. The blended value is written back into `self.*` so the next step's hold-phase cursor-follow damps from the blended pose - with the scale floored at `1.0` on the way in: a handoff's velocity carry (`h10 * vel`, `handoff.md`) can push a zoom-out that ends at speed (Linear, Spring) below full frame for a few frames, which drew the picture smaller than the output with black to the right and below (`the_camera_never_zooms_out_past_full_frame`).
 6. Clamp `self.cx` and `self.cy` so the viewport (half-size = `frame / (2 * scale)`) stays within the frame bounds.
 7. Record `self.vel` - the clamped pose minus the previous one, divided by `dt_ms`. *Why after the clamp:* the velocity a handoff carries has to be the velocity the picture actually had, including a frame where the clamp was holding the camera still.
 8. Hand that clamped pose, and the same `dt_ms`, to `Damped2::apply` with `cfg.smoothing_ms` and return what comes back. At the default 0 this is the identity - the same `Camera { cx: self.cx, cy: self.cy, scale: self.scale }` this step always returned, bit for bit. Non-zero runs the critically damped post-pass and re-clamps its output (`smoothing.md`). The filter deliberately does **not** feed back into `self.*`: the sim's own state, including the hold phase's dead-zone feedback, keeps evolving exactly as it does with smoothing off, so the knob cannot change the trajectory being filtered - only how sharply the camera is allowed to follow it.
@@ -189,6 +200,10 @@ Advances the simulation one frame at time `t_ms` and returns the resulting `Came
 ## handoff
 
 The in-flight blend between the outgoing driver and the new winner - position AND velocity, so a moving camera is not stopped dead at the seam. Key items: `Transition::open`, `Transition::blend`, `h10`. Full rationale in `handoff.md`.
+
+## glide
+
+The way from one framing to another. See `glide.md`.
 
 ## follow
 

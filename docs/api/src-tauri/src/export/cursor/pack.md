@@ -77,10 +77,10 @@ Also the gate on `busy_as_arrow`: a pack that ANIMATES its busy state keeps its 
 ## busy_frames
 
 ```rust
-pub fn busy_frames(pack_id: &str) -> Vec<Vec<u8>>
+pub fn busy_frames(pack_id: &str) -> Vec<(Vec<u8>, (f32, f32))>
 ```
 
-Every `busy_NN.png` in `pack_id`'s folder, in order, stopping at the first gap. Empty unless the pack ships explicit frames, in which case they ARE the animation (see `busy::busy_pose`). None of the fifteen shipped packs does; the path exists because the format allows it.
+Every `busy_NN.png` in `pack_id`'s folder, in order, stopping at the first gap. Each comes with the hotspot `hotspots.json` gives for `busy`, or the middle. Empty unless the pack ships them, in which case they ARE the animation (see `busy::busy_pose`). Every bundled pack does, so that the light on a turning ring stays where it is.
 
 ## count_busy_frames
 
@@ -126,7 +126,7 @@ One row per entry in `cursorset::SPRITES`, in the same order. For `pack_id == "d
 ### Behaviors
 
 - `default_pack_id_resolves_to_builtin_sprites_verbatim_except_busy` / `empty_pack_id_also_resolves_to_builtin` - fast-path to `SPRITES`, Busy excepted.
-- `busy_resolves_to_arrow_bytes_and_hotspot_for_the_builtin_pack` - Busy's row is Arrow's bytes/hotspot, not the builtin pinwheel PNG.
+- `busy_resolves_to_arrow_bytes_and_hotspot_for_the_builtin_pack` - Busy's row is Arrow's bytes/hotspot, not the builtin ring.
 - `busy_resolves_to_arrow_even_when_a_custom_pack_overrides_arrow` - a custom pack's own Arrow override wins for Busy too (the remap happens after per-kind resolution, not before).
 
 ### Used by
@@ -144,7 +144,7 @@ One row per entry in `cursorset::SPRITES`, in the same order. For `pack_id == "d
 fn busy_as_arrow(rows: &mut [(CursorType, Vec<u8>, (f32, f32))])
 ```
 
-The OS shows "busy" as the plain arrow plus a spinner it draws itself; this app's only busy asset is a static multicolor pinwheel disc, which at cursor size (dimmed preview or baked into an export) reads as visual corruption rather than "loading". Rather than replace the asset, overwrites the `Busy` row in `rows` with whatever `Arrow` resolved to - built-in or a custom pack's own override - so both export and preview draw a plain arrow for Busy. No-op if `rows` has no `Arrow` entry (not reachable via `sprite_sources`, since `SPRITES` always includes one). The `CursorType::Busy` variant and the recorded cursor-type track are untouched - only which sprite bytes get drawn for it.
+A pack that declares no animation, the default one included, does not show that the computer is waiting: a ring that stands still looks broken. Overwrites the `Busy` row in `rows` with whatever `Arrow` resolved to - built-in or a custom pack's own override - so both export and preview draw a plain arrow for Busy. No-op if `rows` has no `Arrow` entry (not reachable via `sprite_sources`, since `SPRITES` always includes one). The `CursorType::Busy` variant and the recorded cursor-type track are untouched - only which sprite bytes get drawn for it.
 
 ### Used by
 
@@ -241,7 +241,7 @@ Whether `pack_id`'s sprites are lenses rather than pictures (`material: "glass"`
 
 ## cursorset
 
-Submodule (`cursor/pack/cursorset.rs`). Manages the per-type cursor sprite set: decodes each shape once at prep time, inverts RGB for dark themes, and dispatches per-frame draw calls with panel-proportional sizing. Key items: `SPRITES`, `CursorPrep`, `prep`, `sprite_for`, `posed` (the busy animation's per-frame sprite + transform), `draw`, `frame_placement` (the projection both cursor paths share) - full per-symbol docs in `cursor/pack/cursorset.md`.
+Submodule (`cursor/pack/cursorset.rs`). Manages the per-type cursor sprite set: decodes each shape once at prep time, inverts RGB for dark themes, and dispatches per-frame draw calls with panel-proportional sizing. Key items: `SPRITES`, `CursorPrep`, `prep`, `draw`, `frame_placement` (the projection both cursor paths share) - full per-symbol docs in `cursor/pack/cursorset.md`.
 
 ## pack_import
 

@@ -6,17 +6,22 @@ import type {
   EditDoc,
   EffectRegion,
   LayoutSeg,
+  Look,
   Speed,
   TextItem,
   Zoom,
 } from "../../shared/edit";
 import { isMask } from "../../shared/edit";
+import { entryOf } from "../../shared/looks/catalog";
+import { titleOf } from "../../shared/looks/look";
 import type { Mark } from "../shell/glyphs/Glyph";
+import { isFree } from "./freeText";
 
 export type SelectedClip =
   | { kind: "zoom"; zoom: Zoom }
   | { kind: "fx"; effect: EffectRegion }
   | { kind: "mask"; effect: EffectRegion }
+  | { kind: "look"; look: Look }
   | { kind: "layout"; layout: LayoutSeg }
   | { kind: "cam"; move: CameraMove }
   | { kind: "cut"; cut: Cut }
@@ -34,6 +39,8 @@ export function selectedClip(doc: EditDoc, sel: string | null): SelectedClip | n
   if (zoom) return { kind: "zoom", zoom };
   const effect = doc.effects.find(byId);
   if (effect) return isMask(effect) ? { kind: "mask", effect } : { kind: "fx", effect };
+  const look = doc.looks?.find(byId);
+  if (look) return { kind: "look", look };
   const layout = doc.layout.find(byId);
   if (layout) return { kind: "layout", layout };
   const move = doc.camera_moves.find(byId);
@@ -71,6 +78,8 @@ export function wordFor(hit: SelectedClip): string {
     case "fx":
     case "mask":
       return MASK_WORD[hit.effect.kind];
+    case "look":
+      return titleOf(hit.look);
     case "layout":
       return "Layout";
     case "cam":
@@ -88,7 +97,7 @@ export function wordFor(hit: SelectedClip): string {
   }
 }
 
-const MARK_OF: Record<Exclude<SelectedKind, "fx" | "mask">, Mark> = {
+const MARK_OF: Record<Exclude<SelectedKind, "fx" | "mask" | "look">, Mark> = {
   zoom: "zoom",
   layout: "layout",
   cam: "camera",
@@ -98,8 +107,11 @@ const MARK_OF: Record<Exclude<SelectedKind, "fx" | "mask">, Mark> = {
   text: "text",
   clip: "recording",
 };
-export const markFor = (hit: SelectedClip): Mark =>
-  hit.kind === "fx" || hit.kind === "mask" ? hit.effect.kind : MARK_OF[hit.kind];
+export const lookMark = (key: string): Mark => entryOf(key)?.group ?? "effects";
+export function markFor(hit: SelectedClip): Mark {
+  if (hit.kind === "look") return lookMark(hit.look.look);
+  return hit.kind === "fx" || hit.kind === "mask" ? hit.effect.kind : MARK_OF[hit.kind];
+}
 
 export function spanFor(hit: SelectedClip): [number, number] | null {
   switch (hit.kind) {
@@ -108,6 +120,8 @@ export function spanFor(hit: SelectedClip): [number, number] | null {
     case "fx":
     case "mask":
       return [hit.effect.start_ms, hit.effect.end_ms];
+    case "look":
+      return hit.look.whole ? null : [hit.look.start_ms, hit.look.end_ms];
     case "layout":
       return [hit.layout.start_ms, hit.layout.end_ms];
     case "cut":
@@ -133,6 +147,11 @@ export interface Picked {
   mark: Mark;
 }
 
+export const nounOf = ({ first, same, hits, label }: Picked): string =>
+  same && first.kind === "look"
+    ? `${isFree(first.look) ? "text" : "effect"}${hits.length > 1 ? "s" : ""}`
+    : label.toLowerCase();
+
 export function pickedOf(doc: EditDoc, picks: readonly string[]): Picked | null {
   const hits = picks.flatMap((id) => selectedClip(doc, id) ?? []);
   if (!hits.length) return null;
@@ -142,7 +161,9 @@ export function pickedOf(doc: EditDoc, picks: readonly string[]): Picked | null 
   const label = !same
     ? `${hits.length} things`
     : hits.length > 1
-      ? `${hits.length} ${word.toLowerCase()}s`
+      ? first.kind === "look" && !isFree(first.look)
+        ? `${word} × ${hits.length}`
+        : `${hits.length} ${word.toLowerCase()}s`
       : word;
   return { hits, first, same, label, mark: markFor(first) };
 }

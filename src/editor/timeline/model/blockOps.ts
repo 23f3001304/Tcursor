@@ -22,6 +22,8 @@ function spanOp({ from, to }: Change): EditOp | null {
       return { op: "update_zoom", ...layered };
     case "fx":
       return { op: "update_effect", ...layered };
+    case "look":
+      return { op: "update_look", ...layered };
     case "text":
       return { op: "update_text", ...layered };
     case "caption":
@@ -61,6 +63,8 @@ export function removeOp(hit: SelectedClip): EditOp {
     case "fx":
     case "mask":
       return { op: "remove_effect", id: hit.effect.id };
+    case "look":
+      return { op: "remove_look", id: hit.look.id };
     case "layout":
       return { op: "remove_layout_seg", id: hit.layout.id };
     case "cam":

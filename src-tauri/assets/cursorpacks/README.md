@@ -3,7 +3,9 @@
 One folder per pack, in the same shape an imported pack uses (`export/cursor/pack.rs`): nine
 sprites named by `CursorType` wire name (`arrow`, `ibeam`, `hand`, `resize_ns`, `resize_ew`,
 `resize_nwse`, `resize_nesw`, `move`, `busy`), `hotspots.json` (`{kind: [hx, hy]}` as canvas
-fractions) and `pack.json`. Sprites are 128x128 RGBA PNGs with straight alpha.
+fractions) and `pack.json`. Sprites are 384x384 PNGs with straight alpha, sharp at every pointer size
+up to 300% in a 4K export. Every picture has a palette of 256 colours of its own, which keeps the
+whole set under 10 MB.
 
 `pack.json` `category` is the STYLE section the editor's pack picker lists the pack under, and the
 only thing that decides where it appears: `Classic` (plain system arrows), `Glass and glow`,
@@ -23,14 +25,18 @@ highlights and a rim, not a picture of glass: whatever it paints opaquely, the f
 through. See `export/fx/fx_lens.rs` and `fx_lens.wgsl`. The glass DISC behind the cursor is a
 separate, pack-independent setting (`CursorSettings.back`), not a manifest key.
 
-`pack.json` `version: 2` adds `busy: { anim, fps }` - the busy sprite is a single still and the
-renderer synthesises the animation from it: `spin` rotates a full turn per cycle (rings,
-spinners), `flip` holds then turns 180 degrees (hourglasses), `pulse` breathes 1.0 -> 1.06 -> 1.0
-(sleeping cat, pocket watch). A pack may instead ship explicit `busy_00.png ... busy_NN.png`
-frames, which take precedence when present.
+`pack.json` `version: 2` adds `busy: { anim, fps }`, the animation of the waiting state. A pack with one
+`busy.png` has it turned by the renderer: `spin` rotates a full turn per cycle, `flip` holds then turns
+180 degrees, `pulse` breathes 1.0 -> 1.06 -> 1.0. A pack may instead ship its own `busy_00.png ...
+busy_NN.png`, played at `fps`; they take precedence. Every bundled pack ships them, at 192x192: 30
+pictures for one turn a second, or 40 at 20 a second for the hourglasses of the two pixel packs. The
+light then stays where it is while the ring turns under it.
 
-All packs were generated for TCursor on 2026-09-13 with OpenAI `gpt-image-2.5-sunburst` via the
-Images API from the project's own prompts (one prompt per state, one style spec per pack), then
-cropped, padded and resized; hotspots are derived (topmost opaque pixel for `arrow`/`hand`,
-bounding-box centre otherwise). They are part of this repository under its MIT license.
+A hotspot lies just inside the visible tip for `arrow` and `hand` and in the middle of the shape
+otherwise. The same shape sits at the same place in every pack, so changing the pack never moves the
+pointer.
+
+All packs are drawn by the scripts in `tools/cursors`, from one set of master shapes: the flat ones and
+the glass lens with numpy, the pixel ones cell by cell, the rest as solids lit in Blender. Nothing in
+them comes from another cursor set, and they are part of this repository under its MIT license.
 "Classic 2001" and "Aero Glass" are period-*inspired* designs, not copies of any vendor's cursors.

@@ -1,0 +1,210 @@
+use super::Drawn;
+use crate::edit::made::names::EVERY;
+use crate::edit::made::parts::{Of, Part};
+use crate::edit::made::{Made, On};
+use crate::edit::words::place::Hold;
+use crate::export::looks::core::opts::rgb;
+use crate::export::looks::core::space::{mix, put, turn, Mat, P2};
+use crate::export::looks::ink::free::act::ease::ease;
+use crate::export::looks::ink::free::{measure::area, Ground};
+use crate::export::looks::plan::numbers::{row, Geo, U};
+use crate::export::looks::plan::told::Told;
+
+// The rows behind the tones that `EVERY` lies in, and those of the sheets. `code` reads them there.
+const TONES: usize = 6;
+const SHEET: usize = 13;
+// Behind the last of `EVERY`: 1 when a change-over has nothing to come from, 2 when it has nothing to go to.
+const BARE: usize = EVERY.len();
+const _: () = assert!(BARE == 27 && TONES + BARE / 4 < SHEET);
+const LONG_AGO: f32 = 100.0;
+const STEPS: f32 = 30.0;
+
+// Where an effect looks from: at the finished picture through `map`, or, when the window stands in space, at
+// the window alone, whose middle is then the middle of everything and which the zoom only moves at the end.
+#[derive(Clone, Copy)]
+pub struct Eye<'a> {
+    pub geo: &'a Geo,
+    pub map: &'a Mat,
+    pub space: bool,
+}
+
+impl Eye<'_> {
+    // Window units to picture heights from the middle.
+    fn at(&self, p: P2) -> P2 {
+        let n = &self.geo.units;
+        if self.space {
+            return [0, 1].map(|i| (p[i] - n.win[i] / 2.0) * n.k / n.out[1]);
+        }
+        let q = put(self.map, p);
+        [0, 1].map(|i| (q[i] - n.out[i] / 2.0) / n.out[1])
+    }
+
+    fn scale(&self) -> f32 {
+        let zoom = if self.space { 1.0 } else { self.geo.view.zoom };
+        self.geo.units.k * zoom / self.geo.units.out[1]
+    }
+}
+
+// How far the effect is in, from 0 to 1. One for the whole video always is.
+fn there(m: &Made, run: f32, len: f32, whole: bool) -> f32 {
+    if whole {
+        return 1.0;
+    }
+    let k = (len / (m.come + m.go).max(1e-3)).min(1.0);
+    let side = |t: f32, secs: f32| match secs * k {
+        s if s < 1e-3 => 1.0,
+        s => ease(m.ease, t / s),
+    };
+    side(run, m.come).min(side(len - run, m.go))
+}
+
+// Two corners of the place the effect is about: the box of its words, or an area of the window.
+fn chosen(t: &Told, rect: [f32; 4], eye: &Eye) -> [P2; 2] {
+    let ([x0, y0, x1, y1], n) = (rect, &eye.geo.units);
+    let Some(w) = &t.live.look.words else {
+        return [eye.at([x0, y0]), eye.at([x1, y1])];
+    };
+    let [x0, y0, x1, y1] = area(w, &Ground::flat(w, n.out, n.win), t.live.len);
+    let on_window = w.spot.hold == Hold::Window;
+    [[x0, y0], [x1, y1]].map(|p| match on_window {
+        true => eye.at([p[0] * n.win[0], p[1] * n.win[1]]),
+        false => [0, 1].map(|i| (p[i] - 0.5) * n.out[i] / n.out[1]),
+    })
+}
+
+fn every(t: &Told, m: &Made, eye: &Eye) -> [f32; EVERY.len()] {
+    let now = t.now();
+    let (run, len) = (t.live.run, t.live.len);
+    // Drawn animation holds every picture for a while: its clock goes in steps.
+    let time = match m.fps {
+        fps if fps > 0.0 => (run * fps + 1e-3).floor() / fps,
+        _ => run,
+    };
+    let k = match m.on {
+        On::Cut => now.c.through(),
+        _ => (run / len.max(1e-3)).clamp(0.0, 1.0),
+    };
+    let frame = (run * if m.fps > 0.0 { m.fps } else { STEPS } + 1e-3).floor();
+    let size = eye.scale();
+    let [px, py] = eye.at(now.pointer);
+    let [vx, vy] = t.speed.map(|v| v * size);
+    let mut last = now.clicks.iter().rev();
+    let mut click = || {
+        last.next().map_or([px, py, LONG_AGO], |h| {
+            let [x, y] = eye.at(h.at);
+            [x, y, h.age]
+        })
+    };
+    let ([cx, cy, ca], [lx, ly, la]) = (click(), click());
+    let [a, b] = chosen(
+        t,
+        now.rect.unwrap_or([0.0, 0.0, now.win[0], now.win[1]]),
+        eye,
+    );
+    let mid = |i: usize| mix(a[i], b[i], 0.5);
+    let out = eye.geo.units.out;
+    [
+        time,
+        (len - time).max(0.0),
+        len,
+        there(m, time, len, t.live.look.whole),
+        k,
+        t.live.look.strength,
+        out[0] / out[1],
+        px,
+        py,
+        vx,
+        vy,
+        cx,
+        cy,
+        ca,
+        lx,
+        ly,
+        la,
+        now.clicks.len() as f32,
+        mid(0),
+        mid(1),
+        b[0] - a[0],
+        b[1] - a[1],
+        now.win[0] * size,
+        now.win[1] * size,
+        eye.geo.view.zoom,
+        frame,
+        eye.geo.units.corner * size,
+    ]
+}
+
+// How large a sheet is and how round its corners are when it does not say so.
+fn usual(d: &Drawn, all: &[f32], eye: &Eye) -> [f32; 3] {
+    let at = |name: &str| all[EVERY.iter().position(|n| *n == name).unwrap_or(0)];
+    match d.of {
+        Of::Picture | Of::Next | Of::Words => [at("w"), 1.0, 0.0],
+        Of::Window | Of::Stills => {
+            let corner = eye.geo.units.corner * eye.scale();
+            [at("ww"), at("wh"), corner]
+        }
+        Of::Tones => [at("ww"), at("wh"), 0.0],
+    }
+}
+
+// What a sheet's own rows hold: its size, its light, and how the camera stands.
+fn sheet(u: &mut U, d: &Drawn, m: &Made, part: &Part, all: &[f32], eye: &Eye) {
+    let Part::Sheets(s) = part else { return };
+    let of = |i: usize, usual: f32| match &d.frame[i] {
+        Some(f) => f.eval(all),
+        None => usual,
+    };
+    let [wide, high, corner] = usual(d, all, eye);
+    let lies = matches!(d.of, Of::Window | Of::Stills | Of::Tones);
+    let whole = s.pu.trim().is_empty() && s.pv.trim().is_empty();
+    let corner = if whole { corner } else { 0.0 };
+    let grow = of(8, 1.0);
+    let map = turn(of(2, 0.0), of(3, 0.0), of(4, 0.0));
+    let r = &mut u.0;
+    let at = row::PTS + SHEET;
+    r[at] = [
+        of(0, wide).max(0.0),
+        of(1, high).max(0.0),
+        of(9, corner).max(0.0),
+        s.many as f32,
+    ];
+    let shade = if lies && m.on == On::Space { 0.7 } else { 0.0 };
+    // Letters keep their own colour unless they are told to take the light.
+    let light = if d.of == Of::Words { 0.0 } else { 1.0 };
+    r[at + 1] = [of(10, light), of(11, 0.0), of(12, shade), 0.0];
+    for i in 0..3 {
+        let [a, b, c] = map[i].map(|v| v as f32 * grow);
+        r[at + 2 + i] = [a, b, c, of(5 + i, 0.0)];
+    }
+    r[row::PICS][3] = eye.geo.units.out[1] * 0.5 / (s.eye / 2.0).to_radians().tan();
+}
+
+// Everything the code of one part reads that is the same for the whole frame.
+pub fn numbers(u: &mut U, t: &Told, m: &Made, nth: usize, d: &Drawn, eye: Eye) {
+    let mut all = every(t, m, &eye).to_vec();
+    u.0[row::SIZE][2] = all[0];
+    for (i, c) in m
+        .tones
+        .iter()
+        .filter_map(|t| rgb(t))
+        .take(TONES)
+        .enumerate()
+    {
+        u.0[row::PTS + i] = [c[0], c[1], c[2], 0.0];
+        u.0[row::PTS][3] = (i + 1) as f32;
+    }
+    for (i, v) in all.iter().enumerate() {
+        u.0[row::PTS + TONES + i / 4][i % 4] = *v;
+    }
+    let (from, to) = t.live.open;
+    u.0[row::PTS + TONES + BARE / 4][BARE % 4] = from as u8 as f32 + 2.0 * to as u8 as f32;
+    u.0[row::OPT] = [0.0; 4];
+    u.0[row::OPT + 1] = [0.0; 4];
+    for (i, k) in m.knobs.iter().enumerate().take(8) {
+        let v = k.value(&t.live.look.set);
+        u.0[row::OPT + i / 4][i % 4] = v;
+        all.push(v);
+    }
+    u.0[row::FLIP][3] = 1.0;
+    sheet(u, d, m, &m.parts[nth], &all, &eye);
+}

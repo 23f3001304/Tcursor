@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import type { LookGroup } from "../../../shared/looks/catalog";
+import { GROUP_MARKS } from "./groupShapes";
 
 export type Mark =
   | "background"
@@ -16,7 +18,8 @@ export type Mark =
   | "highlight"
   | "spotlight"
   | "cut"
-  | "speed";
+  | "speed"
+  | LookGroup;
 
 export type Hue = "ink" | "green" | "amber" | "pink" | "cyan" | "blue" | "teal";
 
@@ -37,6 +40,14 @@ export const HUE_OF: Record<Mark, Hue> = {
   sound: "cyan",
   zoom: "blue",
   speed: "teal",
+  depth: "pink",
+  clicks: "pink",
+  movement: "pink",
+  light: "pink",
+  "point-out": "pink",
+  words: "pink",
+  business: "pink",
+  own: "pink",
 };
 
 const BARS = [
@@ -60,6 +71,7 @@ const CELLS = [
 const PLATE = <rect x="1.8" y="3.4" width="20.4" height="17.2" rx="4.6" opacity=".34" />;
 
 export const SHAPES: Record<Mark, ReactNode> = {
+  ...GROUP_MARKS,
   background: (
     <g className="g-win">
       <rect x="3.6" y="5.4" width="16.8" height="13.2" rx="3" />

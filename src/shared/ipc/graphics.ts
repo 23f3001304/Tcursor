@@ -19,11 +19,15 @@ export const graphicIcons = (words: string) => invoke<Sign[]>("graphic_icons", {
 export interface Asset {
   id: string;
   name: string;
-  kind: "picture" | "moving" | "drawing";
+  // A model is a 3D file: a character, a product or a scene.
+  kind: "picture" | "moving" | "drawing" | "model";
   size: [number, number];
   frames: number;
   fps: number;
+  // The names of its parts, for a drawing or a model.
   parts: string[];
+  // The movements a model brings along.
+  moves: string[];
   from: string;
   added_ms: number;
   // A small picture of it, if a file shows one. Others are drawn with `assetStill`.
@@ -37,4 +41,8 @@ export const assetKeep = (art: Art, name: string) => invoke<Asset>("asset_keep",
 export const assetRename = (id: string, name: string) => invoke<Asset>("asset_rename", { id, name });
 export const assetRemove = (id: string) => invoke<void>("asset_remove", { id });
 
-export const ASSET_FILES = ["png", "jpg", "jpeg", "webp", "bmp", "svg", "gif", "apng", "webm", "mov", "mp4"];
+export const ASSET_FILES = [
+  ...["png", "jpg", "jpeg", "webp", "bmp", "svg"],
+  ...["gif", "apng", "webm", "mov", "mp4"],
+  ...["glb", "gltf", "obj"],
+];

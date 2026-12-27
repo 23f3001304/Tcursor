@@ -8,7 +8,18 @@ export type Num = number | string | [at: number, to: number, ease?: Ease][];
 export type Fill = string | { tones: string[]; turn?: number };
 
 export type PartKind =
-  "group" | "box" | "oval" | "line" | "path" | "link" | "words" | "icon" | "picture" | "chart" | "solid";
+  | "group"
+  | "box"
+  | "oval"
+  | "line"
+  | "path"
+  | "link"
+  | "words"
+  | "icon"
+  | "picture"
+  | "chart"
+  | "stage"
+  | "solid";
 
 export interface Move {
   how: string;

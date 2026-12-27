@@ -2,6 +2,10 @@
 
 Makes the atlas: finds a place for every letter and draws all of them, in parallel.
 
+## scaled
+
+Pictures at another size. See `scaled.md`.
+
 ## pack
 
 ```rust
@@ -32,7 +36,7 @@ Lays the drawn cells into one picture.
 fn cell(c: &Cell) -> Vec<u8>
 ```
 
-Draws one cell.
+Draws one cell. A pictured letter is its picture scaled, or clear when the picture is no longer kept.
 
 ## Kept
 

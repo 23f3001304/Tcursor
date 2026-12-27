@@ -6,6 +6,10 @@ How the parts fit together: `letters` finds the outline of every letter, shapes 
 
 Everything is measured in page units: the short side of the video is always 1080 of them, so a look is written once and is right at every size.
 
+## art
+
+The graphics. See `art/mod.md`.
+
 ## LOOKS
 
 ```rust
@@ -16,11 +20,11 @@ One `Gear` for each look: the story that moves the window, the shader section th
 
 The numbers in `time(long, come, go)` are the seconds of the design board. In a longer block only the part between `come` and `go` is stretched.
 
-`free-text` uses the shader section `text`.
+`free-text` uses the shader section `text`, and `graphic` uses `business`.
 
 ### Behaviors
 
-- `every_look_of_these_groups_has_its_drawing` - 27 looks, and only `slide` has no words.
+- `every_look_of_these_groups_has_its_drawing` - 28 looks, and only `slide` has no words.
 
 ## words
 

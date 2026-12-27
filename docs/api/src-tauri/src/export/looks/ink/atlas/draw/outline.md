@@ -56,7 +56,7 @@ All outlines of these parts.
 pub fn outline(g: &Glyph, em: f32) -> Vec<Edge>
 ```
 
-The outline of a letter, whether it comes from a font (in its cut) or is put together.
+The outline of a letter, whether it comes from a font (in its cut), is put together, or was drawn (`letters/fonts/drawn.md`). A drawn one that is no longer kept is empty.
 
 ## around
 

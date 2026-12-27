@@ -28,4 +28,4 @@ The `Moment` at an output time. The pointer moves left to right, and the frame b
 pub fn look(key: &str, start_ms: u32, end_ms: u32) -> Look
 ```
 
-A look as the editor makes it, with the box, parts or written effect it needs.
+A look as the editor makes it, with the box, parts, written effect or drawing it needs. A graphic gets the ready-made `big-number`.

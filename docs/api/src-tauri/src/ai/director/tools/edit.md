@@ -12,7 +12,7 @@ The longest reason.
 
 ## READ_EDIT
 
-The draft in words.
+The draft in words. With the `id` of a graphic, that one in full.
 
 ## APPLY
 
@@ -30,9 +30,17 @@ Ends the work with a few sentences for the user.
 
 How long the video is now, and the recording.
 
+## drawing
+
+```rust
+fn drawing(w: &Workspace, id: &str) -> Result<Reply, String>
+```
+
+The whole `Art` of one graphic as JSON, the form the op `graphic` takes. An id that is no graphic is refused.
+
 ## read_edit
 
-Shape, length, what is kept, and every block. Captions are only counted unless they are asked for.
+Shape, length, what is kept, and every block. Captions are only counted unless they are asked for. With an `id` it answers with `drawing` instead.
 
 ## told
 

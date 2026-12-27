@@ -26,13 +26,25 @@ The box of a mark, or that it follows the pointer.
 
 Strength, settings, box, parts and moments of an effect, those that are set.
 
+## MOST_PARTS
+
+The most parts of a graphic that are named in a list of blocks.
+
+## parts
+
+```rust
+fn parts(art: &Art) -> String
+```
+
+A graphic in short: `like`, `style`, its tables in full, and the kind, id and text of its parts. `read_edit` with its id gives all of it.
+
 ## own
 
 ```rust
 pub fn own(k: &Look) -> Option<(&'static str, String, String)>
 ```
 
-For a free text or a written effect: the op it belongs to (`text` or `effect`), its name (the words, or the effect's name) and the rest. `None` for a catalogue look.
+For a graphic, a free text or a written effect: the op it belongs to (`graphic`, `text` or `effect`), its name (what the graphic `say`s, the words, or the effect's name) and the rest. `None` for a catalogue look.
 
 ## brief
 

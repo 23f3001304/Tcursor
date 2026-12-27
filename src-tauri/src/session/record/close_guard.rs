@@ -4,8 +4,11 @@ use crate::session::record::recorder::Recorder;
 use crate::session::record::recorder_stop::stop_recording;
 
 pub async fn finish_and_close(app: tauri::AppHandle) {
-    let recorder = app.state::<Recorder>();
-    if recorder.is_recording() {
+    // A take that is only just starting is waited for, and then stopped like any other.
+    let app1 = app.clone();
+    let there = move || app1.state::<Recorder>().is_recording();
+    let there = tauri::async_runtime::spawn_blocking(there).await;
+    if there.unwrap_or(false) {
         let _ = stop_recording(app.clone()).await;
     } else {
         let app2 = app.clone();

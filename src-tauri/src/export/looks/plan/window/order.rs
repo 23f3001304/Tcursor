@@ -173,8 +173,11 @@ pub fn draw(d: &mut Draft, c: &Cast, before: bool, webcam: bool) {
     let from = d.steps.len();
     let lies: Vec<_> = ON_WINDOW.iter().flat_map(|&p| c.of_place(p)).collect();
     // A written effect does with the pointer what it does with everything else, so it has to be there first.
-    // The same goes for a flat ground, which covers it.
-    let written = |t: &&Told| t.live.look.made.is_some() || covers(t.live.look);
+    // The same goes for a flat ground, which covers it, and for a drawing: it lies on the whole picture.
+    let written = |t: &&Told| {
+        let look = t.live.look;
+        look.made.is_some() || look.art.is_some() || covers(look)
+    };
     let free = c.alpha >= 0.001 && n == 0;
     let first = free
         && (lies

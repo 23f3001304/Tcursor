@@ -90,6 +90,7 @@ pub fn load_or_seed(paths: &ProjectPaths) -> EditDoc {
 }
 
 pub(crate) fn read_edit(paths: &ProjectPaths) -> Result<Option<EditDoc>, String> {
+    crate::shelf::also(&paths.folder);
     EditDoc::read(&paths.edit())
         .map_err(|e| format!("The edits of this recording cannot be read right now: {e}"))
 }

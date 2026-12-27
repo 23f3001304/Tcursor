@@ -62,6 +62,7 @@ fn sample_doc() -> EditDoc {
             stills: vec![],
             words: None,
             made: None,
+            art: None,
             stand: Default::default(),
             layer: 1,
         }],

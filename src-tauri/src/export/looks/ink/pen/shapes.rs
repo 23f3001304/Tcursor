@@ -21,7 +21,7 @@ pub fn about([x, y]: P2, w: f32, h: f32) -> [f32; 4] {
 }
 
 impl Pen {
-    fn boxed(&mut self, at: [f32; 4], round: f32, e: Edge, p: Paint) {
+    pub fn boxed(&mut self, at: [f32; 4], round: f32, e: Edge, p: Paint) {
         let (w, h) = (at[2] - at[0], at[3] - at[1]);
         if w > 0.0 && h > 0.0 {
             let round = round.clamp(0.0, w.min(h) / 2.0);

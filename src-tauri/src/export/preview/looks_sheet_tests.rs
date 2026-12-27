@@ -1,4 +1,5 @@
 use super::*;
+use crate::edit::art::{self, Art, GRAPHIC};
 use crate::edit::look::Look;
 use crate::edit::words::{patched, Words};
 use crate::export::looks::catalog::entry;
@@ -11,7 +12,7 @@ struct Shot {
     at: u32,
     #[serde(default)]
     looks: Vec<Look>,
-    // What the texts among the looks say, as a change of an empty one.
+    // What the texts and graphics among the looks are, as a change of an empty one.
     #[serde(default)]
     texts: Vec<serde_json::Value>,
     #[serde(default)]
@@ -43,6 +44,11 @@ fn draw_the_listed_moments() {
         }
         doc.looks = s.looks.clone();
         for (k, change) in doc.looks.iter_mut().zip(&s.texts) {
+            if k.look == GRAPHIC {
+                let art = art::patched(&Art::default(), change);
+                k.art = Some(Box::new(art.unwrap_or_else(|e| panic!("{}: {e}", s.name))));
+                continue;
+            }
             let words = patched(&Words::default(), change).unwrap_or_else(|e| panic!("{e}"));
             k.words = Some(Box::new(words));
         }

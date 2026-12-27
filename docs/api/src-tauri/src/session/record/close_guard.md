@@ -20,7 +20,7 @@ Finishes the take (if nobody has already claimed the stop) and then closes the m
 
 ### Implementation
 
-1. `recorder.is_recording()` - true means nobody has claimed the stop yet, so THIS call is the stop: awaits `recorder_stop::stop_recording(app.clone())` directly.
+1. `recorder.is_recording()`, in a `spawn_blocking` because it waits for a take that is only just starting - true means nobody has claimed the stop yet, so THIS call is the stop: awaits `recorder_stop::stop_recording(app.clone())` directly.
 2. Otherwise (a stop is already in flight elsewhere - most likely the HUD's own graceful-close path, `useRecordingFlow.stopForClose`) - spawns a `spawn_blocking` closure that polls `recorder.is_busy()` every 25ms until it clears, instead of racing a second, redundant `stop_recording` call. *Why not just call `stop_recording` again:* `stop_blocking`'s first line is `guard.take().ok_or("not recording")` - a second concurrent call would return that error almost immediately, and this function would then close the window before the FIRST call's finalize (still running on its own blocking thread) has actually written the video/manifest.
 3. Resolves `app.get_webview_window("main")` and calls `.close()` - unconditionally, whichever branch ran.
 

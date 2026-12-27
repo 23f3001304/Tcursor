@@ -16,7 +16,7 @@ How long a click stays in `hits`.
 pub struct Moment<'a> { .. }
 ```
 
-What the renderer knows about one output frame: sizes, time, scene, camera, pointer, clicks, captions and whether there is a webcam.
+What the renderer knows about one output frame: sizes, time, scene, camera, pointer, clicks, captions, the share of the height captions take (`lines`) and whether there is a webcam.
 
 ## Moment::part_of
 
@@ -48,7 +48,7 @@ Builds the story's input and runs it. For a pointing look `follow` does not foll
 pub fn now(&self) -> Now<'_>
 ```
 
-The view a story or ink drawing reads.
+The view a story or ink drawing reads. `lines` is 0 when nothing is spoken during the block. INVARIANT: it is the same all through a block, or what makes room for captions would jump.
 
 ## Told::show
 
@@ -153,14 +153,6 @@ fn speed(m: &Moment, u: &Units) -> P2
 ```
 
 The pointer's speed from where it was a frame before. 0 when that is not known.
-
-## spoken
-
-```rust
-fn spoken(captions: &[Caption], from: f32, len: f32) -> Vec<Spoken>
-```
-
-The words of the captions that overlap the block. A caption without word times shares its time evenly among its words.
 
 ## Moment::units
 

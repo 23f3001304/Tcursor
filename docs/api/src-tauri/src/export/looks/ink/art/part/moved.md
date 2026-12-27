@@ -1,0 +1,63 @@
+# src-tauri/src/export/looks/ink/art/part/moved.rs
+
+What coming in and leaving do to a part at one moment.
+
+## EYE
+
+```rust
+const EYE: f32 = 1900.0;
+```
+
+The least distance of the eye from the page, in its units, for tipping and flipping.
+
+## FAR
+
+```rust
+const FAR: f32 = 60.0;
+```
+
+How far a part travels when `Move.far` is not set.
+
+## Moved
+
+```rust
+pub struct Moved { come: (How, f32, f32), go: (How, f32, f32), pub p: f32, pub even: f32 }
+```
+
+For each way: what it is, how far it is (1 is all there) and how far it travels. `p` is how far the part has come in, `even` the same without the curve.
+
+## Moved::of
+
+The state of a part's ways at this moment, with its delays.
+
+## Moved::drawn
+
+How much of its lines a `draw` way leaves drawn, 1 without one.
+
+## Moved::apply
+
+```rust
+pub fn apply(&self, pen: &mut Pen, at: Frame, mid: [f32; 2])
+```
+
+Moves, fades or clips the pen. Leaving runs the movement the other way, so a part that came up leaves upward.
+
+## pen_size
+
+The eye distance for a part of this box.
+
+## leaned
+
+```rust
+pub fn leaned(tip: f32, flip: f32, eye: f32) -> Turn
+```
+
+A lean over the top and around the side, in degrees, with perspective.
+
+## Moved::body
+
+```rust
+pub fn body(&self, at: Frame) -> (Place, f32)
+```
+
+The same ways for a body in a room: where it stands around its own middle, with y up, and how much of it is there. `spin` turns around the upright axis, and `wipe` only fades.

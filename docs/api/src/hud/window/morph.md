@@ -1,6 +1,14 @@
 # src/hud/window/morph.ts
 
-Glides the window from the size it has to another one.
+Changes the height of the recorder: the glass glides, the window around it changes once.
+
+## GLIDE
+
+```ts
+export const GLIDE: { duration: number; ease: readonly [number, number, number, number] }
+```
+
+The one movement of the recorder, 360 ms. `.hud` in `hud.css` rounds its corners in the same time.
 
 ## Span
 
@@ -26,17 +34,28 @@ export const keepHidden: () => Promise<void>
 
 Says again that this window must not be in recordings (`setCapturable(false)`). Windows has been seen to forget it after a resize. A failure is left to the log in Rust.
 
-## morphWindow
+## resizeWindow
 
 ```ts
-export async function morphWindow(toW: number, toH: number, ms: number): Promise<void>
+export const resizeWindow: (height: number) => Promise<void>
 ```
 
-- It starts from the size and place the window really has, so it is right even in the middle of another glide. A newer
-  call ends an older one.
-- The middle of the top edge stays put, so the pill appears where the card was. If the end would leave the monitor's
-  free area, for example the card coming back from a pill at the bottom of the screen, it moves just enough to fit.
-- Reduced motion, or `ms` of 0, goes straight to the end.
+Gives the window the width of the card and this height, then `keepHidden`.
+
+## morph
+
+```ts
+export async function morph(glass: MotionValue<number>, to: number): Promise<void>
+```
+
+- Growing: the window gets its new height first, then the glass glides into it. Shrinking: the glass glides first, then
+  the window is cut. So the window only changes where it is transparent, and only once.
+- If the window would leave the free area of its monitor, for example the card coming back from a pill at the bottom of
+  the screen, it moves up in step with the glass, just enough to fit.
+- A newer call ends an older one and goes on from the height the glass has at that moment.
+- Reduced motion goes straight to the end.
+
+Tests: `glide.test.ts` (one change of size on each way, never smaller than the glass, the way back into the screen).
 
 ### Used by
 

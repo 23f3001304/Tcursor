@@ -1,3 +1,6 @@
+mod kind;
+
+use crate::edit::art::{self, GRAPHIC};
 use crate::edit::look::{Look, LookValue, DEFAULT_STRENGTH, MAX_STILLS};
 use crate::edit::made::{self, is_made, recipes, Made};
 use crate::edit::model::EditDoc;
@@ -6,8 +9,9 @@ use crate::edit::ops::effects::clamp_rect;
 use crate::edit::ops::ids::next_look_id;
 use crate::edit::ops::region::{auto_layer, clamp_order, dur_bound};
 use crate::edit::stand::{can_stand, stood, Stand};
-use crate::edit::words::{patched, Words, FREE_TEXT};
+use crate::edit::words::{patched, FREE_TEXT};
 use crate::export::looks::catalog::{entry, mix, Place};
+use kind::{keep_known, knob, turn_into};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -45,6 +49,9 @@ pub struct LookChange {
     // The same for an effect that was written. `null` takes it off a free text.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub made: Option<serde_json::Value>,
+    // The same for a drawing: `parts` as an object changes parts by their id.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub art: Option<serde_json::Value>,
     // Where the words of a ready-made look stand and how much of them is seen. `null` puts all of it back.
     #[serde(
         skip_serializing_if = "Option::is_none",
@@ -61,19 +68,6 @@ pub(crate) fn taken(doc: &EditDoc) -> Vec<(u32, u32, u32)> {
     let new = doc.looks.iter().filter(|k| !k.whole);
     old.chain(new.map(|k| (k.start_ms, k.end_ms, k.layer)))
         .collect()
-}
-
-// The knobs of a written effect are settings too, each with bounds of its own.
-fn knob(k: &Look, key: &str, v: &LookValue) -> bool {
-    let knobs = k.made.iter().flat_map(|m| &m.knobs);
-    matches!(v, LookValue::Amount(a) if a.is_finite()) && knobs.into_iter().any(|n| n.key == key)
-}
-
-fn keep_known(k: &mut Look) {
-    let Some(e) = entry(&k.look) else { return };
-    let mut set = std::mem::take(&mut k.set);
-    set.retain(|key, v| e.set.iter().any(|s| s.key == *key && s.takes(v)) || knob(k, key, v));
-    k.set = set;
 }
 
 // INVARIANT: a written effect lies where it says, so its look follows it. Every look of that kind has one.
@@ -100,30 +94,6 @@ fn write(k: &mut Look, with: Option<serde_json::Value>) {
     keep_known(k);
 }
 
-// What it says goes along when a text becomes another kind of text.
-fn turn_into(k: &mut Look, key: String) {
-    let said = match (&k.words, k.set.get("text")) {
-        (Some(w), _) => Some(w.text.clone()),
-        (None, Some(LookValue::Word(w))) => Some(w.clone()),
-        _ => None,
-    };
-    k.look = key;
-    let free = k.look == FREE_TEXT;
-    if let Some(text) = said.filter(|t| !t.is_empty()) {
-        if !free {
-            k.set.insert("text".into(), LookValue::Word(text));
-        } else if k.words.is_none() {
-            k.words = Some(Box::new(Words {
-                text,
-                ..Words::default()
-            }));
-        }
-    }
-    k.words = k.words.take().filter(|_| free);
-    k.made = k.made.take().filter(|_| free || is_made(&k.look));
-    keep_known(k);
-}
-
 fn change(k: &mut Look, with: LookChange, dur: u32) {
     if let Some(key) = with.look.filter(|key| entry(key).is_some()) {
         turn_into(k, key);
@@ -137,6 +107,11 @@ fn change(k: &mut Look, with: LookChange, dur: u32) {
             .unwrap_or_else(|| Box::new(own.unwrap_or_default()));
         let next = with.words.and_then(|w| patched(&now, &w).ok());
         k.words = Some(next.map_or(now, Box::new));
+    }
+    if k.look == GRAPHIC {
+        let now = k.art.take().unwrap_or_default();
+        let next = with.art.and_then(|a| art::patched(&now, &a).ok());
+        k.art = Some(next.map_or(now, Box::new));
     }
     write(k, with.made);
     if let Some(v) = with.start_ms {
@@ -217,6 +192,7 @@ fn add(doc: &mut EditDoc, look: String, start_ms: u32, end_ms: u32, with: LookCh
         stills: Vec::new(),
         words: None,
         made: None,
+        art: None,
         stand: Stand::default(),
         layer,
     };

@@ -1,5 +1,7 @@
 use crate::ai::director::ops::kinds::{may, Field, Kind};
 
+const LIGHT: &str = "How bright: 1 as recorded, 0.6 dimmed.";
+
 pub const GROUND: &[Field] = &[
     may("tone", Kind::Tone, "One flat colour."),
     may("from", Kind::Tone, "A gradient, with `to`."),
@@ -21,6 +23,7 @@ pub const WINDOW: &[Field] = &[
         "Ground on each side, in picture widths. 0 fills the picture.",
     ),
     may("corner", Kind::Num(0.0, 0.08), "0.016 is usual."),
+    may("light", Kind::Num(0.0, 2.0), LIGHT),
 ];
 pub const POINTER: &[Field] = &[
     may("show", Kind::Flag, ""),
@@ -95,4 +98,5 @@ pub const WEBCAM: &[Field] = &[
         Kind::Pick(&["bottom_left", "bottom_right", "top_left", "top_right"]),
         "",
     ),
+    may("light", Kind::Num(0.0, 2.0), LIGHT),
 ];

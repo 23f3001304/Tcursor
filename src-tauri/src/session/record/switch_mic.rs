@@ -9,7 +9,7 @@ use crate::session::record::recorder_threads::spawn_mic_thread;
 use crate::session::record::segments;
 use crate::session::sync::Segment;
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn switch_mic(
     device_id: Option<String>,
     recorder: tauri::State<'_, Recorder>,

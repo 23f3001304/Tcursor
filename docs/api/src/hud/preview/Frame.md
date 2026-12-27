@@ -13,14 +13,15 @@ A drawn desktop with two windows, for a screen whose picture is not there yet or
 ## Frame
 
 ```ts
-export function Frame({ mode, ma, paper, picture, cam }: {
-  mode: ModeKey; ma: ModeAppearance; paper: string; picture: string | null; cam: ReactNode;
+export function Frame({ mode, ma, paper, live, cam }: {
+  mode: ModeKey; ma: ModeAppearance; paper: string; live?: Live; cam: ReactNode;
 }): JSX.Element
 ```
 
 - Everything is placed by `sceneOf` from the settings themselves, so changing a size or a corner in Settings changes
   this picture the way it will change the video.
-- `picture` - the screen as a data URL, or `null` for `BlankScreen`. Its own shape decides the shape of the screen.
+- `live` - the canvas with the live picture (`pictures/useLive.md`). It lies over `BlankScreen` and fades in with its first
+  picture. The shape of the picture decides the shape of the screen. Without it, `BlankScreen` stays.
 - `cam` - what fills the camera's place: the live video, or a figure in Settings. Anything falsy leaves it out.
 
 ### Used by

@@ -1,0 +1,108 @@
+// A drawing as the engine keeps it (`src-tauri/src/edit/art`). Only what is not as usual is there.
+
+export type Ease = string;
+
+// A value that stands still, a formula, or keys: a time, the value there, and the shape of the way to it.
+export type Num = number | string | [at: number, to: number, ease?: Ease][];
+
+export type Fill = string | { tones: string[]; turn?: number };
+
+export type PartKind =
+  | "group"
+  | "box"
+  | "oval"
+  | "line"
+  | "path"
+  | "link"
+  | "words"
+  | "icon"
+  | "picture"
+  | "chart"
+  | "stage"
+  | "solid";
+
+export interface Move {
+  how: string;
+  at?: number;
+  secs?: number;
+  ease?: Ease;
+  far?: number;
+  each?: number;
+}
+
+export interface Row {
+  name?: string;
+  value: number;
+  more?: number[];
+  tone?: string;
+  icon?: string;
+  note?: string;
+}
+
+export interface Part {
+  id?: string;
+  kind: PartKind;
+  x?: Num;
+  y?: Num;
+  w?: Num;
+  h?: Num;
+  turn?: Num;
+  scale?: Num;
+  alpha?: Num;
+  fill?: Fill;
+  line?: string;
+  thick?: Num;
+  round?: Num;
+  shade?: number;
+  glow?: number;
+  text?: string;
+  size?: Num;
+  font?: string;
+  weight?: number;
+  side?: "left" | "middle" | "right";
+  icon?: string;
+  asset?: string;
+  play?: Num;
+  chart?: { kind: string; data?: string; focus?: string[] } & Record<string, unknown>;
+  many?: { n?: number; data?: string } & Record<string, unknown>;
+  come?: Move;
+  go?: Move;
+  clip?: boolean;
+  parts?: Part[];
+}
+
+export interface Behind {
+  tone?: string | null;
+  much?: number;
+  dark?: number;
+  soft?: number;
+  back?: number;
+}
+
+export interface Art {
+  say: string;
+  like?: string;
+  style?: string;
+  size: [number, number];
+  fit?: "inside" | "cover";
+  hold?: "picture" | "window";
+  font?: string;
+  tones?: Record<string, string>;
+  data?: Record<string, Row[]>;
+  parts: Part[];
+  behind?: Behind;
+  come?: Move;
+  go?: Move;
+}
+
+type Loose<T> = { [K in keyof T]?: T[K] | null };
+
+// What is different about a graphic. `like` begins again from a ready-made one or from an asset. In `parts` an
+// object changes parts by their id, and `null` takes one away.
+export type ArtChange = Loose<Omit<Art, "parts" | "behind" | "data" | "tones">> & {
+  behind?: Loose<Behind> | null;
+  data?: Record<string, (Row | [string, ...number[]] | string)[] | null>;
+  tones?: Record<string, string | null>;
+  parts?: Part[] | Record<string, (Loose<Part> & { in?: string }) | null>;
+  svg?: string;
+};

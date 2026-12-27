@@ -107,8 +107,10 @@ pub fn over_each_other(w: &mut Workspace, clock: &Clock) -> Vec<String> {
 // A flat ground hides the recording: a click under it is never seen.
 pub fn covering(w: &Workspace, clock: &Clock) -> Vec<String> {
     let clicks = || w.take.clicks().into_iter().map(|c| c.t_ms);
-    let line = |(k, words): (&Look, &Words)| {
-        words.behind.tone.as_ref()?;
+    let line = |k: &Look| {
+        let words = k.words.as_deref().map(|w| w.behind.tone.is_some());
+        let drawn = k.art.as_deref().map(|a| a.behind.hides());
+        words.or(drawn).filter(|v| *v)?;
         let seen = |t: &u32| clock.shown_ms(*t, t + 1) > 0;
         let at = |t: &u32| meet((k.start_ms, k.end_ms), (*t, t + 1)).is_some();
         let hidden = clicks().filter(at).filter(seen).count();
@@ -124,5 +126,10 @@ pub fn covering(w: &Workspace, clock: &Clock) -> Vec<String> {
             )
         })
     };
-    texts(&w.draft).filter_map(line).collect()
+    w.draft
+        .looks
+        .iter()
+        .filter(|k| !k.whole)
+        .filter_map(line)
+        .collect()
 }

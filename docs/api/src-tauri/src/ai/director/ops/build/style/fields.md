@@ -2,13 +2,17 @@
 
 What each part of the op `style` can take.
 
+## LIGHT
+
+The description of `light`: the brightness of the window or the webcam, 0 to 2, 1 as recorded.
+
 ## GROUND
 
 What lies behind the window.
 
 ## WINDOW
 
-Room around the window and its corners.
+Room around the window, its corners and its brightness.
 
 ## POINTER
 
@@ -28,4 +32,4 @@ The colours of the recording.
 
 ## WEBCAM
 
-The webcam picture.
+The webcam picture, with its brightness.

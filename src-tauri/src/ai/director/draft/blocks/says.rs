@@ -1,9 +1,12 @@
 use super::{Block, BlockKind};
 use crate::ai::director::draft::time;
+use crate::edit::art::Art;
 use crate::edit::look::Look;
 use crate::edit::made::{recipes, Made};
 use crate::edit::model::{EffectKind, EffectRegion};
 use serde::Serialize;
+
+const MOST_PARTS: usize = 40;
 
 pub fn name_of(v: &impl Serialize) -> String {
     let v = serde_json::to_value(v).unwrap_or_default();
@@ -66,8 +69,38 @@ pub fn look_more(k: &Look) -> String {
     out.join(", ")
 }
 
-// What a free text or a written effect tells about itself: the op it belongs to, its name and the rest.
+// A drawing can be long, so a list of blocks only names its parts. read_edit with its id says all of it.
+fn parts(art: &Art) -> String {
+    let mut out: Vec<String> = Vec::new();
+    if !art.like.is_empty() {
+        out.push(format!("like \"{}\"", art.like));
+    }
+    if !art.style.is_empty() {
+        out.push(format!("style \"{}\"", art.style));
+    }
+    if !art.data.is_empty() {
+        let rows = serde_json::to_string(&art.data).unwrap_or_default();
+        out.push(format!("data {rows}"));
+    }
+    let part = |p: &&crate::edit::art::part::Part| match p.text.is_empty() {
+        true => format!("{} {}", name_of(&p.kind), p.id),
+        false => format!("{} {} \"{}\"", name_of(&p.kind), p.id, p.text),
+    };
+    let all = art.all();
+    let mut named: Vec<String> = all.iter().take(MOST_PARTS).map(part).collect();
+    if all.len() > MOST_PARTS {
+        named.push(format!("and {} more", all.len() - MOST_PARTS));
+    }
+    out.push(format!("parts {}", named.join(", ")));
+    out.join(", ")
+}
+
+// What a free text, a drawing or a written effect tells about itself: the op it belongs to, its name and
+// the rest.
 pub fn own(k: &Look) -> Option<(&'static str, String, String)> {
+    if let Some(art) = k.art.as_deref() {
+        return Some(("graphic", art.say.clone(), parts(art)));
+    }
     if let Some(w) = k.words.as_deref() {
         let mut rest = serde_json::to_value(w).unwrap_or_default();
         rest.as_object_mut().map(|o| o.remove("text"));
@@ -108,7 +141,7 @@ pub fn line(b: &Block) -> String {
     };
     let name = match b.kind {
         BlockKind::Text | BlockKind::Caption => format!(" \"{}\"", b.name),
-        BlockKind::Look if b.op() == "text" => format!(" \"{}\"", b.name),
+        BlockKind::Look if matches!(b.op(), "text" | "graphic") => format!(" \"{}\"", b.name),
         BlockKind::Cut | BlockKind::Clip | BlockKind::Camera => String::new(),
         _ => format!(" {}", b.name),
     };

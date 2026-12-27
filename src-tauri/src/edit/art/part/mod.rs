@@ -1,0 +1,164 @@
+pub mod chart;
+pub mod kinds;
+pub mod moves;
+pub mod stage;
+
+use super::num::Num;
+use super::usual;
+use crate::edit::words::ink::Side;
+use chart::Plot;
+use kinds::{Fill, Kind, Many, Tip, Way};
+use moves::Move;
+use serde::{Deserialize, Serialize};
+use stage::Solid;
+
+fn none<T>(v: &Option<T>) -> bool {
+    v.is_none()
+}
+
+// One part of a drawing. It stands in a box: `x`, `y` is its top left corner and `w`, `h` its size, in units of
+// the sheet or of the group it is in. A group's own parts count from the group's corner. What is missing is as
+// usual for its kind, and every `Num` can move.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct Part {
+    #[serde(skip_serializing_if = "usual")]
+    pub id: String,
+    pub kind: Kind,
+    #[serde(skip_serializing_if = "none")]
+    pub x: Option<Num>,
+    #[serde(skip_serializing_if = "none")]
+    pub y: Option<Num>,
+    #[serde(skip_serializing_if = "none")]
+    pub w: Option<Num>,
+    #[serde(skip_serializing_if = "none")]
+    pub h: Option<Num>,
+    // Degrees: like a wheel, over its top, around its side. `about` is the point it turns around and grows
+    // from, in the units its place is in; without it that is its own middle.
+    #[serde(skip_serializing_if = "none")]
+    pub turn: Option<Num>,
+    #[serde(skip_serializing_if = "none")]
+    pub tip: Option<Num>,
+    #[serde(skip_serializing_if = "none")]
+    pub flip: Option<Num>,
+    #[serde(skip_serializing_if = "none")]
+    pub scale: Option<Num>,
+    #[serde(skip_serializing_if = "none")]
+    pub alpha: Option<Num>,
+    #[serde(skip_serializing_if = "none")]
+    pub about: Option<[f32; 2]>,
+    // It rides along the line of the part with this id, from 0 to 1 of its way.
+    #[serde(skip_serializing_if = "usual")]
+    pub along: String,
+    #[serde(skip_serializing_if = "none")]
+    pub way: Option<Num>,
+
+    #[serde(skip_serializing_if = "none")]
+    pub fill: Option<Fill>,
+    #[serde(skip_serializing_if = "usual")]
+    pub line: String,
+    #[serde(skip_serializing_if = "none")]
+    pub thick: Option<Num>,
+    // How long the dashes and the gaps between them are.
+    #[serde(skip_serializing_if = "none")]
+    pub dash: Option<[f32; 2]>,
+    #[serde(skip_serializing_if = "none")]
+    pub round: Option<Num>,
+    // Soft shadow, light around it, and soft edges: 0 to 1, 0 to 1, units.
+    #[serde(skip_serializing_if = "usual")]
+    pub shade: f32,
+    #[serde(skip_serializing_if = "usual")]
+    pub glow: f32,
+    #[serde(skip_serializing_if = "none")]
+    pub soft: Option<Num>,
+    // How much of its line is drawn, and how much of an oval there is, clockwise from the top: 0 to 1.
+    #[serde(skip_serializing_if = "none")]
+    pub draw: Option<Num>,
+    #[serde(skip_serializing_if = "none")]
+    pub part: Option<Num>,
+
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub points: Vec<[f32; 2]>,
+    #[serde(skip_serializing_if = "usual")]
+    pub d: String,
+    // Another outline, and how far it has turned into that one.
+    #[serde(skip_serializing_if = "usual")]
+    pub into: String,
+    #[serde(skip_serializing_if = "none")]
+    pub morph: Option<Num>,
+    #[serde(skip_serializing_if = "usual")]
+    pub tips: [Tip; 2],
+    #[serde(skip_serializing_if = "usual")]
+    pub from: String,
+    #[serde(skip_serializing_if = "usual")]
+    pub to: String,
+    #[serde(skip_serializing_if = "usual")]
+    pub bend: Way,
+
+    // {0>128} counts up, {v} is the number of its row, {name} its name, and {any formula:digits} works too.
+    #[serde(skip_serializing_if = "usual")]
+    pub text: String,
+    #[serde(skip_serializing_if = "none")]
+    pub size: Option<Num>,
+    #[serde(skip_serializing_if = "usual")]
+    pub font: String,
+    #[serde(skip_serializing_if = "none")]
+    pub weight: Option<u16>,
+    #[serde(skip_serializing_if = "none")]
+    pub side: Option<Side>,
+
+    #[serde(skip_serializing_if = "usual")]
+    pub icon: String,
+    // Something from the shelf, and the second of its movement; without that it plays from when it comes.
+    #[serde(skip_serializing_if = "usual")]
+    pub asset: String,
+    #[serde(skip_serializing_if = "none")]
+    pub play: Option<Num>,
+    #[serde(skip_serializing_if = "none")]
+    pub chart: Option<Plot>,
+    #[serde(flatten)]
+    pub solid: Solid,
+
+    #[serde(skip_serializing_if = "none")]
+    pub many: Option<Many>,
+    #[serde(skip_serializing_if = "none")]
+    pub come: Option<Move>,
+    #[serde(skip_serializing_if = "none")]
+    pub go: Option<Move>,
+    // Nothing of its parts is seen outside of its own box.
+    #[serde(skip_serializing_if = "usual")]
+    pub clip: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<Part>,
+}
+
+impl Part {
+    // Its numbers with their names and the bounds they are kept in.
+    pub fn numbers(&mut self) -> Vec<(&'static str, &mut Num, f32, f32)> {
+        const FAR: f32 = super::num::FAR;
+        let all = [
+            ("x", &mut self.x, -FAR, FAR),
+            ("y", &mut self.y, -FAR, FAR),
+            ("w", &mut self.w, 0.0, FAR),
+            ("h", &mut self.h, 0.0, FAR),
+            ("turn", &mut self.turn, -FAR, FAR),
+            ("tip", &mut self.tip, -FAR, FAR),
+            ("flip", &mut self.flip, -FAR, FAR),
+            ("scale", &mut self.scale, 0.0, 100.0),
+            ("alpha", &mut self.alpha, 0.0, 1.0),
+            ("way", &mut self.way, -100.0, 100.0),
+            ("thick", &mut self.thick, 0.0, 2000.0),
+            ("round", &mut self.round, 0.0, 4000.0),
+            ("soft", &mut self.soft, 0.0, 400.0),
+            ("draw", &mut self.draw, 0.0, 1.0),
+            ("part", &mut self.part, 0.0, 1.0),
+            ("morph", &mut self.morph, 0.0, 1.0),
+            ("size", &mut self.size, 0.0, 4000.0),
+            ("play", &mut self.play, 0.0, 100_000.0),
+        ];
+        let there = all.into_iter().chain(self.solid.numbers());
+        there
+            .filter_map(|(key, n, lo, hi)| n.as_mut().map(|n| (key, n, lo, hi)))
+            .collect()
+    }
+}

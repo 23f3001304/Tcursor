@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { SOFT } from "../../editor/controls/springs";
 import type { ModeAppearance } from "../settings/settings";
 import type { ModeKey } from "../preferences/appearanceFields";
+import type { Live } from "./pictures/useLive";
 import { placed, sceneOf } from "./scene";
 import "./preview.css";
 
@@ -25,32 +26,23 @@ export function Frame({
   mode,
   ma,
   paper,
-  picture,
+  live,
   cam,
 }: {
   mode: ModeKey;
   ma: ModeAppearance;
   paper: string;
-  picture: string | null;
+  live?: Live;
   cam: ReactNode;
 }) {
-  const [aspect, setAspect] = useState(WIDE);
-  const scene = sceneOf(mode, ma, picture ? aspect : WIDE);
+  const scene = sceneOf(mode, ma, live?.aspect ?? WIDE);
   const ring = ma.cam_ring;
   return (
     <div className="h-frame" style={paper ? { backgroundImage: `url("${paper}")` } : undefined}>
       {scene.screen && (
         <div className="h-screen" style={placed(scene.screen)}>
-          {picture ? (
-            <img
-              src={picture}
-              alt=""
-              draggable={false}
-              onLoad={(e) => setAspect(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight || WIDE)}
-            />
-          ) : (
-            <BlankScreen />
-          )}
+          <BlankScreen />
+          {live && <canvas ref={live.ref} className={live.aspect ? "on" : undefined} aria-hidden />}
         </div>
       )}
       <AnimatePresence>

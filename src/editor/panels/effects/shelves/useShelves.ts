@@ -47,7 +47,10 @@ export function useShelves(page: RefObject<HTMLElement | null>): {
     const onScroll = () => {
       frame ||= requestAnimationFrame(look);
       clearTimeout(settled);
-      settled = window.setTimeout(() => (going.current = false), SETTLED_MS);
+      settled = window.setTimeout(() => {
+        going.current = false;
+        look();
+      }, SETTLED_MS);
     };
     roll.addEventListener("scroll", onScroll, { passive: true });
     return () => {

@@ -1,0 +1,58 @@
+[
+  {"key": "big-number", "name": "Big number", "group": "numbers", "secs": 4, "say": "One number that counts up, and what it means.", "when": "a single figure is the news",
+   "art": {"say": "Big number", "size": [1600, 900], "behind": {"tone": "ground", "much": 1}, "parts": [
+     {"id": "value", "kind": "words", "text": "{0>128}", "x": 800, "y": 380, "size": 430, "weight": 820, "fill": "accent", "side": "middle", "come": {"how": "up", "secs": 0.8, "far": 70}},
+     {"id": "label", "kind": "words", "text": "files sorted in one night", "x": 100, "y": 610, "w": 1400, "h": 110, "size": 68, "weight": 680, "side": "middle", "come": {"how": "up", "at": 0.35, "secs": 0.6, "far": 40}},
+     {"id": "note", "kind": "words", "text": "It took three evenings before", "x": 200, "y": 730, "w": 1200, "h": 70, "size": 38, "weight": 520, "fill": "quiet", "side": "middle", "come": {"how": "fade", "at": 0.9, "secs": 0.6}}]}},
+
+  {"key": "stat-row", "name": "Row of numbers", "group": "numbers", "secs": 5, "say": "Two to four numbers side by side, each with its name.", "when": "a few facts of the same weight belong together",
+   "art": {"say": "Row of numbers", "size": [1600, 700], "behind": {"tone": "ground", "much": 1},
+     "data": {"facts": [{"name": "screens recorded", "value": 48}, {"name": "zooms placed", "value": 312}, {"name": "hours saved", "value": 26}]},
+     "parts": [
+     {"id": "title", "kind": "words", "text": "One week with the team", "x": 0, "y": 0, "w": 1600, "h": 90, "size": 54, "weight": 640, "fill": "quiet", "side": "middle", "come": {"how": "fade", "secs": 0.5}},
+     {"id": "fact", "kind": "group", "x": 0, "y": 190, "w": "1600 / n", "h": 420, "many": {"data": "facts", "lay": "across", "gap": 0}, "come": {"how": "up", "at": 0.25, "secs": 0.7, "each": 0.16, "far": 60}, "parts": [
+       {"id": "value", "kind": "words", "text": "{v * grow:0}", "x": 20, "y": 0, "w": "1600 / n - 40", "h": 250, "size": 210, "weight": 800, "side": "middle"},
+       {"id": "name", "kind": "words", "text": "{name}", "x": 30, "y": 270, "w": "1600 / n - 60", "h": 110, "size": 44, "weight": 560, "fill": "quiet", "side": "middle"}]}]}},
+
+  {"key": "counter-card", "name": "Number card", "group": "numbers", "secs": 4, "say": "A small card in a corner that counts while the recording goes on.", "when": "a number belongs to what is on the screen right now",
+   "art": {"say": "Number card", "size": [1600, 900], "parts": [
+     {"id": "card", "kind": "group", "x": 1120, "y": 640, "w": 480, "h": 260, "come": {"how": "up", "secs": 0.6, "far": 70}, "go": {"how": "up", "secs": 0.4, "far": 40}, "parts": [
+       {"id": "ground", "kind": "box", "w": 480, "h": 260, "round": 30, "fill": "card", "line": "line", "thick": 1.5, "shade": 0.9},
+       {"id": "badge", "kind": "box", "x": 34, "y": 34, "w": 60, "h": 60, "round": 18, "fill": "accent"},
+       {"id": "icon", "kind": "icon", "icon": "bolt", "x": 46, "y": 46, "w": 36, "fill": "#ffffff", "thick": 3.4},
+       {"id": "label", "kind": "words", "text": "Faster than by hand", "x": 114, "y": 34, "w": 340, "h": 60, "size": 32, "weight": 560, "fill": "quiet", "side": "left"},
+       {"id": "value", "kind": "words", "text": "{0>12.5}x", "x": 34, "y": 112, "w": 420, "h": 120, "size": 116, "weight": 800, "side": "left"}]}]}},
+
+  {"key": "face-off", "name": "Before and after", "group": "numbers", "secs": 5, "say": "Two numbers against each other, as tall as they are large.", "when": "something got better or worse",
+   "art": {"say": "Before and after", "size": [1600, 900], "behind": {"tone": "ground", "much": 1},
+     "data": {"two": [{"name": "Before", "value": 46, "tone": "rest"}, {"name": "With TCursor", "value": 8, "tone": "accent"}]},
+     "parts": [
+     {"id": "title", "kind": "words", "text": "Minutes to finish a demo video", "x": 0, "y": 0, "w": 1600, "h": 100, "size": 60, "weight": 740, "side": "middle", "come": {"how": "rise", "secs": 0.6}},
+     {"id": "ground", "kind": "line", "points": [[250, 780], [1350, 780]], "line": "line", "thick": 2, "come": {"how": "draw", "at": 0.2, "secs": 0.6}},
+     {"id": "side", "kind": "group", "x": 330, "y": 160, "w": 400, "h": 740, "many": {"data": "two", "lay": "across", "gap": 140}, "come": {"how": "fade", "at": 0.35, "secs": 0.3, "each": 0.35}, "parts": [
+       {"id": "column", "kind": "box", "x": 0, "y": "620 - 440 * v / most * grow", "w": 400, "h": "440 * v / most * grow", "fill": "row"},
+       {"id": "value", "kind": "words", "text": "{v * grow:0}", "x": 0, "y": "455 - 440 * v / most * grow", "w": 400, "h": 160, "size": 150, "weight": 820, "side": "middle"},
+       {"id": "name", "kind": "words", "text": "{name}", "x": 0, "y": 646, "w": 400, "h": 70, "size": 42, "weight": 600, "fill": "quiet", "side": "middle"}]}]}},
+
+  {"key": "change", "name": "From here to there", "group": "numbers", "secs": 4, "say": "An old number, an arrow and the new one.", "when": "one figure moved, and the way it moved is the message",
+   "art": {"say": "From here to there", "size": [1600, 700], "behind": {"tone": "ground", "much": 1}, "parts": [
+     {"id": "old", "kind": "words", "text": "4.2 s", "x": 0, "y": 150, "w": 560, "h": 260, "size": 190, "weight": 700, "fill": "quiet", "side": "middle", "come": {"how": "fade", "secs": 0.5}},
+     {"id": "arrow", "kind": "line", "points": [[640, 280], [900, 280]], "line": "ink", "thick": 9, "tips": ["none", "arrow"], "come": {"how": "draw", "at": 0.6, "secs": 0.6}},
+     {"id": "new", "kind": "words", "text": "0.3 s", "x": 980, "y": 110, "w": 620, "h": 340, "size": 270, "weight": 820, "fill": "accent", "side": "middle", "come": {"how": "pop", "at": 1.05, "secs": 0.6}},
+     {"id": "label", "kind": "words", "text": "to open a project", "x": 200, "y": 500, "w": 1200, "h": 100, "size": 58, "weight": 620, "side": "middle", "come": {"how": "up", "at": 1.4, "secs": 0.5, "far": 30}}]}},
+
+  {"key": "progress", "name": "Progress bar", "group": "numbers", "secs": 4, "say": "A bar that fills up to a percentage.", "when": "something is on its way to a goal",
+   "art": {"say": "Progress bar", "size": [1600, 460], "behind": {"dark": 0.75, "soft": 0.7},
+     "data": {"goal": [["of the goal is reached", 68]]},
+     "parts": [
+     {"id": "value", "kind": "words", "text": "{v * grow:0}%", "x": 0, "y": 0, "w": 700, "h": 190, "size": 180, "weight": 820, "fill": "#ffffff", "side": "left", "many": {"data": "goal", "lay": "still"}, "come": {"how": "up", "secs": 0.6, "far": 40}},
+     {"id": "label", "kind": "words", "text": "{name}", "x": 720, "y": 60, "w": 880, "h": 120, "size": 54, "weight": 600, "fill": "#ffffff/0.86", "side": "right", "many": {"data": "goal", "lay": "still"}, "come": {"how": "fade", "at": 0.3}},
+     {"id": "track", "kind": "box", "x": 0, "y": 270, "w": 1600, "h": 72, "round": 36, "fill": "#ffffff/0.2", "come": {"how": "fade"}},
+     {"id": "fill", "kind": "box", "x": 0, "y": 270, "w": "max(72, 1600 * v / 100 * grow)", "h": 72, "round": 36, "fill": "accent", "many": {"data": "goal", "lay": "still"}, "come": {"how": "fade", "secs": 0.2}}]}},
+
+  {"key": "countdown", "name": "Countdown", "group": "numbers", "secs": 4, "say": "Three, two, one in a ring that runs out.", "when": "something is about to start",
+   "art": {"say": "Countdown", "size": [900, 900], "behind": {"dark": 0.8, "soft": 0.8}, "parts": [
+     {"id": "track", "kind": "oval", "x": 100, "y": 100, "w": 700, "h": 700, "line": "#ffffff/0.2", "thick": 26},
+     {"id": "ring", "kind": "oval", "x": 100, "y": 100, "w": 700, "h": 700, "line": "accent", "thick": 26, "part": "1 - fract(t * 3 / len)"},
+     {"id": "number", "kind": "words", "text": "{clamp(ceil(3 * left / len), 1, 3):0}", "x": 450, "y": 450, "size": 420, "weight": 820, "fill": "#ffffff", "side": "middle", "scale": "1.16 - 0.16 * clamp(fract(t * 3 / len) * 5, 0, 1)"}]}}
+]

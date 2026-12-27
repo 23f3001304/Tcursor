@@ -23,11 +23,17 @@ pub struct LookChange {
     pub stills: Option<Vec<u32>>,
     pub words: Option<serde_json::Value>,
     pub made: Option<serde_json::Value>,
+    pub art: Option<serde_json::Value>,
+    pub stand: Option<Option<serde_json::Value>>,
     pub layer: Option<u32>,
 }
 ```
 
-What can be changed. Its fields lie flat in the op's JSON next to `op` and `id`. A field that is missing stays as it is. `null` for a setting goes back to the catalogue's value, and `null` for `rect` takes the box away. `words` is a change of a free text and `made` a change of a written effect, both laid over what is there (`words/patch.md`, `made/patch.md`); `null` for `made` takes it off a free text.
+What can be changed. Its fields lie flat in the op's JSON next to `op` and `id`. A field that is missing stays as it is. `null` for a setting goes back to the catalogue's value, and `null` for `rect` takes the box away. `words` is a change of a free text and `made` a change of a written effect, both laid over what is there (`words/patch.md`, `made/patch.md`); `null` for `made` takes it off a free text. `art` is a change of a graphic's drawing (`art/patch/mod.md`). `stand` moves the words of a ready-made look, and `null` puts them back (`stand.md`).
+
+## kind
+
+Which settings a kind of look keeps and what goes along when it changes. See `looks/kind.md`.
 
 ## taken
 
@@ -37,25 +43,13 @@ pub(crate) fn taken(doc: &EditDoc) -> Vec<(u32, u32, u32)>
 
 Start, end and row of everything on the effects track, both kinds of effects. A new one of either kind takes the first row that is free of all of them. Looks for the whole video have no row.
 
-## knob
-
-The sliders of a written effect are settings too: whether `v` is a finite amount for one of them.
-
-## keep_known
-
-Drops settings that are neither known by the catalogue entry nor a slider of the written effect.
-
 ## write
 
 Applies the `made` change. INVARIANT: the look follows its effect. It becomes the made look of what the effect lies on, or a free text if the effect works on letters (with the ready-made effect's own words if it has none). Every made look has an effect, `Made::simple` if nothing else. A faulty change is left out without a message.
 
-## turn_into
-
-A change of `look`. The text it says goes along between free text and other looks; `words` stay only on a free text and `made` only on a free text or a made look.
-
 ## change
 
-Applies one `LookChange`: the kind of look, then `words`, then `made`, then times and the rest. A faulty `words` change is ignored and the old words stay.
+Applies one `LookChange`: the kind of look, then `words`, then `art`, then `made`, then times and the rest. A faulty `words` or `art` change is ignored and what was there stays. A graphic always has an `Art`, an empty one if nothing was sent.
 
 ## apply_look
 

@@ -49,6 +49,17 @@ fn the_look_of_the_video_is_set_in_one_go() {
 }
 
 #[test]
+fn the_window_and_the_webcam_have_a_brightness_of_their_own() {
+    let (mut w, _) = workspace();
+    let was = w.draft.settings.appearance.clone();
+    put(&mut w, json!({"do": "style", "window": {"light": 0.6}})).unwrap();
+    let s = &w.draft.settings;
+    assert_eq!((s.light.window, s.light.camera), (0.6, 1.0));
+    assert_eq!(s.appearance, was);
+    assert!(now(&w.draft, false).contains("light 0.6"));
+}
+
+#[test]
 fn a_gradient_without_a_middle_loses_the_old_one() {
     let (mut w, _) = workspace();
     let three =

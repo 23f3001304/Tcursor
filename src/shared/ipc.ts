@@ -187,6 +187,7 @@ export const getLaunchProject = () => invoke<string | null>("get_launch_project"
 
 export * from "./ipc/takes";
 export * from "./ipc/preview";
+export * from "./ipc/graphics";
 export * from "./ipc/looks";
 export * from "./ipc/media";
 export * from "./ipc/asr";

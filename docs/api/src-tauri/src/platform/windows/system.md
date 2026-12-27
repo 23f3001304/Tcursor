@@ -1,6 +1,6 @@
 # src-tauri/src/platform/windows/system.rs
 
-`SystemPort` on Windows: the three desktop facts that are neither capture, input nor audio - the primary display's refresh rate, the desktop dark-mode preference, and whether one of our windows is hidden from screen capture.
+`SystemPort` on Windows: what is neither capture, input nor audio - the primary display's refresh rate, the desktop dark-mode preference, whether one of our windows is hidden from screen capture, and the icon of a window.
 
 The bodies live here, not behind a forward. Until cross-platform Phase 1, Batch C3 (2026-09-15) they were three shims under `win/` (`win/sys/display.rs`, `win/theme.rs`, `win/sys/capture_exclusion.rs`), each with a `#[cfg(not(windows))]` stub of its own. `platform/windows/` only compiles on Windows, so the stubs are gone and the portable fallbacks (60 Hz, light, `false`) live once in `platform/mod.rs`. `win/` was deleted in the same change. The `ThemeMode` mapping that used to sit beside the registry read (`resolve_dark`) is NOT here: only the registry read is platform code.
 
@@ -10,7 +10,7 @@ The bodies live here, not behind a forward. Until cross-platform Phase 1, Batch 
 pub struct Win32System;
 ```
 
-The desktop facts. A unit struct; all three calls are stateless queries into the OS, so there is nothing to hold.
+The desktop facts. A unit struct; all calls are stateless queries into the OS, so there is nothing to hold.
 
 ## Win32System::primary_refresh_hz
 
@@ -87,3 +87,29 @@ Hides a window of ours from every screen-capture path (WGC, BitBlt, DXGI) so the
 ### Used by
 
 - `src-tauri/src/platform/mod.rs` (`exclude_from_capture`) - the portable free function, called from `lib.rs`'s `setup` at startup and from `commands.rs` (`set_capturable`) at runtime.
+
+## Win32System::animations
+
+```rust
+fn animations(&self) -> bool
+```
+
+`SPI_GETCLIENTAREAANIMATION`: the switch "Animation effects" in the Windows settings. True when it cannot be read.
+
+## Win32System::make_icon
+
+```rust
+fn make_icon(&self, rgba: &[u8], size: u32) -> Option<IconHandle>
+```
+
+`CreateIcon` with 32 bits per pixel. The mask is left empty, because the alpha of the picture is what counts. `None` when `rgba`
+is not `size` by `size`.
+
+## Win32System::show_icon
+
+```rust
+fn show_icon(&self, window: WindowHandle, icon: IconHandle) -> bool
+```
+
+`WM_SETICON` for the big and the small icon, waiting at most 200 ms for a window that is busy. The taskbar shows the big one.
+Tests: `system_tests.rs`, on a window that is never shown.

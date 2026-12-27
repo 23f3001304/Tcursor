@@ -10,6 +10,7 @@ import {
 import { QUICK } from "../../../editor/controls/springs";
 import { IdleWave } from "../../../shared/wave/ui/QuietWaves";
 import { RecMeter } from "./RecMeter";
+import { meterSize } from "../../window/hudSize";
 import { formatTimer } from "./formatTimer";
 import "../take.css";
 
@@ -19,6 +20,7 @@ const PULSE = { duration: 1.3, repeat: Infinity, ease: "easeInOut" as const };
 const FILL = { type: "spring" as const, stiffness: 120, damping: 24 };
 
 export function TakeBar({
+  starting,
   paused,
   saving,
   savePct,
@@ -36,6 +38,7 @@ export function TakeBar({
   sources,
   onSources,
 }: {
+  starting: boolean;
   paused: boolean;
   saving: boolean;
   savePct: number;
@@ -73,7 +76,11 @@ export function TakeBar({
     );
   }
   return (
-    <div className={`take${paused ? " paused" : ""}`} data-tauri-drag-region>
+    <div
+      className={`take${starting ? " starting" : paused ? " paused" : ""}`}
+      data-tauri-drag-region
+      aria-busy={starting}
+    >
       {camOn && (
         <span className="take-cam">
           <IconVideo size={18} stroke={1.8} aria-hidden />
@@ -83,8 +90,8 @@ export function TakeBar({
       <span className="take-clock">
         <motion.span
           className="take-dot"
-          animate={{ opacity: paused ? 1 : [1, 0.35, 1] }}
-          transition={paused ? { duration: 0.16 } : PULSE}
+          animate={{ opacity: paused || starting ? 1 : [1, 0.35, 1] }}
+          transition={paused || starting ? { duration: 0.16 } : PULSE}
         />
         <span className="take-timer">{formatTimer(elapsed)}</span>
       </span>
@@ -93,13 +100,21 @@ export function TakeBar({
           !
         </span>
       )}
-      {(micOn || sysOn) && <RecMeter live={live} read={read} paused={paused} />}
+      {(micOn || sysOn) && (
+        <RecMeter
+          size={meterSize({ cam: camOn, warn: err !== null })}
+          live={live}
+          read={read}
+          paused={paused}
+        />
+      )}
       <motion.button
         type="button"
         className={`take-btn${sources ? " on" : ""}`}
         title="Sources"
         aria-label="Sources"
         aria-expanded={sources}
+        disabled={starting}
         onClick={onSources}
         {...PRESS}
       >
@@ -110,6 +125,7 @@ export function TakeBar({
         className="take-btn"
         title={paused ? "Resume" : "Pause"}
         aria-label={paused ? "Resume" : "Pause"}
+        disabled={starting}
         onClick={togglePause}
         {...PRESS}
       >
@@ -135,6 +151,7 @@ export function TakeBar({
         className="take-btn stop"
         title="Stop and save"
         aria-label="Stop and save"
+        disabled={starting}
         onClick={toggle}
         {...PRESS}
       >

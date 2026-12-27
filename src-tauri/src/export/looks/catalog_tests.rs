@@ -7,7 +7,7 @@ fn every_name_in_the_catalogue_is_there_once() {
     let keys: HashSet<&str> = c.looks.iter().map(|e| e.key.as_str()).collect();
     let names: HashSet<&str> = c.looks.iter().map(|e| e.name.as_str()).collect();
     assert_eq!((keys.len(), names.len()), (c.looks.len(), c.looks.len()));
-    assert_eq!((c.looks.len(), c.mixes.len()), (139, 18));
+    assert_eq!((c.looks.len(), c.mixes.len()), (140, 18));
     for e in &c.looks {
         assert!(c.groups.iter().any(|g| g.key == e.group), "{}", e.key);
         assert!(e.secs > 0.0 && e.best_secs() < e.secs, "{}", e.key);

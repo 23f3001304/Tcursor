@@ -69,7 +69,7 @@ fn each(test: impl Fn(&'static Entry, &Set)) {
 
 #[test]
 fn every_look_of_these_groups_has_its_drawing() {
-    assert_eq!(ours().len(), 27);
+    assert_eq!(ours().len(), 28);
     for e in ours() {
         let g = gear(&e.key).unwrap_or_else(|| panic!("{} has no gear", e.key));
         assert_eq!(g.ink.is_some(), e.key != "slide", "{}", e.key);
@@ -226,7 +226,8 @@ fn the_same_words_keep_the_same_atlas() {
 #[test]
 fn other_words_get_another_atlas() {
     let id = |words: &str| {
-        let e = ours()[1];
+        let all = ours();
+        let e = all.iter().find(|e| e.key == "name-plate").unwrap();
         let set = set(e, Some(words), None);
         Shot::of(&e.key, &set, SHAPES[0], 2.6, 5.3).draw().atlas.id
     };

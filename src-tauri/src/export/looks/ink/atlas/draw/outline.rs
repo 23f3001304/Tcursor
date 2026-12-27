@@ -1,3 +1,4 @@
+use crate::export::looks::ink::letters::fonts::drawn::{edges_of, DRAWN};
 use crate::export::looks::ink::letters::fonts::made::Part;
 use crate::export::looks::ink::letters::fonts::{file, upm, Glyph};
 use ab_glyph::{Font, FontRef, GlyphId, OutlineCurve, Point};
@@ -80,6 +81,10 @@ pub fn drawn(parts: &[Part], em: f32) -> Vec<Edge> {
 }
 
 pub fn outline(g: &Glyph, em: f32) -> Vec<Edge> {
+    if g.file == DRAWN {
+        let own = edges_of(g.id).unwrap_or_default();
+        return own.iter().map(|e| e.map(|p| p.map(|v| v * em))).collect();
+    }
     if g.made() {
         return drawn(&g.parts(), em);
     }

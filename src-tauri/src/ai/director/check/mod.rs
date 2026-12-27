@@ -7,6 +7,7 @@ use crate::export::looks::catalog::{entry, Kind, Place};
 
 mod crowd;
 mod cuts;
+mod drawn;
 mod free;
 mod pace;
 mod zooms;
@@ -29,6 +30,9 @@ pub fn check(w: &mut Workspace) -> Vec<String> {
         free::out_of_the_picture(w),
         free::covering(w, &clock),
         over,
+        drawn::too_short(&w.draft, &clock),
+        drawn::too_small(&w.draft),
+        drawn::two_at_once(&w.draft, &clock),
         pace::cut_words(&w.draft),
         halfway,
         cuts::flashes(looks, &clock),

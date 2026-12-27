@@ -1,40 +1,19 @@
 import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
-const SHOWN = {
-  opacity: 1,
-  filter: "blur(0px)",
-  scale: 1,
-  transitionEnd: { filter: "none" },
-};
-const FROSTED = { opacity: 0, filter: "blur(14px)", scale: 0.92 };
-const ARRIVE = {
-  scale: { type: "spring" as const, stiffness: 340, damping: 26 },
-  filter: { duration: 0.26, ease: [0.22, 1, 0.36, 1] as const },
-  opacity: { duration: 0.2 },
-};
-const LEAVE = { duration: 0.14, ease: [0.4, 0, 1, 1] as const };
+const ARRIVE = { delay: 0.1, duration: 0.18, ease: "easeOut" as const };
+const LEAVE = { duration: 0.13, ease: "easeOut" as const };
 
-export function StateSwap({
-  take,
-  onSettled,
-  idle,
-  pill,
-}: {
-  take: boolean;
-  onSettled: (take: boolean) => void;
-  idle: ReactNode;
-  pill: ReactNode;
-}) {
+// The card and the pill lie on each other in the same glass, so one fades into the other.
+export function StateSwap({ take, idle, pill }: { take: boolean; idle: ReactNode; pill: ReactNode }) {
   return (
-    <AnimatePresence mode="wait" initial={false} onExitComplete={() => onSettled(take)}>
+    <AnimatePresence initial={false}>
       <motion.div
         key={take ? "take" : "idle"}
         className="swap"
-        initial={FROSTED}
-        animate={SHOWN}
-        exit={{ ...FROSTED, transition: LEAVE }}
-        transition={ARRIVE}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1, transition: ARRIVE }}
+        exit={{ opacity: 0, pointerEvents: "none", transition: LEAVE }}
       >
         {take ? pill : idle}
       </motion.div>

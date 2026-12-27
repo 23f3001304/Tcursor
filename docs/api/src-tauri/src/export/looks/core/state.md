@@ -5,10 +5,10 @@ What a story reads about one moment, and what it says back.
 ## Now
 
 ```rust
-pub struct Now<'a> { pub c: Clock, pub s: f32, pub o: Opts<'a>, pub win: P2, pub room: [f32; 4], pub corner: f32, pub pointer: P2, pub follow: P2, pub hits: &'a [Hit], pub clicks: &'a [Hit], pub rect: Option<[f32; 4]>, pub parts: &'a [[f32; 4]], pub words: &'a [Spoken], pub free: Option<&'a Words> }
+pub struct Now<'a> { pub c: Clock, pub open: (bool, bool), pub s: f32, pub o: Opts<'a>, pub win: P2, pub room: [f32; 4], pub corner: f32, pub pointer: P2, pub follow: P2, pub hits: &'a [Hit], pub clicks: &'a [Hit], pub rect: Option<[f32; 4]>, pub parts: &'a [[f32; 4]], pub words: &'a [Spoken], pub lines: [f32; 2], pub free: Option<&'a Words>, pub art: Option<&'a Art> }
 ```
 
-`s` is the strength of the look. Places are in units from the window's top left. `free` is the recipe of a free text. `hits` are the few newest clicks and fade out; `clicks` are all clicks of the block so far, oldest first.
+`s` is the strength of the look. Places are in units from the window's top left. `free` is the recipe of a free text and `art` the drawing of a graphic. `open` says at which end of the block there is nothing to come from or go to (`plan/live.md`). `lines` is the share of the height that captions take at the top and at the bottom during the block. `hits` are the few newest clicks and fade out; `clicks` are all clicks of the block so far, oldest first.
 
 ## Now::part
 

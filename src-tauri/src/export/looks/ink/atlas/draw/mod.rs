@@ -1,13 +1,16 @@
 pub mod field;
 pub mod outline;
 pub mod picture;
+pub mod scaled;
 
 use super::{number, Cell, Key, Place, Sheet, GRAINS, HIGH, WIDE};
+use crate::export::looks::ink::letters::fonts::pictured::{image_of, PICTURED};
 use crate::export::looks::ink::pen::{Atlas, Pictures};
 use field::field;
 use outline::outline;
 use picture::picture;
 use rayon::prelude::*;
+use scaled::scaled;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
@@ -79,6 +82,13 @@ fn cell(c: &Cell) -> Vec<u8> {
     let em = GRAINS[c.grain as usize].em;
     let [x, y, w, h] = c.frame();
     let (from, size) = ([x as f32, y as f32], [w as usize, h as usize]);
+    if c.glyph.file == PICTURED {
+        let long = [c.glyph.ink[2] * em, c.glyph.ink[3] * em];
+        return match image_of(c.glyph.id) {
+            Some(image) => scaled(&image, from, long, size),
+            None => vec![0; size[0] * size[1] * 4],
+        };
+    }
     if c.picture {
         return picture(&c.glyph.parts(), em, from, size);
     }

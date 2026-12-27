@@ -74,7 +74,7 @@ pub fn draw(d: &mut Draft, c: &Cast, before: bool, webcam: bool)
 
 The whole frame: the redrawn scene or the shapes, the looks on the window, the pointer, the change-over, the webcam, light and words. A light that is `behind` goes under the webcam, or under the shape when the window is one.
 
-When the window has no shape and a written effect or a flat ground is among the looks, the pointer is painted before them, so they treat it like the rest of the window.
+When the window has no shape and a written effect, a flat ground or a graphic is among the looks, the pointer is painted before them, so they treat it like the rest of the window.
 
 The pointer is painted once. A single shape does it itself. When the window's picture is needed more than once, it is painted on that picture and nowhere else.
 

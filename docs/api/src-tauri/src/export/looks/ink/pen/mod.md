@@ -1,8 +1,16 @@
 # src-tauri/src/export/looks/ink/pen/mod.rs
 
-A small drawing kit that works like a canvas, but writes quads for the graphics card. `Quad`, `Atlas`, `Page`, `Ink`, `Pen::new` and `Pen::done` are what the renderer knows; the looks use the rest.
+A small drawing kit that works like a canvas, but writes quads for the graphics card. `Quad`, `Atlas`, `Page` (`page.md`), `Ink`, `Pen::new` and `Pen::done` are what the renderer knows; the looks use the rest.
 
-`turn.rs` holds the transforms and `own.rs` the shader code of one text. `shaders/ink.wgsl` draws every quad as two triangles (`draw(0..6, 0..quads)`), adds a shape on top of the last one and writes colours that already hold their opacity.
+`turn.rs` holds the transforms, `own.rs` the shader code of one text, `page.rs` the page and the clip, and `drawn.rs` pictures and free shapes. `shaders/ink.wgsl` draws every quad as two triangles (`draw(0..6, 0..quads)`), adds a shape on top of the last one and writes colours that already hold their opacity.
+
+## drawn
+
+Pictures and free shapes. See `drawn.md`.
+
+## page
+
+`Page`, `Clip` and `OPEN`, the first two also named here. See `page.md`.
 
 ## Quad
 
@@ -44,27 +52,6 @@ pub fn bytes(&self) -> usize
 
 How much room the atlas takes.
 
-## Page
-
-```rust
-pub struct Page {
-    pub size: [f32; 2],
-    pub k: f32,
-    // From window units to the page, for what points at something in the window.
-    pub on_window: Mat,
-}
-```
-
-The sheet: its size in page units, how many pixels one unit is, and the way from the window's units to the page.
-
-## of
-
-```rust
-pub fn of(out: [f32; 2], on_window: Mat) -> Page
-```
-
-The page of a video of this size. `on_window` must already lead to page units, not to pixels.
-
 ## Ink
 
 ```rust
@@ -76,34 +63,6 @@ pub struct Ink {
 ```
 
 What the renderer gets: the quads, their atlas and the text's own shader code.
-
-## Clip
-
-```rust
-pub struct Clip {
-    pub to: Turn,
-    pub half: [f32; 2],
-    pub round: f32,
-}
-```
-
-Only what lies in this rounded box is drawn. The box may be turned on its own.
-
-## Clip::of
-
-```rust
-pub fn of(at: &Turn, [x0, y0, x1, y1]: [f32; 4], round: f32) -> Clip
-```
-
-A clip to the box given in the place `at`.
-
-## OPEN
-
-```rust
-const OPEN: Clip = ..;
-```
-
-The clip that cuts nothing.
 
 ## Edge
 
@@ -186,6 +145,14 @@ pub fn apart(&mut self, draw: impl FnOnce(&mut Pen))
 
 Draws with its own place, opacity, clip, way of emoji, dust and texture. They are as before when it is done.
 
+## Pen::many
+
+```rust
+pub fn many(&self) -> usize
+```
+
+How many quads are written so far.
+
 ## shift
 
 ```rust
@@ -225,6 +192,14 @@ pub fn within(&mut self, [x0, y0, x1, y1]: [f32; 4], round: f32)
 ```
 
 From here on only what lies in this box is drawn. It takes the place of an earlier clip.
+
+## also
+
+```rust
+pub fn also(&mut self, on: [f32; 4], round: f32) -> bool
+```
+
+From here on only what lies in this box too is drawn: the clip becomes what the two boxes share. Two boxes that lean against each other cannot both be kept. Then the earlier one stays and the answer is false.
 
 ## Pen::quad
 

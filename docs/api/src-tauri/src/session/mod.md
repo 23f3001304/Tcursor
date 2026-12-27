@@ -13,3 +13,7 @@ Per-recording timing log that anchors every captured track to the shared capture
 ## project
 
 The `.tcursor` project format: `project.tcursor`, a small JSON manifest written into the project folder (never a zip/copy of the multi-GB video), plus the "recently opened" list and the `open_project`/file-association command surface. Key items: `manifest::ProjectManifest` (`save`/`load`/`new`/`load_or_default`), `recents::RecentProject` (`list`/`touch`), `commands::open_project`/`list_recent_projects`/`get_launch_project`, `commands::LaunchProject` (cold-start managed state), `commands::folder_from_manifest_path` / `launch_project_from_argv`.
+
+## look
+
+The live picture of what is going to be recorded, in the recorder card. Key items: `LookSession`, `look_open`, `look_next`, `look_stop`. See `look/mod.md`.

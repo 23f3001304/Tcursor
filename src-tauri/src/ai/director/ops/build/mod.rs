@@ -9,6 +9,7 @@ use crate::edit::model::EditDoc;
 use crate::edit::ops::api::EditOp;
 use serde_json::{json, Value};
 
+mod drawn;
 mod looks;
 pub mod motion;
 mod own;
@@ -107,6 +108,7 @@ pub fn build(v: &Value, f: &Facts) -> Ops {
         "camera" => f.webcam().and_then(|_| motion::camera(&a)),
         "text" => own::text(&a),
         "effect" => own::effect(&a),
+        "graphic" => drawn::graphic(&a),
         "caption" => words::caption(&a),
         "look" => looks::look(&a),
         "mix" => looks::mix(&a),
@@ -189,6 +191,7 @@ fn change(v: &Value, b: &Block, f: &Facts) -> Ops {
         BlockKind::Camera => motion::camera_change(&a, id),
         BlockKind::Text => words::text_change(&a, id),
         BlockKind::Caption => words::caption_change(&a, id),
+        BlockKind::Look if b.by == Some("graphic") => drawn::change(&a, id, f.doc),
         BlockKind::Look if b.by.is_some() => own::change(&a, id, f.doc),
         BlockKind::Look => looks::look_change(&a, id, f.doc),
         BlockKind::Mark => looks::mark_change(&a, id, f.doc),

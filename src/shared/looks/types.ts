@@ -1,3 +1,4 @@
+import type { Art, ArtChange } from "../art/types";
 import type { Made, MadeChange } from "../made/types";
 import type { Words, WordsChange } from "../words/types";
 
@@ -31,6 +32,7 @@ export interface Look {
   stills?: number[];
   words?: Words;
   made?: Made;
+  art?: Art;
   stand?: Stand;
   layer: number;
 }
@@ -47,6 +49,7 @@ export interface LookChange {
   stills?: number[];
   words?: WordsChange;
   made?: MadeChange | null;
+  art?: ArtChange;
   stand?: { [K in keyof Stand]?: Stand[K] | null } | null;
   layer?: number;
 }

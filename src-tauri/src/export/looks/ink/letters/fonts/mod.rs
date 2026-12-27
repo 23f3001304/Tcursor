@@ -1,8 +1,10 @@
 pub mod colr;
 pub mod cut;
+pub mod drawn;
 mod files;
 mod letter;
 pub mod made;
+pub mod pictured;
 
 use cut::Cut;
 pub use files::{file, has, place, EMOJI, FLEX, FLEX_MORE};

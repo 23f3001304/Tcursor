@@ -8,7 +8,7 @@ Lays a change over a free text. `unknown` and `lay` are shared with written effe
 pub(crate) fn unknown(with: &Value, known: &Value, way: &str) -> Option<String>
 ```
 
-The first key in `with` that `known` does not have, as a message with its path and the keys allowed there. List items are compared with the first item of the known list.
+The first key in `with` that `known` does not have, as a message with its path and the keys allowed there. List items are compared with the first item of the known list. A key `*` in the known object stands for any name, as for `joints`.
 
 ## lay
 

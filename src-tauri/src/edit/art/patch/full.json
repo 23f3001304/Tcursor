@@ -1,0 +1,7 @@
+{
+  "say": "", "like": "", "style": "", "svg": "", "size": [1, 1], "fit": "", "hold": "", "font": "",
+  "tones": {}, "data": {}, "parts": [],
+  "behind": {"dark": 0, "soft": 0, "back": 0, "tone": "", "much": 1},
+  "come": {"how": "", "at": 0, "secs": 0, "ease": "", "each": 0, "far": 0},
+  "go": {"how": "", "at": 0, "secs": 0, "ease": "", "each": 0, "far": 0}
+}

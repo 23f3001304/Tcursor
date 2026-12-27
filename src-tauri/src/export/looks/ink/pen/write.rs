@@ -3,6 +3,7 @@ use super::shapes::{LETTER, PICTURE};
 use super::{Edge, Pen, FILL};
 use crate::export::looks::ink::atlas::{grain, picture_grain, Cell, Key, GRAINS};
 use crate::export::looks::ink::letters::block::{Align, Block, Room, Spot};
+use crate::export::looks::ink::letters::fonts::pictured::PICTURED;
 use crate::export::looks::ink::letters::fonts::Glyph;
 use crate::export::looks::ink::letters::shape::needs;
 use crate::export::looks::ink::letters::text::{Style, Text};
@@ -144,7 +145,8 @@ impl Pen {
             picture: true,
             ..shape
         };
-        if !glyph.empty() {
+        // A whole picture has no outline to keep.
+        if !glyph.empty() && glyph.file != PICTURED {
             self.cells.entry(shape.key()).or_insert(shape);
         }
         if glyph.coloured() {

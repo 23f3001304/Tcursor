@@ -36,7 +36,7 @@ Whether the effect may run for the whole video. Most are made for one moment.
 
 ## listed
 
-Refuses `free-text` and the made looks, which have the ops `text` and `effect`.
+Refuses `free-text`, `graphic` and the made looks, which have the ops `text`, `graphic` and `effect`.
 
 ## look
 

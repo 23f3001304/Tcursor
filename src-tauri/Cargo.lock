@@ -4439,6 +4439,7 @@ version = "0.2.0"
 dependencies = [
  "ab_glyph",
  "anyhow",
+ "base64 0.22.1",
  "bytemuck",
  "cpal",
  "dirs-next",
@@ -4448,6 +4449,7 @@ dependencies = [
  "jpeg-encoder",
  "png 0.17.16",
  "pollster",
+ "quick-xml",
  "rayon",
  "serde",
  "serde_json",

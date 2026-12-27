@@ -1,6 +1,7 @@
 /* The recorder during a take: one pill, and the sheet of sources that can hang under it.
 
-   The widths of the parts are the ones `window/hudSize.ts` adds up. Everything in the pill but a button
+   The widths of the parts are the ones `window/hudSize.ts` adds up; the sound wave gets what is left.
+   Everything in the pill but a button
    gives up its pointer events, so a press anywhere else drags the window; the warning keeps them
    because its words are in its tooltip. */
 .hud.as-take { border-radius: 31px; }
@@ -14,21 +15,24 @@
 .take-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .take-cam video.off { opacity: 0; }
 .take-clock { flex: none; display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; }
-.take-dot { width: 9px; height: 9px; border-radius: 5px; background: var(--e-play); }
+.take-clock:not(:has(~ .take-slot)) { margin-right: auto; }
+.take-dot { width: 9px; height: 9px; border-radius: 5px; background: var(--e-play); box-shadow: 0 0 0 1.5px transparent inset; transition: background-color 200ms, box-shadow 200ms; }
 .take-timer { min-width: 52px; font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.01em; transition: color 150ms; }
 .take.paused .take-dot { background: var(--e-dim); }
-.take.paused .take-timer { color: var(--e-mut); }
+.take.paused .take-timer, .take.starting .take-timer { color: var(--e-mut); }
+.take.starting .take-dot { background: transparent; box-shadow: 0 0 0 1.5px var(--e-dim) inset; }
 .take-warn { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 10px; background: var(--e-tile-amber); color: rgb(38 20 0); font-size: 12px; font-weight: 700; cursor: help; }
-.take-slot { flex: none; display: inline-grid; place-items: center; width: 150px; height: 40px; margin-left: 4px; }
+.take-slot { flex: 1; min-width: 0; display: inline-grid; place-items: center; height: 40px; overflow: clip; }
 .take-slot-in { display: inline-grid; place-items: center; }
 .take-paused { font-weight: 600; color: var(--e-mut); }
 
 .take-btn { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 21px; background: none; color: var(--e-fg);
-  transition: background-color 120ms, filter 120ms; }
-.take-btn:hover { background: var(--e-fill); }
+  transition: background-color 120ms, filter 120ms, opacity 200ms; }
+.take-btn:disabled:not(.stop) { opacity: .45; }
+.take-btn:hover:not(:disabled) { background: var(--e-fill); }
 .take-btn.on { background: var(--e-fill-2); box-shadow: var(--e-lift); }
 .take-btn.stop { background: var(--e-red); color: var(--e-on-fill); box-shadow: 0 1px 0 rgb(255 255 255 / .34) inset, 0 4px 12px -3px rgb(178 42 34 / .7); }
-.take-btn.stop:hover { filter: brightness(1.1); }
+.take-btn.stop:hover:not(:disabled) { filter: brightness(1.1); }
 .take-ico { display: grid; }
 
 .take.saving { gap: 12px; padding: 0 20px; }

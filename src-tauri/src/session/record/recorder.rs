@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, TryLockError};
 use std::thread::JoinHandle;
 
 use crate::actions::matcher::arming_from_settings;
@@ -56,8 +56,15 @@ impl Recorder {
             .is_some()
     }
 
+    // INVARIANT: never waits for the lock. The window thread asks, and a take holds the lock for as long
+    // as it is starting or changing its screen, so a lock that is taken means there is a take.
     pub fn is_busy(&self) -> bool {
-        self.is_recording() || self.stopping.load(Ordering::SeqCst)
+        let running = match self.inner.try_lock() {
+            Ok(r) => r.is_some(),
+            Err(TryLockError::WouldBlock) => true,
+            Err(TryLockError::Poisoned(e)) => e.into_inner().is_some(),
+        };
+        running || self.stopping.load(Ordering::SeqCst)
     }
 }
 
@@ -233,7 +240,8 @@ pub fn resume_take(recorder: &Recorder) -> Result<(), String> {
     }
 }
 
-#[tauri::command]
+// These wait for the lock of the take, so they run beside the window thread.
+#[tauri::command(async)]
 pub fn start_recording(
     project_name: String,
     mic_id: Option<String>,
@@ -253,16 +261,16 @@ pub fn start_recording(
         game_mode,
     };
     let folder = start_take(spec, TakeHooks::from_app(&app), &platform, &recorder)?;
-    crate::shell::brand_icon::set_recording(&app, true);
+    crate::shell::brand_icon::set_recording(true);
     Ok(folder)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn pause_recording(recorder: tauri::State<'_, Recorder>) -> Result<(), String> {
     pause_take(&recorder)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn resume_recording(recorder: tauri::State<'_, Recorder>) -> Result<(), String> {
     resume_take(&recorder)
 }

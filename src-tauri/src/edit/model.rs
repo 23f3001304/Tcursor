@@ -181,6 +181,9 @@ impl Default for EditDoc {
 
 impl EditDoc {
     pub fn save(&self, path: &std::path::Path) -> std::io::Result<()> {
+        if let Some(project) = path.parent() {
+            crate::shelf::bring(project, self.looks.iter().filter_map(|k| k.art.as_deref()));
+        }
         let bytes = serde_json::to_vec_pretty(self)
             .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
         let tmp = crate::process::proc::tmp_sibling(path);

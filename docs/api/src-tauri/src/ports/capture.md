@@ -136,6 +136,14 @@ pub struct TargetPicture { pub bgra: Vec<u8>, pub w: u32, pub h: u32 }
 
 One still of a target: tightly packed BGRA, top row first.
 
+## OnPicture
+
+```rust
+pub type OnPicture = Box<dyn FnMut(Option<TargetPicture>) + Send>;
+```
+
+Gets the newest picture of a target whenever there is one, and `None` once the target is gone.
+
 ## CapturePort
 
 ```rust
@@ -179,6 +187,15 @@ fn picture(&self, target: &TargetId, max_w: u32) -> Option<TargetPicture>
 ```
 
 A small still of the target, no wider than `max_w`, for the picker. `None` when there is nothing to show.
+
+## CapturePort::live
+
+```rust
+fn live(&self, target: &TargetId, max_w: u32, show: OnPicture) -> Result<Box<dyn Send>, String>
+```
+
+Shows a target live until the answer is dropped, which may take a moment. `max_w` is the width the picture should at least
+have, when the target is that wide. The default is an `Err`, for a platform without it.
 
 ## TargetId::fmt
 

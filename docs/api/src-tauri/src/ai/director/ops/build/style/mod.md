@@ -28,4 +28,4 @@ What a click does. Choosing a kind switches it on.
 
 ## style
 
-Builds one `EditOp::SetStyle`. Refused without any part, with a paper or a pointer set that does not exist, and with a webcam part when there is no webcam.
+Builds one `EditOp::SetStyle`. Refused without any part, with a paper or a pointer set that does not exist, and with a webcam part when there is no webcam. `window.light` and `webcam.light` go into `light` of the settings, as `window` and `camera`, not into the appearance of the layouts.

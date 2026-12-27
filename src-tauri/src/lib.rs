@@ -14,6 +14,7 @@ pub mod ports;
 pub mod process;
 pub mod session;
 pub mod settings;
+pub mod shelf;
 pub mod shell;
 
 static CLOSING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -27,6 +28,7 @@ pub fn run() {
         .manage(export::preview::PreviewSession::default())
         .manage(export::preview::look_stills::CardsSession::default())
         .manage(export::play::PlaySession::default())
+        .manage(session::look::LookSession::default())
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 use tauri::Manager;
@@ -45,6 +47,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::list_displays,
             commands::target_thumbnail,
+            session::look::look_open,
+            session::look::look_next,
+            session::look::look_stop,
             commands::list_audio_inputs,
             session::record::recorder::start_recording,
             session::record::recorder::pause_recording,
@@ -64,6 +69,14 @@ pub fn run() {
             edit::commands::click_zooms,
             edit::words::commands::free_text_area,
             edit::words::commands::free_text_try,
+            edit::art::commands::graphic_try,
+            edit::art::commands::graphic_area,
+            edit::art::commands::graphic_icons,
+            shelf::commands::asset_list,
+            shelf::commands::asset_add,
+            shelf::commands::asset_keep,
+            shelf::commands::asset_rename,
+            shelf::commands::asset_remove,
             edit::made::commands::made_try,
             ai::commands::ai_propose,
             ai::commands::list_ollama_models,
@@ -127,6 +140,10 @@ pub fn run() {
             std::thread::spawn(crate::encode::ffmpeg_encoder::prewarm);
             std::thread::spawn(crate::export::preview::bg_thumbs::prewarm);
             if let Some(win) = app.get_webview_window("main") {
+                if let Some(h) = crate::shell::window::handle(&win) {
+                    let scale = win.scale_factor().unwrap_or(1.0);
+                    shell::brand_icon::start(h, scale, platform.clone());
+                }
                 const CAPTURE_EXCLUDE: bool = true;
                 if CAPTURE_EXCLUDE {
                     if let Some(h) = crate::shell::window::handle(&win) {

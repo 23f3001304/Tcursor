@@ -77,6 +77,16 @@ pub fn word_span(cap: &Caption, i: usize) -> Option<(usize, usize)> {
     Some((start, start + w.text.chars().count()))
 }
 
+// How much of the height captions of one line take at the top and at the bottom, with the margin around them.
+pub fn room(style: &CaptionStyle) -> [f32; 2] {
+    let line = style.height_frac() * (LINE_H + 2.0 * PAD_Y);
+    let part = if style.enabled { MARGIN + line } else { 0.0 };
+    match style.position {
+        CaptionPos::Bottom => [0.0, part],
+        CaptionPos::Top => [part, 0.0],
+    }
+}
+
 pub fn layout(cap: &Caption, style: &CaptionStyle, ow: u32, oh: u32, t_ms: u32) -> LaidCaption {
     let (ow, oh) = (ow as f32, oh as f32);
     let (t, ms) = (t_ms as f32, style.animation_ms as f32);

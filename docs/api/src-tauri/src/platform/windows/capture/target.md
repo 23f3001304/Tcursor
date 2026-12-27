@@ -60,6 +60,23 @@ pub(super) fn monitor_at(index: usize) -> Option<Monitor>
 
 The monitor behind `display:N`, for the bounds and for both launchers. *Why it exists:* they used `Monitor::from_index`, which counts from ONE, so `display:1` recorded the first monitor, and `display:0` was an error that happened to fall back to the primary. Test: `every_listed_display_is_the_one_that_gets_recorded`.
 
+## Item
+
+```rust
+pub(super) enum Item { Window(Window), Display(Monitor) }
+```
+
+What a target is captured as.
+
+## item
+
+```rust
+pub(super) fn item(target: &TargetId) -> anyhow::Result<Item>
+```
+
+The window or the monitor behind a target. A display that is gone gives way to the first one. The recording and the live
+picture both ask here, so the card can never show another screen than the one that is recorded.
+
 ## exists
 
 ```rust

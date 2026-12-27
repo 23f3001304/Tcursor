@@ -20,7 +20,7 @@ One effect: what it does, its place, its length, what it needs, and its settings
 
 ## listed
 
-Whether a catalogue look is listed. `free-text` and the made looks are not, they have ops of their own.
+Whether a catalogue look is listed. `free-text`, `graphic` and the made looks are not, they have ops of their own.
 
 ## knob
 
@@ -64,4 +64,4 @@ The ready-made mixes with what is in them.
 
 ## list
 
-The answer. Without a group: the catalogue keys for the op `look`, the ready-made effects for `effect` (and `type` for `text`), the whole texts by group, and the mixes. A group gives details; `texts`, `mixes` and `style` are groups too, the last one with every paper and pointer set. An unknown group is refused with the nearest names.
+The answer. Without a group: the catalogue keys for the op `look`, the ready-made effects for `effect` (and `type` for `text`), the whole texts by group, the keys of the ready-made graphics, and the mixes. A group gives details; `texts`, `graphics`, `mixes` and `style` are groups too, the last one with every paper and pointer set. An unknown group is refused with the nearest names.

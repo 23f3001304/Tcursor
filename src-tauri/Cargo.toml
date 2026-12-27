@@ -36,6 +36,8 @@ pollster = "0.3"
 ab_glyph = "0.2"
 ureq = { version = "2", features = ["json"] }
 flate2 = "1.0"
+quick-xml = "0.39"
+base64 = "0.22"
 png = "0.17"
 jpeg-encoder = "0.7"
 # M5 captions. GPU inference through the Vulkan backend (owner ruling 2026-09-15: "why leave

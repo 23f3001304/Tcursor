@@ -1,0 +1,2 @@
+# The guide of the AI director is built into the app and has a length limit: same bytes everywhere.
+src-tauri/src/ai/director/prompt/**/*.md text eol=lf

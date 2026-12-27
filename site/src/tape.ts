@@ -1,11 +1,13 @@
 import { ACTS, LAST } from "./beats";
 import type { Glide } from "./glide";
-import { $, clamp } from "./maths";
+import { $, clamp, onFit } from "./maths";
 
 /** The scroll bar as a timeline: one block for each part of the page, and a playhead to drag. */
 export class Tape {
   private readonly blocks: HTMLAnchorElement[];
   private readonly head = document.createElement("i");
+  private places: [number, number][] = [];
+  private current = -1;
 
   constructor(private readonly glide: Glide) {
     const tape = $("tape");
@@ -19,6 +21,7 @@ export class Tape {
       return a;
     });
     tape.append(this.head);
+    onFit(() => (this.places = []));
     let from = -1;
     let dragged = false;
     tape.addEventListener("pointerdown", (e) => {
@@ -65,9 +68,12 @@ export class Tape {
       0,
       ACTS.findLastIndex((act) => act.from <= u + 0.01),
     );
-    const { offsetLeft, offsetWidth } = this.blocks[i];
+    if (!this.places.length) this.places = this.blocks.map((b) => [b.offsetLeft, b.offsetWidth]);
+    const [left, wide] = this.places[i];
     const share = clamp((u - ACTS[i].from) / ((ACTS[i + 1]?.from ?? LAST) - ACTS[i].from));
-    this.head.style.transform = `translateX(${offsetLeft + offsetWidth * share}px)`;
+    this.head.style.transform = `translateX(${left + wide * share}px)`;
+    if (i === this.current) return;
+    this.current = i;
     this.blocks.forEach((el, k) => el.setAttribute("aria-current", `${k === i}`));
   }
 }

@@ -1,6 +1,6 @@
 import { AT, LOOK, LOOKS } from "./beats";
 import type { Demo } from "./demo";
-import { $, clamp, mix, reveal, smooth, still, type Box } from "./maths";
+import { $, boxOf, clamp, mix, page, reveal, smooth, still, type Box } from "./maths";
 import type { Spot } from "./sea";
 import { Stage, TALL, WIDE, type View } from "./stage/Stage";
 import type { Tide } from "./stage/tide";
@@ -57,13 +57,14 @@ export class Effects {
   private index = -1;
   private since = 0;
   private wall = "";
+  private word: Box | null = null;
 
   constructor(
     private readonly stage: Stage,
     others: Tide[],
     go: (at: number) => void,
   ) {
-    this.part = { spot: add(stage.over, "spot"), blur: add(stage.over, "blur"), me: add(stage.host, "me"), cap: add(stage.host, "cap") };
+    this.part = { spot: add(stage.over, "spot"), blur: add(stage.over, "blur"), me: add(stage.front, "me"), cap: add(stage.front, "cap") };
     this.part.me.innerHTML = FACE;
     this.frames = others.map((tide) => {
       const host = document.createElement("div");
@@ -158,7 +159,7 @@ export class Effects {
     blur.style.backdropFilter = `blur(${10 * this.there.blur}px)`;
     blur.style.clipPath = `inset(0 ${(1 - this.there.blur) * 100}% 0 0 round 14px)`;
     me.style.opacity = `${this.there.me}`;
-    Object.assign(me.style, SEATS[Math.floor(t / 1.9) % 3]);
+    if (this.there.me > 0.01) Object.assign(me.style, SEATS[Math.floor(t / 1.9) % 3]);
     cap.style.opacity = `${this.there.cap}`;
     this.caption(inEditor ? tracks.words : SPOKEN, inEditor ? tracks.now : Math.floor((t * 2.6) % (SPOKEN.length + 3)));
     if (is(BACKGROUNDS)) this.paper(WALLS[(1 + Math.floor(t / 1.6)) % WALLS.length]);
@@ -175,13 +176,13 @@ export class Effects {
   }
 
   hide(): void {
-    for (const stage of this.frames) stage.place({ x: 0, y: innerHeight * 2, w: 1, h: 1 }, 0, 0);
+    for (const stage of this.frames) stage.place({ x: 0, y: page.tall * 2, w: 1, h: 1 }, 0, 0);
     for (const li of this.words) reveal(li, 0);
     reveal($("fx-words"), 0);
   }
 
   private caption(words: string[], now: number): void {
-    if (!words.length) return;
+    if (!words.length || this.there.cap < 0.01) return;
     const line = words.length > 8 ? Math.floor(Math.min(now, words.length - 1) / 6) : 0;
     const shown = words.length > 8 ? words.slice(line * 6, line * 6 + 6) : words;
     const html = shown.map((w, i) => `<span class="${line * 6 + i === now ? "now" : ""}">${w}</span>`).join(" ");
@@ -223,10 +224,15 @@ export class Effects {
     });
   }
 
+  /** Reads the page before anything on it is changed, so that it is laid out only once for each picture. */
+  look(near: boolean): void {
+    this.word = near ? boxOf(this.buttons[Math.max(0, this.index)]) : null;
+  }
+
   /** The dot stands in front of the word that is picked. */
   spot = (): Spot => {
-    const box = this.buttons[Math.max(0, this.index)].getBoundingClientRect();
-    const r = clamp(box.height * 0.17, 6, 14);
-    return { x: box.left - r * 1.9, y: box.top + box.height * 0.56, r };
+    const { x, y, h } = (this.word ??= boxOf(this.buttons[Math.max(0, this.index)]));
+    const r = clamp(h * 0.17, 6, 14);
+    return { x: x - r * 1.9, y: y + h * 0.56, r };
   };
 }

@@ -44,8 +44,9 @@ h2 { font-size: clamp(36px, 4.6vw, 80px); line-height: 1; }
 #hand .slide { left: -22px; top: -12px; width: 44px; height: 24px; fill: none; stroke: var(--paper); stroke-width: 4; opacity: 0; scale: 0.4; }
 #hand.on-link .point { scale: 1.16; rotate: 12deg; }
 #hand.is-down .point { scale: 0.84; }
-#hand.on-tape.is-down .point { opacity: 0; scale: 0.5; }
-#hand.on-tape.is-down .slide { opacity: 1; scale: 1; }
+#hand:is(.on-tape, .on-rail).is-down .point { opacity: 0; scale: 0.5; }
+#hand:is(.on-tape, .on-rail).is-down .slide { opacity: 1; scale: 1; }
+#hand.on-rail .slide { rotate: 90deg; }
 #hand i { position: absolute; width: 64px; height: 64px; margin: -32px; border-radius: 50%; border: 3px solid var(--paper); box-shadow: 0 0 0 1px rgba(11, 26, 51, 0.35), inset 0 0 0 1px rgba(11, 26, 51, 0.35); animation: ring 0.55s cubic-bezier(0.15, 0.7, 0.3, 1) forwards; }
 @keyframes ring { from { scale: 0.2; opacity: 0.95; } to { scale: 1; opacity: 0; } }
 
@@ -55,7 +56,7 @@ h2 { font-size: clamp(36px, 4.6vw, 80px); line-height: 1; }
 #film i { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; }
 
 /* Every scene is fixed. Only #film has a height, and the scripts turn the scroll into a place in it. */
-.scene { position: fixed; z-index: 3; inset: 0; pointer-events: none; }
+.scene { contain: layout style; position: fixed; z-index: 3; inset: 0; pointer-events: none; }
 .scene :is(a, button) { pointer-events: auto; }
 .is-loading .scene { visibility: hidden; }
 .foot {
@@ -82,6 +83,7 @@ h1 {
   font-size: min(26.5vw, 74vh); line-height: 1; letter-spacing: -0.045em; font-weight: 700; font-variation-settings: "ROND" 100; white-space: nowrap;
 }
 h1 span { margin-top: -18vh; }
+.has-rail h1 { right: 24px; font-size: min(25.6vw, 74vh); }
 .o { display: inline-block; width: 0.545em; height: 0.545em; margin: 0 0.035em 0 0.03em; border-radius: 50%; vertical-align: baseline; }
 .say { font-size: clamp(30px, 3.6vw, 60px); line-height: 1.04; font-weight: 620; letter-spacing: -0.03em; }
 .is-loading :is(h1, #start .foot) { opacity: 0; }
@@ -90,17 +92,18 @@ html:not(.is-loading) #start .foot { animation: come 1s var(--spring) backwards;
 @keyframes come { from { opacity: 0; translate: 0 var(--from, 0); } }
 
 /* The window: a small app inside a frame, seen by a camera. stage/Stage.ts lays it out, there is only one on the page. */
-.stage { position: fixed; z-index: 3; left: 0; top: 0; overflow: hidden; background: #14284c; visibility: hidden; }
+.stage { contain: strict; position: fixed; z-index: 3; left: 0; top: 0; overflow: hidden; background: #14284c; visibility: hidden; }
 .stage .cam, .stage .wall { position: absolute; inset: 0; transform-origin: 0 0; }
 .stage .wall { background: center / cover; transition: background-image 0.6s; }
 .stage .win { position: absolute; left: 0; top: 0; width: 1334px; height: 750px; transform-origin: 0 0; overflow: hidden; }
 .stage .over { position: absolute; inset: 0; pointer-events: none; }
+.stage .front { contain: strict; position: absolute; left: 0; top: 0; width: 1334px; height: 750px; transform-origin: 0 0; pointer-events: none; }
 .stage .arrow { position: absolute; left: 0; top: 0; width: 30px; height: 40px; transform-origin: 4px 3px; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(6, 14, 30, 0.35)); }
 .stage .ring { position: absolute; left: 0; top: 0; width: 84px; height: 84px; margin: -42px; border-radius: 50%; border: 5px solid #1b83b8; pointer-events: none; opacity: 0; }
 .stage.is-taking { cursor: none; touch-action: none; }
 .slot { aspect-ratio: 16 / 9; }
 
-.tryit { --wide: min(100%, 1180px, calc((100vh - 280px) * 1.778)); height: 100%; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 24px; padding: clamp(24px, 4vh, 56px) var(--edge) calc(var(--tape) + 8px); }
+.tryit { --wide: min(100%, 1180px, calc((100svh - 280px) * 1.778)); height: 100%; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 24px; padding: clamp(24px, 4vh, 56px) var(--edge) calc(var(--tape) + 8px); }
 .tryit .text { width: var(--wide); display: flex; align-items: end; justify-content: space-between; gap: 40px; }
 .tryit h2 { font-size: clamp(30px, 3.3vw, 56px); white-space: nowrap; }
 .tryit .text p { max-width: 440px; color: var(--soft); min-height: 56px; }
@@ -135,7 +138,7 @@ html:not(.is-loading) #start .foot { animation: come 1s var(--spring) backwards;
 /* The editor around the window. Its playhead and its clock are live. Sizes are shares of the 1440 px picture. */
 .desk { position: fixed; z-index: 3; left: 0; top: 0; transform-origin: 0 0; container-type: inline-size; pointer-events: none; visibility: hidden; }
 .desk img { display: block; width: 100%; height: 100%; border-radius: 1.4cqw; box-shadow: 0 5cqw 9cqw rgba(2, 8, 22, 0.6); }
-#now { position: absolute; left: 53.68%; top: 65%; font-size: 1.181cqw; line-height: 1.528cqw; font-weight: 560; font-variant-numeric: tabular-nums; color: #f3f3f6; }
+#now { contain: strict; width: 5cqw; height: 1.6cqw; position: absolute; left: 53.68%; top: 65%; font-size: 1.181cqw; line-height: 1.528cqw; font-weight: 560; font-variant-numeric: tabular-nums; color: #f3f3f6; }
 #head { position: absolute; left: 0; top: 71.1%; bottom: 2.7%; width: 0.12cqw; margin-left: -0.06cqw; background: #ff5145; }
 .shade { position: absolute; inset: 60% 0 0; background: linear-gradient(transparent, rgba(8, 20, 42, 0.95) 44%); opacity: 0; }
 
@@ -144,7 +147,7 @@ html:not(.is-loading) #start .foot { animation: come 1s var(--spring) backwards;
 .words button { display: block; padding: 0.06em 0; font-size: clamp(34px, min(4.3vw, 8vh), 82px); line-height: 1.08; font-weight: 340; letter-spacing: -0.035em; color: rgba(255, 250, 242, 0.72); white-space: nowrap; transition: color 0.3s, font-weight 0.4s, translate 0.5s var(--spring); }
 .words button[aria-current="true"] { color: var(--paper); font-weight: 680; translate: 0.18em 0; }
 .show { display: grid; gap: 24px; justify-items: center; }
-#fx-slot { width: min(100%, calc((100vh - 240px) * 1.778)); }
+#fx-slot { width: min(100%, calc((100svh - 240px) * 1.778)); }
 .show > p { width: 100%; min-height: 56px; color: var(--soft); max-width: 560px; justify-self: start; }
 
 #facts { display: grid; align-content: center; padding: 24px var(--edge) calc(var(--tape) + 16px); }
@@ -158,6 +161,7 @@ html:not(.is-loading) #start .foot { animation: come 1s var(--spring) backwards;
   display: grid; align-items: end; padding: 56px 48px 40px; margin: -56px -48px -40px;
   mask-image: linear-gradient(transparent, #000 56px, #000 calc(100% - 40px), transparent);
 }
+.pile:first-child { min-width: 0; }
 .pile > * { grid-area: 1 / 1; }
 .pile.right { flex: none; justify-items: end; }
 .numeral { font-size: min(28vw, 46vh); line-height: 0.76; font-weight: 660; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; }
@@ -166,18 +170,37 @@ html:not(.is-loading) #start .foot { animation: come 1s var(--spring) backwards;
 #final { font-size: clamp(44px, 7.6vw, 132px); line-height: 0.96; }
 footer { position: absolute; right: var(--edge); bottom: 16px; height: 40px; display: flex; align-items: center; gap: 24px; font-size: 16px; line-height: 24px; color: var(--soft); }
 
-/* The scroll bar is a small timeline of the page. */
+/* The page has its own scroll bar. A touch screen keeps the one it has. */
+.has-rail { scrollbar-width: none; }
+.has-rail::-webkit-scrollbar { display: none; }
+#rail { display: none; position: fixed; z-index: 6; top: 0; right: 0; bottom: 0; width: 28px; touch-action: none; transition: opacity 0.6s; }
+.has-rail #rail { display: block; }
+.is-loading #rail { opacity: 0; }
+#rail svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 1px rgba(11, 26, 51, 0.55)) drop-shadow(0 2px 5px rgba(4, 12, 30, 0.3)); }
+#rail path { fill: none; stroke: var(--paper); stroke-linecap: round; stroke-linejoin: round; transition: stroke-width 0.3s var(--spring), stroke-opacity 0.2s; }
+#rail .line { stroke-width: 2; stroke-opacity: 0.45; }
+#rail .thumb { stroke-width: 8; }
+#rail:hover .line { stroke-opacity: 0.7; }
+#rail:hover .thumb { stroke-width: 11; }
+#rail.is-held .thumb { stroke-width: 13; }
+
+/* The timeline of the page, at the bottom. */
 .tape { position: fixed; z-index: 6; left: 50%; bottom: 16px; translate: -50% 0; width: min(560px, 100vw - 32px); height: 40px; padding: 6px; display: flex; gap: 3px; border-radius: 14px; background: rgba(9, 16, 32, 0.86); box-shadow: 0 8px 28px rgba(2, 8, 22, 0.4), inset 0 1px rgba(255, 255, 255, 0.07); touch-action: none; transition: opacity 0.6s; }
 .is-loading .tape { opacity: 0; }
 .tape a { flex: var(--w) 1 0; min-width: 0; border-radius: 8px; background: rgba(255, 250, 242, 0.1); font-size: 14px; line-height: 28px; font-weight: 600; text-align: center; text-decoration: none; color: var(--soft); overflow: hidden; white-space: nowrap; }
 .tape a[aria-current="true"] { background: #1f6aa8; color: var(--paper); }
 .tape i { position: absolute; top: -7px; left: 0; width: 12px; height: 13px; margin-left: -6px; background: var(--paper); clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); pointer-events: none; }
 
+/* A phone's address bar comes and goes. These keep one height, so nothing is laid out again when it does. */
+.is-touch :is(#far, #near, #deep) { bottom: auto; height: 100lvh; }
+.is-touch :is(.scene, h1) { bottom: auto; height: 100svh; }
+.is-touch :is(.stage, h1) { will-change: transform; }
+.is-touch .words button { transition: color 0.3s, translate 0.4s; }
 @media (max-width: 1160px) { footer { bottom: var(--tape); } .finish { bottom: calc(var(--tape) + 56px); } }
 @media (max-width: 760px) {
   #deep { background: linear-gradient(transparent 40%, rgba(4, 30, 64, 0.34) 60%, rgba(4, 30, 64, 0.52) 78%, rgba(4, 24, 54, 0.72)); }
   body { font-size: 16px; line-height: 24px; }
-  :root { --tape: 64px; }
+  :root { --tape: 76px; }
   .foot, .tryit .text { flex-direction: column; align-items: stretch; gap: 16px; }
   .tryit { align-content: center; grid-template-rows: auto auto auto; }
   .tryit h2 { white-space: normal; }
@@ -187,7 +210,8 @@ footer { position: absolute; right: var(--edge); bottom: 16px; height: 40px; dis
   .show { order: -1; }
   .words button { font-size: 30px; }
   .facts > div { grid-template-columns: 1fr; gap: 6px; padding-block: 1.6vh 1.8vh; }
-  .tape a { font-size: 0; }
+  .tape { height: 48px; border-radius: 16px; }
+  .tape a { flex: var(--w) 1 auto; padding: 0 5px; border-radius: 10px; font-size: 13px; line-height: 36px; }
   .is-back .deck { flex-wrap: nowrap; gap: 8px; padding: 0 10px 0 22px; }
   .which button { padding: 0 8px; }
 }

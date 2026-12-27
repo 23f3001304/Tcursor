@@ -7,7 +7,8 @@ import { Effects } from "./effects";
 import { Ending } from "./ending";
 import { Glide, LONG } from "./glide";
 import { Hand } from "./hand";
-import { $, boxOf, mix, part, reveal, smooth, still, touch, type Box } from "./maths";
+import { $, boxOf, fitPage, mix, onFit, page, part, reveal, smooth, still, touch, type Box } from "./maths";
+import { Rail } from "./rail";
 import { Sea, type Scene, type Spot } from "./sea";
 import { Stage } from "./stage/Stage";
 import { Tide } from "./stage/tide";
@@ -25,6 +26,8 @@ const LAST_LOOK = AT.looks + (LOOKS - 1) * LOOK;
 
 const root = document.documentElement;
 $("film").style.height = `${(LAST * LONG + 1) * 100}vh`;
+root.classList.add(touch ? "is-touch" : "has-rail");
+fitPage();
 const title = document.querySelector("h1")!;
 const foot = document.querySelector<HTMLElement>("#start .foot")!;
 const tryText = document.querySelector<HTMLElement>(".tryit .text")!;
@@ -34,6 +37,7 @@ const sea = new Sea($("far") as HTMLCanvasElement, $("near") as HTMLCanvasElemen
 const dot = new Dot($("dot"));
 const hand = new Hand($("hand"));
 const tape = new Tape(glide);
+const rail = new Rail(glide);
 const tide = new Tide();
 const others = [new Tide(false), new Tide(false), new Tide(false)];
 const stage = new Stage($("window"), tide.el);
@@ -48,12 +52,15 @@ let opened = 0;
 let opening = !still && sea.works && scrollY < 40;
 let last = 0;
 let mine = true;
+let was = -1;
+let calm = 0;
 
 function measure(): void {
   title.style.transform = "";
   const o = boxOf($("o"));
   slots = { letter: { x: o.x + o.w / 2, y: o.y + o.h / 2, r: o.w / 2 }, trying: boxOf($("try-slot")), showing: boxOf($("fx-slot")) };
   editor.measure(slots.trying, slots.showing);
+  ending.measure();
   glide.measure();
 }
 
@@ -123,12 +130,12 @@ function sky(u: number, now: number): Scene {
 }
 
 /** How far below its place the window still is. */
-const rise = (u: number): number => (1 - smooth(u, 0.35, AT.try)) * (innerHeight * 1.05 - slots.trying.y);
+const rise = (u: number): number => (1 - smooth(u, 0.35, AT.try)) * (page.tall * 1.05 - slots.trying.y);
 
 /** The words of the first scenes. The big letters sink into the sea. */
 function words(u: number): void {
   const sunk = smooth(u, 0, 0.8);
-  title.style.transform = `translateY(${sunk * innerHeight * 0.5}px)`;
+  title.style.transform = `translateY(${sunk * page.h * 0.5}px)`;
   title.style.visibility = u < 0.8 ? "visible" : "hidden";
   if (!root.classList.contains("is-loading")) reveal(foot, 1 - part(u, 0.06, 0.26), u * 120);
   const into = smooth(u, 0.7, 1.06);
@@ -148,11 +155,11 @@ function windowAt(u: number, dt: number): void {
     }
   }
   if (u > LAST_LOOK + 1.2 || u < 0.2) {
-    stage.place({ ...slots.trying, y: innerHeight * 2 }, 24, 0);
+    stage.place({ ...slots.trying, y: page.tall * 2 }, 24, 0);
     effects.hide();
     return;
   }
-  const drop = smooth(u, LAST_LOOK + 0.12, LAST_LOOK + 0.85) * (innerHeight * 1.12 - slots.showing.y);
+  const drop = smooth(u, LAST_LOOK + 0.12, LAST_LOOK + 0.85) * (page.tall * 1.12 - slots.showing.y);
   const slot = { ...slots.showing, y: slots.showing.y + drop };
   if (!mine) demo.tick(still ? 0 : dt);
   const view = mine ? tryIt.view(dt, Math.abs(u - AT.try) < 0.02, u > AT.try + 0.04) : demo.view();
@@ -172,7 +179,14 @@ function frame(now: number): void {
   glide.tick(dt);
   hand.tick(dt);
   const u = glide.at;
+  // Everything the page is asked for comes first and everything that changes it after that.
+  tryIt.look(u < AT.edit);
+  effects.look(u > AT.say && u < AT.facts);
+  ending.look(u);
+  calm = Math.abs(u - was) < 1e-4 ? calm + dt : 0;
+  was = u;
   tape.show(u);
+  rail.show(u, dt);
   if (opening) {
     const t = (now - opened) / 1000;
     if (t > WARM && root.classList.contains("is-warming")) {
@@ -198,7 +212,7 @@ function frame(now: number): void {
   if (!risen || !sea.works) dot.show(own);
   if (!risen && own < 1) scene.sun = dot.ball;
   if (!risen) scene.halo = (scene.halo ?? 1) * (1 - own);
-  sea.draw(scene, dt);
+  sea.draw(scene, dt, calm > 0.4 && (scene.ripple ?? -1) < 0);
 }
 
 if (!sea.works) root.classList.add("flat");
@@ -206,11 +220,16 @@ if (touch) {
   $("try-title").textContent = "Try it with your finger";
   $("try-words").textContent = "Press the dot. You have six seconds to move around in this little app and tap things.";
 }
-addEventListener("resize", measure);
+const asked = () => ACTS.find((act) => `#${act.id}` === location.hash);
+onFit(measure);
+addEventListener("hashchange", () => {
+  const act = asked();
+  if (act) glide.to(act.to);
+});
 document.fonts.ready.then(() => {
   measure();
-  const asked = ACTS.find((act) => `#${act.id}` === location.hash);
-  if (asked) glide.to(asked.to, true);
+  const act = asked();
+  if (act) glide.to(act.to, true);
   words(0);
   ending.words(0);
   effects.hide();

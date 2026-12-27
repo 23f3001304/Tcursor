@@ -39,12 +39,14 @@ export class Hand {
   }
 
   tick(dt: number): void {
+    if (touch) return;
     const { classList, style } = this.el;
     // While a take runs the window draws the visitor's pointer itself.
     classList.toggle("is-on", !!this.over && !this.over.closest(".is-taking"));
     if (!this.over || !dt) return;
     classList.toggle("on-link", !!this.over.closest("a, button"));
     classList.toggle("on-tape", !!this.over.closest("#tape"));
+    classList.toggle("on-rail", !!this.over.closest("#rail"));
     if (still) return;
     const goal = clamp((this.x - this.was) / dt / 90, -MOST, MOST);
     this.was = this.x;

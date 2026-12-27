@@ -1,5 +1,5 @@
 import { LAST, STOPS } from "./beats";
-import { $, clamp, still, touch } from "./maths";
+import { $, clamp, page, still, touch } from "./maths";
 
 /** How much scroll one screen of the film takes. More is slower. */
 export const LONG = 0.95;
@@ -12,6 +12,8 @@ const NEAR = 0.17;
 const REST = 0.2;
 const SETTLE_SPEED = 0.45;
 const WHEEL_SPEED = 3;
+/** How closely the page follows a finger. Scrolling on a phone comes in uneven steps, and this rounds them off. */
+const FINGER = 26;
 
 /** Smooth scrolling. It goes as far as the hand does. A touch screen scrolls by itself, on marks set here. */
 export class Glide {
@@ -34,31 +36,50 @@ export class Glide {
     addEventListener("scroll", () => this.follow(), { passive: true });
     if (this.marks.length) document.documentElement.classList.add("touch");
     if (still) return;
+    if (touch) addEventListener("touchstart", () => this.halt(), { passive: true });
     addEventListener("wheel", (e) => this.wheel(e), { passive: false });
     addEventListener("keydown", (e) => this.key(e));
   }
 
   measure(): void {
-    this.unit = Math.max(1, (document.documentElement.scrollHeight - innerHeight) / LAST);
+    this.unit = Math.max(1, (document.documentElement.scrollHeight - page.tall) / LAST);
     this.marks.forEach((mark, i) => (mark.style.top = `${STOPS[i] * this.unit}px`));
     this.put = -1;
     this.follow();
+    this.at = this.goal;
   }
 
   /** Goes to a place on the film. */
   to(at: number, now = false): void {
-    if (still || now || touch) {
-      scrollTo({ top: at * this.unit, behavior: still || now ? "instant" : "smooth" });
-      this.moving = false;
-      return this.follow();
+    if (still || now) {
+      scrollTo({ top: at * this.unit, behavior: "instant" });
+      this.halt();
+      this.follow();
+      this.at = this.goal;
+      return;
     }
+    this.snap(false);
     this.goal = at;
     this.pace = clamp(Math.abs(at - this.at) / 1.5, 0.8, 5);
     this.landed = this.moving = true;
   }
 
+  /** The browser's own snapping would pull at every step that the page takes by itself. */
+  private snap(on: boolean): void {
+    if (this.marks.length) document.documentElement.style.scrollSnapType = on ? "" : "none";
+  }
+
+  private halt(): void {
+    if (this.moving) this.snap(true);
+    this.moving = false;
+  }
+
   tick(dt: number): void {
-    if (!this.moving) return;
+    if (!this.moving) {
+      if (Math.abs(this.goal - this.at) < 0.0002) this.at = this.goal;
+      else this.at += (this.goal - this.at) * (1 - Math.exp(-FINGER * dt));
+      return;
+    }
     this.idle += dt;
     if (!this.landed && this.idle > REST) this.settle();
     const most = this.pace * dt;
@@ -67,7 +88,7 @@ export class Glide {
     this.at = clamp(this.at + this.speed * dt, 0, LAST);
     if (this.landed && Math.abs(this.goal - this.at) < 0.0004 && Math.abs(this.speed) < 0.002) {
       this.at = this.goal;
-      this.moving = false;
+      this.halt();
     }
     this.put = this.at * this.unit;
     scrollTo({ top: this.put, behavior: "instant" });
@@ -75,9 +96,10 @@ export class Glide {
 
   private follow(): void {
     if (this.put >= 0 && Math.abs(scrollY - this.put) < 2) return;
-    this.at = this.goal = this.lead = clamp(scrollY / this.unit, 0, LAST);
+    this.goal = this.lead = clamp(scrollY / this.unit, 0, LAST);
+    if (!touch) this.at = this.goal;
     this.speed = 0;
-    this.moving = false;
+    this.halt();
     this.put = -1;
   }
 

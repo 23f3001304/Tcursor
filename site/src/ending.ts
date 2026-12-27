@@ -1,25 +1,28 @@
 import { AT } from "./beats";
-import { $, mix, part, reveal, smooth } from "./maths";
+import { $, boxOf, mix, page, part, reveal, smooth, type Box } from "./maths";
 import type { Scene, Spot } from "./sea";
 
 const END = [0.1, 0.16, 0.06, -0.06, -0.42, -0.62];
 
-const tall = (): boolean => innerHeight > innerWidth;
+const tall = (): boolean => page.h > page.w;
 const risen = (): Spot => ({
-  x: innerWidth * (tall() ? 0.5 : 0.71),
-  y: innerHeight * (tall() ? 0.3 : 0.36),
-  r: Math.min(innerWidth * 0.34, innerHeight * 0.3),
+  x: page.w * (tall() ? 0.5 : 0.71),
+  y: page.h * (tall() ? 0.3 : 0.36),
+  r: Math.min(page.w * 0.34, page.h * 0.3),
 });
 
 /** The export: the dot drops into the sea and comes up as the sun, percent by percent. */
 export class Ending {
   private readonly facts = [...$("facts").querySelectorAll<HTMLElement>(".facts > div")];
   private readonly number = $("count");
+  private readonly percent = $("percent");
   private readonly status = $("status");
   private readonly title = $("final");
   private readonly take = $("take");
   private readonly piles = [...$("get").querySelectorAll<HTMLElement>(".pile")];
   private readonly links = document.querySelector("footer")!;
+  private heights = [0, 0];
+  private row: Box | null = null;
   private splashed = -1;
   private under = false;
 
@@ -29,13 +32,22 @@ export class Ending {
   readonly lift = END;
 
   /** Where the dot waits, high over the sea. */
-  waiting = (): Spot => ({ x: risen().x, y: innerHeight * 0.18, r: 20 });
+  waiting = (): Spot => ({ x: risen().x, y: page.h * 0.18, r: 20 });
 
   spot = (): Spot => {
-    const box = this.facts[0].firstElementChild!.getBoundingClientRect();
-    const r = Math.max(6, Math.min(14, box.height * 0.17));
-    return { x: box.left - r * 1.9, y: box.top + box.height * 0.56, r };
+    const { x, y, h } = (this.row ??= boxOf(this.facts[0].firstElementChild!));
+    const r = Math.max(6, Math.min(14, h * 0.17));
+    return { x: x - r * 1.9, y: y + h * 0.56, r };
   };
+
+  measure(): void {
+    this.heights = this.piles.map((el) => el.offsetHeight);
+  }
+
+  /** Reads the page before anything on it is changed, so that it is laid out only once for each picture. */
+  look(u: number): void {
+    this.row = u > AT.facts - 1 && u < this.sunk ? boxOf(this.facts[0].firstElementChild!) : null;
+  }
 
   /** The words of the last two scenes. */
   words(u: number): void {
@@ -46,13 +58,15 @@ export class Ending {
       reveal(row, into * (1 - out), (1 - into) * 70 - out * 70);
     });
     const done = part(e, 0.24, 0.76);
-    $("percent").textContent = `${Math.round(done * 100)}`;
-    this.status.textContent = done < 1 ? "Exporting" : "Done";
+    const count = `${Math.round(done * 100)}`;
+    if (this.percent.textContent !== count) this.percent.textContent = count;
+    const state = done < 1 ? "Exporting" : "Done";
+    if (this.status.textContent !== state) this.status.textContent = state;
     // One roller: the number leaves at the top while the last words follow it from below, in the same frame.
     const came = smooth(e, 0.14, 0.24);
     const roll = smooth(e, 0.79, 0.95);
     const late = smooth(e, 0.82, 0.98);
-    const [left, right] = this.piles.map((el) => el.offsetHeight);
+    const [left, right] = this.heights;
     reveal(this.number, came * (roll < 1 ? 1 : 0), (1 - came) * 60 - roll * left);
     reveal(this.title, roll > 0 ? 1 : 0, (1 - roll) * left);
     reveal(this.status, came * (late < 1 ? 1 : 0), (1 - came) * 60 - late * right);

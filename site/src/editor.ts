@@ -1,13 +1,13 @@
 import { AT } from "./beats";
 import { LONG } from "./demo";
-import { $, mix, reveal, smooth, type Box } from "./maths";
+import { $, type Box, mix, page, reveal, smooth, touch } from "./maths";
 import type { Spot } from "./sea";
 
 /** Places in the picture of the editor, in shares of it. The picture was taken at 1440 x 900. */
 const PREVIEW = { x: 420.2 / 1440, y: 107.8 / 900, w: 702.8 / 1440, h: 394.5 / 900 };
 const TRACK = { from: 156 / 1440, to: 1416 / 1440, top: 640 / 900 };
-/** The picture is laid out this much larger than it is shown, so that a zoom never makes it soft. */
-const SPARE = 2;
+/** The picture is laid out this much larger than it is shown, so that a zoom never makes it soft. A phone has less memory. */
+const SPARE = touch ? 1.4 : 2;
 const FAINT = 0.004;
 
 interface Pose {
@@ -29,14 +29,14 @@ export class Editor {
   seen = 0;
 
   measure(from: Box, to: Box): void {
-    const phone = innerWidth < 760;
-    const w = phone ? innerWidth * 1.8 : Math.min(1240, innerWidth * 0.88, innerHeight * 1.24);
+    const phone = page.w < 760;
+    const w = phone ? page.w * 1.8 : Math.min(1240, page.w * 0.88, page.h * 1.24);
     this.size = { w, h: (w * 900) / 1440 };
     this.desk.style.width = `${w * SPARE}px`;
     this.desk.style.height = `${this.size.h * SPARE}px`;
     const at = (x: number, y: number, zoom: number): Pose => ({
-      x: innerWidth / 2 - x * w * zoom,
-      y: innerHeight * 0.37 - y * this.size.h * zoom,
+      x: page.w / 2 - x * w * zoom,
+      y: page.h * 0.37 - y * this.size.h * zoom,
       zoom,
     });
     const around = (box: Box): Pose => {
@@ -45,7 +45,7 @@ export class Editor {
     };
     this.poses = [
       [AT.try, around(from)],
-      [AT.edit, { x: (innerWidth - w) / 2, y: (innerHeight - 72 - this.size.h) / 2, zoom: 1 }],
+      [AT.edit, { x: (page.w - w) / 2, y: (page.h - 72 - this.size.h) / 2, zoom: 1 }],
       [AT.block, phone ? at(0.46, 0.7, 1.1) : at(0.48, 0.66, 1.25)],
       [AT.pick, at(0.86, 0.3, 1.7)],
       [AT.say, at(0.24, 0.62, 1.9)],

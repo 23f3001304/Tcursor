@@ -1,4 +1,4 @@
-import { $, clamp, mix, still } from "./maths";
+import { $, boxOf, clamp, mix, still, type Box } from "./maths";
 import { TALL, WIDE, type Stage, type View } from "./stage/Stage";
 import { example, Replay, type Press, type Take } from "./stage/take";
 import type { Tide } from "./stage/tide";
@@ -34,6 +34,7 @@ export class TryIt {
   private wants = 1;
   private waited = 0;
   private done = 0;
+  private place: Box | null = null;
   private readonly scene = $("try").querySelector(".tryit")!;
 
   constructor(
@@ -85,7 +86,7 @@ export class TryIt {
   }
 
   private start(): void {
-    this.replay = null;
+    this.replay = this.place = null;
     this.tide.reset();
     this.began = performance.now();
     this.take = { length: LONG, samples: [], presses: [] };
@@ -103,6 +104,7 @@ export class TryIt {
 
   private show(take: Take, [title, words]: string[]): void {
     this.replay = new Replay(take);
+    this.place = null;
     this.clock = this.framed = 0;
     this.want(1);
     $("try-title").textContent = title;
@@ -175,15 +177,19 @@ export class TryIt {
     };
   }
 
+  /** Reads the page before anything on it is changed, so that it is laid out only once for each picture. */
+  look(near: boolean): void {
+    this.place = near ? boxOf($(this.replay ? "track" : "rec")) : null;
+  }
+
   /** The dot is the record button, and later the playhead. */
   spot = (): Spot => {
+    const box = (this.place ??= boxOf($(this.replay ? "track" : "rec")));
     if (this.replay) {
-      const box = $("track").getBoundingClientRect();
       const t = Math.min(this.clock, this.replay.take.length) / this.replay.take.length;
-      return { x: box.left + box.width * t, y: box.top + box.height / 2, r: 9 };
+      return { x: box.x + box.w * t, y: box.y + box.h / 2, r: 9 };
     }
-    const box = $("rec").getBoundingClientRect();
     const beat = this.take ? 1 + 0.12 * Math.sin(this.now() * 7) : 1;
-    return { x: box.left + box.width / 2, y: box.top + box.height / 2, r: 13 * beat };
+    return { x: box.x + box.w / 2, y: box.y + box.h / 2, r: 13 * beat };
   };
 }

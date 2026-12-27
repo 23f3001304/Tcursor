@@ -123,6 +123,7 @@ export function drawCompositeFrame(
       s.layerRef.current,
       tOut,
       mix,
+      r.lightRef.current,
     );
     drawMasks(
       ctx,

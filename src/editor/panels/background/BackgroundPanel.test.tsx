@@ -124,6 +124,29 @@ describe("the frame", () => {
   });
 });
 
+describe("the brightness", () => {
+  const slide = (name: string, k: string) =>
+    act(() => {
+      const el = at.querySelector(`[role="slider"][aria-label="${name}"]`)!;
+      el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+    });
+
+  it("belongs to every layer by itself, and the background's can go both ways", async () => {
+    await show(withBg({ dim: 0.25 }));
+    await slide("Video", "ArrowLeft");
+    await slide("Background", "ArrowRight");
+    await slide("Background", "End");
+    expect(saved[0].light).toEqual({ window: 0.99, camera: 1 });
+    expect(saved[1].background.dim).toBeCloseTo(0.24);
+    expect(saved[2].background.dim).toBe(-1);
+  });
+
+  it("has no webcam to change when there is none", async () => {
+    await show();
+    expect(at.querySelector('[role="slider"][aria-label="Webcam"]')).toBeNull();
+  });
+});
+
 describe("Fine-tune", () => {
   it("resets the whole page but keeps your own picture", async () => {
     await show(withBg({ dim: 0.5, asset: "bg/mine.png" }));

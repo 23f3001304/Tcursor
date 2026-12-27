@@ -1,7 +1,9 @@
+import type { LightSettings } from "../../../hud/settings/settings";
 import type { PreviewLayout } from "../../../shared/ipc";
 import { FULL_SRC } from "./sourceSpans";
 import { drawBackground, type StageBgState } from "./stageBg";
 import {
+  bright,
   coverDraw,
   drawRing,
   drawScreenPanel,
@@ -14,6 +16,8 @@ import {
 
 export { coverDraw, drawScreenPanel, paintPanel, roundRect };
 export type { ScreenMix };
+
+export const AS_RECORDED: LightSettings = { window: 1, camera: 1 };
 
 export interface DrawCam {
   scale: number;
@@ -45,6 +49,7 @@ export function drawPreview(
   layer: HTMLCanvasElement,
   bgTimeMs?: number,
   mix: ScreenMix | null = null,
+  light: LightSettings = AS_RECORDED,
 ): PreviewGeom | null {
   if (offscreen.width !== w) offscreen.width = w;
   if (offscreen.height !== h) offscreen.height = h;
@@ -71,7 +76,14 @@ export function drawPreview(
 
   const screenAlpha = layout?.screenAlpha ?? 1;
   const src = layout?.src ?? FULL_SRC;
-  drawScreenPanel(octx, layer, { dx, dy, dw, dh, r, w, h, alpha: screenAlpha, src }, screen, mix);
+  drawScreenPanel(
+    octx,
+    layer,
+    { dx, dy, dw, dh, r, w, h, alpha: screenAlpha, src },
+    screen,
+    mix,
+    light.window,
+  );
   const [vw, vh] = frameSize(screen);
 
   const scale = Math.max(cam.scale, 0.01);
@@ -92,6 +104,7 @@ export function drawPreview(
       c.save();
       roundRect(c, x, y, pw, ph, r);
       c.clip();
+      c.filter = bright(light.camera);
       coverDraw(c, webcam, webcam.videoWidth, webcam.videoHeight, x, y, pw, ph);
       c.restore();
       drawRing(c, x, y, pw, ph, r, pip[5] * w, [pip[6], pip[7], pip[8]]);

@@ -67,8 +67,8 @@ pub fn video_source(settings: &BackgroundSettings, project_dir: &Path) -> Option
 }
 
 pub fn apply_dim(buf: &mut [u8], dim: f32) {
-    let k = 1.0 - dim.clamp(0.0, 1.0);
-    if k >= 1.0 {
+    let k = 1.0 - dim.clamp(-1.0, 1.0);
+    if k == 1.0 {
         return;
     }
     for px in buf.chunks_exact_mut(4) {

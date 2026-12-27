@@ -3,6 +3,7 @@ import type { EditDoc } from "../../../shared/edit";
 import type { BackgroundSettings } from "../../../hud/settings/settings";
 import { Btn, Cards, Disclosure, Item, Slider } from "../../controls/Controls";
 import { DEFAULT_BG, FRAMES, frameOf, withFrame } from "./backgroundPresets";
+import { Brightness } from "./Brightness";
 import { Papers } from "./Papers";
 
 const pct = (v: number) => `${Math.round(v)}%`;
@@ -13,12 +14,14 @@ export function BackgroundPanel({
   doc,
   wallpaper,
   waves,
+  webcam = false,
   onSaveSettings,
 }: {
   folder: string;
   doc: EditDoc;
   wallpaper: string;
   waves?: ReactNode;
+  webcam?: boolean;
   onSaveSettings: (next: EditDoc["settings"]) => void;
 }) {
   const { appearance: app, background: bg } = doc.settings;
@@ -56,6 +59,7 @@ export function BackgroundPanel({
           }}
         />
       </Item>
+      <Brightness settings={doc.settings} webcam={webcam} save={save} />
       <Item>
         <Disclosure id="background">
           <Slider
@@ -87,15 +91,6 @@ export function BackgroundPanel({
               formatValue={pct}
             />
           )}
-          <Slider
-            min={0}
-            max={80}
-            step={1}
-            value={Math.round(bg.dim * 100)}
-            onChange={(v) => setBg({ dim: v / 100 })}
-            label="Dim"
-            formatValue={pct}
-          />
           <Btn
             kind="soft"
             onClick={() =>

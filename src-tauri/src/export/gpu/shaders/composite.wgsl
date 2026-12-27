@@ -17,6 +17,7 @@ struct Uniforms {
     cam_foot: vec4<f32>, // camera.xy, 1 when the camera is drawn by itself later, _
     screen_k: vec4<f32>, // color::Matrix::decode of the recording
     cam_k: vec4<f32>,    // color::Matrix::decode of the webcam
+    light: vec4<f32>,    // how bright the recording and the webcam are, _, _
 };
 
 @group(0) @binding(0) var bg_tex: texture_2d<f32>;
@@ -93,6 +94,10 @@ fn rgb(yuv: vec3<f32>, k: vec4<f32>) -> vec4<f32> {
     return vec4<f32>(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
 }
 
+fn lit(c: vec4<f32>, light: f32) -> vec4<f32> {
+    return vec4<f32>(min(c.rgb * light, vec3<f32>(1.0)), c.a);
+}
+
 // Signed distance (px) from a panel-local point to its rounded edge: negative inside.
 fn edge(p: vec2<f32>, size: vec2<f32>, r: f32) -> f32 {
     let half = size * 0.5;
@@ -119,7 +124,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         if (u.weight.y < 0.999) {
             yuv = mix(nv12(span_y, span_c, at, u.span, u.foot.zw), yuv, u.weight.y);
         }
-        color = mix(color, rgb(yuv, u.screen_k), cover);
+        color = mix(color, lit(rgb(yuv, u.screen_k), u.light.x), cover);
     }
 
     if (u.shape.w > 0.001 && u.cam_foot.z < 0.5) {
@@ -136,7 +141,7 @@ fn camera(p: vec2<f32>) -> vec4<f32> {
     let cov = clamp(0.5 - d, 0.0, 1.0) * u.shape.w;
     if (cov <= 0.0) { return vec4<f32>(0.0); }
     let at = clamp(in_cam, vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 1.0));
-    var c = rgb(nv12(cam_y, cam_c, at, u.cam, u.cam_foot.xy), u.cam_k).rgb;
+    var c = lit(rgb(nv12(cam_y, cam_c, at, u.cam, u.cam_foot.xy), u.cam_k), u.light.y).rgb;
     var a = cov;
     if (u.ring.x > 0.0) {
         let band = clamp((u.ring.x + d) / max(u.ring.x, 1.0), 0.0, 1.0) * step(d, 0.5) * step(-u.ring.x, d) * cov;

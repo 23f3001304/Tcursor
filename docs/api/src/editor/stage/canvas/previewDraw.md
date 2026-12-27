@@ -2,6 +2,14 @@
 
 The Canvas2D primitives `drawPreview` composites with: the once-per-panel alpha blit, the cover-crop draw and the rounded-rect path. Split back out of `previewCanvas.ts` - they are the drawing vocabulary, not the frame recipe, and every one of them mirrors a specific piece of the export's shader. `drawScreenPanel` at the end (Batch 4 T7) is the one composite draw here rather than a primitive: the screen panel moved out of `drawPreview` whole, so the clip dissolve is one branch inside one function instead of a second copy of the panel. `Frameable` and `frameSize` let that panel draw either the screen `<video>` or the canvas `applyPrivacy` (`../mask/privacyLayer.ts`) returns when a Blur or Pixelate is live, without the panel code knowing which it got.
 
+## bright
+
+```ts
+export const bright = (light: number): string
+```
+
+The canvas filter that makes everything drawn while it is on that bright. It multiplies and stops at white, as the export does; `none` for 1.
+
 ## paintPanel
 
 ```ts
@@ -110,7 +118,7 @@ The clip dissolve for one frame: the OUTGOING clip's frame - the second hidden `
 
 ```ts
 export function drawScreenPanel(octx: CanvasRenderingContext2D, layer: HTMLCanvasElement,
-  g: ScreenPanelGeom, screen: Frameable, mix: ScreenMix | null)
+  g: ScreenPanelGeom, screen: Frameable, mix: ScreenMix | null, light = 1)
 ```
 
 The screen panel's own draw, lifted out of `drawPreview` (Batch 4 T7) so the dissolve has somewhere to live: the frame through the source span's crop, clipped to the rounded rect, once through `paintPanel`. `screen` is the current clip's frame, a `<video>` or a privacy-masked canvas (`Frameable`); the crop is a fraction of its own `frameSize`, so a canvas at the video's native size crops identically. Two guards come first (`frameSize` above zero on both axes, `alpha` at least 0.004).

@@ -46,13 +46,14 @@ pub struct FrameIn<'a> {
     pub bg: &'a [u8],
     pub bg_rev: u64,
     pub scene: &'a Scene,
+    pub light: [f32; 2],
     pub fx: &'a [FxState],
     pub layers: [&'a Layer; 2],
     pub looks: Option<LooksIn<'a>>,
 }
 ```
 
-Everything one output frame is made of. `clip` is the outgoing clip of a clip dissolve and `span` the outgoing picture of a display switch. `bg` is BGRA at the output size; `bg_rev` changes whenever `bg` does, so an engine uploads it only then. `fx` are effect passes in order. `layers` are drawn last: the words, then the pointer.
+Everything one output frame is made of. `clip` is the outgoing clip of a clip dissolve and `span` the outgoing picture of a display switch. `bg` is BGRA at the output size; `bg_rev` changes whenever `bg` does, so an engine uploads it only then. `light` is how bright the recording and the webcam are, 1 as recorded. `fx` are effect passes in order. `layers` are drawn last: the words, then the pointer.
 
 ## Pixels
 

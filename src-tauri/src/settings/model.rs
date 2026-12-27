@@ -226,6 +226,8 @@ pub struct Settings {
     pub motion: crate::settings::motion::MotionSettings,
     #[serde(default)]
     pub grade: crate::settings::grade::GradeSettings,
+    #[serde(default)]
+    pub light: crate::settings::light::LightSettings,
 }
 fn default_volume() -> f32 {
     1.0
@@ -250,6 +252,7 @@ impl Default for Settings {
             captions: CaptionStyle::default(),
             motion: crate::settings::motion::MotionSettings::default(),
             grade: crate::settings::grade::GradeSettings::default(),
+            light: Default::default(),
         }
     }
 }

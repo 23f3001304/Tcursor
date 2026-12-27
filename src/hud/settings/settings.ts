@@ -85,6 +85,12 @@ export interface MotionSettings {
 }
 export type GradePreset =
   "none" | "cinematic" | "noir" | "vintage" | "frost" | "golden" | "midnight" | "vivid" | "dreamy";
+// How bright the recorded window and the webcam are: 1 as recorded.
+export interface LightSettings {
+  window: number;
+  camera: number;
+}
+
 export interface GradeSettings {
   preset: GradePreset;
   exposure: number;
@@ -181,4 +187,5 @@ export interface Settings {
   captions: CaptionStyle;
   motion: MotionSettings;
   grade: GradeSettings;
+  light: LightSettings;
 }

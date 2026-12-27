@@ -78,7 +78,8 @@ fn dim_is_clamped_to_the_published_range() {
         }
         .dim_clamped()
     };
-    assert_eq!((d(-1.0), d(0.0), d(0.5), d(9.0)), (0.0, 0.0, 0.5, 0.8));
+    assert_eq!((d(-0.5), d(0.0), d(0.5)), (-0.5, 0.0, 0.5));
+    assert_eq!((d(-9.0), d(9.0)), (-1.0, 1.0));
 }
 
 #[test]

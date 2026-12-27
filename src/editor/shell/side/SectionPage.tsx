@@ -29,6 +29,7 @@ export function SectionPage({
           doc={doc}
           wallpaper={wallpaper}
           waves={<WavesRow p={p} />}
+          webcam={p.hasWebcam}
           onSaveSettings={saveDocSettings}
         />
       );

@@ -5,6 +5,7 @@ pub mod captions;
 pub mod cursor;
 pub mod grade;
 pub mod interface;
+pub mod light;
 pub mod model;
 pub mod motion;
 pub mod store;

@@ -18,6 +18,7 @@ pub struct Uniforms {
     pub cam_foot: [f32; 4],
     pub screen_k: [f32; 4],
     pub cam_k: [f32; 4],
+    pub light: [f32; 4],
 }
 
 fn corners(r: RectF, w: f32, h: f32) -> [f32; 4] {
@@ -86,6 +87,7 @@ impl Uniforms {
             ],
             screen_k: f.screen.matrix.decode(),
             cam_k: wc.matrix.decode(),
+            light: [f.light[0], f.light[1], 0.0, 0.0],
         }
     }
 

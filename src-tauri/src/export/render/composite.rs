@@ -89,6 +89,7 @@ impl FrameRenderer {
                 bg: &self.bg,
                 bg_rev: self.bg_rev,
                 scene: &pose.scene,
+                light: self.settings.light.both(),
                 fx: &fx,
                 layers: [&self.words_layer, &self.pointer_layer],
                 looks: ready.as_ref().map(|r| LooksIn {

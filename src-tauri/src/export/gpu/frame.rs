@@ -49,6 +49,8 @@ pub struct FrameIn<'a> {
     pub bg: &'a [u8],
     pub bg_rev: u64,
     pub scene: &'a Scene,
+    // How bright the window and the webcam are.
+    pub light: [f32; 2],
     pub fx: &'a [FxState],
     pub layers: [&'a Layer; 2],
     pub looks: Option<LooksIn<'a>>,

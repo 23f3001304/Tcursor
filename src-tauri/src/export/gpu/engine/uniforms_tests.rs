@@ -23,5 +23,5 @@ fn no_webcam_and_no_dissolve_switch_their_parts_off() {
 
 #[test]
 fn the_block_matches_the_shaders_layout() {
-    assert_eq!(std::mem::size_of::<Uniforms>(), 14 * 16);
+    assert_eq!(std::mem::size_of::<Uniforms>(), 15 * 16);
 }

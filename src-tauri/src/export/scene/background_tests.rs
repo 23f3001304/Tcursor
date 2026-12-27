@@ -237,11 +237,18 @@ fn build_applies_the_clamped_dim_to_a_solid() {
     let s = BackgroundSettings {
         kind: BackgroundKind::Solid,
         solid: [200, 100, 50],
-        dim: 9.0,
+        dim: 0.8,
         ..Default::default()
     };
-    let buf = build(&s, &[], 2, 2, Path::new("."));
-    assert_eq!(&buf[..4], &[10, 20, 40, 255]);
+    let shown = |s: &BackgroundSettings| build(s, &[], 2, 2, Path::new("."))[..4].to_vec();
+    assert_eq!(shown(&s), [10, 20, 40, 255]);
+    let far = |dim| shown(&BackgroundSettings { dim, ..s.clone() });
+    assert_eq!(far(9.0), [0, 0, 0, 255], "black");
+    assert_eq!(
+        far(-9.0),
+        [100, 200, 255, 255],
+        "twice as bright, up to white"
+    );
 }
 
 #[test]

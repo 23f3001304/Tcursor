@@ -13,6 +13,7 @@ import type {
   CursorSettings,
   ClickFxSettings,
   GradeSettings,
+  LightSettings,
   ZoomSettings,
 } from "../../hud/settings/settings";
 import type {
@@ -59,6 +60,7 @@ export interface StageProps {
   looks: Look[];
   clickfx: ClickFxSettings;
   grade: GradeSettings;
+  light: LightSettings;
   captions: Caption[];
   texts: TextItem[];
   capStyle: CaptionStyle;

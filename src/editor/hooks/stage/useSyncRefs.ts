@@ -11,6 +11,7 @@ import type {
   ClickFxSettings,
   CursorSettings,
   GradeSettings,
+  LightSettings,
   ZoomSettings,
 } from "../../../hud/settings/settings";
 import type { CameraMove, Caption, EffectRegion, LayoutSeg, TextItem, Zoom } from "../../../shared/edit";
@@ -28,6 +29,7 @@ export function useSyncRefs({
   effects,
   clickfx,
   grade,
+  light,
   captions,
   texts,
   capStyle,
@@ -54,6 +56,7 @@ export function useSyncRefs({
   effects: EffectRegion[];
   clickfx: ClickFxSettings;
   grade: GradeSettings;
+  light: LightSettings;
   captions: Caption[];
   texts: TextItem[];
   capStyle: CaptionStyle;
@@ -90,6 +93,8 @@ export function useSyncRefs({
   clickfxRef.current = clickfx;
   const gradeRef = useRef(grade);
   gradeRef.current = grade;
+  const lightRef = useRef(light);
+  lightRef.current = light;
   const captionsRef = useRef(captions);
   captionsRef.current = captions;
   const textsRef = useRef(texts);
@@ -132,6 +137,7 @@ export function useSyncRefs({
     effectsRef,
     clickfxRef,
     gradeRef,
+    lightRef,
     captionsRef,
     textsRef,
     capStyleRef,

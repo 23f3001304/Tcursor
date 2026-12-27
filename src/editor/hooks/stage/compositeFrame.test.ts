@@ -60,6 +60,7 @@ it("draws in the order of the export, or only the picture the engine has for it"
     webcamRef: at(null),
     bgRef: at(null),
     clickfxRef: at({ spotlight_dim: 0 }),
+    lightRef: at({ window: 1, camera: 1 }),
     gradeRef: at(null),
     clicksRef: at([]),
     pictureRef: at(() => null),

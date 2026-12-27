@@ -96,6 +96,7 @@ impl Stage {
             bg: &self.bg,
             bg_rev: self.bg_rev,
             scene: &self.scene,
+            light: [1.0; 2],
             fx: &[],
             layers: [&self.layers[0], &self.layers[1]],
             looks: None,

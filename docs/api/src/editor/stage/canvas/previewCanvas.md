@@ -4,6 +4,14 @@ The editor preview's Canvas2D compositor: given the screen frame (the screen `<v
 
 **The colours here are frame pixels, not chrome, so they do NOT follow the editor's theme.** They are part of the picture and match what gets written to the file. The panels carry no drop shadow and no edge of their own: the export's compositor (`composite.wgsl`) draws neither, and a preview that did would lose them each time the exact frame covers a paused canvas. This is the one place in the editor a literal colour is correct, and the reason `themeTokens.test.ts`'s "no raw hex" scan covers stylesheets rather than this file.
 
+## AS_RECORDED
+
+```ts
+export const AS_RECORDED: LightSettings = { window: 1, camera: 1 };
+```
+
+The brightness of window and webcam when nobody changed it. `drawPreview` takes it as its last argument.
+
 ## DrawCam
 
 **Time remap.** `drawPreview` gained an optional last argument `bgTimeMs`: a video background runs on the OUTPUT clock (the exporter feeds it one frame per output frame), so the composite loop passes `tOut` for it while `now` stays clip time for the cursor, the clicks and the trail. Omitted, `now` is used for both, as before.

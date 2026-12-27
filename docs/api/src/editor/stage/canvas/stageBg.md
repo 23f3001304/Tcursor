@@ -82,7 +82,7 @@ export function drawBackground(ctx: CanvasRenderingContext2D, w: number, h: numb
                                st: StageBgState | null, tMs: number): void
 ```
 
-Draw the background for one preview frame. A `video` kind with something decoded takes the moving path and then paints `rgba(0,0,0,dim)` over it - `out = src * (1 - dim)`, exactly `background::apply_dim`'s formula in Rust. Everything else blits the still PNG, or the same gradient placeholder the preview has always used while it loads.
+Draw the background for one preview frame. A `video` kind with something decoded takes the moving path through a brightness filter of `1 - dim`, exactly `background::apply_dim`'s formula in Rust. Everything else blits the still PNG, or the same gradient placeholder the preview has always used while it loads.
 
 ## drawMoving
 

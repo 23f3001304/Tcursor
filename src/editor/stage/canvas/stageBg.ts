@@ -1,5 +1,6 @@
 import type { BackgroundKind } from "../../../hud/settings/settings";
 import type { GifFrames } from "./gifFrames";
+import { bright } from "./previewDraw";
 import { gifIndexAt } from "./gifFrames";
 
 export interface StageBg {
@@ -54,13 +55,11 @@ export function drawBackground(
   st: StageBgState | null,
   tMs: number,
 ) {
-  if (st && st.bg.kind === "video" && drawMoving(ctx, w, h, st, tMs)) {
-    const dim = Math.min(Math.max(st.bg.dim, 0), 0.8);
-    if (dim > 0) {
-      ctx.fillStyle = `rgba(0, 0, 0, ${dim})`;
-      ctx.fillRect(0, 0, w, h);
-    }
-    return;
+  if (st && st.bg.kind === "video") {
+    ctx.filter = bright(1 - Math.min(Math.max(st.bg.dim, -1), 1));
+    const drawn = drawMoving(ctx, w, h, st, tMs);
+    ctx.filter = "none";
+    if (drawn) return;
   }
   const img = st?.img;
   if (img && img.complete && img.naturalWidth > 0) {

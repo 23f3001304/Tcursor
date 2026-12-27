@@ -1,3 +1,6 @@
+// Everything drawn while it is on is that bright, and stops at white like the export.
+export const bright = (light: number): string => (light === 1 ? "none" : `brightness(${light})`);
+
 export function paintPanel(
   target: CanvasRenderingContext2D,
   alpha: number,
@@ -115,6 +118,7 @@ export function drawScreenPanel(
   g: ScreenPanelGeom,
   screen: Frameable,
   mix: ScreenMix | null,
+  light = 1,
 ) {
   const [vw, vh] = frameSize(screen);
   if (!(vw > 0 && vh > 0) || g.alpha < 0.004) return;
@@ -124,6 +128,7 @@ export function drawScreenPanel(
     c.save();
     roundRect(c, g.dx, g.dy, g.dw, g.dh, g.r);
     c.clip();
+    c.filter = bright(light);
     if (mix && frameSize(mix.video)[0] > 0) {
       frame(c, mix.video);
       c.globalAlpha = Math.min(1, Math.max(0, mix.alpha));

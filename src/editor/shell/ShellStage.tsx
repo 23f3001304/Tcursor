@@ -46,6 +46,7 @@ export function ShellStage({ p }: { p: ShellProps }) {
         looks={p.outDoc.looks}
         clickfx={p.doc.settings.clickfx}
         grade={p.doc.settings.grade}
+        light={p.doc.settings.light}
         captions={p.outDoc.captions}
         texts={p.outDoc.texts}
         capStyle={p.doc.settings.captions}

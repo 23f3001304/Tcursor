@@ -25,6 +25,7 @@ pub struct BackgroundSettings {
     pub gradient_mid: Option<[u8; 3]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub asset: Option<String>,
+    // Below 0 it is brighter than it came: -1 is twice as bright.
     #[serde(default)]
     pub dim: f32,
 }
@@ -47,7 +48,7 @@ impl Default for BackgroundSettings {
 
 impl BackgroundSettings {
     pub fn dim_clamped(&self) -> f32 {
-        self.dim.clamp(0.0, 0.8)
+        self.dim.clamp(-1.0, 1.0)
     }
 }
 

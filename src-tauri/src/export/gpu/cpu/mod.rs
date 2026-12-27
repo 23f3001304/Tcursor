@@ -7,6 +7,7 @@ use crate::export::fx::fx_state::FxRenderer;
 use crate::export::fx::fxdraw::CpuFx;
 use crate::export::gpu::frame::{cover_rect, FrameEngine, FrameIn, Pixels, Rendered};
 use crate::export::render::screen_mix::blend_into;
+use crate::export::scene::background::apply_dim;
 
 pub struct CpuEngine {
     dims: (u32, u32),
@@ -56,7 +57,8 @@ impl FrameEngine for CpuEngine {
     fn render(&mut self, f: &FrameIn, want: Pixels) -> anyhow::Result<Rendered> {
         let (ow, oh) = self.dims;
         let (sw, sh) = (f.screen.w, f.screen.h);
-        let screen = self.picture(f);
+        let mut screen = self.picture(f);
+        apply_dim(&mut screen, 1.0 - f.light[0]);
         let mut out = if untouched(f, self.dims) {
             screen
         } else {
@@ -71,7 +73,8 @@ impl FrameEngine for CpuEngine {
         if let Some(wc) = f.webcam {
             let panel = f.scene.camera;
             let shown = cover_rect((wc.w, wc.h), (panel.rect.w, panel.rect.h));
-            let px = nv12_to_bgra(wc.px, wc.w, wc.h, wc.matrix);
+            let mut px = nv12_to_bgra(wc.px, wc.w, wc.h, wc.matrix);
+            apply_dim(&mut px, 1.0 - f.light[1]);
             draw_panel(&mut out, ow, oh, &px, wc.w, wc.h, panel, shown);
         }
         let after = f.looks.map_or(&[][..], |l| l.after);

@@ -20,7 +20,7 @@ export const SETTINGS: readonly Setting[] = [
   set("background", "Padding", "space margin", true),
   set("background", "Corners", "round radius", true),
   set("background", "Blur", "soft background", true),
-  set("background", "Dim", "darker background", true),
+  set("background", "Brightness", "lighter darker dim video background"),
   set("effects", "Colour look", "grade filter noir vintage"),
   set("effects", "Brightness", "lighter darker", true),
   set("effects", "Contrast", "", true),

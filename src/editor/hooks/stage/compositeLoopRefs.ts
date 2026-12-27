@@ -11,6 +11,7 @@ import type {
   ClickFxSettings,
   CursorSettings,
   GradeSettings,
+  LightSettings,
   ZoomSettings,
 } from "../../../hud/settings/settings";
 import type { Caption, CameraMove, EffectRegion, LayoutSeg, TextItem, Zoom } from "../../../shared/edit";
@@ -46,6 +47,7 @@ export interface CompositeLoopRefs {
   effectsRef: RefObject<EffectRegion[]>;
   clickfxRef: RefObject<ClickFxSettings>;
   gradeRef: RefObject<GradeSettings>;
+  lightRef: RefObject<LightSettings>;
   captionsRef: RefObject<Caption[]>;
   textsRef: RefObject<TextItem[]>;
   capStyleRef: RefObject<CaptionStyle>;

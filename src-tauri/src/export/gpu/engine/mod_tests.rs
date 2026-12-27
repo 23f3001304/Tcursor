@@ -55,6 +55,32 @@ fn the_card_and_the_slow_way_draw_the_same_frame() {
 }
 
 #[test]
+fn window_and_webcam_are_as_bright_as_the_user_wants_and_nothing_else_changes() {
+    let mut s = scene();
+    s.scene.camera.alpha = 1.0;
+    let shots = |light: [f32; 2]| -> Vec<Vec<u8>> {
+        let f = FrameIn { light, ..s.frame() };
+        let all = s.engines().into_iter();
+        all.map(|(_, mut e)| shot(e.as_mut(), &f, Pixels::Bgra))
+            .collect()
+    };
+    let half = |a: &[u8], b: &[u8]| {
+        let mut both = a.iter().zip(b).take(3);
+        both.all(|(a, b)| (*a as i32 / 2 - *b as i32).abs() <= 2)
+    };
+    let usual = shots([1.0; 2]);
+    for (a, b) in usual.iter().zip(&shots([0.5, 1.0])) {
+        assert!(half(&at(a, 64, 20, 14), &at(b, 64, 20, 14)));
+        assert_eq!(at(a, 64, 48, 34), at(b, 64, 48, 34));
+        assert_eq!(at(a, 64, 1, 1), at(b, 64, 1, 1));
+    }
+    for (a, b) in usual.iter().zip(&shots([1.0, 0.5])) {
+        assert!(half(&at(a, 64, 49, 35), &at(b, 64, 49, 35)));
+        assert_eq!(at(a, 64, 20, 14), at(b, 64, 20, 14));
+    }
+}
+
+#[test]
 fn packed_frames_hold_the_same_picture_as_whole_colour_ones() {
     let Some(mut e) = card() else { return };
     let s = scene();

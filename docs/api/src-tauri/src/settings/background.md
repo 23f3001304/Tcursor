@@ -59,7 +59,7 @@ Fields:
 - `gradient_mid: Option<[u8; 3]>` - optional middle stop for `Gradient`, sitting at the ramp's midpoint. Default `None`, and `skip_serializing_if` keeps it out of the JSON entirely when unset, so adding the field did not touch a single existing `edit.json`. Passed through to `export::types::Background::Gradient`'s own `mid`.
 - `blur: f32` - 0..1 softness applied once to the static background buffer. Default `0.0` (off, today's behavior). *Why safe to apply per-rebuild rather than per-frame:* `bg` is built once per export/preview (`FrameRenderer::new`/`reload_edit`), never per output frame, so even a non-trivial blur pass costs nothing in the steady state. *Consequence for `Video`:* a one-off pass over the static buffer reaches that background's FIRST frame only (the fallback still), not the streamed frames - so `BackgroundPanel` hides the Blur slider while `kind == Video` rather than leaving a control that visibly does nothing. Rust is unchanged either way.
 - `asset: Option<String>` - the imported background file, RELATIVE to the project folder (`background/<file>`), used by `Image`/`Video`. Default `None`, and `skip_serializing_if` keeps it out of every `edit.json` that has none. *Why relative:* a project folder is copyable/movable, and an absolute path would break the moment it was; `settings::bg_asset::asset_path` refuses anything absolute or containing `..` when resolving it back. *Why it survives switching away:* picking a wallpaper, colour or gradient only changes `kind` - the file stays on disk and in this field, so re-selecting the asset card restores it with no re-import. Only the card's own Remove deletes the file and clears this.
-- `dim: f32` - 0..0.8 black overlay over whichever background actually has pixels (wallpaper, image, video). Default `0.0`. Read through `dim_clamped`. Applied exactly ONCE, by whichever side owns the pixels: Rust for the static buffer and each streamed video frame, `src/editor/stage/canvas/stageBg.ts` for the preview's own `<video>`/GIF draw (the preview's still path consumes an already-dimmed PNG from `preview_bg`, so re-applying there would square it).
+- `dim: f32` - from -1 to 1, how much darker (or, below 0, brighter) than it came: whichever background actually has pixels (wallpaper, image, video). Default `0.0`. Read through `dim_clamped`. Applied exactly ONCE, by whichever side owns the pixels: Rust for the static buffer and each streamed video frame, `src/editor/stage/canvas/stageBg.ts` for the preview's own `<video>`/GIF draw (the preview's still path consumes an already-dimmed PNG from `preview_bg`, so re-applying there would square it).
 
 ## dim_clamped
 
@@ -67,7 +67,7 @@ Fields:
 pub fn dim_clamped(&self) -> f32
 ```
 
-`dim` clamped into `[0.0, 0.8]`. The panel's slider is already 0..80%, so this only matters for a hand-edited `edit.json`; 0.8 is the floor on legibility (a fully black background is what `Solid` is for). Every consumer reads this, never the raw field.
+`dim` within `[-1.0, 1.0]`. The colours are multiplied by 1 minus this, so 1 is black and -1 is twice as bright. The panel shows it as brightness, 0% to 200%.
 
 ### Behaviors
 

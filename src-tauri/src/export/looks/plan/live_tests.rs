@@ -137,3 +137,30 @@ fn a_change_over_next_to_a_flat_colour_does_not_go_back_to_the_clip() {
     assert_eq!(open(&[on_red("look0", 1000, 2000)]), (true, false));
     assert_eq!(open(&[on_red("look0", 2800, 3000)]), (false, false));
 }
+
+fn drawn(id: &str, start_ms: u32, end_ms: u32, much: f32) -> Look {
+    let mut look = block(id, "graphic", start_ms, end_ms);
+    let art = serde_json::json!({"behind": {"tone": "ground", "much": much}});
+    look.art = Some(serde_json::from_value(art).unwrap());
+    look
+}
+
+#[test]
+fn the_ground_of_a_drawing_stays_between_two_of_them() {
+    let open = |looks: &[Look], ms| live_at(looks, ms, 10_000)[0].open;
+    let alone = [drawn("look0", 1000, 2000, 1.0)];
+    assert_eq!(open(&alone, 1500), (false, false));
+    let two = [
+        drawn("look0", 1000, 2000, 1.0),
+        drawn("look1", 2000, 3000, 1.0),
+    ];
+    assert_eq!(open(&two, 1500), (false, true));
+    assert_eq!(open(&two, 2500), (true, false));
+    let thin = [
+        drawn("look0", 1000, 2000, 1.0),
+        drawn("look1", 2000, 3000, 0.5),
+    ];
+    assert_eq!(open(&thin, 1500), (false, false));
+    let first = [drawn("look0", 0, 2000, 1.0)];
+    assert_eq!(open(&first, 500), (true, false));
+}

@@ -1,5 +1,6 @@
 use super::clicks::Click;
 use super::told::Moment;
+use crate::edit::art::{self, Art, GRAPHIC};
 use crate::edit::captions::Caption;
 use crate::edit::look::Look;
 use crate::edit::made::{is_made, Made};
@@ -83,6 +84,7 @@ impl Given<'_> {
             screen: self.screen,
             clicks: &self.clicks,
             captions: &self.captions,
+            lines: [0.0; 2],
             webcam: self.webcam,
         }
     }
@@ -104,6 +106,11 @@ impl Given<'_> {
         }
         if key == "free-text" {
             look["words"] = serde_json::json!({"text": "Hello"});
+        }
+        if key == GRAPHIC {
+            let like = serde_json::json!({"like": "big-number"});
+            let art = art::patched(&Art::default(), &like).expect("a graphic");
+            look["art"] = serde_json::to_value(art).expect("a graphic");
         }
         serde_json::from_value(look).expect("a look")
     }

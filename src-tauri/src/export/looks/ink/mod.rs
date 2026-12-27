@@ -1,3 +1,4 @@
+pub mod art;
 pub mod atlas;
 mod business;
 pub mod free;
@@ -21,6 +22,7 @@ const fn words(key: &'static str, tell: Tell, come: f32, write: Write) -> Gear {
 
 pub const LOOKS: &[Gear] = &[
     look("free-text", free::tell).fx("text").ink(free::ink),
+    look("graphic", art::tell).fx("business").ink(art::ink),
     words(
         "behind-the-window",
         big::behind::tell,

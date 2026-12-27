@@ -1,0 +1,16 @@
+{
+  "id": "", "kind": "", "in": "", "x": 0, "y": 0, "w": 0, "h": 0, "turn": 0, "tip": 0, "flip": 0, "scale": 1, "alpha": 1,
+  "about": [0, 0], "along": "", "way": 0,
+  "fill": {"tones": [""], "turn": 0}, "line": "", "thick": 0, "dash": [0, 0], "round": 0, "shade": 0, "glow": 0,
+  "soft": 0, "draw": 0, "part": 0,
+  "points": [[0, 0]], "d": "", "into": "", "morph": 0, "tips": [""], "from": "", "to": "", "bend": "",
+  "text": "", "size": 0, "font": "", "weight": 0, "side": "", "icon": "", "asset": "", "play": 0,
+  "chart": {
+    "kind": "", "data": "", "columns": [""], "focus": [""], "before": "", "after": "", "digits": 0, "sort": true,
+    "most": 0, "least": 0, "numbers": true, "names": true, "grid": true, "mark": {"value": 0, "name": ""}, "thick": 0
+  },
+  "many": {"n": 0, "data": "", "lay": "", "gap": 0, "across": 0, "far": 0},
+  "come": {"how": "", "at": 0, "secs": 0, "ease": "", "each": 0, "far": 0},
+  "go": {"how": "", "at": 0, "secs": 0, "ease": "", "each": 0, "far": 0},
+  "clip": true, "parts": []
+}

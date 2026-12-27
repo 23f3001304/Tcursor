@@ -1,8 +1,11 @@
+use crate::edit::art::ready::graphics::ready as ready_graphic;
+use crate::edit::art::{self, Art, GRAPHIC};
 use crate::edit::look::{Look, DEFAULT_STRENGTH};
 use crate::edit::made::recipes::{named as ready_made, Ready};
 use crate::edit::words::recipes::recipes as text_recipes;
 use crate::edit::words::{self, Words, FREE_TEXT};
 use crate::export::looks::catalog::{entry, Entry, Place};
+use crate::shelf::asset;
 use serde_json::json;
 
 pub(crate) enum Of {
@@ -20,12 +23,26 @@ pub(crate) struct Card {
 }
 
 const TEXT_SECS: f32 = 4.0;
+const ASSET_SECS: f32 = 5.0;
+
+fn drawn(like: &str, secs: f32) -> Option<Card> {
+    let art = art::patched(&Art::default(), &json!({ "like": like })).ok()?;
+    let mut look = own(GRAPHIC, None, None);
+    look.art = Some(Box::new(art));
+    Some(Card {
+        of: Of::Own(look),
+        secs,
+        best: secs * 0.62,
+        click: false,
+    })
+}
 
 fn own(look: &str, made: Option<&Ready>, words: Option<Words>) -> Box<Look> {
     Box::new(Look {
         id: "look0".into(),
         look: look.into(),
         strength: DEFAULT_STRENGTH,
+        art: None,
         words: words.map(Box::new),
         made: made.map(|r| Box::new(r.made.clone())),
         start_ms: 0,
@@ -102,6 +119,8 @@ pub(crate) fn card(key: &str) -> Option<Card> {
             })
         }
         (FREE_TEXT, Some(kind), Some(key)) => text_card(kind, key),
+        (GRAPHIC, Some(key), None) => drawn(key, ready_graphic(key)?.secs),
+        ("asset", Some(id), None) => drawn(id, asset(id).map(|_| ASSET_SECS)?),
         (key, None, None) => {
             let e = entry(key).filter(|e| e.place != Place::Blur)?;
             Some(Card {

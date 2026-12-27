@@ -33,8 +33,9 @@ const PLACES: [&str; 9] = [
     "bottom_center",
     "bottom_right",
 ];
-pub const CLEARS: [&str; 9] = [
-    "zooms", "cuts", "speeds", "layouts", "texts", "captions", "looks", "marks", "camera",
+pub const CLEARS: [&str; 10] = [
+    "zooms", "cuts", "speeds", "layouts", "texts", "graphics", "captions", "looks", "marks",
+    "camera",
 ];
 
 const FROM: Field = must("from", Kind::At, "");
@@ -73,7 +74,7 @@ pub static OLD_TEXT: OpSpec = OpSpec {
     ],
 };
 
-pub static OPS: [OpSpec; 21] = [
+pub static OPS: [OpSpec; 22] = [
     OpSpec {
         name: "zoom",
         say: "Go closer to a thing, stay on it, and go back out before `to`. A zoom that starts where another one ends is reached directly, without going out in between.",
@@ -163,6 +164,17 @@ pub static OPS: [OpSpec; 21] = [
             may("set", Kind::Settings, "Its sliders, such as {\"far\": 0.8}. null puts one back."),
             may("strength", Kind::Num(0.0, 1.0), "Only for effects whose formulas use `s`."),
             may("box", Kind::Area, "[x, y, width, height] of the part it is about, in parts of the recorded screen."),
+            LAYER,
+        ],
+    },
+    OpSpec {
+        name: "graphic",
+        say: "A drawing of your own: a chart, a diagram, a big number, a name card, a character, anything made of parts that move. Read how_to graphics before the first one.",
+        fields: &[
+            FROM,
+            TO,
+            may("like", Kind::Words(40), "A ready-made one from list_looks graphics, or one the user keeps from list_assets, to begin with."),
+            may("art", Kind::Settings, "The drawing, or what is different from the ready-made one, as in {\"say\": \"Hours saved\", \"data\": {\"rows\": [[\"Before\", 6], [\"Now\", 1]]}}. In `parts`, an object changes parts by their id."),
             LAYER,
         ],
     },

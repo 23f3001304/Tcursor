@@ -123,7 +123,7 @@ fn the_request_is_what_the_service_expects() {
         (&true.into(), &"default".into())
     );
     assert_eq!(b["system"][0]["cache_control"]["type"], "ephemeral");
-    assert_eq!(b["tools"].as_array().unwrap().len(), 10);
+    assert_eq!(b["tools"].as_array().unwrap().len(), 12);
     for gone in ["thinking", "temperature", "tool_choice"] {
         assert!(b.get(gone).is_none(), "{gone}");
     }

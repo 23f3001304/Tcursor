@@ -1,0 +1,47 @@
+import charts from "../../../src-tauri/src/edit/art/ready/graphics/charts.json";
+import diagrams from "../../../src-tauri/src/edit/art/ready/graphics/diagrams.json";
+import figures from "../../../src-tauri/src/edit/art/ready/graphics/figures.json";
+import numbers from "../../../src-tauri/src/edit/art/ready/graphics/numbers.json";
+import styles from "../../../src-tauri/src/edit/art/ready/styles/styles.json";
+import type { Art } from "./types";
+
+// The look that shows a drawing.
+export const GRAPHIC = "graphic";
+
+export interface ReadyGraphic {
+  key: string;
+  name: string;
+  group: "numbers" | "charts" | "diagrams" | "figures";
+  say: string;
+  secs: number;
+  art: Partial<Art>;
+}
+
+export interface GraphicStyle {
+  key: string;
+  name: string;
+  say: string;
+  font: string;
+  tones: Record<string, string>;
+}
+
+export const GRAPHICS = [
+  ...numbers,
+  ...charts,
+  ...diagrams,
+  ...figures,
+] as unknown as readonly ReadyGraphic[];
+export const STYLES = styles as unknown as readonly GraphicStyle[];
+
+export const GRAPHIC_GROUPS = [
+  { key: "numbers", name: "Numbers" },
+  { key: "charts", name: "Charts" },
+  { key: "diagrams", name: "Diagrams" },
+  { key: "figures", name: "Figures" },
+] as const;
+
+export const graphicOf = (key: string): ReadyGraphic | undefined => GRAPHICS.find((g) => g.key === key);
+
+// The names under which the engine draws a picture of one (`look_stills`).
+export const graphicStill = (key: string): string => `${GRAPHIC}/${key}`;
+export const assetStill = (id: string): string => `asset/${id}`;

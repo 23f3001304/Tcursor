@@ -10,7 +10,7 @@ fn the_guide_keeps_the_house_rules_itself() {
         assert!(!g.contains(bad), "{bad}");
     }
     assert!(g.is_ascii(), "no emoji and no fancy quotes");
-    assert!(g.len() < 20_000, "{} letters", g.len());
+    assert!(g.len() < 21_000, "{} letters", g.len());
 }
 
 #[test]

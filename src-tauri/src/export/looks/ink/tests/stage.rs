@@ -119,6 +119,7 @@ impl Shot<'_> {
         let (a, b) = (units.from_px([0.0, 0.0]), units.from_px([w, h]));
         let now = Now {
             c: Clock::new(self.run, self.len, g.long, g.mid),
+            open: (false, false),
             s: self.s,
             o: Opts::new(e, &self.set),
             win: units.win,
@@ -131,7 +132,9 @@ impl Shot<'_> {
             rect: Some(rect),
             parts: &[],
             words: &said,
+            lines: [0.0; 2],
             free: None,
+            art: None,
         };
         let state = (g.tell)(&now);
         let view = View {

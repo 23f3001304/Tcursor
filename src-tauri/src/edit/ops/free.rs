@@ -129,6 +129,7 @@ pub fn text_to_free(doc: &mut EditDoc, id: &str, tone: Option<String>) {
         stills: Vec::new(),
         words: Some(Box::new(words)),
         made: None,
+        art: None,
         stand: Default::default(),
         layer,
     });

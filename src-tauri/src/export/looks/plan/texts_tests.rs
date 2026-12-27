@@ -1,6 +1,7 @@
 use super::given::Given;
 use super::numbers::row;
 use super::*;
+use crate::edit::art::GRAPHIC;
 use crate::edit::made::recipes::ready as all_ready;
 use crate::edit::stand::Stand;
 use crate::edit::words::{Words, FREE_TEXT};
@@ -108,7 +109,8 @@ fn opacity_and_brightness_reach_every_pass_with_words() {
 #[test]
 fn a_ready_made_text_can_be_moved_turned_and_faded() {
     let own = catalog().looks.iter();
-    let own = own.filter(|e| e.place == Place::Words && e.key != FREE_TEXT);
+    let own =
+        own.filter(|e| e.place == Place::Words && ![FREE_TEXT, GRAPHIC].contains(&e.key.as_str()));
     for e in own.filter(|e| e.needs.is_empty()) {
         let at = |stand: Stand| {
             let mut k = Given::look(&e.key, 1000, 1000 + (e.secs * 1000.0) as u32);

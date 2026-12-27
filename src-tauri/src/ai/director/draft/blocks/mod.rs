@@ -65,6 +65,7 @@ impl Block {
     pub fn many(&self) -> &'static str {
         match self.by {
             Some("text") => "texts",
+            Some("graphic") => "graphics",
             _ => self.kind.words().1,
         }
     }

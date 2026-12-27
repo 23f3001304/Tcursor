@@ -1,0 +1,86 @@
+use super::roots::find;
+use super::{Asset, ABOUT, DRAWING};
+use crate::edit::art::Art;
+use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+#[derive(Clone)]
+struct Known {
+    asset: Arc<Asset>,
+    dir: PathBuf,
+    drawing: Option<Arc<Art>>,
+}
+
+static KNOWN: Mutex<Option<HashMap<String, Known>>> = Mutex::new(None);
+
+pub(super) fn read(dir: &Path) -> Option<Asset> {
+    let bytes = std::fs::read(dir.join(ABOUT)).ok()?;
+    let asset: Asset = serde_json::from_slice(&bytes).ok()?;
+    let own = dir.file_name().and_then(|n| n.to_str());
+    (own == Some(asset.id.as_str())).then_some(asset)
+}
+
+fn known(id: &str) -> Option<Known> {
+    let mut lock = KNOWN.lock().unwrap_or_else(|e| e.into_inner());
+    let all = lock.get_or_insert_default();
+    if let Some(k) = all.get(id) {
+        return Some(k.clone());
+    }
+    let dir = find(id)?;
+    let asset = Arc::new(read(&dir)?);
+    let drawn = std::fs::read(dir.join(DRAWING)).ok();
+    let drawing = drawn.and_then(|b| serde_json::from_slice(&b).ok());
+    let k = Known {
+        asset,
+        dir,
+        drawing: drawing.map(Arc::new),
+    };
+    all.insert(id.to_string(), k.clone());
+    Some(k)
+}
+
+// What is kept under this id, from an open project or from the shelf.
+pub fn asset(id: &str) -> Option<Arc<Asset>> {
+    known(id).map(|k| k.asset)
+}
+
+pub fn drawing(id: &str) -> Option<Arc<Art>> {
+    known(id).and_then(|k| k.drawing)
+}
+
+// A graphic to begin with: a drawing with all its parts, or a sheet with the picture on it.
+pub fn begin(id: &str) -> Option<Value> {
+    let k = known(id)?;
+    if let Some(art) = k.drawing {
+        return serde_json::to_value(&*art).ok();
+    }
+    Some(json!({
+        "say": k.asset.name,
+        "size": [1600, 900],
+        "parts": [{
+            "id": "picture", "kind": "picture", "asset": id,
+            "x": 300, "y": 100, "w": 1000, "h": 700, "shade": 0.7,
+            "come": {"how": "pop", "secs": 0.6}
+        }]
+    }))
+}
+
+// Everything a graphic names that is neither in an open project nor on the shelf.
+pub fn missing(art: &Art) -> Vec<String> {
+    let gone = art.assets().into_iter().filter(|id| known(id).is_none());
+    gone.map(str::to_string).collect()
+}
+
+pub(super) fn dir(id: &str) -> Option<PathBuf> {
+    known(id).map(|k| k.dir)
+}
+
+// After something was added, renamed or taken away.
+pub fn forget(id: &str) {
+    let mut lock = KNOWN.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(all) = lock.as_mut() {
+        all.remove(id);
+    }
+}

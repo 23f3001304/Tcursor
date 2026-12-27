@@ -20,11 +20,18 @@ pub const READ_EDIT: Tool = Tool {
     title: "Reading the edit",
     say: "The draft as it is now: its shape, its length, what is kept, and every block with its id, its times and what matters about it. The draft starts as the user's own edit.",
     timed: true,
-    fields: &[may(
-        "captions",
+    fields: &[
+        may(
+            "captions",
         Kind::Flag,
         "true lists every caption too. Otherwise only their number is given.",
-    )],
+        ),
+        may(
+            "id",
+            Kind::Id,
+            "One graphic, with everything it is made of.",
+        ),
+    ],
     run: read_edit,
 };
 
@@ -74,7 +81,21 @@ fn lengths(w: &Workspace) -> String {
     )
 }
 
+// All of one drawing, as the op `graphic` takes it.
+fn drawing(w: &Workspace, id: &str) -> Result<Reply, String> {
+    let look = w.draft.looks.iter().find(|k| k.id == id);
+    let art = look.and_then(|k| k.art.as_deref());
+    let art =
+        art.ok_or_else(|| format!("{id} is no graphic. Without an id, all blocks are listed"))?;
+    serde_json::to_string(art)
+        .map(Reply::text)
+        .map_err(|e| e.to_string())
+}
+
 fn read_edit(w: &mut Workspace, a: &Args) -> Result<Reply, String> {
+    if let Some(id) = a.text("id") {
+        return drawing(w, &id);
+    }
     let kept: Vec<String> = w
         .clock()
         .kept()

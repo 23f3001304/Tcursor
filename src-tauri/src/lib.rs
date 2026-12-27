@@ -14,6 +14,7 @@ pub mod ports;
 pub mod process;
 pub mod session;
 pub mod settings;
+pub mod shelf;
 pub mod shell;
 
 static CLOSING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -64,6 +65,14 @@ pub fn run() {
             edit::commands::click_zooms,
             edit::words::commands::free_text_area,
             edit::words::commands::free_text_try,
+            edit::art::commands::graphic_try,
+            edit::art::commands::graphic_area,
+            edit::art::commands::graphic_icons,
+            shelf::commands::asset_list,
+            shelf::commands::asset_add,
+            shelf::commands::asset_keep,
+            shelf::commands::asset_rename,
+            shelf::commands::asset_remove,
             edit::made::commands::made_try,
             ai::commands::ai_propose,
             ai::commands::list_ollama_models,

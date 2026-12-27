@@ -1,4 +1,5 @@
 use super::{edit, known, newest, span, wire, Args, Ops, NEW};
+use crate::edit::art::GRAPHIC;
 use crate::edit::effect::STRENGTH_RANGE;
 use crate::edit::look::LookValue;
 use crate::edit::made::is_made;
@@ -108,6 +109,7 @@ fn whole_fits(e: &Entry, a: &Args) -> Result<bool, String> {
 fn listed(e: &Entry) -> Result<(), String> {
     match e.key.as_str() {
         FREE_TEXT => Err("free text is made with the op \"text\"".into()),
+        GRAPHIC => Err("a graphic is made with the op \"graphic\"".into()),
         key if is_made(key) => Err("your own effects are made with the op \"effect\"".into()),
         _ => Ok(()),
     }

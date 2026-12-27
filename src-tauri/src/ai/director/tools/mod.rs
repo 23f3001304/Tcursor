@@ -4,6 +4,8 @@ use super::ops::kinds::{object, Field};
 use super::ops::read::{fields, Args};
 use serde_json::Value;
 
+mod assets;
+mod drawings;
 mod edit;
 mod facts;
 mod how;
@@ -47,12 +49,14 @@ pub struct Tool {
     run: Run,
 }
 
-pub static TOOLS: [Tool; 10] = [
+pub static TOOLS: [Tool; 12] = [
     facts::LOOK_AT_RECORDING,
     screen::LOOK_AT_SCREEN,
     seeing::SEE,
     seeing::SEE_MOTION,
     looks::LIST_LOOKS,
+    drawings::FIND_ICONS,
+    assets::LIST_ASSETS,
     how::HOW_TO,
     edit::READ_EDIT,
     edit::APPLY,

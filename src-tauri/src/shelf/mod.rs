@@ -1,0 +1,59 @@
+pub mod add;
+mod brought;
+pub mod commands;
+mod image;
+mod look;
+mod roots;
+
+pub use brought::bring;
+pub use image::{image, shadow, Image, BEYOND};
+pub use look::{asset, begin, drawing, forget, missing};
+pub use roots::{also, home, near};
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    #[default]
+    Picture,
+    // Pictures that follow one another: a GIF or a short video.
+    Moving,
+    // Parts that can be changed one by one: an SVG, or a graphic that was kept.
+    Drawing,
+}
+
+// Something the user keeps for graphics. INVARIANT: its id follows from what is in it, so one id means the same
+// thing in every folder, and a film can carry its own copy.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct Asset {
+    pub id: String,
+    pub name: String,
+    pub kind: Kind,
+    // In pixels, or in the units of a drawing.
+    pub size: [f32; 2],
+    pub frames: u32,
+    pub fps: f32,
+    // The names of what can be moved in it.
+    pub parts: Vec<String>,
+    // The file it came from.
+    pub from: String,
+    pub added_ms: u64,
+}
+
+pub(crate) const ABOUT: &str = "asset.json";
+pub(crate) const PICTURE: &str = "picture.png";
+pub(crate) const THUMB: &str = "thumb.png";
+pub(crate) const FRAMES: &str = "frames";
+pub(crate) const DRAWING: &str = "drawing.json";
+
+impl Asset {
+    pub fn secs(&self) -> f32 {
+        self.frames as f32 / self.fps.max(1.0)
+    }
+}
+
+#[cfg(test)]
+#[path = "shelf_tests.rs"]
+mod tests;

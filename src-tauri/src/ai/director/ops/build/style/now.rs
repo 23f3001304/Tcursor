@@ -8,6 +8,14 @@ fn hex(c: [u8; 3]) -> String {
     format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2])
 }
 
+fn lit(light: f32) -> String {
+    if light == 1.0 {
+        String::new()
+    } else {
+        format!(" light {light}")
+    }
+}
+
 // How the video looks now, in the words of the op.
 pub fn now(doc: &EditDoc, has_webcam: bool) -> String {
     let s = &doc.settings;
@@ -30,7 +38,12 @@ pub fn now(doc: &EditDoc, has_webcam: bool) -> String {
     };
     let mut said = vec![
         format!("ground {ground}"),
-        format!("window room {} corner {}", w.pad, w.screen_radius),
+        format!(
+            "window room {} corner {}{}",
+            w.pad,
+            w.screen_radius,
+            lit(s.light.window)
+        ),
         format!("pointer {pointer}"),
         format!("clicks {clicks}"),
         format!("colours {}", word(json!(s.grade.preset))),
@@ -42,9 +55,10 @@ pub fn now(doc: &EditDoc, has_webcam: bool) -> String {
     }
     if has_webcam {
         said.push(format!(
-            "webcam {} {}",
+            "webcam {} {}{}",
             word(json!(w.cam_shape)),
-            w.cam_size
+            w.cam_size,
+            lit(s.light.camera)
         ));
     }
     said.join("; ")

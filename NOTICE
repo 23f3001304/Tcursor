@@ -10,3 +10,9 @@ Letters of the looks — src-tauri/assets/fonts/GoogleSansFlex-Medium.ttf, Googl
   Licensed under the SIL Open Font License 1.1, see src-tauri/assets/fonts/OFL-GoogleSansFlex.txt.
   Source: https://github.com/googlefonts/googlesans-flex
   Two weights taken from the variable font with tools/fonts/flex.py; the letters are unchanged.
+
+Signs of the graphics - src-tauri/src/edit/art/ready/icons
+  Tabler Icons. Copyright (c) 2020-2026 Paweł Kuna.
+  Licensed under the MIT License, see src-tauri/src/edit/art/ready/icons/LICENSE-Tabler.txt.
+  Source: https://github.com/tabler/tabler-icons
+  The outlines are packed into one list with tools/graphics/icons.mjs; they are unchanged.

@@ -1,9 +1,10 @@
-use super::{Reply, Tool};
+use super::{drawings, Reply, Tool};
 use crate::ai::director::draft::blocks::name_of;
 use crate::ai::director::draft::workspace::Workspace;
 use crate::ai::director::ops::build::{style, takes};
 use crate::ai::director::ops::kinds::{may, Kind};
 use crate::ai::director::ops::read::{or_near, Args};
+use crate::edit::art::GRAPHIC;
 use crate::edit::look::LookValue;
 use crate::edit::made::recipes::{self, Ready};
 use crate::edit::made::{is_made, Knob};
@@ -18,7 +19,7 @@ pub const LIST_LOOKS: Tool = Tool {
     fields: &[may(
         "group",
         Kind::Words(40),
-        "depth, clicks, movement, light, point-out, words, business or mixes; for the op effect changes, stage, print, glass or space; for the op text texts or type; for the op style: style.",
+        "depth, clicks, movement, light, point-out, words, business or mixes; for the op effect changes, stage, print, glass or space; for the op text texts or type; for the op graphic graphics; for the op style: style.",
     )],
     run: list,
 };
@@ -82,7 +83,7 @@ fn mixes() -> String {
 
 // Those that hold what is written are made with ops of their own.
 fn listed(e: &Entry) -> bool {
-    e.key != FREE_TEXT && !is_made(&e.key)
+    e.key != FREE_TEXT && e.key != GRAPHIC && !is_made(&e.key)
 }
 
 fn knob(k: &Knob) -> String {
@@ -151,14 +152,16 @@ fn list(_: &mut Workspace, a: &Args) -> Result<Reply, String> {
         let groups: Vec<String> = groups.map(|(key, all)| format!("{key}: {all}")).collect();
         let groups = groups.join("\n");
         return Ok(Reply::text(format!(
-            "For the op look:\n{groups}\n\nFor the op effect, and type for the op text, all of today's kind and free to change:\n{}\n\nFor the op text: ask for texts.\n\nMixes:\n{}\n\nAsk for a group to read what its effects do.",
+            "For the op look:\n{groups}\n\nFor the op effect, and type for the op text, all of today's kind and free to change:\n{}\n\nFor the op text: ask for texts.\n\nFor the op graphic, ask for graphics:\n{}\n\nMixes:\n{}\n\nAsk for a group to read what its effects do.",
             ready_keys(),
+            drawings::keys(),
             mixes()
         )));
     };
     match group.as_str() {
         "mixes" => return Ok(Reply::text(mixes())),
         "texts" => return Ok(Reply::text(texts())),
+        "graphics" => return Ok(Reply::text(drawings::list())),
         "style" => return Ok(Reply::text(style::list())),
         _ => {}
     }

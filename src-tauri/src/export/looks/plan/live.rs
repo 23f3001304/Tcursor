@@ -15,7 +15,8 @@ pub struct Live<'a> {
     pub run: f32,
     pub len: f32,
     // There is nothing to come from or go to: the block touches the start or the end of the video, it fills
-    // the picture with a colour of its own, or it is a change-over that such a colour lies right next to.
+    // the picture with a colour of its own, or it is a change-over or a drawing that such a colour lies right
+    // next to.
     pub open: (bool, bool),
 }
 
@@ -51,6 +52,15 @@ fn covered(looks: &[Look], ms: u32) -> bool {
     looks.iter().any(|k| covers(k) && on(k))
 }
 
+// Whether another block that hides the picture touches this one. The ground of a drawing then stays, or the
+// recording would shine through for a moment between the two.
+fn next_to(looks: &[Look], look: &Look, ms: u32) -> bool {
+    let hides = |k: &Look| covers(k) || k.art.as_deref().is_some_and(|a| a.behind.hides());
+    let on = |k: &Look| k.start_ms <= ms + NEAR_MS && ms < k.end_ms + NEAR_MS;
+    let others = looks.iter().filter(|k| k.id != look.id && !k.whole);
+    others.into_iter().any(|k| hides(k) && on(k))
+}
+
 fn live<'a>(looks: &[Look], look: &'a Look, out_ms: u32, all_ms: u32) -> Option<Live<'a>> {
     let (entry, gear) = (entry(&look.look)?, gear(&look.look)?);
     let (start, end) = match look.whole {
@@ -60,6 +70,7 @@ fn live<'a>(looks: &[Look], look: &'a Look, out_ms: u32, all_ms: u32) -> Option<
     };
     let bare = |ms: Option<u32>| match entry.place {
         Place::Cut => ms.is_some_and(|ms| covered(looks, ms)),
+        _ if look.art.is_some() => ms.is_some_and(|ms| next_to(looks, look, ms)),
         _ => covers(look),
     };
     (start <= out_ms && (out_ms < end || look.whole)).then(|| Live {

@@ -90,7 +90,9 @@ fn remove_look(id: &str) -> EditOp {
 #[test]
 fn a_block_that_takes_over_the_name_of_a_removed_one_is_kept() {
     let (mut w, _) = workspace();
-    [2_000, 9_000].map(|at| apply(&mut w.draft, add_zoom(at, 1.8)));
+    for at in [2_000, 9_000] {
+        apply(&mut w.draft, add_zoom(at, 1.8));
+    }
     let mut doc = w.draft.clone();
     let gone = ["z0", "z1"].map(|id| EditOp::RemoveZoom { id: id.into() });
     step(&mut w, "Clear the zooms", gone.into());

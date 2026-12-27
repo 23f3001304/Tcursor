@@ -1,0 +1,139 @@
+[
+  {"key": "timeline", "name": "Timeline", "group": "diagrams", "secs": 7, "say": "Dates on a line, one after the other.", "when": "things happened, or will happen, in an order with dates",
+   "art": {"say": "Timeline", "size": [1600, 540], "behind": {"tone": "ground", "much": 1},
+     "data": {"steps": [{"name": "First sketch", "note": "March"}, {"name": "Private test", "note": "May"}, {"name": "Open to all", "note": "July"}, {"name": "On every desk", "note": "December"}]},
+     "parts": [
+     {"id": "title", "kind": "words", "text": "Nine months from sketch to desk", "x": 0, "y": 0, "w": 1600, "h": 90, "size": 62, "weight": 760, "side": "left", "come": {"how": "rise", "secs": 0.6}},
+     {"id": "rail", "kind": "line", "points": [[0, 330], [1600, 330]], "line": "line", "thick": 6, "come": {"how": "draw", "at": 0.3, "secs": 2.6, "ease": "even"}},
+     {"id": "step", "kind": "group", "x": 0, "y": 190, "w": "1600 / n", "h": 420, "many": {"data": "steps", "lay": "across", "gap": 0}, "come": {"how": "fade", "at": 0.35, "secs": 0.4, "each": 0.62}, "parts": [
+       {"id": "when", "kind": "words", "text": "{note}", "x": 0, "y": 20, "w": "1600 / n - 30", "h": 70, "size": 46, "weight": 740, "fill": "accent", "side": "left"},
+       {"id": "ring", "kind": "oval", "x": 0, "y": 122, "w": 36, "h": 36, "fill": "ground", "line": "accent", "thick": 8, "scale": "spring((t - 0.35 - i * 0.62) * 1.4)"},
+       {"id": "what", "kind": "words", "text": "{name}", "x": 0, "y": 190, "w": "1600 / n - 40", "h": 130, "size": 44, "weight": 600, "side": "left"}]}]}},
+
+  {"key": "steps", "name": "Steps", "group": "diagrams", "secs": 9, "say": "Three or four numbered steps on cards.", "when": "you explain how something is done, in order",
+   "art": {"say": "Steps", "size": [1600, 760], "behind": {"tone": "ground", "much": 1},
+     "data": {"steps": [{"name": "Record", "note": "Pick a window and press the red button", "icon": "player-record"}, {"name": "Shape it", "note": "Zooms and words fall into place", "icon": "wand"}, {"name": "Share", "note": "One file that looks right everywhere", "icon": "send"}]},
+     "parts": [
+     {"id": "title", "kind": "words", "text": "Three steps to a finished video", "x": 0, "y": 0, "w": 1600, "h": 90, "size": 62, "weight": 760, "side": "middle", "come": {"how": "rise", "secs": 0.6}},
+     {"id": "step", "kind": "group", "x": 0, "y": 180, "w": "(1600 - 40 * (n - 1)) / n", "h": 540, "many": {"data": "steps", "lay": "across", "gap": 40}, "come": {"how": "up", "at": 0.4, "secs": 0.7, "each": 0.5, "far": 80}, "parts": [
+       {"id": "card", "kind": "box", "w": "(1600 - 40 * (n - 1)) / n", "h": 540, "round": 34, "fill": "card", "line": "line", "thick": 1.5, "shade": 0.5},
+       {"id": "icon", "kind": "icon", "icon": "row", "x": 48, "y": 52, "w": 96, "fill": "accent", "thick": 7},
+       {"id": "number", "kind": "words", "text": "{i + 1:0}", "x": "(1600 - 40 * (n - 1)) / n - 140", "y": 48, "w": 92, "h": 104, "size": 84, "weight": 800, "fill": "rest", "side": "right"},
+       {"id": "name", "kind": "words", "text": "{name}", "x": 48, "y": 220, "w": "(1600 - 40 * (n - 1)) / n - 96", "h": 90, "size": 60, "weight": 740, "side": "left"},
+       {"id": "note", "kind": "words", "text": "{note}", "x": 48, "y": 320, "w": "(1600 - 40 * (n - 1)) / n - 96", "h": 160, "size": 38, "weight": 480, "fill": "quiet", "side": "left"}]}]}},
+
+  {"key": "checklist", "name": "Checklist", "group": "diagrams", "secs": 7, "say": "Lines that get their tick one after the other.", "when": "something is complete, or a list of what is included",
+   "art": {"say": "Checklist", "size": [1100, 900], "behind": {"dark": 0.55, "soft": 0.8},
+     "data": {"list": ["Zooms follow the mouse", "Captions are written for you", "Nothing leaves your computer", "One click to share"]},
+     "parts": [
+     {"id": "card", "kind": "box", "w": 1100, "h": 900, "round": 44, "fill": "card", "line": "line", "thick": 1.5, "shade": 1, "come": {"how": "up", "secs": 0.6, "far": 60}},
+     {"id": "title", "kind": "words", "text": "Everything is in it", "x": 80, "y": 70, "w": 940, "h": 100, "size": 68, "weight": 760, "side": "left", "come": {"how": "up", "at": 0.1, "secs": 0.6, "far": 60}},
+     {"id": "line", "kind": "group", "x": 80, "y": 220, "w": 940, "h": "600 / n", "many": {"data": "list", "lay": "down", "gap": 0}, "come": {"how": "left", "at": 0.5, "secs": 0.5, "each": 0.45, "far": 40}, "parts": [
+       {"id": "disc", "kind": "oval", "x": 0, "y": "300 / n - 36", "w": 72, "h": 72, "fill": "good", "scale": "spring((t - 0.65 - i * 0.45) * 1.5)"},
+       {"id": "tick", "kind": "line", "points": [[20, 0], [32, 13], [53, -13]], "y": "300 / n", "line": "#ffffff", "thick": 8, "draw": "clamp((t - 0.85 - i * 0.45) * 4)"},
+       {"id": "words", "kind": "words", "text": "{name}", "x": 108, "y": 0, "w": 832, "h": "600 / n", "size": 50, "weight": 600, "side": "left"}]}]}},
+
+  {"key": "flow", "name": "Flow", "group": "diagrams", "secs": 7, "say": "Boxes with arrows between them and light running along.", "when": "something goes through several places, such as data in an app",
+   "art": {"say": "Flow", "size": [1600, 760], "behind": {"tone": "ground", "much": 1}, "parts": [
+     {"id": "title", "kind": "words", "text": "Where your recording goes", "x": 0, "y": 0, "w": 1600, "h": 90, "size": 62, "weight": 760, "side": "middle", "come": {"how": "rise", "secs": 0.6}},
+     {"id": "way1", "kind": "link", "from": "a", "to": "b", "bend": "curve", "line": "rest", "thick": 5, "tips": ["none", "arrow"], "come": {"how": "draw", "at": 0.9, "secs": 0.6}},
+     {"id": "way2", "kind": "link", "from": "b", "to": "c", "bend": "curve", "line": "rest", "thick": 5, "tips": ["none", "arrow"], "come": {"how": "draw", "at": 1.6, "secs": 0.6}},
+     {"id": "way3", "kind": "link", "from": "b", "to": "d", "bend": "curve", "line": "rest", "thick": 5, "tips": ["none", "arrow"], "come": {"how": "draw", "at": 1.6, "secs": 0.6}},
+     {"id": "light1", "kind": "oval", "w": 22, "h": 22, "fill": "accent", "glow": 1, "along": "way1", "way": "fract(t * 0.55)", "alpha": "step(2.6, t)"},
+     {"id": "light2", "kind": "oval", "w": 22, "h": 22, "fill": "accent", "glow": 1, "along": "way2", "way": "fract(t * 0.55 + 0.5)", "alpha": "step(2.6, t)"},
+     {"id": "light3", "kind": "oval", "w": 22, "h": 22, "fill": "accent", "glow": 1, "along": "way3", "way": "fract(t * 0.55 + 0.5)", "alpha": "step(2.6, t)"},
+     {"id": "a", "kind": "group", "x": 0, "y": 310, "w": 400, "h": 220, "come": {"how": "pop", "at": 0.35, "secs": 0.6}, "parts": [
+       {"id": "a-card", "kind": "box", "w": 400, "h": 220, "round": 32, "fill": "card", "line": "line", "thick": 1.5, "shade": 0.6},
+       {"id": "a-icon", "kind": "icon", "icon": "device-desktop", "x": 162, "y": 36, "w": 76, "fill": "accent", "thick": 5.5},
+       {"id": "a-name", "kind": "words", "text": "Your screen", "x": 20, "y": 126, "w": 360, "h": 64, "size": 42, "weight": 660, "side": "middle"}]},
+     {"id": "b", "kind": "group", "x": 600, "y": 310, "w": 400, "h": 220, "come": {"how": "pop", "at": 1.05, "secs": 0.6}, "parts": [
+       {"id": "b-card", "kind": "box", "w": 400, "h": 220, "round": 32, "fill": "accent", "shade": 0.6},
+       {"id": "b-icon", "kind": "icon", "icon": "wand", "x": 162, "y": 36, "w": 76, "fill": "#ffffff", "thick": 5.5},
+       {"id": "b-name", "kind": "words", "text": "TCursor", "x": 20, "y": 126, "w": 360, "h": 64, "size": 42, "weight": 700, "fill": "#ffffff", "side": "middle"}]},
+     {"id": "c", "kind": "group", "x": 1200, "y": 170, "w": 400, "h": 220, "come": {"how": "pop", "at": 1.8, "secs": 0.6}, "parts": [
+       {"id": "c-card", "kind": "box", "w": 400, "h": 220, "round": 32, "fill": "card", "line": "line", "thick": 1.5, "shade": 0.6},
+       {"id": "c-icon", "kind": "icon", "icon": "movie", "x": 162, "y": 36, "w": 76, "fill": "accent", "thick": 5.5},
+       {"id": "c-name", "kind": "words", "text": "A video", "x": 20, "y": 126, "w": 360, "h": 64, "size": 42, "weight": 660, "side": "middle"}]},
+     {"id": "d", "kind": "group", "x": 1200, "y": 450, "w": 400, "h": 220, "come": {"how": "pop", "at": 1.95, "secs": 0.6}, "parts": [
+       {"id": "d-card", "kind": "box", "w": 400, "h": 220, "round": 32, "fill": "card", "line": "line", "thick": 1.5, "shade": 0.6},
+       {"id": "d-icon", "kind": "icon", "icon": "folder", "x": 162, "y": 36, "w": 76, "fill": "accent", "thick": 5.5},
+       {"id": "d-name", "kind": "words", "text": "Your folder", "x": 20, "y": 126, "w": 360, "h": 64, "size": 42, "weight": 660, "side": "middle"}]}]}},
+
+  {"key": "cycle", "name": "Circle of steps", "group": "diagrams", "secs": 7, "say": "Steps in a ring that begin again.", "when": "something repeats, such as a routine",
+   "art": {"say": "Circle of steps", "size": [1000, 1000], "behind": {"tone": "ground", "much": 1},
+     "data": {"steps": [{"name": "Record", "icon": "player-record"}, {"name": "Edit", "icon": "scissors"}, {"name": "Share", "icon": "send"}, {"name": "Listen", "icon": "messages"}]},
+     "parts": [
+     {"id": "ring", "kind": "oval", "x": 170, "y": 170, "w": 660, "h": 660, "line": "line", "thick": 8, "come": {"how": "draw", "at": 0.1, "secs": 1.6}},
+     {"id": "runner", "kind": "group", "x": 170, "y": 170, "w": 660, "h": 660, "turn": "t * 60", "come": {"how": "fade", "at": 1.7}, "parts": [
+       {"id": "light", "kind": "oval", "x": 316, "y": -14, "w": 28, "h": 28, "fill": "accent", "glow": 1}]},
+     {"id": "step", "kind": "group", "x": 400, "y": 400, "w": 200, "h": 200, "many": {"data": "steps", "lay": "ring", "far": 330}, "come": {"how": "pop", "at": 0.3, "secs": 0.6, "each": 0.35}, "parts": [
+       {"id": "disc", "kind": "oval", "x": 10, "y": 10, "w": 180, "h": 180, "fill": "card", "line": "line", "thick": 2, "shade": 0.7},
+       {"id": "icon", "kind": "icon", "icon": "row", "x": 64, "y": 40, "w": 72, "fill": "accent", "thick": 5.5},
+       {"id": "name", "kind": "words", "text": "{name}", "x": 20, "y": 118, "w": 160, "h": 44, "size": 34, "weight": 660, "side": "middle"}]},
+     {"id": "middle", "kind": "words", "text": "Every week", "x": 320, "y": 420, "w": 360, "h": 160, "size": 64, "weight": 760, "side": "middle", "come": {"how": "fade", "at": 1.6}}]}},
+
+  {"key": "compare", "name": "Comparison", "group": "diagrams", "secs": 7, "say": "A table with ticks and crosses for two things.", "when": "one thing does what the other does not",
+   "art": {"say": "Comparison", "size": [1400, 900], "behind": {"tone": "ground", "much": 1},
+     "data": {"rows": [["Zooms by itself", 1, 0], ["Writes captions", 1, 0], ["Works without an account", 1, 0], ["Records the screen", 1, 1]]},
+     "parts": [
+     {"id": "pillar", "kind": "box", "x": 780, "y": 0, "w": 300, "h": 900, "round": 34, "fill": "accent/0.16", "line": "accent", "thick": 3, "come": {"how": "fade", "at": 0.2, "secs": 0.6}},
+     {"id": "one", "kind": "words", "text": "TCursor", "x": 790, "y": 30, "w": 280, "h": 110, "size": 52, "weight": 760, "side": "middle", "come": {"how": "fade", "at": 0.2}},
+     {"id": "other", "kind": "words", "text": "Others", "x": 1100, "y": 30, "w": 280, "h": 110, "size": 52, "weight": 620, "fill": "quiet", "side": "middle", "come": {"how": "fade", "at": 0.35}},
+     {"id": "row", "kind": "group", "x": 0, "y": 160, "w": 1400, "h": "700 / n", "many": {"data": "rows", "lay": "down", "gap": 0}, "come": {"how": "fade", "at": 0.5, "secs": 0.4, "each": 0.35}, "parts": [
+       {"id": "rule", "kind": "box", "x": 0, "y": 0, "w": 1400, "h": 2, "fill": "line"},
+       {"id": "what", "kind": "words", "text": "{name}", "x": 0, "y": 0, "w": 750, "h": "700 / n", "size": 46, "weight": 600, "side": "left"},
+       {"id": "yes", "kind": "icon", "icon": "circle-check-filled", "x": 888, "y": "350 / n - 42", "w": 84, "fill": "good", "alpha": "v", "scale": "spring((t - 0.7 - i * 0.35) * 1.5)"},
+       {"id": "no", "kind": "icon", "icon": "x", "x": 888, "y": "350 / n - 42", "w": 84, "fill": "rest", "thick": 8, "alpha": "1 - v"},
+       {"id": "yes2", "kind": "icon", "icon": "circle-check-filled", "x": 1198, "y": "350 / n - 42", "w": 84, "fill": "rest", "alpha": "v2"},
+       {"id": "no2", "kind": "icon", "icon": "x", "x": 1198, "y": "350 / n - 42", "w": 84, "fill": "rest", "thick": 8, "alpha": "1 - v2"}]}]}},
+
+  {"key": "layers", "name": "Layers", "group": "diagrams", "secs": 7, "say": "Plates that lie over each other in the room.", "when": "something is built of layers, such as an app or a picture",
+   "art": {"say": "Layers", "size": [1500, 900], "behind": {"tone": "ground", "much": 1},
+     "data": {"plates": [{"name": "Your recording", "tone": "fourth"}, {"name": "Zooms", "tone": "second"}, {"name": "Words", "tone": "accent"}]},
+     "parts": [
+     {"id": "plate", "kind": "group", "x": 60, "y": 420, "w": 900, "h": 420, "many": {"data": "plates", "lay": "still"}, "come": {"how": "down", "at": 0.2, "secs": 0.8, "each": 0.5, "far": 160}, "parts": [
+       {"id": "sheet", "kind": "path", "d": "M450 0 L880 190 Q900 200 880 210 L470 400 Q450 410 430 400 L20 210 Q0 200 20 190 L430 0 Q450 -10 470 0 Z", "y": "-i * 170 * clamp((t - 1.6) * 1.4)", "fill": "row", "line": "#ffffff/0.35", "thick": 3, "shade": 0.8},
+       {"id": "wire", "kind": "line", "points": [[890, 200], [1010, 200]], "y": "-i * 170 * clamp((t - 1.6) * 1.4)", "line": "quiet", "thick": 3, "draw": "clamp((t - 2.4 - i * 0.2) * 3)"},
+       {"id": "name", "kind": "words", "text": "{name}", "x": 1030, "y": "200 - i * 170 * clamp((t - 1.6) * 1.4)", "size": 52, "weight": 680, "side": "left", "alpha": "clamp((t - 2.6 - i * 0.2) * 3)"}]}]}},
+
+  {"key": "hub", "name": "One in the middle", "group": "diagrams", "secs": 7, "say": "One thing in the middle and what it is connected to.", "when": "many things come together in one place",
+   "art": {"say": "One in the middle", "size": [1400, 900], "behind": {"tone": "ground", "much": 1}, "parts": [
+     {"id": "l1", "kind": "link", "from": "core", "to": "n1", "bend": "curve", "line": "rest", "thick": 4, "dash": [14, 12], "come": {"how": "draw", "at": 0.7, "secs": 0.7}},
+     {"id": "l2", "kind": "link", "from": "core", "to": "n2", "bend": "curve", "line": "rest", "thick": 4, "dash": [14, 12], "come": {"how": "draw", "at": 0.85, "secs": 0.7}},
+     {"id": "l3", "kind": "link", "from": "core", "to": "n3", "bend": "curve", "line": "rest", "thick": 4, "dash": [14, 12], "come": {"how": "draw", "at": 1, "secs": 0.7}},
+     {"id": "l4", "kind": "link", "from": "core", "to": "n4", "bend": "curve", "line": "rest", "thick": 4, "dash": [14, 12], "come": {"how": "draw", "at": 1.15, "secs": 0.7}},
+     {"id": "core", "kind": "group", "x": 550, "y": 300, "w": 300, "h": 300, "come": {"how": "pop", "at": 0.1, "secs": 0.7}, "parts": [
+       {"id": "core-disc", "kind": "oval", "w": 300, "h": 300, "fill": "accent", "shade": 0.8, "glow": 0.35},
+       {"id": "core-name", "kind": "words", "text": "Your video", "x": 30, "y": 70, "w": 240, "h": 160, "size": 54, "weight": 760, "fill": "#ffffff", "side": "middle"}]},
+     {"id": "n1", "kind": "group", "x": 20, "y": 90, "w": 320, "h": 150, "come": {"how": "pop", "at": 1.2, "secs": 0.5}, "parts": [
+       {"id": "n1-card", "kind": "box", "w": 320, "h": 150, "round": 28, "fill": "card", "line": "line", "thick": 1.5, "shade": 0.5}, {"id": "n1-name", "kind": "words", "text": "Screen", "x": 20, "y": 20, "w": 280, "h": 110, "size": 44, "weight": 640, "side": "middle"}]},
+     {"id": "n2", "kind": "group", "x": 1060, "y": 90, "w": 320, "h": 150, "come": {"how": "pop", "at": 1.35, "secs": 0.5}, "parts": [
+       {"id": "n2-card", "kind": "box", "w": 320, "h": 150, "round": 28, "fill": "card", "line": "line", "thick": 1.5, "shade": 0.5}, {"id": "n2-name", "kind": "words", "text": "Camera", "x": 20, "y": 20, "w": 280, "h": 110, "size": 44, "weight": 640, "side": "middle"}]},
+     {"id": "n3", "kind": "group", "x": 20, "y": 660, "w": 320, "h": 150, "come": {"how": "pop", "at": 1.5, "secs": 0.5}, "parts": [
+       {"id": "n3-card", "kind": "box", "w": 320, "h": 150, "round": 28, "fill": "card", "line": "line", "thick": 1.5, "shade": 0.5}, {"id": "n3-name", "kind": "words", "text": "Voice", "x": 20, "y": 20, "w": 280, "h": 110, "size": 44, "weight": 640, "side": "middle"}]},
+     {"id": "n4", "kind": "group", "x": 1060, "y": 660, "w": 320, "h": 150, "come": {"how": "pop", "at": 1.65, "secs": 0.5}, "parts": [
+       {"id": "n4-card", "kind": "box", "w": 320, "h": 150, "round": 28, "fill": "card", "line": "line", "thick": 1.5, "shade": 0.5}, {"id": "n4-name", "kind": "words", "text": "Music", "x": 20, "y": 20, "w": 280, "h": 110, "size": 44, "weight": 640, "side": "middle"}]}]}},
+
+  {"key": "venn", "name": "Two circles", "group": "diagrams", "secs": 6, "say": "Two circles that overlap, with what they share.", "when": "two things have something in common",
+   "art": {"say": "Two circles", "size": [1500, 900], "behind": {"tone": "ground", "much": 1}, "parts": [
+     {"id": "left", "kind": "oval", "x": [[0, 0], [1.4, 200, "smooth"]], "y": 60, "w": 780, "h": 780, "fill": "accent/0.72", "come": {"how": "fade", "secs": 0.5}},
+     {"id": "right", "kind": "oval", "x": [[0, 720], [1.4, 520, "smooth"]], "y": 60, "w": 780, "h": 780, "fill": "fourth/0.72", "come": {"how": "fade", "secs": 0.5}},
+     {"id": "one", "kind": "words", "text": "Fast", "x": 230, "y": 370, "w": 280, "h": 160, "size": 62, "weight": 760, "fill": "#ffffff", "side": "middle", "come": {"how": "fade", "at": 1.2}},
+     {"id": "two", "kind": "words", "text": "Good", "x": 990, "y": 370, "w": 280, "h": 160, "size": 62, "weight": 760, "fill": "#ffffff", "side": "middle", "come": {"how": "fade", "at": 1.2}},
+     {"id": "both", "kind": "words", "text": "What we make", "x": 560, "y": 340, "w": 380, "h": 220, "size": 70, "weight": 820, "fill": "#ffffff", "side": "middle", "come": {"how": "pop", "at": 1.7, "secs": 0.6}}]}},
+
+  {"key": "quote", "name": "Quote", "group": "diagrams", "secs": 6, "say": "What somebody said, large, with who it was.", "when": "a sentence of a person carries the message",
+   "art": {"say": "Quote", "size": [1500, 860], "style": "paper", "behind": {"tone": "ground", "much": 1}, "parts": [
+     {"id": "mark", "kind": "words", "text": "\u201c", "x": 0, "y": 40, "w": 260, "h": 260, "size": 420, "weight": 800, "fill": "accent", "side": "left", "come": {"how": "up", "secs": 0.7, "far": 50}},
+     {"id": "words", "kind": "words", "text": "I pressed record, and the video was finished before my coffee was.", "x": 0, "y": 230, "w": 1500, "h": 380, "size": 96, "weight": 620, "side": "left", "come": {"how": "up", "at": 0.25, "secs": 0.8, "far": 40}},
+     {"id": "rule", "kind": "line", "points": [[0, 700], [120, 700]], "line": "accent", "thick": 6, "come": {"how": "draw", "at": 0.9, "secs": 0.5}},
+     {"id": "who", "kind": "words", "text": "Mira, teacher", "x": 150, "y": 665, "w": 1200, "h": 70, "size": 44, "weight": 560, "fill": "quiet", "side": "left", "come": {"how": "fade", "at": 1.1}}]}},
+
+  {"key": "pyramid", "name": "Pyramid", "group": "diagrams", "secs": 6, "say": "Levels that lie on each other and get narrower.", "when": "the lower part carries the upper one",
+   "art": {"say": "Pyramid", "size": [1500, 880], "behind": {"tone": "ground", "much": 1},
+     "data": {"levels": [["A clear picture", 1], ["A good story", 2], ["Style", 3]]},
+     "parts": [
+     {"id": "level", "kind": "group", "x": 0, "y": 600, "w": 1500, "h": 250, "many": {"data": "levels", "lay": "still"}, "come": {"how": "up", "at": 0.2, "secs": 0.6, "each": 0.5, "far": 60}, "parts": [
+       {"id": "stone", "kind": "box", "x": "150 * i", "y": "-280 * i", "w": "1500 - 300 * i", "h": 250, "round": 30, "fill": "accent", "alpha": "1 - i * 0.24"},
+       {"id": "name", "kind": "words", "text": "{name}", "x": "150 * i + 40", "y": "-280 * i", "w": "1420 - 300 * i", "h": 250, "size": 72, "weight": 740, "fill": "#ffffff", "side": "middle"}]}]}}
+]

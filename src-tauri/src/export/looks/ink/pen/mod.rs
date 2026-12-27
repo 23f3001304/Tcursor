@@ -1,4 +1,6 @@
+mod drawn;
 pub mod own;
+pub mod page;
 pub mod paint;
 pub mod shapes;
 pub mod turn;
@@ -6,13 +8,14 @@ pub mod write;
 
 use super::atlas::{sheet, Cell, Key};
 use crate::edit::stand::Stand;
-use crate::export::looks::core::space::Mat;
 use bytemuck::{Pod, Zeroable};
 use own::Own;
+use page::OPEN;
+pub use page::{Clip, Page};
 use paint::{colour_in_one, two_in_one, Paint};
 use std::collections::HashMap;
 use std::sync::Arc;
-use turn::{after, flat, put, undo, Turn, STILL};
+use turn::{after, flat, put, Turn, STILL};
 use write::Emoji;
 
 // One drawn thing for the graphics card, as `ink.wgsl` reads it: thirteen vec4 per instance. The
@@ -42,56 +45,11 @@ impl Atlas {
     }
 }
 
-// The sheet that words are drawn on. It is 1080 high, or 1080 wide when the video is upright.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Page {
-    pub size: [f32; 2],
-    pub k: f32,
-    // From window units to the page, for what points at something in the window.
-    pub on_window: Mat,
-}
-
-impl Page {
-    pub fn of(out: [f32; 2], on_window: Mat) -> Page {
-        let k = out[0].min(out[1]) / 1080.0;
-        Page {
-            size: [out[0] / k, out[1] / k],
-            k,
-            on_window,
-        }
-    }
-}
-
 pub struct Ink {
     pub quads: Vec<Quad>,
     pub atlas: Arc<Atlas>,
     pub own: Option<Arc<Own>>,
 }
-
-// Only what lies in this rounded box is drawn. `to` leads from the page into the box, with 0, 0 in its middle.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Clip {
-    pub to: Turn,
-    pub half: [f32; 2],
-    pub round: f32,
-}
-
-impl Clip {
-    pub fn of(at: &Turn, [x0, y0, x1, y1]: [f32; 4], round: f32) -> Clip {
-        let mid = flat([1.0, 0.0, 0.0, 1.0, (x0 + x1) / 2.0, (y0 + y1) / 2.0]);
-        Clip {
-            to: undo(&after(at, &mid)),
-            half: [(x1 - x0).max(0.0) / 2.0, (y1 - y0).max(0.0) / 2.0],
-            round,
-        }
-    }
-}
-
-const OPEN: Clip = Clip {
-    to: STILL,
-    half: [1e6, 1e6],
-    round: 0.0,
-};
 
 // How a shape is filled: from `inner` to `outer` units outside its edge, softened by `soft`.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -216,6 +174,11 @@ impl Pen {
         self.shift(-mid[0], -mid[1]);
     }
 
+    // How many things are drawn so far.
+    pub fn many(&self) -> usize {
+        self.quads.len()
+    }
+
     pub fn shift(&mut self, x: f32, y: f32) {
         self.at = after(&self.at, &flat([1.0, 0.0, 0.0, 1.0, x, y]));
     }
@@ -237,6 +200,32 @@ impl Pen {
     // From here on only what lies in this box is drawn. It takes the place of an earlier one.
     pub fn within(&mut self, on: [f32; 4], round: f32) {
         self.clip = Some(Clip::of(&self.at, on, round));
+    }
+
+    // From here on only what lies in this box too is drawn. Boxes that lean against each other cannot both be
+    // kept: then the earlier one stays and the answer is no.
+    pub fn also(&mut self, on: [f32; 4], round: f32) -> bool {
+        let Some(c) = self.clip else {
+            self.within(on, round);
+            return true;
+        };
+        let m = after(&c.to, &self.at);
+        let leans = m[1].abs() + m[2].abs() > 1e-3 * (m[0].abs() + m[3].abs());
+        if leans || m[6].abs() + m[7].abs() > 1e-7 || m[0] <= 0.0 || m[3] <= 0.0 {
+            return false;
+        }
+        let [x, y] = [0, 1].map(|i| {
+            let (k, e) = (m[i * 3], m[4 + i]);
+            [(-c.half[i] - e) / k, (c.half[i] - e) / k]
+        });
+        let both = [
+            on[0].max(x[0]),
+            on[1].max(y[0]),
+            on[2].min(x[1]),
+            on[3].min(y[1]),
+        ];
+        self.within(both, if both == on { round } else { c.round / m[0] });
+        true
     }
 
     fn quad(&mut self, kind: f32, at: [f32; 4], more: [f32; 4], round: f32, e: Edge, p: Paint) {

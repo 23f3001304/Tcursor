@@ -1,4 +1,5 @@
 use super::*;
+use crate::edit::art::{self, Art};
 use crate::edit::made::{self, Made};
 use crate::edit::words::{self, Words};
 use serde_json::Value;
@@ -24,6 +25,23 @@ fn every_example_works_as_it_is_written() {
     for v in all {
         let m = made::patched(&Made::default(), &v).unwrap_or_else(|e| panic!("{v}: {e}"));
         assert!(!m.parts.is_empty() && !m.name.is_empty());
+    }
+}
+
+#[test]
+fn every_drawing_in_the_guide_can_be_drawn() {
+    for about in ["graphics", "charts", "drawing"] {
+        let all = examples(about);
+        assert!(all.len() > 1, "{about}");
+        for v in all {
+            let a =
+                art::patched(&Art::default(), &v).unwrap_or_else(|e| panic!("{about}: {v}: {e}"));
+            assert!(!a.parts.is_empty() && !a.say.is_empty(), "{about}: {v}");
+        }
+    }
+    let text = part("graphics").unwrap();
+    for g in art::ready::graphics::graphics() {
+        assert!(text.contains(&g.key), "{}", g.key);
     }
 }
 

@@ -1,5 +1,5 @@
 //! Deleting what TCursor remembers, for somebody who asked for that while uninstalling: settings,
-//! the list of recent projects, downloaded speech models, added cursor sets and the saved API key.
+//! the list of recent projects, downloaded speech models, added cursor sets, pictures added for graphics and the saved API key.
 
 use std::path::PathBuf;
 use windows::core::{HSTRING, PCWSTR};

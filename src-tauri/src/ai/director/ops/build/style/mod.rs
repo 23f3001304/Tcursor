@@ -123,10 +123,13 @@ pub fn style(a: &Args, f: &Facts) -> Ops {
     if let Some(p) = part("ground", GROUND)? {
         out.insert("background".into(), ground(&p)?);
     }
-    let mut look = Map::new();
+    let (mut look, mut light) = (Map::new(), Map::new());
     if let Some(p) = part("window", WINDOW)? {
         let w = named(&p, &[("room", "pad"), ("corner", "screen_radius")]);
-        look.extend(LAYOUTS.map(|l| (l.to_string(), w.clone().into())));
+        if !w.is_empty() {
+            look.extend(LAYOUTS.map(|l| (l.to_string(), w.clone().into())));
+        }
+        light.extend(p.raw("light").map(|v| ("window".to_string(), v)));
     }
     if let Some(p) = part("webcam", WEBCAM)? {
         f.webcam()?;
@@ -143,6 +146,10 @@ pub fn style(a: &Args, f: &Facts) -> Ops {
             .as_object_mut()
             .into_iter()
             .for_each(|s| s.extend(w.clone()));
+        light.extend(p.raw("light").map(|v| ("camera".to_string(), v)));
+    }
+    if !light.is_empty() {
+        out.insert("light".into(), light.into());
     }
     if !look.is_empty() {
         out.insert("appearance".into(), look.into());

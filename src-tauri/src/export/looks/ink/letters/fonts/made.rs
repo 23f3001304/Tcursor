@@ -1,6 +1,7 @@
 use super::colr::layers;
 use super::cut::Cut;
 use super::letter::ink;
+use super::pictured::PICTURED;
 use super::{file, Glyph, EMOJI};
 use ab_glyph::GlyphId;
 use std::collections::HashMap;
@@ -110,7 +111,7 @@ impl Glyph {
 
     // Whether it has colours of its own.
     pub fn coloured(&self) -> bool {
-        self.file == PICTURE
+        self.file == PICTURE || self.file == PICTURED
     }
 
     pub fn parts(&self) -> Arc<[Part]> {

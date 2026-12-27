@@ -1,5 +1,6 @@
 use super::clicks::Click;
 use super::live::Live;
+use super::spoken::spoken;
 use crate::edit::captions::Caption;
 use crate::export::coordmap::to_panel;
 use crate::export::looks::catalog::Place;
@@ -35,6 +36,8 @@ pub struct Moment<'a> {
     pub screen: (u32, u32),
     pub clicks: &'a [Click],
     pub captions: &'a [Caption],
+    // How much of the height captions take at the top and at the bottom.
+    pub lines: [f32; 2],
     pub webcam: bool,
 }
 
@@ -78,6 +81,7 @@ pub struct Told<'a> {
     rect: Option<[f32; 4]>,
     parts: Vec<[f32; 4]>,
     words: Vec<Spoken>,
+    lines: [f32; 2],
     // Which of the frame's stills are its own: the first one, and how many.
     pub stills: [usize; 2],
 }
@@ -112,6 +116,7 @@ impl<'a> Told<'a> {
             rect: look.rect.map(|r| m.part_of(&units, r)),
             parts: look.parts.iter().map(|&r| m.part_of(&units, r)).collect(),
             words: spoken(m.captions, from, live.len),
+            lines: m.lines,
             stills: [0, 0],
             units,
         };
@@ -166,6 +171,7 @@ impl<'a> Told<'a> {
     pub fn now(&self) -> Now<'_> {
         Now {
             c: self.clock,
+            open: self.live.open,
             s: self.live.look.strength,
             o: self.o,
             win: self.units.win,
@@ -178,7 +184,14 @@ impl<'a> Told<'a> {
             rect: self.rect,
             parts: &self.parts,
             words: &self.words,
+            // INVARIANT: the same all through a block, or what makes room for them would jump.
+            lines: if self.words.is_empty() {
+                [0.0; 2]
+            } else {
+                self.lines
+            },
             free: self.live.look.words.as_deref(),
+            art: self.live.look.art.as_deref(),
         }
     }
 
@@ -257,35 +270,6 @@ fn room(m: &Moment, u: &Units) -> [f32; 4] {
     let far = [m.out.0 as f32, m.out.1 as f32];
     let (a, b) = (u.from_px([0.0, 0.0]), u.from_px(far));
     [a[0], a[1], b[0], b[1]]
-}
-
-// What is said during the block, word by word, in seconds from its start.
-fn spoken(captions: &[Caption], from: f32, len: f32) -> Vec<Spoken> {
-    let secs = |ms: u32| ms as f32 / 1000.0 - from;
-    let of = |c: &Caption| -> Vec<Spoken> {
-        if !c.words.is_empty() {
-            let own = c.words.iter().map(|w| Spoken {
-                text: w.text.trim().to_string(),
-                from: secs(w.start_ms),
-                to: secs(w.end_ms),
-            });
-            return own.collect();
-        }
-        let words: Vec<&str> = c.text.split_whitespace().collect();
-        let (a, each) = (
-            secs(c.start_ms),
-            (c.end_ms.saturating_sub(c.start_ms)) as f32,
-        );
-        let each = each / 1000.0 / words.len().max(1) as f32;
-        let even = words.iter().enumerate().map(|(i, w)| Spoken {
-            text: w.to_string(),
-            from: a + each * i as f32,
-            to: a + each * (i + 1) as f32,
-        });
-        even.collect()
-    };
-    let on = |c: &&Caption| secs(c.end_ms) > 0.0 && secs(c.start_ms) < len;
-    captions.iter().filter(on).flat_map(of).collect()
 }
 
 #[cfg(test)]

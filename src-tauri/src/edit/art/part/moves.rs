@@ -1,0 +1,65 @@
+use crate::edit::art::usual;
+use crate::edit::words::motion::Ease;
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum How {
+    None,
+    #[default]
+    Fade,
+    Up,
+    Down,
+    Left,
+    Right,
+    Grow,
+    Pop,
+    // Its lines are drawn, its bars rise, its words count.
+    Draw,
+    // It is uncovered from the left to the right, or out of its lower edge.
+    Wipe,
+    Rise,
+    Spin,
+    Flip,
+    Soft,
+}
+
+// How a part comes in or leaves. `at` is when it sets off: seconds after the start, or before the end for
+// leaving. With `each` the parts inside of it, or its copies, follow one another by so many seconds.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct Move {
+    pub how: How,
+    pub at: f32,
+    pub secs: f32,
+    #[serde(skip_serializing_if = "usual")]
+    pub ease: Option<Ease>,
+    #[serde(skip_serializing_if = "usual")]
+    pub each: f32,
+    // How far it comes from, in units of the sheet.
+    #[serde(skip_serializing_if = "usual")]
+    pub far: Option<f32>,
+}
+
+impl Default for Move {
+    fn default() -> Self {
+        Move {
+            how: How::Fade,
+            at: 0.0,
+            secs: 0.5,
+            ease: None,
+            each: 0.0,
+            far: None,
+        }
+    }
+}
+
+impl Move {
+    pub fn tidy(&mut self) {
+        let within = |v: f32, hi: f32| if v.is_finite() { v.clamp(0.0, hi) } else { 0.0 };
+        self.at = within(self.at, 600.0);
+        self.secs = within(self.secs, 60.0);
+        self.each = within(self.each, 10.0);
+        self.far = self.far.filter(|v| v.is_finite());
+    }
+}

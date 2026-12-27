@@ -3,6 +3,7 @@ pub mod stills;
 
 use super::{FramePose, FrameRenderer, Shot};
 use crate::edit::look::Look;
+use crate::export::fx::caption::captionlayout;
 use crate::export::fx::fx_state::FxState;
 use crate::export::gpu::frame::Still;
 use crate::export::looks::plan::clicks::{on_output, Click};
@@ -162,6 +163,7 @@ impl FrameRenderer {
             screen: (self.sw, self.sh),
             clicks: &self.looks.clicks,
             captions: &self.captions,
+            lines: captionlayout::room(&self.settings.captions),
             webcam: webcam && pose.scene.camera.alpha > 0.001,
         };
         let plan = plan(&moment, &self.looks.list, before)?;

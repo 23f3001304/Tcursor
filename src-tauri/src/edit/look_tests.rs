@@ -38,6 +38,7 @@ fn everything_that_was_changed_comes_back() {
         stills: vec![1, 2],
         words: None,
         made: None,
+        art: None,
         stand: Default::default(),
         layer: 4,
     };

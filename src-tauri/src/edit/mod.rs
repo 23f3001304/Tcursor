@@ -1,3 +1,4 @@
+pub mod art;
 pub mod auto_zooms;
 pub mod cammove;
 pub mod captions;

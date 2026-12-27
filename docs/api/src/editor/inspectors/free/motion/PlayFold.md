@@ -8,7 +8,7 @@ The fold for formulas that move the letters.
 export function PlayFold(p: FreeProps): JSX.Element
 ```
 
-Up to four sets, each for its own letters and by letter, word or line.
+Up to twelve sets, each for its own letters and by letter, word or line.
 
 ### Used by
 

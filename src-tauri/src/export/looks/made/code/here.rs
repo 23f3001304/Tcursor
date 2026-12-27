@@ -3,7 +3,7 @@ use crate::edit::made::names::{EVERY, ON_SHEET, SEEN};
 use crate::edit::made::parts::Stage;
 use crate::edit::made::Made;
 
-const WINDOW: [&str; 3] = ["wx", "wy", "edge"];
+const WINDOW: [&str; 4] = ["wx", "wy", "edge", "win_edge"];
 
 fn names(all: &[String]) -> Vec<&str> {
     all.iter().map(String::as_str).collect()

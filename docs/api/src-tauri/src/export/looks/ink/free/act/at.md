@@ -146,10 +146,18 @@ pub const WIDTH: usize = 17;
 
 Added to the font width.
 
+## ROOM
+
+```rust
+pub const ROOM: usize = 18;
+```
+
+How much of its place in the line it takes.
+
 ## SLOT
 
 ```rust
-pub const SLOT: usize = 18;
+pub const SLOT: usize = 19;
 ```
 
 Whether the letter is cut off outside its own place, so it can slide out of nothing.
@@ -157,7 +165,7 @@ Whether the letter is cut off outside its own place, so it can slide out of noth
 ## THERE
 
 ```rust
-pub const THERE: usize = 19;
+pub const THERE: usize = 20;
 ```
 
 How far it is there at all. Plates use it to grow and shrink with the letters.
@@ -165,7 +173,7 @@ How far it is there at all. Plates use it to grow and shrink with the letters.
 ## PIVOT
 
 ```rust
-pub const PIVOT: usize = 20;
+pub const PIVOT: usize = 21;
 ```
 
 The point it turns around, two numbers in halves of its own size.
@@ -173,7 +181,7 @@ The point it turns around, two numbers in halves of its own size.
 ## TONE
 
 ```rust
-pub const TONE: usize = 22;
+pub const TONE: usize = 23;
 ```
 
 A colour of its own, four numbers.
@@ -181,7 +189,7 @@ A colour of its own, four numbers.
 ## COUNT
 
 ```rust
-const COUNT: usize = 26;
+const COUNT: usize = 27;
 ```
 
 The length of a pose.

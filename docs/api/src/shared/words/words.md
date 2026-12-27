@@ -39,7 +39,13 @@ For the look and for the movement, each.
 ## MAX_PLAYS
 
 ```ts
-export const MAX_PLAYS = 4
+export const MAX_PLAYS = 12
+```
+
+## MAX_MARKS
+
+```ts
+export const MAX_MARKS = 8
 ```
 
 ## MAX_ECHOES
@@ -62,43 +68,11 @@ export const MAX_FORMULA = 600
 
 Letters in one formula.
 
-## REST
-
-```ts
-export const REST: Pose
-```
-
-A letter where it belongs, as it is.
-
-## STEP
-
-```ts
-export const STEP: Step
-```
-
-A step before anything is set.
-
-## WAVE
-
-```ts
-export const WAVE: Wave
-```
-
-A loop before anything is set.
-
 ## FINISH
 
 ```ts
 export const FINISH: Finish
 ```
-
-## PLAY
-
-```ts
-export const PLAY: Play
-```
-
-A set of formulas for the movement, all empty.
 
 ## STUFF
 
@@ -122,7 +96,7 @@ A text with nothing changed.
 export function whole(w: Words | undefined): WholeWords
 ```
 
-Fills in what a project left out, down to each step, loop and finish.
+Fills in what a project left out, down to each step, loop, shape and finish.
 
 ### Behaviours
 

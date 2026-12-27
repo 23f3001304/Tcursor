@@ -96,7 +96,11 @@ fn text_card(kind: &str, key: &str) -> Option<Card> {
     Some(Card {
         of: Of::Own(own(FREE_TEXT, None, Some(words))),
         secs,
-        best: if kind == "motion" { moving } else { secs * 0.5 },
+        best: if kind == "motion" {
+            moving
+        } else {
+            secs * r.best.unwrap_or(0.5)
+        },
         click: false,
     })
 }

@@ -72,7 +72,7 @@ The same with numbers that were changed before.
 fn made(&mut self, t: &Told, all: &Shared, role: Role)
 ```
 
-Adds one step for each part of a written effect, in order: a mesh for sheets (`made glass` when seen through) or a pixel pass. Pixel parts are left out inside another shape. In a change-over only the first part gets both clips.
+Adds one step for each part of a written effect, in order: a mesh for sheets (`made glass` when seen through) or a pixel pass. A part that shows the letters or asks for them gets their picture (`Drawn.words`, `Drawn.asks`). Pixel parts are left out inside another shape. In a change-over only the first part gets both clips.
 
 ## Draft::write
 

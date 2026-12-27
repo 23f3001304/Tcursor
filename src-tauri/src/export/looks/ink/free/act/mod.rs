@@ -18,7 +18,7 @@ pub const KINDS: usize = 4;
 // Where a letter is, and the word, the line and the text it belongs to: by `By`.
 pub type Four = [At; KINDS];
 
-fn place(b: &Bit, by: By, i: usize) -> usize {
+pub fn place(b: &Bit, by: By, i: usize) -> usize {
     match by {
         By::Letter => i,
         By::Word => b.word,
@@ -27,7 +27,14 @@ fn place(b: &Bit, by: By, i: usize) -> usize {
     }
 }
 
-fn takes(who: &Who, b: &Bit, nth: usize, first_word: usize) -> bool {
+// What is said, without its signs and in small letters, so that words can be told apart by it.
+pub fn plain(word: &str) -> String {
+    let letters = word.chars().filter(|c| c.is_alphanumeric());
+    letters.flat_map(char::to_lowercase).collect()
+}
+
+// Whether letter `b` takes part, whose group is the one with this number.
+pub fn takes(who: &Who, b: &Bit, nth: usize, first_word: usize, said: &[String]) -> bool {
     match who {
         Who::Part(Part::All) => true,
         Who::Part(Part::Accent) => b.accent,
@@ -35,6 +42,9 @@ fn takes(who: &Who, b: &Bit, nth: usize, first_word: usize) -> bool {
         Who::Part(Part::Odd) => nth % 2 == 1,
         Who::Part(Part::Even) => nth % 2 == 0,
         Who::Words(all) => all.contains(&((b.word + first_word) as u32)),
+        Who::Says(all) => said
+            .get(b.word)
+            .is_some_and(|s| all.iter().any(|w| plain(w) == *s)),
     }
 }
 
@@ -70,8 +80,10 @@ pub struct Score<'a> {
     pub hand: Hand,
     first: Vec<Four>,
     places: Vec<[usize; KINDS]>,
-    // Whether the weight or the width of any letter ever changes.
+    // Whether the weight or the width of any letter ever changes, and whether its room does.
     pub recuts: bool,
+    pub rooms: bool,
+    pub first_word: usize,
     // When all of it has come in, and when it begins to leave.
     pub come: f32,
     pub go: f32,
@@ -100,6 +112,13 @@ fn recuts(w: &Words) -> bool {
         || w.play.iter().any(written)
 }
 
+fn rooms(w: &Words) -> bool {
+    let mut poses = std::iter::once(&w.from).chain(w.steps.iter().map(|s| &s.to));
+    poses.any(|p| p.room != 1.0)
+        || w.waves.iter().any(|v| v.what == What::Room)
+        || w.play.iter().any(|p| !p.room.trim().is_empty())
+}
+
 impl<'a> Score<'a> {
     pub fn of(w: &'a Words, set: &Set, len: f32, first_word: usize) -> Score<'a> {
         let [come, go] = needs(w);
@@ -112,6 +131,7 @@ impl<'a> Score<'a> {
         }
         steps.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         let bits = || set.bits.iter().enumerate();
+        let said = &set.said[..];
         let count = |by: By| bits().map(|(i, b)| place(b, by, i) + 1).max().unwrap_or(0);
         let moves: Vec<Move> = steps
             .into_iter()
@@ -120,7 +140,7 @@ impl<'a> Score<'a> {
                 let mut many = 0;
                 let own = bits().map(|(i, b)| {
                     let at = place(b, s.by, i);
-                    if !takes(&s.who, b, at, first_word) {
+                    if !takes(&s.who, b, at, first_word, said) {
                         return None;
                     }
                     let i = seen[at].get_or_insert_with(|| {
@@ -153,7 +173,7 @@ impl<'a> Score<'a> {
                 .waves
                 .iter()
                 .map(|v| {
-                    let on = |(i, b)| takes(&v.who, b, place(b, v.by, i), first_word);
+                    let on = |(i, b)| takes(&v.who, b, place(b, v.by, i), first_word, said);
                     (v, bits().map(on).collect())
                 })
                 .collect(),
@@ -162,7 +182,7 @@ impl<'a> Score<'a> {
                 .iter()
                 .map(|p| {
                     let place: Vec<usize> = bits().map(|(i, b)| place(b, p.by, i)).collect();
-                    let on = |(i, b)| takes(&p.who, b, place[i], first_word);
+                    let on = |(i, b)| takes(&p.who, b, place[i], first_word, said);
                     Playing::of(
                         p,
                         set,
@@ -176,6 +196,8 @@ impl<'a> Score<'a> {
             first: Vec::new(),
             places: Vec::new(),
             recuts: recuts(w),
+            rooms: rooms(w),
+            first_word,
             moves,
             len,
         };

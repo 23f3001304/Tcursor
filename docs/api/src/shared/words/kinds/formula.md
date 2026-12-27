@@ -40,6 +40,14 @@ export const OF_PLAY: readonly Said[]
 
 For moving letters.
 
+## OF_MARK
+
+```ts
+export const OF_MARK: readonly Said[]
+```
+
+For the shapes that go with the words.
+
 ## FUNCTIONS
 
 ```ts

@@ -1,4 +1,5 @@
 use super::ink::Over;
+use super::marks::MARK;
 use super::motion::{Around, By, Who};
 use super::{usual, Words};
 use crate::export::looks::core::formula::Formula;
@@ -138,20 +139,25 @@ pub struct Play {
     pub weight: String,
     #[serde(skip_serializing_if = "usual")]
     pub width: String,
+    #[serde(skip_serializing_if = "usual")]
+    pub room: String,
 }
 
 // `t` are the seconds since the text began, `left` those until it ends, `len` both. `i` of `n` is the part's
 // number and `k` the same from 0 to 1, `r` its own chance. `x`, `y` is where it rests, in letter heights
 // from the middle of the text; `mx`, `my` where the pointer is and `cx`, `cy` where the last click was,
-// seen from the part; `click` are the seconds since then.
-pub const PLAY: [&str; 16] = [
+// seen from the part; `click` are the seconds since then. `pw` is how wide the part is, `j` of `jn` a letter's
+// number in its word, `aw`, `ah` the size of the whole text, `pic_w`, `pic_h` that of the picture. `win_x`, `win_y`
+// is the middle of the window, seen from the middle of the text, `win_w`, `win_h` its size, and `eye` how far the
+// one who looks is away.
+pub const PLAY: [&str; 28] = [
     "t", "left", "len", "i", "n", "k", "r", "x", "y", "word", "line", "mx", "my", "click", "cx",
-    "cy",
+    "cy", "pw", "j", "jn", "aw", "ah", "pic_w", "pic_h", "win_x", "win_y", "win_w", "win_h", "eye",
 ];
 
 impl Play {
     // INVARIANT: in the order of the numbers in `ink/free/act/at.rs`.
-    pub fn formulas(&self) -> [(&'static str, &str); 18] {
+    pub fn formulas(&self) -> [(&'static str, &str); 19] {
         [
             ("x", &self.x),
             ("y", &self.y),
@@ -171,6 +177,7 @@ impl Play {
             ("wrong", &self.wrong),
             ("weight", &self.weight),
             ("width", &self.width),
+            ("room", &self.room),
         ]
     }
 }
@@ -204,9 +211,15 @@ pub struct Air {
 }
 
 // `x`, `y` in letter heights from the middle of the text, `u`, `v` from 0 to 1 across the picture. `p` is how
-// much of the text has come in; `on` is 1 on a letter, and `near` falls from 1 to 0 around the letters.
-pub const WARP: [&str; 8] = ["x", "y", "u", "v", "t", "left", "len", "p"];
-pub const AIR: [&str; 10] = ["x", "y", "u", "v", "t", "left", "len", "p", "on", "near"];
+// much of the text has come in; `mx`, `my` is where the pointer is and `cx`, `cy` where the last click was, seen
+// from the middle of the text, `click` the seconds since then. `on` is 1 on a letter, and `near` falls from 1 to 0
+// around the letters.
+pub const WARP: [&str; 13] = [
+    "x", "y", "u", "v", "t", "left", "len", "p", "mx", "my", "cx", "cy", "click",
+];
+pub const AIR: [&str; 15] = [
+    "x", "y", "u", "v", "t", "left", "len", "p", "mx", "my", "cx", "cy", "click", "on", "near",
+];
 
 // Copies of the whole text, each a little farther on: in letter heights, and with `lag` seconds behind.
 // `both` puts them on two sides, `fade` is how much weaker each one is than the one before.
@@ -254,6 +267,9 @@ pub fn check(w: &Words) -> Result<(), String> {
     }
     for p in &w.play {
         read("play", &p.formulas(), &PLAY)?;
+    }
+    for m in &w.marks {
+        read("marks", &m.formulas(), &MARK)?;
     }
     read("warp", &[("x", &w.warp.x), ("y", &w.warp.y)], &WARP)?;
     let air = [("tone", w.air.tone.as_str()), ("much", w.air.much.as_str())];

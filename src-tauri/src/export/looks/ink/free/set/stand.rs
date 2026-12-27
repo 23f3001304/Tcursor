@@ -81,6 +81,8 @@ impl Set {
                     block: first + run,
                     mid: block.mid(&on),
                     wide: x1 - x0,
+                    takes: x1 - x0,
+                    aside: 0.0,
                     size,
                     word,
                     line: s.row,

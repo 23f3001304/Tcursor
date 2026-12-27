@@ -15,6 +15,7 @@ import {
   wholeMade,
 } from "./made";
 import { LOOKING, MADE_FUNCTIONS, PIXEL_NAMES, SHEET_NAMES } from "./names";
+import { TEXT_GROUPS } from "../words/recipes";
 import { madeOf, madeStill, READY, READY_GROUPS, readyFor, readyOf } from "./recipes";
 import type { Made } from "./types";
 
@@ -57,7 +58,8 @@ describe("the ready-made effects", () => {
 
   it("are offered in place of one of their own kind", () => {
     const groups = (look: string) => new Set(readyFor({ look }).map((r) => r.group));
-    expect([...groups("free-text")]).toEqual(["type"]);
+    const onText = ["type", ...TEXT_GROUPS.map((g) => g.key)];
+    expect(onText).toEqual(expect.arrayContaining([...groups("free-text")]));
     expect([...groups("made-cut")]).toEqual(["changes"]);
     expect(groups("made-space").has("changes")).toBe(false);
     expect(groups("made-space").has("type")).toBe(false);

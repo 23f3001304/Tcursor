@@ -1,6 +1,6 @@
 use super::{flag, functions, shows};
 use crate::edit::made::check::ReadPart;
-use crate::edit::made::parts::{Beyond, Pixels};
+use crate::edit::made::parts::{for_words, Beyond, Pixels};
 use crate::edit::made::{Made, On};
 
 pub fn pixels(m: &Made, nth: usize, p: &Pixels, read: &ReadPart) -> String {
@@ -15,7 +15,7 @@ pub fn pixels(m: &Made, nth: usize, p: &Pixels, read: &ReadPart) -> String {
     };
     let show = if two || p.words { "1.0" } else { shows(read) };
     // Words are seen as far as there is ink. A formula that asks for the ink says itself where they are.
-    let asks = !p.show.trim().is_empty() && (p.show.contains("word(") || p.with.contains("word("));
+    let asks = !p.show.trim().is_empty() && (for_words(&p.show) || for_words(&p.with));
     let own_ink = p.words && (asks || read.shown_by_ink());
     let mut out = functions(
         read,
@@ -54,5 +54,5 @@ pub fn pixels(m: &Made, nth: usize, p: &Pixels, read: &ReadPart) -> String {
         has(&["smear_x", "smear_y", "blur", "split_x", "split_y"]),
     );
     out += &flag("HIGH", has(&["high"]));
-    out + include_str!("pixels.wgsl")
+    out + include_str!("pixels.wgsl") + include_str!("ink.wgsl")
 }

@@ -21,10 +21,12 @@ Name, function, and the fewest and most values it takes. Some have two names (`a
 ## PICTURE
 
 ```rust
-pub const PICTURE: [(&str, Fun, usize, usize); 6] = ..;
+pub const PICTURE: [(&str, Fun, usize, usize); 10] = ..;
 ```
 
-The functions that read a picture at a place: `red`, `green`, `blue`, `lum`, `word` (how much of a letter is there) and `next` (brightness of the next clip). A third value averages over a circle of that size. Only `Formula::seeing` accepts them.
+The functions that read a picture at a place: `red`, `green`, `blue`, `lum`, `word` (how much of a letter is there) and `next` (brightness of the next clip). A third value averages over a circle of that size.
+
+Four more ask how the letters lie around a place: `ink_edge(x, y, far)` is the distance to their edge, negative inside and at most `far`; `ink_soft(x, y, wide)` how much of them lies around it; `ink_most(x, y, ax, ay)` and `ink_mean(x, y, ax, ay)` the most and the average on the way to a second point. Only `Formula::seeing` accepts them.
 
 ## Fun::looks
 

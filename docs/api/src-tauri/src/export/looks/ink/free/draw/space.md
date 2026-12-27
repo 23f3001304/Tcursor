@@ -5,7 +5,7 @@ Moves, turns and sizes in space, seen by an eye in front of the page. x goes rig
 ## EYE
 
 ```rust
-const EYE: f32 = 1150.0;
+pub const EYE: f32 = 1150.0;
 ```
 
 The distance of the eye from the page, in page units.

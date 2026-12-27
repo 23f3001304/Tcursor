@@ -22,14 +22,16 @@ pub const WRONG: usize = 15;
 // What is added to the weight and the width of the letters.
 pub const WEIGHT: usize = 16;
 pub const WIDTH: usize = 17;
+// How much of its place in the line it takes.
+pub const ROOM: usize = 18;
 // How much the line's own slot hides of it, and how far it is there at all.
-pub const SLOT: usize = 18;
-pub const THERE: usize = 19;
+pub const SLOT: usize = 19;
+pub const THERE: usize = 20;
 // The point it turns around, in halves of its own size.
-pub const PIVOT: usize = 20;
+pub const PIVOT: usize = 21;
 // A colour of its own and how much of it.
-pub const TONE: usize = 22;
-const COUNT: usize = 26;
+pub const TONE: usize = 23;
+const COUNT: usize = 27;
 
 // The first ones are distances and turns: what chance changes.
 const FREE: usize = 8;
@@ -45,6 +47,7 @@ pub const REST: At = {
     v[TALL] = 1.0;
     v[ALPHA] = 1.0;
     v[THERE] = 1.0;
+    v[ROOM] = 1.0;
     At(v)
 };
 
@@ -76,6 +79,7 @@ impl At {
         v[SIZE..=TALL].copy_from_slice(&[p.size, p.wide, p.tall]);
         v[ALPHA..=WIDTH]
             .copy_from_slice(&[p.alpha, p.blur, p.bold, p.dust, p.wrong, p.weight, p.width]);
+        v[ROOM] = p.room;
         v[SLOT] = p.slot as u8 as f32;
         v[THERE] = !hidden(p) as u8 as f32;
         v[PIVOT..PIVOT + 2].copy_from_slice(&pivot(around));
@@ -90,7 +94,7 @@ impl At {
         let q = p.clamp(0.0, 1.0);
         let mut v: [f32; COUNT] = std::array::from_fn(|i| {
             let p = match i {
-                0..=TALL | BOLD | WEIGHT | WIDTH => p,
+                0..=TALL | BOLD | WEIGHT | WIDTH | ROOM => p,
                 _ => q,
             };
             mix(self.0[i], to.0[i], p)
@@ -101,7 +105,7 @@ impl At {
                 v[i] = (self.0[i] * a + to.0[i] * b) / (a + b);
             }
         }
-        for i in SIZE..=TALL {
+        for i in (SIZE..=TALL).chain([ROOM]) {
             v[i] = v[i].max(0.0);
         }
         At(v)

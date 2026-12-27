@@ -16,4 +16,4 @@ What is really on the sheets. During a change-over there is no window or still o
 pub fn sheets(m: &Made, nth: usize, s: &Sheets, read: &ReadPart) -> String
 ```
 
-The key functions with their defaults, the constants `OF`, `UNDER`, `CELLS`, `WRAP`, `SOFT` and `SPACE`, and `sheets.wgsl`. The number of `OF` is read back by `made::reads_window`.
+The key functions with their defaults, the constants `OF`, `UNDER`, `CELLS`, `WRAP`, `SOFT` and `SPACE`, `sheets.wgsl` and `ink.wgsl`. The number of `OF` is read back by `made::reads_window`.

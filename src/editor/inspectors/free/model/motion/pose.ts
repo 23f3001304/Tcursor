@@ -43,6 +43,7 @@ export const POSE_FIELDS: readonly PoseField[] = [
   field("apart", "Apart", "letters", -1, 3, 0.4),
   field("dust", "Dust", "share", 0, 1, 1),
   field("wrong", "Wrong letters", "share", 0, 1, 1),
+  field("room", "Room it takes", "share", 0, 2, 0),
   field("chance", "By chance", "share", 0, 1, 0.5),
 ];
 
@@ -90,6 +91,7 @@ const GOES: Words = {
   blur: same("blurs"),
   dust: same("turns to dust"),
   wrong: same("loses its letters"),
+  room: size("takes more room", "lets the line close up"),
   bold: sign("gets thick", "gets thin"),
   weight: sign("gets heavy", "gets light"),
   width: sign("gets wide", "gets tight"),
@@ -109,6 +111,7 @@ const COMES: Words = {
   blur: same("gets sharp"),
   dust: same("gathers from dust"),
   wrong: same("finds its letters"),
+  room: size("lets the line close up", "makes room for itself"),
   bold: sign("gets thinner", "gets thicker"),
   weight: sign("gets lighter", "gets heavier"),
   width: sign("draws in", "widens"),
@@ -158,6 +161,7 @@ export const UNIT_OF: Record<What, Unit> = {
   alpha: "share",
   blur: "share",
   bold: "share",
+  room: "share",
   weight: "weight",
   width: "width",
 };

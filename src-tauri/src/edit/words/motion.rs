@@ -44,6 +44,9 @@ pub struct Pose {
     // How far the letters move away from the middle of the text, in letter heights per letter.
     #[serde(skip_serializing_if = "usual")]
     pub apart: f32,
+    // How much of its place in the line a letter takes: with 0 its neighbours close up.
+    #[serde(skip_serializing_if = "one")]
+    pub room: f32,
     // Eaten away in grains, from 0 to 1.
     #[serde(skip_serializing_if = "usual")]
     pub dust: f32,
@@ -79,6 +82,7 @@ impl Default for Pose {
             weight: 0.0,
             width: 0.0,
             apart: 0.0,
+            room: 1.0,
             dust: 0.0,
             wrong: 0.0,
             tone: None,
@@ -136,12 +140,14 @@ pub enum Part {
     Even,
 }
 
-// Who a step or a wave is for: a kind of words, or words by their number, the first one being 0.
+// Who a step or a wave is for: a kind of words, words by their number, the first one being 0, or those that say
+// one of these, whatever stands around them.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(untagged)]
 pub enum Who {
     Part(Part),
     Words(Vec<u32>),
+    Says(Vec<String>),
 }
 
 impl Default for Who {
@@ -223,6 +229,7 @@ pub enum What {
     Apart,
     Weight,
     Width,
+    Room,
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]

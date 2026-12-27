@@ -33,3 +33,19 @@ pub type Given<'a> = (&'static str, &'a str, Stage);
 ```
 
 A formula with the key it has in a part.
+
+## for_words
+
+```rust
+pub fn for_words(formula: &str) -> bool
+```
+
+Whether a formula looks at the letters of the text the effect is on (`word(…)` or one of the `ink_…` functions).
+
+## Part::asks_for_words
+
+```rust
+pub fn asks_for_words(&self) -> bool
+```
+
+Whether any formula of the part does. Such a part gets the picture of the letters, also when it does not show them itself.

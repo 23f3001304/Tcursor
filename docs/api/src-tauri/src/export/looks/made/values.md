@@ -13,7 +13,7 @@ The most colours of an effect that are passed to the shader.
 ## SHEET
 
 ```rust
-const SHEET: usize = 13;
+const SHEET: usize = 14;
 ```
 
 Where the rows about sheets start, counted from the point rows.
@@ -100,7 +100,7 @@ Writes the rows of a sheets part: size, corner, count, light and shade, rotation
 pub fn numbers(u: &mut U, t: &Told, m: &Made, nth: usize, d: &Drawn, eye: Eye)
 ```
 
-Fills `u` for part `nth`: tones, the `EVERY` values, up to 8 knob values and, for sheets, the sheet rows.
+Fills `u` for part `nth`: tones, the `EVERY` values, up to 8 knob values and, for sheets, the sheet rows. A part with the words takes their opacity and brightness. One that only looks at them, such as their shadow or their light, takes the opacity. All others take neither.
 
 ## in_middle
 

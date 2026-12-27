@@ -1,0 +1,1765 @@
+[
+ {
+  "key": "messages",
+  "name": "Messages",
+  "group": "interface",
+  "secs": 5,
+  "best": 0.55,
+  "say": "Two people write to each other, one bubble after the other.",
+  "words": {
+   "text": "Is it ready?\nAlmost there\nShipped!",
+   "face": {
+    "weight": 560,
+    "width": 100,
+    "size": 0.085,
+    "leap": 1.95
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "dark": 0.45,
+    "soft": 0.35
+   },
+   "spot": {
+    "wide": 0.7
+   },
+   "from": {
+    "alpha": 0
+   },
+   "steps": [
+    {
+     "at": 0.1,
+     "secs": 0.16,
+     "spread": 1.7,
+     "by": "line",
+     "who": "even",
+     "ease": "out"
+    },
+    {
+     "at": 0.1,
+     "secs": 0.16,
+     "spread": 1.7,
+     "by": "line",
+     "who": "odd",
+     "ease": "out",
+     "to": {
+      "tone": "#ffffff"
+     }
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "line",
+     "x": "(mod(i, 2) * 2 - 1) * (aw - pw + 3) / 2",
+     "size": "q = t - 0.1 - k * 1.7; 0.7 + 0.3 * spring(q / 0.55)",
+     "y": "q = t - 0.1 - k * 1.7; 0.5 * (1 - spring(q / 0.55))"
+    }
+   ],
+   "marks": [
+    {
+     "by": "line",
+     "who": "even",
+     "tones": [
+      "#ece7dd"
+     ],
+     "wide": "w + 1.3",
+     "high": "1.62",
+     "round": "0.81",
+     "shadow": 0.35
+    },
+    {
+     "by": "line",
+     "who": "odd",
+     "tones": [
+      "#1f6fe0"
+     ],
+     "wide": "w + 1.3",
+     "high": "1.62",
+     "round": "0.81",
+     "shadow": 0.35
+    }
+   ]
+  }
+ },
+ {
+  "key": "prompt",
+  "name": "Prompt box",
+  "group": "interface",
+  "secs": 5,
+  "best": 0.75,
+  "say": "A box to write in grows with the words, then its button is pressed.",
+  "words": {
+   "text": "Make a short film\nabout our new app",
+   "face": {
+    "weight": 460,
+    "width": 100,
+    "size": 0.085,
+    "leap": 1.45,
+    "side": "left"
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "dark": 0.45,
+    "soft": 0.35
+   },
+   "spot": {
+    "wide": 0.8
+   },
+   "from": {
+    "alpha": 0
+   },
+   "steps": [
+    {
+     "at": 0.45,
+     "secs": 0.01,
+     "spread": 1.9,
+     "ease": "ticks",
+     "to": {
+      "alpha": 1
+     }
+    },
+    {
+     "end": true,
+     "secs": 0.35,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0,
+      "y": -1.2
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "all",
+     "y": "0.35 * (1 - out(t / 0.4))",
+     "size": "1 - 0.03 * pulse(t, 3.15, 0.2)"
+    }
+   ],
+   "marks": [
+    {
+     "tones": [
+      "#fffdf8"
+     ],
+     "wide": "w + 3.2",
+     "high": "max(rows, 1) * 1.45 + 1.3",
+     "y": "(max(rows, 1) - round(h / 1.45)) * 0.725 + 0.12",
+     "round": "0.85",
+     "shadow": 1,
+     "alpha": "out(t / 0.35) * step(0.001, left) * smoothstep(0, 0.3, left)"
+    },
+    {
+     "tones": [
+      "#c9c2b4",
+      "#e8432e"
+     ],
+     "shape": "ring",
+     "x": "w / 2 + 0.85",
+     "y": "(max(rows, 1) - 1) * 1.45 - (round(h / 1.45) - 1) * 0.725 + 0.25",
+     "wide": "1.05 - 0.14 * pulse(t, 3.1, 0.16)",
+     "high": "1.05 - 0.14 * pulse(t, 3.1, 0.16)",
+     "tone": "smoothstep(0, 0.3, p)",
+     "alpha": "out(t / 0.35) * smoothstep(0, 0.3, left)"
+    },
+    {
+     "tones": [
+      "#fffdf8"
+     ],
+     "shape": "arrow",
+     "x": "w / 2 + 0.85",
+     "y": "(max(rows, 1) - 1) * 1.45 - (round(h / 1.45) - 1) * 0.725 + 0.25",
+     "wide": "0.46",
+     "turn": "0 - 90",
+     "rim": "0.095",
+     "alpha": "out(t / 0.35) * smoothstep(0, 0.3, left)"
+    },
+    {
+     "tones": [
+      "#e8432e"
+     ],
+     "x": "tip_x + 0.1",
+     "y": "tip_y",
+     "wide": "0.07",
+     "high": "1.05",
+     "round": "0.035",
+     "alpha": "step(0.45, fract(0.3 - t * 1.1) + step(0.01, p) * step(p, 0.99)) * step(0.2, t) * step(t, 3.1)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "answer",
+  "name": "Answer comes in",
+  "group": "interface",
+  "secs": 4.5,
+  "best": 0.5,
+  "say": "Words flow in like an answer that is being thought of, a dot runs ahead of them.",
+  "words": {
+   "text": "Your plan is ready.\nI moved two meetings\nand kept Friday free.",
+   "face": {
+    "weight": 480,
+    "width": 100,
+    "size": 0.1,
+    "leap": 1.4,
+    "side": "left"
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "tone": "#171513",
+    "much": 0.94
+   },
+   "spot": {
+    "wide": 0.84
+   },
+   "from": {
+    "alpha": 0,
+    "blur": 0.12
+   },
+   "steps": [
+    {
+     "at": 0.25,
+     "secs": 0.45,
+     "spread": 1.9,
+     "by": "word",
+     "ease": "out"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "marks": [
+    {
+     "tones": [
+      "#f7c59f"
+     ],
+     "shape": "ring",
+     "front": true,
+     "x": "tip_x + 0.42",
+     "y": "tip_y",
+     "wide": "0.44 + 0.07 * sin(t * 9)",
+     "high": "0.44 + 0.07 * sin(t * 9)",
+     "alpha": "smoothstep(0, 0.2, t) * smoothstep(1, 0.97, p)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "palette",
+  "name": "Found in the list",
+  "group": "interface",
+  "secs": 4.5,
+  "best": 0.6,
+  "say": "A bar runs down a list and stops at the line that is meant.",
+  "words": {
+   "text": "Export video\nExport *captions*\nExport sound",
+   "face": {
+    "weight": 520,
+    "width": 100,
+    "size": 0.095,
+    "leap": 1.7,
+    "side": "left"
+   },
+   "ink": {
+    "tones": [
+     "#5d564c"
+    ],
+    "shadow": 0
+   },
+   "accent": {
+    "tones": [
+     "#17130f"
+    ],
+    "weight": 640
+   },
+   "behind": {
+    "dark": 0.45,
+    "soft": 0.35
+   },
+   "spot": {
+    "wide": 0.7
+   },
+   "from": {
+    "alpha": 0
+   },
+   "steps": [
+    {
+     "at": 0.12,
+     "secs": 0.25,
+     "spread": 0.18,
+     "by": "line",
+     "ease": "out",
+     "to": {
+      "alpha": 1
+     }
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "all",
+     "size": "0.96 + 0.04 * out(t / 0.3) - 0.02 * pulse(t, 2.05, 0.15)"
+    }
+   ],
+   "marks": [
+    {
+     "tones": [
+      "#fbf8f1"
+     ],
+     "wide": "w + 2",
+     "high": "h + 1.2",
+     "round": "0.5",
+     "shadow": 1,
+     "alpha": "out(t / 0.25) * smoothstep(0, 0.3, left)"
+    },
+    {
+     "by": "line",
+     "who": "accent",
+     "tones": [
+      "#d6e264"
+     ],
+     "x": "(aw - w) / 2",
+     "y": "(1 - snap((t - 0.85) / 0.28) * 2 + snap((t - 1.3) / 0.28)) * 1.7 * -1",
+     "wide": "aw + 1.2",
+     "high": "1.45",
+     "round": "0.3",
+     "alpha": "smoothstep(0.35, 0.5, t) * smoothstep(0, 0.3, left)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "retype",
+  "name": "Better word",
+  "group": "interface",
+  "secs": 4.5,
+  "best": 0.5,
+  "say": "The word before the last one is selected and typed over.",
+  "words": {
+   "text": "Made for teams *everyone*",
+   "face": {
+    "weight": 700,
+    "width": 106,
+    "size": 0.138,
+    "space": -0.02
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "accent": {
+    "tones": [
+     "#d6e264"
+    ]
+   },
+   "behind": {
+    "dark": 0.6,
+    "soft": 0.35
+   },
+   "spot": {
+    "wide": 0.97
+   },
+   "from": {
+    "alpha": 0,
+    "y": 0.2
+   },
+   "steps": [
+    {
+     "secs": 0.4,
+     "spread": 0.15,
+     "by": "word",
+     "ease": "out"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "word",
+     "room": "old = step(abs(i - n + 2), 0.5); 1 - old * step(1.7, t)",
+     "alpha": "old = step(abs(i - n + 2), 0.5); 1 - old * step(1.7, t)"
+    },
+    {
+     "by": "letter",
+     "who": "accent",
+     "room": "step(1.85 + j * 0.075, t)",
+     "alpha": "step(1.85 + j * 0.075, t)"
+    }
+   ],
+   "marks": [
+    {
+     "by": "word",
+     "tones": [
+      "#3f7fe0"
+     ],
+     "alpha": "step(abs(i - n + 2), 0.5) * step(1.05, t) * step(t, 1.69) * 0.75",
+     "wide": "(w + 0.06) * out((t - 1.05) / 0.25)",
+     "x": "0 - (w + 0.06) * (1 - out((t - 1.05) / 0.25)) / 2",
+     "high": "1.12"
+    },
+    {
+     "tones": [
+      "#d6e264"
+     ],
+     "x": "tip_x + 0.07",
+     "y": "tip_y",
+     "wide": "0.055",
+     "high": "1.02",
+     "alpha": "step(1.7, t) * step(0.4, fract(t * 1.2 + step(t, 2.6) * 0.5) + step(t, 2.55)) * smoothstep(0, 0.2, left)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "resized",
+  "name": "Pulled larger",
+  "group": "interface",
+  "secs": 4,
+  "best": 0.36,
+  "say": "A hand takes the corner of the frame and pulls the words larger.",
+  "words": {
+   "text": "Make it *yours*",
+   "face": {
+    "weight": 760,
+    "width": 108,
+    "size": 0.19,
+    "space": -0.02
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "dark": 0.6,
+    "soft": 0.35
+   },
+   "spot": {
+    "wide": 0.92
+   },
+   "from": {
+    "alpha": 0
+   },
+   "steps": [
+    {
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "out"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "all",
+     "size": "0.52 + 0.48 * snap((t - 0.75) / 0.75)"
+    }
+   ],
+   "marks": [
+    {
+     "tones": [
+      "#4d9dff"
+     ],
+     "wide": "w + 0.5",
+     "high": "h + 0.4",
+     "rim": "0.022",
+     "alpha": "smoothstep(0.25, 0.4, t) * smoothstep(1.95, 1.8, t)"
+    },
+    {
+     "tones": [
+      "#ffffff"
+     ],
+     "shape": "box",
+     "x": "(w / 2 + 0.25) * -1",
+     "y": "(h / 2 + 0.2) * -1",
+     "wide": "0.13",
+     "high": "0.13",
+     "round": "0.02",
+     "shadow": 0.5,
+     "front": true,
+     "alpha": "smoothstep(0.25, 0.4, t) * smoothstep(1.95, 1.8, t)"
+    },
+    {
+     "tones": [
+      "#ffffff"
+     ],
+     "shape": "box",
+     "x": "(w / 2 + 0.25)",
+     "y": "(h / 2 + 0.2) * -1",
+     "wide": "0.13",
+     "high": "0.13",
+     "round": "0.02",
+     "shadow": 0.5,
+     "front": true,
+     "alpha": "smoothstep(0.25, 0.4, t) * smoothstep(1.95, 1.8, t)"
+    },
+    {
+     "tones": [
+      "#ffffff"
+     ],
+     "shape": "box",
+     "x": "(w / 2 + 0.25) * -1",
+     "y": "(h / 2 + 0.2)",
+     "wide": "0.13",
+     "high": "0.13",
+     "round": "0.02",
+     "shadow": 0.5,
+     "front": true,
+     "alpha": "smoothstep(0.25, 0.4, t) * smoothstep(1.95, 1.8, t)"
+    },
+    {
+     "tones": [
+      "#ffffff"
+     ],
+     "shape": "box",
+     "x": "(w / 2 + 0.25)",
+     "y": "(h / 2 + 0.2)",
+     "wide": "0.13",
+     "high": "0.13",
+     "round": "0.02",
+     "shadow": 0.5,
+     "front": true,
+     "alpha": "smoothstep(0.25, 0.4, t) * smoothstep(1.95, 1.8, t)"
+    },
+    {
+     "tones": [
+      "#17130f",
+      "#ffffff"
+     ],
+     "shape": "hand",
+     "front": true,
+     "x": "w / 2 + 0.25 + 1.6 * (1 - out((t - 0.1) / 0.5)) + 1.2 * into((t - 1.7) / 0.6)",
+     "y": "h / 2 + 0.2 + 1.2 * (1 - out((t - 0.1) / 0.5)) + 1 * into((t - 1.7) / 0.6)",
+     "high": "0.62 / (0.52 + 0.48 * snap((t - 0.75) / 0.75))",
+     "alpha": "smoothstep(0.1, 0.25, t) * smoothstep(2.2, 2, t)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "toasts",
+  "name": "Notes pile up",
+  "group": "interface",
+  "secs": 4.5,
+  "best": 0.55,
+  "say": "Small notes slide in, each one pushes the others up.",
+  "words": {
+   "text": "Saved to your files\nMara has joined\nReady to share",
+   "face": {
+    "weight": 560,
+    "width": 100,
+    "size": 0.08,
+    "leap": 2.2,
+    "side": "left"
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "dark": 0.45,
+    "soft": 0.35
+   },
+   "spot": {
+    "wide": 0.7
+   },
+   "from": {
+    "alpha": 0
+   },
+   "steps": [
+    {
+     "at": 0.15,
+     "secs": 0.2,
+     "spread": 1.3,
+     "by": "line",
+     "ease": "out",
+     "to": {
+      "alpha": 1
+     }
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "line",
+     "y": "a = (t - 0.15) / 0.65; (n - 1 - i) * 2.2 - (spring(clamp(a - 1, 0, 1)) + spring(clamp(a - 2, 0, 1))) * 2.2 * 0 - 2.2 * (max(spring(clamp((t - 0.15 - 0.65 * (i + 1)) / 0.5, 0, 1)), 0) * step(i + 0.5, n - 1) + spring(clamp((t - 0.15 - 0.65 * (i + 2)) / 0.5, 0, 1)) * step(i + 1.5, n - 1)) + 1.4 * (1 - out((t - 0.15 - 0.65 * i) / 0.45))",
+     "size": "0.9 + 0.1 * out((t - 0.15 - 0.65 * i) / 0.4)"
+    }
+   ],
+   "marks": [
+    {
+     "by": "line",
+     "tones": [
+      "#fffdf8"
+     ],
+     "x": "(aw - w) / 2 - 0.45",
+     "wide": "aw + 2.5",
+     "high": "1.9",
+     "round": "0.55",
+     "shadow": 0.7
+    },
+    {
+     "by": "line",
+     "tones": [
+      "#3aa76d",
+      "#f0a63c",
+      "#e8432e"
+     ],
+     "tone": "mod(i, 3) / 2",
+     "shape": "ring",
+     "x": "0 - w / 2 - 0.85",
+     "wide": "0.62",
+     "high": "0.62"
+    }
+   ]
+  }
+ },
+ {
+  "key": "diff",
+  "name": "Changed line",
+  "group": "interface",
+  "secs": 4.5,
+  "best": 0.6,
+  "say": "One line of code is taken out, the better one is typed below it.",
+  "words": {
+   "text": "wait(3000)\nawait ready()",
+   "face": {
+    "font": "typewriter",
+    "weight": 560,
+    "size": 0.13,
+    "leap": 1.6,
+    "side": "left"
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "tone": "#12161a",
+    "much": 0.96
+   },
+   "spot": {
+    "wide": 0.7
+   },
+   "from": {
+    "alpha": 0
+   },
+   "steps": [
+    {
+     "at": 0.1,
+     "secs": 0.25,
+     "spread": 0,
+     "by": "line",
+     "who": "even",
+     "ease": "out",
+     "to": {
+      "alpha": 1
+     }
+    },
+    {
+     "at": 1.35,
+     "secs": 0.01,
+     "spread": 0.8,
+     "who": "all",
+     "ease": "ticks",
+     "to": {
+      "alpha": 1
+     }
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "line",
+     "who": "even",
+     "alpha": "1 - 0.55 * smoothstep(0.8, 1.1, t)"
+    }
+   ],
+   "marks": [
+    {
+     "by": "line",
+     "who": "even",
+     "tones": [
+      "#7c2b26"
+     ],
+     "wide": "aw + 1.6",
+     "x": "(aw - w) / 2",
+     "high": "1.42",
+     "round": "0.12",
+     "alpha": "smoothstep(0.75, 0.95, t) * 0.75 * smoothstep(0, 0.3, left)"
+    },
+    {
+     "by": "line",
+     "who": "even",
+     "tones": [
+      "#ff8d80"
+     ],
+     "shape": "line",
+     "wide": "w + 0.3",
+     "rim": "0.06",
+     "part": "snap((t - 0.8) / 0.4)",
+     "front": true,
+     "alpha": "smoothstep(0, 0.3, left)"
+    },
+    {
+     "by": "line",
+     "who": "odd",
+     "tones": [
+      "#1f5a3a"
+     ],
+     "wide": "(aw + 1.6)",
+     "x": "(aw - w) / 2",
+     "high": "1.42 * out((t - 1.15) / 0.3)",
+     "round": "0.12",
+     "alpha": "step(1.15, t) * smoothstep(0, 0.3, left)"
+    },
+    {
+     "by": "line",
+     "who": "odd",
+     "tones": [
+      "#a6f0b8"
+     ],
+     "x": "tip_x + 0.12",
+     "wide": "0.1",
+     "high": "1.1",
+     "alpha": "step(1.3, t) * step(0.4, fract(t * 1.2) + step(t, 2.3)) * smoothstep(0, 0.2, left)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "thinking",
+  "name": "Thinking",
+  "group": "interface",
+  "secs": 4,
+  "best": 0.2,
+  "say": "A light runs through quiet letters again and again while something is being worked out.",
+  "words": {
+   "text": "Thinking it through",
+   "face": {
+    "weight": 560,
+    "width": 102,
+    "size": 0.15,
+    "space": -0.01
+   },
+   "ink": {
+    "tones": [
+     "#7d776d",
+     "#ffffff"
+    ],
+    "shadow": 0,
+    "stuff": {
+     "tone": "a = fract(t * 0.55) * 1.7 - 0.35; exp(-pow((u - a) * 5.5, 2))"
+    }
+   },
+   "behind": {
+    "tone": "#171513",
+    "much": 0.94
+   },
+   "spot": {
+    "wide": 0.78
+   },
+   "from": {
+    "alpha": 0,
+    "blur": 0.2
+   },
+   "steps": [
+    {
+     "secs": 0.4,
+     "spread": 0.2,
+     "by": "word",
+     "ease": "out"
+    },
+    {
+     "end": true,
+     "secs": 0.35,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "marks": [
+    {
+     "tones": [
+      "#f7c59f"
+     ],
+     "shape": "ring",
+     "x": "0 - w / 2 - 0.75",
+     "wide": "0.34 + 0.12 * sin(t * 6)",
+     "high": "0.34 + 0.12 * sin(t * 6)"
+    },
+    {
+     "tones": [
+      "#f7c59f"
+     ],
+     "shape": "ring",
+     "x": "0 - w / 2 - 0.75",
+     "wide": "0.4 + fract(t * 0.955) * 0.7",
+     "high": "0.4 + fract(t * 0.955) * 0.7",
+     "rim": "0.04",
+     "alpha": "(1 - fract(t * 0.955)) * 0.7 * p * smoothstep(0, 0.3, left)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "finished-for-you",
+  "name": "Finished for you",
+  "group": "interface",
+  "secs": 4,
+  "best": 0.42,
+  "say": "The rest of the sentence is offered in grey, then it is taken.",
+  "words": {
+   "text": "See you *at the pier at six*",
+   "face": {
+    "weight": 560,
+    "width": 102,
+    "size": 0.125,
+    "space": -0.01
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "accent": {
+    "weight": 560,
+    "width": 102
+   },
+   "behind": {
+    "tone": "#171513",
+    "much": 0.94
+   },
+   "spot": {
+    "wide": 0.96
+   },
+   "from": {
+    "alpha": 0
+   },
+   "steps": [
+    {
+     "at": 0.15,
+     "secs": 0.01,
+     "spread": 0.9,
+     "ease": "ticks",
+     "who": "rest",
+     "to": {
+      "alpha": 1
+     }
+    },
+    {
+     "at": 1.2,
+     "secs": 0.25,
+     "spread": 0,
+     "by": "word",
+     "who": "accent",
+     "ease": "out",
+     "to": {
+      "alpha": 0.32
+     }
+    },
+    {
+     "at": 2.1,
+     "secs": 0.12,
+     "spread": 0.22,
+     "who": "accent",
+     "ease": "out",
+     "to": {
+      "alpha": 1
+     }
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "pill",
+  "name": "Pill opens",
+  "group": "interface",
+  "secs": 4,
+  "best": 0.5,
+  "say": "A dot opens into a pill with the words in it and closes again.",
+  "words": {
+   "text": "3 new swims",
+   "face": {
+    "weight": 620,
+    "width": 102,
+    "size": 0.13,
+    "space": -0.01
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.62
+   },
+   "steps": [],
+   "play": [
+    {
+     "by": "all",
+     "alpha": "smoothstep(0.35, 0.6, t) * smoothstep(0.35, 0.6, left)",
+     "x": "0.32",
+     "blur": "0.12 * (1 - smoothstep(0.35, 0.7, t))"
+    }
+   ],
+   "marks": [
+    {
+     "tones": [
+      "#d6e264"
+     ],
+     "high": "(h + 0.99) * out(t / 0.22) * out(left / 0.18)",
+     "wide": "mix(1.75 * out(t / 0.22) * out(left / 0.18), w + 2.7, min(spring((t - 0.25) / 0.6), snap((left - 0.15) / 0.45) * 1.2))",
+     "round": "0.875",
+     "shadow": 0.8,
+     "holds": true,
+     "alpha": "step(0.01, t) * step(0.01, left)"
+    },
+    {
+     "tones": [
+      "#17130f"
+     ],
+     "shape": "ring",
+     "x": "0 - (mix(1.75, w + 2.7, min(spring((t - 0.25) / 0.6), snap((left - 0.15) / 0.45) * 1.2)) / 2 - 0.875)",
+     "wide": "0.5 * out((t - 0.08) / 0.2) * out(left / 0.14)",
+     "high": "0.5 * out((t - 0.08) / 0.2) * out(left / 0.14)",
+     "alpha": "step(0.08, t)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "keys",
+  "name": "Pressed keys",
+  "group": "interface",
+  "secs": 3.5,
+  "best": 0.38,
+  "say": "Every word is a key that is pressed down in turn.",
+  "words": {
+   "text": "Ctrl K",
+   "face": {
+    "weight": 620,
+    "width": 102,
+    "size": 0.16,
+    "space": 0,
+    "leap": 2.15
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "dark": 0.45,
+    "soft": 0.35
+   },
+   "spot": {
+    "wide": 0.62
+   },
+   "from": {
+    "alpha": 0,
+    "y": 0.6
+   },
+   "steps": [
+    {
+     "secs": 0.4,
+     "spread": 0.12,
+     "by": "word",
+     "ease": "over"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "word",
+     "x": "(j - (jn - 1) / 2) * 1.05",
+     "y": "a = t - 0.9 - i * 0.22; 0.15 * (smoothstep(0, 0.07, a) - smoothstep(0.75 - i * 0.22, 0.95 - i * 0.22, a))"
+    }
+   ],
+   "marks": [
+    {
+     "by": "word",
+     "tones": [
+      "#a9a294"
+     ],
+     "wide": "max(w + 0.95, 1.8)",
+     "high": "1.8",
+     "y": "a = t - 0.9 - i * 0.22; 0.2 - 0.15 * (smoothstep(0, 0.07, a) - smoothstep(0.75 - i * 0.22, 0.95 - i * 0.22, a))",
+     "round": "0.36",
+     "shadow": 1
+    },
+    {
+     "by": "word",
+     "tones": [
+      "#fffdf8",
+      "#d6e264"
+     ],
+     "tone": "a = t - 0.9 - i * 0.22; smoothstep(0, 0.07, a) - smoothstep(0.75 - i * 0.22, 1.1 - i * 0.22, a)",
+     "wide": "max(w + 0.95, 1.8)",
+     "high": "1.8",
+     "round": "0.36"
+    }
+   ]
+  }
+ },
+ {
+  "key": "loading",
+  "name": "How far it is",
+  "group": "interface",
+  "secs": 4.5,
+  "best": 0.13,
+  "say": "The number climbs while the bar under it fills.",
+  "words": {
+   "text": "*{0>100}%*\ndone",
+   "face": {
+    "weight": 420,
+    "width": 100,
+    "size": 0.16,
+    "leap": 0.98
+   },
+   "accent": {
+    "weight": 900,
+    "width": 115,
+    "size": 2
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "tone": "#17130f",
+    "much": 0.94
+   },
+   "spot": {
+    "wide": 0.8,
+    "at": [
+     0.5,
+     0.44
+    ]
+   },
+   "from": {
+    "alpha": 0,
+    "y": 0.2
+   },
+   "steps": [
+    {
+     "secs": 0.4,
+     "spread": 0.1,
+     "by": "line",
+     "ease": "out"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "marks": [
+    {
+     "tones": [
+      "#3a342c"
+     ],
+     "y": "h / 2 + 0.62",
+     "wide": "min(8, pic_w * 0.78) * out(t / 0.6)",
+     "high": "0.24",
+     "round": "0.12",
+     "alpha": "p * smoothstep(0, 0.3, left)"
+    },
+    {
+     "tones": [
+      "#d6e264"
+     ],
+     "y": "h / 2 + 0.62",
+     "x": "0 - min(4, pic_w * 0.39) * (1 - counted)",
+     "wide": "min(8, pic_w * 0.78) * counted",
+     "high": "0.24",
+     "round": "0.12",
+     "alpha": "p * step(0.005, counted) * smoothstep(0, 0.3, left)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "voice",
+  "name": "Spoken",
+  "group": "interface",
+  "secs": 4,
+  "best": 0.3,
+  "say": "Bars jump under the letters as if somebody were speaking them.",
+  "words": {
+   "text": "Say it out loud",
+   "face": {
+    "weight": 760,
+    "width": 106,
+    "size": 0.17,
+    "space": 0.02,
+    "leap": 2.2
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "tone": "#1d3354",
+    "much": 0.95
+   },
+   "spot": {
+    "wide": 0.92,
+    "at": [
+     0.5,
+     0.44
+    ]
+   },
+   "from": {
+    "alpha": 0.25
+   },
+   "steps": [
+    {
+     "at": 0.2,
+     "secs": 0.12,
+     "spread": 1.6,
+     "ease": "out"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "marks": [
+    {
+     "by": "letter",
+     "tones": [
+      "#f7c59f"
+     ],
+     "x": "-0.2",
+     "y": "1.25",
+     "wide": "0.085",
+     "round": "0.045",
+     "high": "a = t - 0.2 - k * 1.6; talk = exp(-pow(a * 1.7, 2)) + 0.22; 0.09 + 1.1 * talk * noise(i * 1.7 + 1, t * 7) * smoothstep(0, 0.3, left)",
+     "alpha": "smoothstep(0, 0.25, t) * smoothstep(0, 0.3, left)"
+    },
+    {
+     "by": "letter",
+     "tones": [
+      "#f7c59f"
+     ],
+     "x": "0",
+     "y": "1.25",
+     "wide": "0.085",
+     "round": "0.045",
+     "high": "a = t - 0.2 - k * 1.6; talk = exp(-pow(a * 1.7, 2)) + 0.22; 0.09 + 1.1 * talk * noise(i * 1.7 + 4, t * 7 + 5) * smoothstep(0, 0.3, left)",
+     "alpha": "smoothstep(0, 0.25, t) * smoothstep(0, 0.3, left)"
+    },
+    {
+     "by": "letter",
+     "tones": [
+      "#f7c59f"
+     ],
+     "x": "0.2",
+     "y": "1.25",
+     "wide": "0.085",
+     "round": "0.045",
+     "high": "a = t - 0.2 - k * 1.6; talk = exp(-pow(a * 1.7, 2)) + 0.22; 0.09 + 1.1 * talk * noise(i * 1.7 + 7, t * 7 + 10) * smoothstep(0, 0.3, left)",
+     "alpha": "smoothstep(0, 0.25, t) * smoothstep(0, 0.3, left)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "tags",
+  "name": "Falling tags",
+  "group": "interface",
+  "secs": 4.5,
+  "best": 0.6,
+  "say": "Little tags with one word each drop in and come to rest crooked.",
+  "words": {
+   "text": "Fast Quiet\nShared Safe\nYours",
+   "face": {
+    "weight": 640,
+    "width": 102,
+    "size": 0.12,
+    "leap": 1.55,
+    "space": 0
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.8,
+    "at": [
+     0.5,
+     0.52
+    ]
+   },
+   "behind": {
+    "dark": 0.45,
+    "soft": 0.35
+   },
+   "steps": [
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "word",
+     "x": "x * 0.42 + (r - 0.5) * 0.4",
+     "y": "a = (t - 0.05 - (n - 1 - i) * 0.13) / 0.75; -7 * (1 - bounce(a))",
+     "turn": "a = (t - 0.05 - (n - 1 - i) * 0.13) / 0.75; (r - 0.5) * 24 * out(a) + (1 - clamp(a)) * (r - 0.5) * 160"
+    }
+   ],
+   "marks": [
+    {
+     "by": "word",
+     "tones": [
+      "#d6e264",
+      "#f7c59f",
+      "#8fd0c6",
+      "#e8432e"
+     ],
+     "tone": "mod(i, 4) / 3",
+     "wide": "w + 1",
+     "high": "1.5",
+     "round": "0.75",
+     "shadow": 0.5,
+     "alpha": "smoothstep(0, 0.3, left)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "checklist",
+  "name": "Ticked off",
+  "group": "interface",
+  "secs": 4.5,
+  "best": 0.42,
+  "say": "One line after the other gets its tick.",
+  "words": {
+   "text": "Plan the day\nShare the list\nGo outside",
+   "face": {
+    "weight": 620,
+    "width": 102,
+    "size": 0.135,
+    "leap": 1.5,
+    "side": "left"
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "dark": 0.6,
+    "soft": 0.35
+   },
+   "spot": {
+    "wide": 0.66
+   },
+   "from": {
+    "alpha": 0,
+    "y": 0.4
+   },
+   "steps": [
+    {
+     "secs": 0.4,
+     "spread": 0.25,
+     "by": "line",
+     "ease": "out"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "line",
+     "x": "0.7 + 0.1 * pulse(t, 1.05 + i * 0.55, 0.18)",
+     "alpha": "1 - 0.45 * smoothstep(1.05 + i * 0.55, 1.3 + i * 0.55, t)"
+    }
+   ],
+   "marks": [
+    {
+     "by": "line",
+     "tones": [
+      "#8d867b",
+      "#d6e264"
+     ],
+     "tone": "out((t - 1 - i * 0.55) / 0.2)",
+     "x": "0 - w / 2 - 0.85",
+     "wide": "0.86 + 0.14 * pulse(t, 1.08 + i * 0.55, 0.14)",
+     "high": "0.86 + 0.14 * pulse(t, 1.08 + i * 0.55, 0.14)",
+     "round": "0.24",
+     "rim": "mix(0.075, 0.5, out((t - 1 - i * 0.55) / 0.2))",
+     "alpha": "smoothstep(i * 0.12, 0.3 + i * 0.12, t) * smoothstep(0, 0.3, left)"
+    },
+    {
+     "by": "line",
+     "tones": [
+      "#17130f"
+     ],
+     "shape": "tick",
+     "front": true,
+     "x": "0 - w / 2 - 0.85",
+     "wide": "0.44",
+     "high": "0.44",
+     "rim": "0.11",
+     "part": "out((t - 1.05 - i * 0.55) / 0.28)",
+     "alpha": "smoothstep(0, 0.3, left)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "viewfinder",
+  "name": "In the viewfinder",
+  "group": "interface",
+  "secs": 4,
+  "best": 0.36,
+  "say": "The words stand in the frame of a camera that is recording.",
+  "words": {
+   "text": "Take *one*",
+   "face": {
+    "weight": 700,
+    "width": 108,
+    "size": 0.2,
+    "space": -0.01
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "dark": 0.5,
+    "soft": 0.5
+   },
+   "spot": {
+    "wide": 0.72
+   },
+   "from": {
+    "alpha": 0,
+    "blur": 0.7,
+    "size": 1.12
+   },
+   "steps": [
+    {
+     "at": 0.1,
+     "secs": 0.6,
+     "spread": 0,
+     "by": "all",
+     "ease": "out"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "all",
+     "blur": "0.16 * pulse(t, 0.95, 0.3)"
+    }
+   ],
+   "marks": [
+    {
+     "shape": "corners",
+     "tones": [
+      "#f3eee4"
+     ],
+     "wide": "min(w + 2.2, pic_w * 0.94) + 0.7 * (1 - out((t - 0.1) / 0.6)) - 0.18 * pulse(t, 0.95, 0.3)",
+     "high": "min(h + 1.7, pic_h * 0.92) + 0.5 * (1 - out((t - 0.1) / 0.6)) - 0.14 * pulse(t, 0.95, 0.3)",
+     "rim": "0.05",
+     "alpha": "smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)"
+    },
+    {
+     "shape": "ring",
+     "tones": [
+      "#e8432e"
+     ],
+     "x": "0 - w / 2 - 0.55",
+     "y": "0 - h / 2 - 0.4",
+     "wide": "0.26",
+     "high": "0.26",
+     "alpha": "step(0.35, fract(t * 0.9 + 0.3)) * smoothstep(0.4, 0.5, t) * smoothstep(0, 0.3, left)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "circled",
+  "name": "Circled by hand",
+  "group": "interface",
+  "secs": 4,
+  "best": 0.6,
+  "say": "A pen draws a loop around the word that counts.",
+  "words": {
+   "text": "Only *one* click",
+   "face": {
+    "weight": 760,
+    "width": 106,
+    "size": 0.19,
+    "space": -0.015
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "tone": "#f3eee4"
+   },
+   "spot": {
+    "wide": 0.92
+   },
+   "from": {
+    "alpha": 0,
+    "y": 0.25
+   },
+   "steps": [
+    {
+     "secs": 0.45,
+     "spread": 0.2,
+     "by": "word",
+     "ease": "out"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "marks": [
+    {
+     "by": "word",
+     "who": "accent",
+     "shape": "scribble",
+     "tones": [
+      "#e8432e"
+     ],
+     "front": true,
+     "wide": "w + 0.75",
+     "high": "1.5",
+     "y": "0.02",
+     "rim": "0.065",
+     "turn": "0 - 5",
+     "part": "ease((t - 0.7) / 0.7)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "crossed-out",
+  "name": "Crossed out",
+  "group": "interface",
+  "secs": 4,
+  "best": 0.6,
+  "say": "The first line is struck through by hand and the better one comes below it.",
+  "words": {
+   "text": "Ten meetings\n*One page*",
+   "face": {
+    "weight": 800,
+    "width": 108,
+    "size": 0.21,
+    "space": -0.02,
+    "leap": 1.02
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "accent": {
+    "tones": [
+     "#e8432e"
+    ]
+   },
+   "behind": {
+    "tone": "#f3eee4"
+   },
+   "spot": {
+    "wide": 0.92
+   },
+   "from": {
+    "alpha": 0,
+    "y": 0.25
+   },
+   "steps": [
+    {
+     "secs": 0.4,
+     "spread": 0,
+     "by": "line",
+     "who": "rest",
+     "ease": "out"
+    },
+    {
+     "at": 1.35,
+     "secs": 0.4,
+     "spread": 0.12,
+     "by": "word",
+     "who": "accent",
+     "ease": "out"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "line",
+     "who": "rest",
+     "alpha": "1 - 0.62 * smoothstep(1, 1.35, t)"
+    }
+   ],
+   "marks": [
+    {
+     "by": "line",
+     "who": "rest",
+     "shape": "line",
+     "tones": [
+      "#17130f"
+     ],
+     "front": true,
+     "wide": "w + 0.3",
+     "high": "0.05",
+     "y": "0.1",
+     "turn": "0 - 2.2",
+     "rim": "0.08",
+     "part": "snap((t - 0.75) / 0.5)",
+     "alpha": "smoothstep(0, 0.3, left)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "marked",
+  "name": "Marked while reading",
+  "group": "interface",
+  "secs": 4,
+  "best": 0.6,
+  "say": "A broad pen runs over the words that matter.",
+  "words": {
+   "text": "We *listen first*\nand build later",
+   "face": {
+    "weight": 640,
+    "width": 104,
+    "size": 0.16,
+    "leap": 1.22,
+    "space": -0.01
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "accent": {
+    "weight": 640,
+    "width": 104
+   },
+   "behind": {
+    "tone": "#f3eee4"
+   },
+   "spot": {
+    "wide": 0.92
+   },
+   "from": {
+    "alpha": 0
+   },
+   "steps": [
+    {
+     "secs": 0.4,
+     "spread": 0.15,
+     "by": "line",
+     "ease": "out"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "marks": [
+    {
+     "by": "word",
+     "who": "accent",
+     "tones": [
+      "#ffd84d"
+     ],
+     "y": "0.06",
+     "x": "0 - (w + 0.34) * (1 - ease((t - 0.75 - i * 0.3) / 0.34)) / 2",
+     "wide": "(w + 0.34) * ease((t - 0.75 - i * 0.3) / 0.34)",
+     "high": "1 + 0.05 * r",
+     "turn": "(r - 0.5) * 1.6",
+     "round": "0.06",
+     "alpha": "step(0.75 + i * 0.3, t) * smoothstep(0, 0.3, left)"
+    }
+   ]
+  }
+ }
+]

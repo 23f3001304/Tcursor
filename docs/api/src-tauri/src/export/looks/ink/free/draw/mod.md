@@ -2,7 +2,7 @@
 
 Draws one item: a whole text, or one word of it.
 
-For each letter the four poses become one transform in space (`space.rs`). The letters are then drawn in layers: echoes first, then plates behind them, trails, and the letters sorted by how far forward they are. A letter that stands well in front of or behind the page is drawn completely on its own; the others share one set of layers, so a rim or glow of one does not cover its neighbour.
+For each letter the four poses become one transform in space (`space.rs`). The letters are then drawn in layers: echoes first, then plates and marks behind them, trails, and the letters sorted by how far forward they are. A letter that stands well in front of or behind the page is drawn completely on its own; the others share one set of layers, so a rim or glow of one does not cover its neighbour.
 
 ## TALL
 
@@ -59,7 +59,7 @@ One text or word in its place. `t` is seconds since it began, `run` since the bl
 struct Moment { .. }
 ```
 
-All letters and their poses at one time, recut where weight or width change.
+All letters and their poses at one time, set anew where weight, width or room change.
 
 ## Ready
 
@@ -107,7 +107,19 @@ Letter `i` for drawing. `None` when it is invisible or behind the eye. `push` mo
 pub fn draw(&self, pen: &mut Pen)
 ```
 
-Draws echoes, plates, trail and letters.
+Draws echoes, plates, marks, trail and letters.
+
+## Item::counted
+
+```rust
+pub(super) fn counted(&self) -> f32
+```
+
+How far the numbers that count are, 0 to 1.
+
+## marks
+
+Shapes that go with the words. See `marks/mod.md`.
 
 ## Item::echoes
 

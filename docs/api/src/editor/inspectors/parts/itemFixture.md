@@ -44,7 +44,7 @@ The length of the recording, 10 seconds.
 export function useItemPage(): void
 ```
 
-Mounts and removes the React root around each test, clears `ops`, and opens every Fine-tune.
+Mounts and removes the React root around each test, clears `ops`, and opens every Fine-tune and every fold of the free text.
 
 ## open
 

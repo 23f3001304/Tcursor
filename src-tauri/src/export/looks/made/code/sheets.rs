@@ -59,5 +59,5 @@ pub fn sheets(m: &Made, nth: usize, s: &Sheets, read: &ReadPart) -> String {
     out += &flag("WRAP", s.wrap);
     out += &flag("SOFT", read.get("blur").is_some());
     out += &flag("SPACE", m.on == On::Space);
-    out + include_str!("sheets.wgsl")
+    out + include_str!("sheets.wgsl") + include_str!("ink.wgsl")
 }

@@ -1,6 +1,6 @@
 # src-tauri/src/export/looks/made/code/mod.rs
 
-Writes the shader code for one part of a written effect. The result is placed behind the `made` section: the formula helpers, the `Here` struct and its filling (`here.rs`), one function per key of the part (`pixels.rs` or `sheets.rs`) and the fixed shader.
+Writes the shader code for one part of a written effect. The result is placed behind the `made` section: the formula helpers, the `Here` struct and its filling (`here.rs`), one function per key of the part (`pixels.rs` or `sheets.rs`) and the fixed shader. `ink.wgsl` stands behind both kinds: it answers `ink_edge`, `ink_soft`, `ink_most` and `ink_mean` from the picture of the letters and its smaller copies.
 
 ## code
 

@@ -16,10 +16,10 @@ export interface Ready {
 ## READY_GROUPS
 
 ```ts
-export const READY_GROUPS: readonly { key: string; name: string }[]
+export const READY_GROUPS: readonly Group[]
 ```
 
-The headings of the Studio page, in order.
+The headings of the ready-made effects, in order. Those that work on words share theirs with the ready texts (`TEXT_GROUPS`).
 
 ## READY
 

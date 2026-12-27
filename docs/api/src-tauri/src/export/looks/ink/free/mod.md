@@ -4,7 +4,7 @@ Free text: the look `free-text`, whose whole appearance comes from a recipe (`ed
 
 1. `set` turns the typed words into letters in lines around 0, 0.
 2. `act` says where each letter is at a given time: steps from and to poses, waves and formulas.
-3. `draw` turns those letters into quads from the letter atlas, layer by layer (shadow, glow, depth, rim, face, shine), with plates, trails and echoes.
+3. `draw` turns those letters into quads from the letter atlas, layer by layer (shadow, glow, depth, rim, face, shine), with plates, shapes (`draw/marks`), trails and echoes.
 4. `own` writes shader code for the parts of a recipe that are formulas: textures, bending and air. `ends` tells the story of the picture behind the text and hands the finishes to the shader.
 
 A text lies on the picture or on the window. Sizes are in page units (the short side of the picture is 1080) or, on the window, units where its short side is 864.
@@ -106,4 +106,4 @@ The items to draw at time `run` of a block of `len` seconds, set and scored. Whe
 pub fn ink(pen: &mut Pen, n: &Now, _: &State)
 ```
 
-Draws the free text of the frame. The pointer and the last click are converted into each item's letter heights for formulas.
+Draws the free text of the frame. The pointer, the last click, the picture and the window are converted into each item's letter heights for formulas (`act::play::Hand`).

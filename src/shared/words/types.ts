@@ -1,5 +1,5 @@
 import type { Accent, Back, Behind, Face, Finish, Ink, Spot, Stuff } from "./kinds/look";
-import type { Air, Echo, Play, Pose, Step, Warp, Wave } from "./kinds/move";
+import type { Air, Echo, Mark, Play, Pose, Step, Warp, Wave } from "./kinds/move";
 import type { Show } from "./kinds/names";
 
 export type * from "./kinds/look";
@@ -19,6 +19,7 @@ export interface Words {
   steps?: Partial<Step>[];
   waves?: Partial<Wave>[];
   play?: Partial<Play>[];
+  marks?: Partial<Mark>[];
   warp?: Partial<Warp>;
   air?: Partial<Air>;
   finish?: Partial<Finish>[];
@@ -41,6 +42,7 @@ export interface WholeWords {
   steps: Step[];
   waves: Wave[];
   play: Play[];
+  marks: Mark[];
   warp: Warp;
   air: Air;
   finish: Finish[];

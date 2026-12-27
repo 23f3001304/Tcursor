@@ -5,6 +5,7 @@ pub mod said;
 mod stand;
 mod typed;
 
+use super::act::plain;
 use crate::edit::words::ink::{Accent, Face};
 use crate::edit::words::place::Path;
 use crate::edit::words::Words;
@@ -24,6 +25,10 @@ pub struct Bit {
     // Its middle: along the line, and the line's own middle.
     pub mid: [f32; 2],
     pub wide: f32,
+    // How much of the line it takes, which is as wide as it is unless something closes up around it.
+    pub takes: f32,
+    // How far beside that place it is drawn.
+    pub aside: f32,
     pub size: f32,
     pub word: usize,
     pub line: usize,
@@ -48,6 +53,8 @@ pub struct Set {
     pub rows: Vec<Row>,
     pub counts: Vec<Count>,
     pub words: usize,
+    // What the words say, as `act::plain` writes it. Nothing when they cannot be told apart.
+    pub said: Vec<String>,
     pub wide: f32,
     pub high: f32,
     // The size of the plain letters after everything was made to fit.
@@ -101,6 +108,19 @@ fn accented(f: &Face, a: &Accent) -> Style {
 // is it cut in two.
 const READABLE: f32 = 54.0;
 
+fn said(lines: &[Vec<Run>]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for (nth, r) in lines.iter().flat_map(|l| l.iter().enumerate()) {
+        for (k, word) in r.text.split_whitespace().enumerate() {
+            match out.last_mut().filter(|_| k == 0 && nth > 0 && !r.gap) {
+                Some(last) => last.push_str(&plain(word)),
+                None => out.push(plain(word)),
+            }
+        }
+    }
+    out
+}
+
 impl Set {
     // The words of these typed lines, no wider and no higher than this.
     pub fn of(lines: &[Vec<Run>], w: &Words, [wide, high]: [f32; 2]) -> Set {
@@ -146,6 +166,10 @@ impl Set {
             .map(|r| r.on[2] - r.on[0])
             .fold(0.0, f32::max);
         set.align(w.face.side);
+        set.said = said(lines);
+        if set.said.len() != set.words {
+            set.said.clear();
+        }
         set
     }
 }

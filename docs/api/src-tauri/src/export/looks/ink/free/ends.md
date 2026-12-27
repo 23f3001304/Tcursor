@@ -10,6 +10,14 @@ const KINDS: usize = 12;
 
 The number of finish kinds.
 
+## LONG_AGO
+
+```rust
+const LONG_AGO: f32 = 99.0;
+```
+
+The seconds since the last click when there was none.
+
 ## burst
 
 ```rust
@@ -18,10 +26,18 @@ fn burst(t: f32) -> f32
 
 The strength of a finish set to bursts: short flickering moments about every 1.15 s. The same time always gives the same value.
 
+## turns
+
+```rust
+fn turns(w: &Words, t: f32, len: f32) -> f32
+```
+
+How near a moment is to one at which a word or line gives way to the next, 0 to 1.
+
 ## much
 
 ```rust
-fn much(f: &Finish, t: f32, len: f32, [come, go]: [f32; 2]) -> f32
+fn much(w: &Words, f: &Finish, t: f32, len: f32) -> f32
 ```
 
 The strength of one finish at time `t`, according to its `when`.

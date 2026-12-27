@@ -110,13 +110,21 @@ export const AROUNDS
 export const WHATS
 ```
 
+## MARKS
+
+```ts
+export const MARKS
+```
+
+The shapes that go with the words.
+
 ## whoOptions
 
 ```ts
 export function whoOptions(who: Who): { value: string; options: Option<string>[] }
 ```
 
-Which letters move. A list of single words, which only the assistant sets, gets a line of its own so it is not lost.
+Which letters move. A list of single words, by their number or by what they say, which only the assistant sets, gets a line of its own so it is not lost.
 
 ## whoOf
 

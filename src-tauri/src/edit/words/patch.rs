@@ -140,7 +140,7 @@ fn dress(on: &mut Value, with: &Value) -> Result<(), String> {
         if let Some(old) = brought(on, "motion", &all.motions) {
             without(on, &old);
         }
-        let old = json!({"show": null, "from": null, "steps": null, "waves": null, "play": null});
+        let old = json!({"show": null, "from": null, "steps": null, "waves": null, "play": null, "marks": null});
         lay(on, &old);
         over(on, &r.words)?;
     }

@@ -8,10 +8,11 @@ export type Show = "together" | "word" | "line";
 export type By = "letter" | "word" | "line" | "all";
 export type Order = "first" | "last" | "middle" | "edges" | "chance";
 export type Ease = "smooth" | "even" | "in" | "out" | "snap" | "over" | "spring" | "bounce" | "ticks";
-export type Who = "all" | "accent" | "rest" | "odd" | "even" | number[];
+// Words can be named by their number, from 0, or by what they say.
+export type Who = "all" | "accent" | "rest" | "odd" | "even" | number[] | string[];
 export type Around = "middle" | "top" | "bottom" | "left" | "right";
 export type WaveShape = "sway" | "beat" | "hop" | "shake" | "drift" | "round";
-export type When = "always" | "coming" | "leaving" | "ends" | "bursts";
+export type When = "always" | "coming" | "leaving" | "ends" | "bursts" | "turns";
 export type Kind =
   | "glow"
   | "liquid"
@@ -41,7 +42,10 @@ export type What =
   | "bold"
   | "weight"
   | "width"
-  | "apart";
+  | "apart"
+  | "room";
+export type Shape =
+  "box" | "ring" | "line" | "corners" | "cross" | "tick" | "arrow" | "wave" | "scribble" | "hand";
 
 // A sum in the engine's own small language, worked out again for every point or letter. Empty: not used.
 export type Formula = string;

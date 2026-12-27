@@ -34,13 +34,29 @@ One ready-made effect: key, what it does, its length and its sliders.
 
 The ready-made effects of a group.
 
+## of_text
+
+```rust
+fn of_text(group: &str) -> Option<String>
+```
+
+A group of texts in full: the whole ones, and those whose letters a written effect draws, each with how to use it. `None` for any other group.
+
+## text_keys
+
+```rust
+fn text_keys() -> String
+```
+
+The keys of the same two kinds, one line for each group.
+
 ## texts
 
-The whole texts, styles, motions and textures of the free text, each with what it is.
+The whole texts by group, and the styles, motions and textures of the free text, each with what it is.
 
 ## ready_keys
 
-The keys of the ready-made effects, by group.
+The keys of the ready-made effects, by group, without those that stand among the texts.
 
 ## mixes
 
@@ -48,4 +64,4 @@ The ready-made mixes with what is in them.
 
 ## list
 
-The answer. Without a group: the catalogue keys for the op `look`, the ready-made effects for `effect` (and `type` for `text`), the keys of the ready-made graphics, and the mixes. A group gives details; `texts`, `graphics`, `mixes` and `style` are groups too, the last one with every paper and pointer set. An unknown group is refused with the nearest names.
+The answer. Without a group: the catalogue keys for the op `look`, the ready-made effects for `effect` (and `type` for `text`), the whole texts by group, the keys of the ready-made graphics, and the mixes. A group gives details; `texts`, `graphics`, `mixes` and `style` are groups too, the last one with every paper and pointer set. An unknown group is refused with the nearest names.

@@ -4,7 +4,7 @@ The names a formula of a written effect may use. Lengths are in picture heights,
 
 ## EVERY
 
-Known in every formula. `t` seconds since the effect began, `left` until it ends, `len` both. `k` goes 0 to 1 over the block; `p` goes 0 to 1 while the effect comes in and back while it leaves; `s` is its strength; `w` is how wide the picture is. `px`, `py` the pointer and `vx`, `vy` its speed. `cx`, `cy` the last click and `ca` the seconds since it (100 when there was none); `lx`, `ly`, `la` the same for the click before; `cn` how many clicks there were. `ax`, `ay`, `aw`, `ah` middle and size of the chosen box: the words' box on a text, else the whole window when none is chosen. `em` is the height of a letter's square, so an effect on words grows with them (without words a tenth of the picture). `ww`, `wh` window size, `wr` its corner radius, `zoom` the camera zoom, `frame` the picture number.
+Known in every formula. `t` seconds since the effect began, `left` until it ends, `len` both. `k` goes 0 to 1 over the block; `p` goes 0 to 1 while the effect comes in and back while it leaves; `s` is its strength; `w` is how wide the picture is. `px`, `py` the pointer and `vx`, `vy` its speed. `cx`, `cy` the last click and `ca` the seconds since it (100 when there was none); `lx`, `ly`, `la` the same for the click before; `cn` how many clicks there were. `ax`, `ay`, `aw`, `ah` middle and size of the chosen box: the words' box on a text, else the whole window when none is chosen. `em` is the height of a letter's square, so an effect on words grows with them (without words a tenth of the picture). `ww`, `wh` window size, `wr` its corner radius, `zoom` the camera zoom, `frame` the picture number. `win_x`, `win_y` the middle of the window. `text_light` is how bright the text of the effect is set, 1 as usual.
 
 ## POINT
 
@@ -20,7 +20,7 @@ For a sheet corner: `u`, `v` along the sheet, `i` of `n` sheets, `r` its own cha
 
 ## ON_SHEET
 
-For a point on a finished sheet: `x`, `y`, `z`, and `face`, 1 on the front and -1 on the back.
+For a point on a finished sheet: `x`, `y`, `z`, `face`, 1 on the front and -1 on the back, and `win_edge`, how far from the edge of the window it is seen, negative inside.
 
 ## with
 

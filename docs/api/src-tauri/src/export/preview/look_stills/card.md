@@ -36,7 +36,7 @@ Keys:
 
 - a catalogue key (blur looks give `None`);
 - `made/<key>`: a ready-made effect, on a free text if it works on letters;
-- `free-text/<kind>/<key>` with kind `text`, `style`, `motion` or `texture`: a free text showing that recipe, with the recipe's name as its words. A motion is shown while it comes in, the others at the middle;
+- `free-text/<kind>/<key>` with kind `text`, `style`, `motion` or `texture`: a free text showing that recipe, with the recipe's name as its words. A motion is shown while it comes in, a text where its recipe says it is `best`, the others at the middle;
 - `graphic/<key>`: a ready-made graphic, shown for its own `secs`, the still at 62% of them;
 - `asset/<id>`: something from the shelf, shown the same way for `ASSET_SECS`.
 

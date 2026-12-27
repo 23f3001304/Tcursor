@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import type { EditDoc, EditOp } from "../../../shared/edit";
 import { GROUPS, inGroup, MIXES } from "../../../shared/looks/catalog";
 import { look } from "../../../shared/looks/look.fixture";
-import { MOTION_GROUPS, TEXTS } from "../../../shared/words/recipes";
+import { TEXT_GROUPS, TEXTS } from "../../../shared/words/recipes";
 import { FREE_TEXT } from "../../../shared/words/words";
 import { DEFAULT_APPEARANCE } from "../../../hud/preferences/appearanceFields";
 import { DOC, editsFor, shellProps } from "../../shell/shellFixture";
@@ -87,8 +87,7 @@ it("shows every effect there is on one page, under the name of its group", () =>
 
 it("shows the ready texts by kind, and the older word effects after them", async () => {
   const heads = [...at.querySelectorAll('[data-shelf="words"] h4')].map((h) => h.textContent);
-  const kinds = MOTION_GROUPS.filter((g) => TEXTS.some((t) => t.group === g.key)).map((g) => g.name);
-  expect(heads).toEqual([...kinds, "More word effects"]);
+  expect(heads).toEqual([...TEXT_GROUPS.map((g) => g.name), "Type", "More word effects"]);
   expect(names("Calm")).toEqual(TEXTS.filter((t) => t.group === "calm").map((t) => t.name));
   expect(names("More word effects")).toEqual(
     inGroup("words").flatMap((e) => (e.key === FREE_TEXT ? [] : e.name)),
@@ -135,7 +134,7 @@ describe("the search", () => {
     find("glass");
     expect(names("Found").slice(0, 3)).toEqual(["Glass panel", "Glass letters", "Glass block"]);
     const under = [...at.querySelectorAll('[aria-label="Found"] small')].map((n) => n.textContent);
-    expect(under.slice(0, 3)).toEqual(["Studio", "Studio", "Depth"]);
+    expect(under.slice(0, 3)).toEqual(["Studio", "Words", "Depth"]);
     expect(at.querySelector('[aria-label="Go to"]')).toBeNull();
   });
 

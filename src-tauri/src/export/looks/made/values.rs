@@ -13,7 +13,7 @@ use crate::export::looks::plan::told::Told;
 
 // The rows behind the tones that `EVERY` lies in, and those of the sheets. `code` reads them there.
 const TONES: usize = 6;
-const SHEET: usize = 13;
+const SHEET: usize = 14;
 const _: () = assert!(TONES + EVERY.len().div_ceil(4) <= SHEET);
 // The last number of a tone's row is free for one of the effect: how much of the ground there is, and 1 when a
 // change-over has nothing to come from, 2 when it has nothing to go to.
@@ -123,6 +123,7 @@ fn every(t: &Told, m: &Made, eye: &Eye) -> [f32; EVERY.len()] {
     );
     let mid = |i: usize| mix(a[i], b[i], 0.5);
     let out = eye.geo.units.out;
+    let [win_x, win_y] = eye.at([now.win[0] / 2.0, now.win[1] / 2.0]);
     [
         time,
         (len - time).max(0.0),
@@ -152,6 +153,9 @@ fn every(t: &Told, m: &Made, eye: &Eye) -> [f32; EVERY.len()] {
         frame,
         eye.geo.units.corner * size,
         em,
+        win_x,
+        win_y,
+        t.live.look.words.as_ref().map_or(1.0, |w| w.ink.light),
     ]
 }
 
@@ -215,7 +219,13 @@ pub fn numbers(u: &mut U, t: &Told, m: &Made, nth: usize, d: &Drawn, eye: Eye) {
     let at = |name: &str| EVERY.iter().position(|n| *n == name).expect("a name");
     if d.words && d.sheets.is_some() {
         let to = ["ax", "ay"].map(|n| all[at(n)]);
-        for [x, y] in [["ax", "ay"], ["px", "py"], ["cx", "cy"], ["lx", "ly"]] {
+        for [x, y] in [
+            ["ax", "ay"],
+            ["px", "py"],
+            ["cx", "cy"],
+            ["lx", "ly"],
+            ["win_x", "win_y"],
+        ] {
             all[at(x)] -= to[0];
             all[at(y)] -= to[1];
         }
@@ -246,8 +256,11 @@ pub fn numbers(u: &mut U, t: &Told, m: &Made, nth: usize, d: &Drawn, eye: Eye) {
     let (from, to) = t.live.open;
     u.0[row::PTS + BARE][3] = from as u8 as f32 + 2.0 * to as u8 as f32;
     u.0[row::PTS + GROUND][3] = m.ground;
+    // Light and shadows of the words fade with them, but the picture there does not get brighter.
     if !d.words {
-        u.0[row::CUR][2] = 0.0;
+        if !d.asks {
+            u.0[row::CUR][2] = 0.0;
+        }
         u.0[row::CUR2][1] = 0.0;
     }
     u.0[row::OPT] = [0.0; 4];

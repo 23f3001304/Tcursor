@@ -92,7 +92,19 @@ export const PRESETS: LayoutPresets = {
 export const ops: EditOp[] = [];
 export const DUR = 10_000;
 const TUNINGS = ["zoom", "spotlight", "mask", "layout", "cam-move", "cut", "speed", "text", "clip"];
-const FREE = ["letters", "place", "warp", "colour", "surface", "accent", "behind", "echo", "look", "play"];
+const FREE = [
+  "letters",
+  "place",
+  "warp",
+  "colour",
+  "surface",
+  "accent",
+  "behind",
+  "echo",
+  "look",
+  "play",
+  "marks",
+];
 let root: Root, box: HTMLDivElement;
 
 export function useItemPage(): void {

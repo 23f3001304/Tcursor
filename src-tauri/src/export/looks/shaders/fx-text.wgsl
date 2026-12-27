@@ -4,10 +4,12 @@
 // height of a letter, and where the text stands. Then the seconds until the end, all of them, and how much has come in.
 // The next one is a flat ground and how much of the picture it covers, and the last says that only that is wanted.
 // `own_warp` and `own_air` are the text's own formulas, or the plain ones of `air-plain.wgsl`.
-struct Air { x: f32, y: f32, u: f32, v: f32, t: f32, left: f32, len: f32, p: f32, on: f32, near: f32 };
+// The pointer and the last click lie in `lifts`, in parts of the picture, and how old the click is with the seconds.
+struct Air { x: f32, y: f32, u: f32, v: f32, t: f32, left: f32, len: f32, p: f32, mx: f32, my: f32, cx: f32, cy: f32, click: f32, on: f32, near: f32 };
 fn air(px: vec2f, on: f32, near: f32) -> Air {
   let q = (px - u.cards[4].xy * u.size.xy) / em(); let uv = px / u.size.xy; let c = u.cards[5];
-  return Air(q.x, q.y, uv.x, uv.y, u.size.z, c.x, c.y, c.z, on, near);
+  let m = (u.lifts[4].xy - u.cards[4].xy) * u.size.xy / em(); let h = (u.lifts[5].xy - u.cards[4].xy) * u.size.xy / em();
+  return Air(q.x, q.y, uv.x, uv.y, u.size.z, c.x, c.y, c.z, m.x, m.y, h.x, h.y, c.w, on, near);
 }
 fn aired(c: vec3f, px: vec2f, on: f32) -> vec3f {
   var near = 0.0; if (OWN_NEAR) { near = clamp(cloud(px, em() * 0.85).a * 2.2, 0.0, 1.0); }

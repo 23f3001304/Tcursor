@@ -24,13 +24,14 @@ export interface Pose {
   apart: number;
   dust: number;
   wrong: number;
+  room: number;
   tone: Hex | null;
   chance: number;
   slot: boolean;
 }
 ```
 
-How far a letter is from its place, in letter heights and degrees.
+How far a letter is from its place, in letter heights and degrees. `room` is how much of its place in the line it takes.
 
 ## Step
 
@@ -86,6 +87,30 @@ export type Play = Record<PlayPart, Formula> & {
 ```
 
 A set of formulas that move the letters.
+
+## MarkPart
+
+```ts
+export type MarkPart = "x" | "y" | "wide" | "high" | "turn" | "round" | "rim" | "part" | "alpha" | "tone";
+```
+
+What a formula of a shape can say.
+
+## Mark
+
+```ts
+export type Mark = Record<MarkPart, Formula> & {
+  shape: Shape;
+  by: By;
+  who: Who;
+  tones: Hex[];
+  front: boolean;
+  holds: boolean;
+  shadow: number;
+};
+```
+
+A shape that belongs to a part of the text, such as a bubble, a caret or a tick. `front` draws it over the letters, `holds` shows its letters only inside it.
 
 ## Warp
 

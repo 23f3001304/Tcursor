@@ -1,5 +1,7 @@
 import { GROUPS, type LookGroup } from "../../../../shared/looks/catalog";
 import { READY_GROUPS } from "../../../../shared/made/recipes";
+import { TEXT_GROUPS } from "../../../../shared/words/recipes";
+import { FREE_TEXT } from "../../../../shared/words/words";
 import type { Thing } from "../../../timeline/model/things";
 
 export type ShelfKey = "basics" | "studio" | "colour" | "mixes" | "yours" | Exclude<LookGroup, "own">;
@@ -22,19 +24,21 @@ export const SHELVES: readonly { value: ShelfKey; label: string }[] = [
 export const shelfName = (key: ShelfKey): string => SHELVES.find((s) => s.value === key)!.label;
 
 const OLDER_WORDS = "More word effects";
+// Texts, and the effects that draw their letters, stand together.
+const WORD_GROUPS = [...new Map([...TEXT_GROUPS, ...READY_GROUPS].map((g) => [g.key, g])).values()];
 // Two of them are long, so what they hold stands under small headings, by kind.
 export function partsOf(key: ShelfKey, things: readonly Thing[]): { name: string; things: Thing[] }[] {
-  if (key === "studio")
-    return READY_GROUPS.map(({ name }) => ({ name, things: things.filter((t) => t.hint === name) }));
-  if (key !== "words") return [{ name: shelfName(key), things: [...things] }];
-  const names = [...new Set(things.filter((t) => t.like).map((t) => t.hint))];
-  const ready = names.map((name) => ({ name, things: things.filter((t) => t.like && t.hint === name) }));
-  return [...ready, { name: OLDER_WORDS, things: things.filter((t) => !t.like) }];
+  if (key !== "words" && key !== "studio") return [{ name: shelfName(key), things: [...things] }];
+  const groups = key === "words" ? WORD_GROUPS : READY_GROUPS;
+  const under = groups.map(({ name }) => ({ name, things: things.filter((t) => t.hint === name) }));
+  const older = { name: OLDER_WORDS, things: things.filter((t) => !t.like && !t.made) };
+  return [...under, older].filter((g) => g.things.length > 0);
 }
 
 export function shelfOf(t: Thing): ShelfKey {
   if (t.id === "mix") return "mixes";
-  if (t.made) return t.made.kept ? "yours" : "studio";
+  if (t.made?.kept) return "yours";
+  if (t.made) return t.look === FREE_TEXT ? "words" : "studio";
   if (t.kind === "fx") return "point-out";
   return t.id === "look" ? (t.mark as ShelfKey) : "basics";
 }

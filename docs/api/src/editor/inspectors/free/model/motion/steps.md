@@ -53,6 +53,8 @@ export function sayTiming(s: Step, part: Part): string
 export const sayWave = (v: Wave): string
 ```
 
+What a loop does, such as "Swings in the room it takes".
+
 ## sayWaveTiming
 
 ```ts

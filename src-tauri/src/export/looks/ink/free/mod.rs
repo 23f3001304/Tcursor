@@ -218,11 +218,24 @@ pub fn ink(pen: &mut Pen, n: &Now, _: &State) {
         onto(n.pointer),
         n.clicks.last().map(|c| (c.age, onto(c.at))),
     );
+    // The picture and the window as they lie on the sheet the text is set on.
+    let [a, b] = [onto([0.0; 2]), onto(n.win)];
+    let k = match w.spot.hold {
+        Hold::Picture => 1.0,
+        Hold::Window => {
+            let [a, b] = [[0.0; 2], [n.win[0], 0.0]].map(|p| put(&pen.page.on_window, p));
+            ground.size[0] / (b[0] - a[0]).hypot(b[1] - a[1]).max(1.0)
+        }
+    };
     for mut item in items(w, &ground, n.c.run, n.c.len) {
-        let seen = |p: [f32; 2]| [0, 1].map(|i| (p[i] - item.at[i]) / item.set.size.max(1.0));
+        let em = item.set.size.max(1.0);
+        let seen = |p: [f32; 2]| [0, 1].map(|i| (p[i] - item.at[i]) / em);
+        let [x, y] = seen([(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0]);
         item.score.hand = Hand {
             at: seen(pointer),
             click: click.map(|(age, at)| (item.t - age, seen(at))),
+            picture: pen.page.size.map(|v| v * k / em),
+            window: [x, y, (b[0] - a[0]) / em, (b[1] - a[1]) / em],
         };
         item.draw(pen);
     }

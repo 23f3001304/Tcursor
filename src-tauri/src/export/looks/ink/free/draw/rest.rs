@@ -27,7 +27,7 @@ impl Item<'_> {
         bits: impl Iterator<Item = &'b Bit>,
     ) -> Option<([f32; 4], f32)> {
         let one = |b: &Bit| {
-            let ([x, y], half) = (b.mid, b.wide / 2.0);
+            let ([x, y], half) = (b.mid, b.takes / 2.0);
             let tall = b.size * TALL;
             ([x - half, y - tall, x + half, y + tall], b.size)
         };

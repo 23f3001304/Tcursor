@@ -34,6 +34,8 @@ export const hasLook = (t: TextLook): boolean
 export const hasMotion = (t: TextLook): boolean
 ```
 
+Whether anything of the movement is kept: steps, loops, formulas, shapes, bending or finish.
+
 ## saysOf
 
 ```ts

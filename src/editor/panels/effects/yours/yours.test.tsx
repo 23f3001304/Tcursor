@@ -6,6 +6,7 @@ import { DEFAULT_APPEARANCE } from "../../../../hud/preferences/appearanceFields
 import type { OwnEffect } from "../../../../hud/settings/settings";
 import type { EditDoc, EditOp } from "../../../../shared/edit";
 import { GROUPS, LOOKS } from "../../../../shared/looks/catalog";
+import { onWords } from "../../../../shared/made/made";
 import { madeOf, READY, READY_GROUPS, readyOf } from "../../../../shared/made/recipes";
 import { readDisclosure, writeDisclosure } from "../../../controls/Controls";
 import { FORMULAS } from "../../../inspectors/made/formulas/model/keys";
@@ -72,11 +73,16 @@ afterEach(() => {
 
 describe("the studio", () => {
   it("holds every ready-made effect, by group", async () => {
-    expect(all('[data-shelf="studio"] h4').map((h) => h.textContent)).toEqual(
-      READY_GROUPS.map((g) => g.name),
-    );
+    const heads = (shelf: string) => all(`[data-shelf="${shelf}"] h4`).map((h) => h.textContent);
+    const words = READY.filter((r) => onWords(madeOf(r)));
+    const groupsOf = (list: typeof words) =>
+      READY_GROUPS.filter((g) => list.some((r) => r.group === g.key)).map((g) => g.name);
+    expect(heads("studio")).toEqual(groupsOf(READY.filter((r) => !words.includes(r))));
+    expect(heads("words")).toEqual(expect.arrayContaining(groupsOf(words)));
     for (const g of READY_GROUPS)
-      expect(names(g.name)).toEqual(READY.filter((r) => r.group === g.key).map((r) => r.name));
+      expect(names(g.name)).toEqual(
+        expect.arrayContaining(READY.filter((r) => r.group === g.key).map((r) => r.name)),
+      );
     await press("Dive");
     await press("Ring of words");
     expect(ops).toMatchObject([

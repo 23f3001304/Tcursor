@@ -37,7 +37,7 @@ The written colour, or `usual`.
 ## at
 
 ```rust
-fn at(all: &[Rgb], t: f32, round: bool) -> Rgb
+pub fn at(all: &[Rgb], t: f32, round: bool) -> Rgb
 ```
 
 The colour at `t` of a run of colours. With `round` the run wraps to the start.

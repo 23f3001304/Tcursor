@@ -2,7 +2,7 @@
 
 Sets the words of a free text into lines around 0, 0, and gives each thing that moves as one letter its place.
 
-`said.rs` reads the typed text into runs (accent, counting numbers). `typed.rs` measures them and breaks them into lines of about equal length, or `block.rs` makes all lines equally long by choosing the font width. `stand.rs` places the letters, `flow.rs` reshapes lines when weight or width change, and `path.rs` bends the lines onto a wave, arc or circle.
+`said.rs` reads the typed text into runs (accent, counting numbers). `typed.rs` measures them and breaks them into lines of about equal length, or `block.rs` makes all lines equally long by choosing the font width. `stand.rs` places the letters, `flow.rs` reshapes lines when weight, width or room change, and `path.rs` bends the lines onto a wave, arc or circle.
 
 ## Bit
 
@@ -12,6 +12,8 @@ pub struct Bit {
     pub on: Range<usize>,
     pub mid: [f32; 2],
     pub wide: f32,
+    pub takes: f32,
+    pub aside: f32,
     pub size: f32,
     pub word: usize,
     pub line: usize,
@@ -21,7 +23,7 @@ pub struct Bit {
 }
 ```
 
-Everything that moves as one letter: a letter with its accents, or letters that hang together. `count` is the number it belongs to and how many digits stand after it. `own` is set only for a letter of the variable font that can be recut.
+Everything that moves as one letter: a letter with its accents, or letters that hang together. `mid` is the middle of its place in the line and `takes` how much of the line that is, which is its own width unless something closes up. `aside` is how far beside that place it is drawn. `count` is the number it belongs to and how many digits stand after it. `own` is set only for a letter of the variable font that can be recut.
 
 ## Row
 
@@ -43,13 +45,22 @@ pub struct Set {
     pub rows: Vec<Row>,
     pub counts: Vec<Count>,
     pub words: usize,
+    pub said: Vec<String>,
     pub wide: f32,
     pub high: f32,
     pub size: f32,
 }
 ```
 
-The set text. There is one block per run of one style, and `size` is the plain letter size after everything was made to fit.
+The set text. There is one block per run of one style, and `size` is the plain letter size after everything was made to fit. `said` is what the words say (`act::plain`), empty when they cannot be told apart.
+
+## said
+
+```rust
+fn said(lines: &[Vec<Run>]) -> Vec<String>
+```
+
+The words of all lines, joined where a run ends inside a word.
 
 ## font
 

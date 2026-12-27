@@ -1,4 +1,5 @@
 mod layers;
+mod marks;
 mod plates;
 mod rest;
 pub mod space;
@@ -6,6 +7,7 @@ pub mod tint;
 
 use super::act::at::*;
 use super::act::{Four, Score};
+use super::set::flow::Grown;
 use super::set::path::stand;
 use super::set::{Bit, Set};
 use crate::edit::words::ink::Side;
@@ -71,15 +73,18 @@ impl Item<'_> {
     fn moment(&self, t: f32) -> Moment {
         let bits = 0..self.set.bits.len();
         let fours: Vec<Four> = bits.map(|i| self.score.at(i, t)).collect();
-        if !self.score.recuts {
+        if !self.score.recuts && !self.score.rooms {
             let bits = self.set.bits.clone();
             return Moment { bits, fours };
         }
         let sum = |f: &Four, k: usize| f.iter().map(|a| a.0[k]).sum::<f32>();
-        let by: Vec<[f32; 2]> = fours
-            .iter()
-            .map(|f| [sum(f, WEIGHT), sum(f, WIDTH)])
-            .collect();
+        let one = |f: &Four| Grown {
+            weight: sum(f, WEIGHT),
+            width: sum(f, WIDTH),
+            room: [LETTER, LINE, ALL].iter().map(|k| f[*k].0[ROOM]).product(),
+            word: f[WORD].0[ROOM],
+        };
+        let by: Vec<Grown> = fours.iter().map(one).collect();
         let face = &self.w.face;
         let bits = self.set.grown(&by, face.side, face.steady || face.block);
         Moment { bits, fours }
@@ -92,7 +97,7 @@ impl Item<'_> {
         let s = stand(
             &self.set,
             &self.w.spot,
-            [b.mid[0] + apart * b.size * nth, b.mid[1]],
+            [b.mid[0] + b.aside + apart * b.size * nth, b.mid[1]],
         );
         Frame {
             at: s.at,
@@ -185,6 +190,13 @@ impl Item<'_> {
             .collect();
         self.echoes(pen, &rest, &brush);
         self.plates(pen, &rest, &now, &all);
+        let marks = self.marks(pen, &rest, &now, &all);
+        marks.iter().for_each(|m| m.hold(&mut all));
+        let draw = |pen: &mut Pen, front: bool| {
+            let own = marks.iter().filter(|m| m.mark.front == front);
+            own.for_each(|m| m.draw(pen, self.set.size));
+        };
+        draw(pen, false);
         if self.w.trail > 0.0 {
             for k in (1..=TRAILS).rev() {
                 let t = self.t - k as f32 * TRAIL_SECS;
@@ -203,6 +215,14 @@ impl Item<'_> {
         all[..from].iter().for_each(|r| brush.whole(pen, &[r]));
         brush.whole(pen, &all[from..to].iter().collect::<Vec<_>>());
         all[to..].iter().for_each(|r| brush.whole(pen, &[r]));
+        draw(pen, true);
+    }
+
+    // How far the numbers that count are, from 0 to 1.
+    pub(super) fn counted(&self) -> f32 {
+        let from = self.score.come * 0.25;
+        let long = (self.score.go - from).clamp(0.05, 1.9);
+        1.0 - (1.0 - ((self.t - from) / long).clamp(0.0, 1.0)).powi(3)
     }
 
     // The farthest copies first, so that nearer ones lie on them.

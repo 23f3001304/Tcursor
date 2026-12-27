@@ -42,7 +42,7 @@ pub fn tone(own: &Option<String>, usual: Rgb) -> Rgb {
 }
 
 // The colour at `t` of a run of colours. One that travels goes around and begins again.
-fn at(all: &[Rgb], t: f32, round: bool) -> Rgb {
+pub fn at(all: &[Rgb], t: f32, round: bool) -> Rgb {
     let n = all.len();
     if n == 1 {
         return all[0];

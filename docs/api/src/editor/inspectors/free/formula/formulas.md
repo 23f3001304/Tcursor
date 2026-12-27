@@ -47,6 +47,14 @@ export const playSlots = (at: number): Slot[]
 
 All values of set `at`.
 
+## markSlots
+
+```ts
+export const markSlots = (at: number): Slot[]
+```
+
+All values of shape `at`.
+
 ## whyNot
 
 ```ts

@@ -54,6 +54,14 @@ const show = async (words: Partial<Words> = {}, tab = "Words", ids = ["k"]) => {
 };
 const sent = () => ops.map((o) => (o.op === "update_look" ? o.words : o));
 
+it("draws a shape with the words, and changes it", async () => {
+  await show({}, "Motion");
+  press("Add a shape");
+  const tick = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+  act(() => tick.find((o) => o.textContent === "Tick")!.click());
+  expect(sent()).toMatchObject([{ marks: [{ shape: "tick", wide: "0.7", who: "all" }] }]);
+});
+
 describe("the words of a free text", () => {
   it("are typed in one field, and wait for a pause", async () => {
     await show();

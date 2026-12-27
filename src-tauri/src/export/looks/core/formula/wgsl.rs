@@ -105,6 +105,10 @@ fn write(n: &Node, names: &[String], lines: &mut Vec<String>) -> String {
         (Fun::Lum, n) => ("p_lum(", ", ", around(n)),
         (Fun::Word, n) => ("p_word(", ", ", around(n)),
         (Fun::Next, n) => ("p_next(", ", ", around(n)),
+        (Fun::InkEdge, _) => ("p_ink_edge(", ", ", ")"),
+        (Fun::InkSoft, _) => ("p_ink_soft(", ", ", ")"),
+        (Fun::InkMost, _) => ("p_ink_way(", ", ", ").x"),
+        (Fun::InkMean, _) => ("p_ink_way(", ", ", ").y"),
     };
     lines.push(format!("{open}{}{close}", parts.join(mid)));
     format!("a{}", lines.len())

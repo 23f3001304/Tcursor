@@ -19,7 +19,7 @@ pub const LIST_LOOKS: Tool = Tool {
     fields: &[may(
         "group",
         Kind::Words(40),
-        "depth, clicks, movement, light, point-out, words, business or mixes; for the op effect changes, stage, print, glass or space; for the op text texts or type; for the op graphic graphics; for the op style: style.",
+        "depth, clicks, movement, light, point-out, words, business or mixes; for the op effect changes, stage, print, glass or space; for the op text texts, type, material, lit, apart, moving, layout, interface, screen or deep; for the op graphic graphics; for the op style: style.",
     )],
     run: list,
 };
@@ -104,6 +104,50 @@ fn owns(group: &str) -> Vec<String> {
     all.filter(|r| r.group == group).map(own).collect()
 }
 
+// A group of texts: whole ones, and those whose letters an effect draws.
+fn of_text(group: &str) -> Option<String> {
+    let texts = words::recipes::recipes().texts.iter();
+    let texts: Vec<String> = texts
+        .filter(|t| t.group == group)
+        .map(|t| format!("{}: {} About {} s", t.key, t.say, t.secs))
+        .collect();
+    let drawn = owns(group);
+    let list = |how: &str, all: Vec<String>| {
+        (!all.is_empty()).then(|| format!("{how}\n{}", all.join("\n")))
+    };
+    let parts = [
+        list(
+            "With the op text, as \"words\": {\"like\": key}, with your own text beside it:",
+            texts,
+        ),
+        list(
+            "With the op text, as \"made\": {\"like\": key}. A slider says from, to and its usual value:",
+            drawn,
+        ),
+    ];
+    let parts: Vec<String> = parts.into_iter().flatten().collect();
+    let known = words::recipes::recipes().groups.iter();
+    (known.map(|g| g.key.as_str()).any(|k| k == group) && !parts.is_empty())
+        .then(|| parts.join("\n\n"))
+}
+
+fn text_keys() -> String {
+    let r = words::recipes::recipes();
+    let keys = |all: Vec<&str>| all.join(", ");
+    let one = |g: &words::recipes::Group| {
+        let texts = r.texts.iter().filter(|t| t.group == g.key);
+        let drawn = recipes::ready().all.iter().filter(|q| q.group == g.key);
+        let texts = keys(texts.map(|t| t.key.as_str()).collect());
+        let drawn = keys(drawn.map(|q| q.key.as_str()).collect());
+        match (texts.is_empty(), drawn.is_empty()) {
+            (_, true) => format!("{}: {texts}", g.key),
+            (true, _) => format!("{}: as made {drawn}", g.key),
+            _ => format!("{}: {texts}; as made {drawn}", g.key),
+        }
+    };
+    r.groups.iter().map(one).collect::<Vec<_>>().join("\n")
+}
+
 fn texts() -> String {
     let r = words::recipes::recipes();
     let list = |what: &str, all: &[words::recipes::Recipe]| {
@@ -114,7 +158,10 @@ fn texts() -> String {
         format!("{what}\n{}", all.join("\n"))
     };
     [
-        list("Whole texts, for \"like\":", &r.texts),
+        format!(
+            "Whole texts, for \"like\". Ask for a group to read what they do.\n{}",
+            text_keys()
+        ),
         list("Letters and grounds, for \"style\":", &r.styles),
         list("Movements, for \"motion\":", &r.motions),
         list("What letters are made of, for ink.stuff.look:", &r.textures),
@@ -128,9 +175,11 @@ fn ready_keys() -> String {
         let all = r.all.iter().filter(|q| q.group == g);
         all.map(|q| q.key.as_str()).collect::<Vec<_>>().join(", ")
     };
+    let shared = &words::recipes::recipes().groups;
     let all: Vec<String> = r
         .groups
         .iter()
+        .filter(|g| shared.iter().all(|s| s.key != g.key))
         .map(|g| format!("{}: {}", g.key, of(&g.key)))
         .collect();
     all.join("\n")
@@ -152,8 +201,9 @@ fn list(_: &mut Workspace, a: &Args) -> Result<Reply, String> {
         let groups: Vec<String> = groups.map(|(key, all)| format!("{key}: {all}")).collect();
         let groups = groups.join("\n");
         return Ok(Reply::text(format!(
-            "For the op look:\n{groups}\n\nFor the op effect, and type for the op text, all of today's kind and free to change:\n{}\n\nFor the op text: ask for texts.\n\nFor the op graphic, ask for graphics:\n{}\n\nMixes:\n{}\n\nAsk for a group to read what its effects do.",
+            "For the op look:\n{groups}\n\nFor the op effect, and type for the op text, all of today's kind and free to change:\n{}\n\nFor the op text, whole ones to begin with:\n{}\n\nFor the op graphic, ask for graphics:\n{}\n\nMixes:\n{}\n\nAsk for a group to read what its effects do.",
             ready_keys(),
+            text_keys(),
             drawings::keys(),
             mixes()
         )));
@@ -164,6 +214,9 @@ fn list(_: &mut Workspace, a: &Args) -> Result<Reply, String> {
         "graphics" => return Ok(Reply::text(drawings::list())),
         "style" => return Ok(Reply::text(style::list())),
         _ => {}
+    }
+    if let Some(all) = of_text(&group) {
+        return Ok(Reply::text(all));
     }
     let ready = owns(&group);
     if !ready.is_empty() {

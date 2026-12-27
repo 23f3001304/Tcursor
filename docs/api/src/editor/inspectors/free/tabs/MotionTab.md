@@ -1,6 +1,6 @@
 # src/editor/inspectors/free/tabs/MotionTab.tsx
 
-The third part of the page: a ready-made motion and what it is made of.
+The third part of the page: a ready-made motion and what it is made of, with the shapes that go with the words (`motion/marks/MarksFold.md`).
 
 ## MotionTab
 
@@ -19,6 +19,7 @@ export function MotionTab({
 
 ### Behaviours
 
+- `draws a shape with the words, and changes it`
 - `takes a ready one, or none`
 - `opens a step, changes it and takes it out`
 - `is only changed as a whole for more than one text`

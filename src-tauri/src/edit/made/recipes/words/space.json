@@ -1,0 +1,1179 @@
+[
+ {
+  "key": "orbit",
+  "name": "Around the window",
+  "group": "deep",
+  "secs": 5,
+  "best": 0.3,
+  "say": "The words run on a ribbon around the window, they pass in front of it and disappear behind it.",
+  "words": {
+   "text": "Always there for you",
+   "face": {
+    "weight": 760,
+    "width": 112,
+    "space": 0,
+    "leap": 0.9,
+    "size": 0.095
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 0.9,
+   "go": 0.6,
+   "ease": "out",
+   "knobs": [
+    {
+     "key": "speed",
+     "name": "Speed",
+     "from": -1,
+     "to": 1,
+     "at": 0.16
+    },
+    {
+     "key": "lean",
+     "name": "Leans",
+     "from": -40,
+     "to": 40,
+     "at": -12
+    },
+    {
+     "key": "wide1",
+     "name": "Ring size",
+     "from": 0.6,
+     "to": 1.6,
+     "at": 1.08
+    },
+    {
+     "key": "many1",
+     "name": "How many",
+     "from": 1,
+     "to": 4,
+     "at": 3
+    },
+    {
+     "key": "ribbon",
+     "name": "Ribbon",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    },
+    {
+     "key": "ground",
+     "name": "Darker picture",
+     "from": 0,
+     "to": 1,
+     "at": 0
+    }
+   ],
+   "tones": [
+    "#6f7f1f",
+    "#d6e264",
+    "#17130f"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "1",
+      "paint": "ground * 0.75 * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "sheets": {
+      "of": "tones",
+      "under": "picture",
+      "many": 1,
+      "cells": [
+       160,
+       1
+      ],
+      "wide": "1",
+      "high": "em * 1.42",
+      "with": "rr = wide1 * max(ww, 0.5) * 0.5; g = (u - 0.5) * tau * out(p) + ease(1 - p) * 1.6; z1 = cos(g) * rr; x1 = sin(g) * rr; l = lean * pi / 180",
+      "x": "ax + x1 * cos(l) - (z1 * 0.2 + fy) * sin(l)",
+      "y": "ay + x1 * sin(l) + (z1 * 0.2 + fy) * cos(l)",
+      "z": "z1 * 0.55",
+      "paint": "1",
+      "tone": "0.5 * smoothstep(0 - rr * 0.6, rr * 0.35, z)",
+      "show": "ribbon * smoothstep(0, 0.1, p) * if(z > 0, 1, smoothstep(0 - 0.001, 0.001, win_edge))"
+     }
+    },
+    {
+     "sheets": {
+      "of": "words",
+      "under": "picture",
+      "many": 4,
+      "cells": [
+       60,
+       1
+      ],
+      "wide": "aw",
+      "high": "ah * 1.1",
+      "with": "n1 = floor(many1 + 0.5); rr = wide1 * max(ww, 0.5) * 0.5; along = min(aw / rr, tau / n1 * 0.94); g = (i / n1) * tau + (u - 0.5) * along + t * speed * tau * 0.6 + ease(1 - p) * 1.6; on = step(i, n1 - 0.5); z1 = cos(g) * rr; x1 = sin(g) * rr; l = lean * pi / 180; f1 = fy * along * rr / aw",
+      "pu": "(ax - aw / 2 + u * aw) / w + 0.5",
+      "pv": "ay - ah * 0.55 + v * ah * 1.1 + 0.5",
+      "x": "ax + x1 * cos(l) - (z1 * 0.2 + f1) * sin(l)",
+      "y": "ay + x1 * sin(l) + (z1 * 0.2 + f1) * cos(l)",
+      "z": "z1 * 0.55 + 0.002",
+      "gain": "1",
+      "show": "on * p * if(z > 0, 1, smoothstep(0 - 0.001, 0.001, win_edge) * 0.8)"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "flag",
+  "name": "On a flag",
+  "group": "deep",
+  "secs": 4.5,
+  "best": 0.5,
+  "say": "The words are printed on cloth that waves in the wind.",
+  "words": {
+   "text": "We made\n*it*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.26
+   },
+   "ink": {
+    "tones": [
+     "#f7efe0"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 0.7,
+   "go": 0.5,
+   "ease": "smooth",
+   "knobs": [
+    {
+     "key": "wind",
+     "name": "Wind",
+     "from": 0,
+     "to": 1,
+     "at": 0.5
+    },
+    {
+     "key": "speed",
+     "name": "Speed",
+     "from": 0,
+     "to": 2,
+     "at": 0.8
+    },
+    {
+     "key": "soft1",
+     "name": "Folds",
+     "from": 0,
+     "to": 1,
+     "at": 0.55
+    },
+    {
+     "key": "ground",
+     "name": "Cloth",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#e8432e"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "0",
+      "with": "tt = t * speed; q1 = x * 1.5 - tt * 1.3 + sin(y * 1.6 + tt * 0.5) * 0.7; l1 = cos(q1 * 2.4) * 0.6 + cos(q1 * 4.1 + y * 2 + 1) * 0.4 + (noise(x * 2.4 - tt, y * 2.2) - 0.5) * 0.8; top = y + 0.5",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "sheets": {
+      "of": "words",
+      "under": "picture",
+      "many": 1,
+      "cells": [
+       80,
+       24
+      ],
+      "wide": "aw + em * 0.4",
+      "high": "ah + em * 0.5",
+      "with": "tt = t * speed; xx = ax + fx; yy = ay + fy; q1 = xx * 1.5 - tt * 1.3 + sin(yy * 1.6 + tt * 0.5) * 0.7; a1 = wind * (0.4 + 0.6 * p)",
+      "pu": "(ax + fx) / w + 0.5",
+      "pv": "ay + fy + 0.5",
+      "x": "xx - sin(q1 * 2.4) * 0.028 * a1",
+      "y": "yy + sin(q1 * 2.4 + 0.6) * 0.045 * a1 + sin(q1 * 4.1 + yy * 2) * 0.014 * a1",
+      "z": "cos(q1 * 2.4) * 0.16 * a1",
+      "show": "p"
+     }
+    },
+    {
+     "pixels": {
+      "with": "tt = t * speed; q1 = x * 1.5 - tt * 1.3 + sin(y * 1.6 + tt * 0.5) * 0.7; l1 = cos(q1 * 2.4) * 0.6 + cos(q1 * 4.1 + y * 2 + 1) * 0.4 + (noise(x * 2.4 - tt, y * 2.2) - 0.5) * 0.8; wv = 0.5 + 0.5 * (step(0, sin(x * 1100)) * 2 - 1) * (step(0, sin(y * 1100)) * 2 - 1)",
+      "gain": "1 + (l1 * 0.3 * soft1 - 0.04 + (wv - 0.5) * 0.03) * ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "folded",
+  "name": "Unfolded",
+  "group": "deep",
+  "secs": 4,
+  "best": 0.07,
+  "say": "The words are printed on a strip of paper that unfolds like a map.",
+  "words": {
+   "text": "The *plan*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.27
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 0.95,
+   "go": 0.55,
+   "ease": "snap",
+   "knobs": [
+    {
+     "key": "folds",
+     "name": "Folds",
+     "from": 2,
+     "to": 14,
+     "at": 8
+    },
+    {
+     "key": "rest",
+     "name": "Stays folded",
+     "from": 0,
+     "to": 0.6,
+     "at": 0.16
+    },
+    {
+     "key": "room",
+     "name": "Edge of the paper",
+     "from": 0,
+     "to": 1,
+     "at": 0.4
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#8fb7a5",
+    "#cfc3ab",
+    "#fdf9ef"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "0",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "sheets": {
+      "of": "tones",
+      "under": "picture",
+      "many": 14,
+      "cells": [
+       1,
+       1
+      ],
+      "wide": "(aw + em * room * 1.6) / max(floor(folds + 0.5), 2)",
+      "high": "ah + em * room * 1.3",
+      "with": "n1 = max(floor(folds + 0.5), 2); on = step(i, n1 - 0.5); one1 = (aw + em * room * 1.6) / n1; a1 = mix(1.5, rest, p) ; side = mod(i, 2); c1 = cos(a1); z1 = sin(a1) * one1",
+      "x": "ax + (i + u - n1 / 2) * one1 * c1",
+      "y": "ay + fy",
+      "z": "if(side > 0.5, 1 - u, u) * z1 - z1 * 0.5",
+      "paint": "1",
+      "tone": "1 - 0.5 * mix(0.1, 0.8, side) * clamp(a1 * 3.4)",
+      "show": "on * smoothstep(0, 0.12, p)",
+      "shadow": "0.5"
+     }
+    },
+    {
+     "sheets": {
+      "of": "words",
+      "under": "picture",
+      "many": 14,
+      "cells": [
+       1,
+       1
+      ],
+      "wide": "(aw + em * room * 1.6) / max(floor(folds + 0.5), 2)",
+      "high": "ah + em * room * 1.3",
+      "with": "n1 = max(floor(folds + 0.5), 2); on = step(i, n1 - 0.5); one1 = (aw + em * room * 1.6) / n1; a1 = mix(1.5, rest, p); side = mod(i, 2); c1 = cos(a1); z1 = sin(a1) * one1",
+      "pu": "(ax + (i + u - n1 / 2) * one1) / w + 0.5",
+      "pv": "ay + (v - 0.5) * (ah + em * room * 1.3) + 0.5",
+      "x": "ax + (i + u - n1 / 2) * one1 * c1",
+      "y": "ay + fy",
+      "z": "if(side > 0.5, 1 - u, u) * z1 - z1 * 0.5",
+      "gain": "1 - mix(0.05, 0.22, side) * clamp(a1 * 1.6)",
+      "show": "on * smoothstep(0, 0.12, p)"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "word-tunnel",
+  "name": "Tunnel of words",
+  "group": "deep",
+  "secs": 4.5,
+  "best": 0.3,
+  "say": "You fly through rings made of the words.",
+  "words": {
+   "text": "Keep going",
+   "face": {
+    "weight": 860,
+    "width": 112,
+    "space": 0,
+    "leap": 0.9,
+    "size": 0.13
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 0.9,
+   "go": 0.6,
+   "ease": "out",
+   "knobs": [
+    {
+     "key": "speed",
+     "name": "Speed",
+     "from": 0,
+     "to": 2,
+     "at": 0.55
+    },
+    {
+     "key": "turn1",
+     "name": "Turning",
+     "from": -1,
+     "to": 1,
+     "at": 0.3
+    },
+    {
+     "key": "rings1",
+     "name": "Distance of the rings",
+     "from": 0.3,
+     "to": 1.2,
+     "at": 0.6
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#17130f"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "0",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "sheets": {
+      "of": "words",
+      "under": "picture",
+      "many": 60,
+      "cells": [
+       10,
+       1
+      ],
+      "wide": "aw",
+      "high": "ah",
+      "with": "n1 = 5; ring = floor(i / n1); nth = i - ring * n1; dd = fract((ring + t * speed * 1.6) / 12); z1 = mix(-6.5, 1.75, dd) * (0.4 + rings1); g = (nth / n1 + ring * 0.09 + t * turn1 * 0.12 * (mod(ring, 2) * 2 - 1)) * tau + (u - 0.5) * tau / n1 * 0.9",
+      "pu": "(ax - aw / 2 + u * aw) / w + 0.5",
+      "pv": "ay - ah / 2 + v * ah + 0.5",
+      "x": "sin(g) * (0.6 - (v - 0.5) * ah * 1.15) * clamp(w, 0.62, 1)",
+      "y": "0 - cos(g) * (0.6 - (v - 0.5) * ah * 1.15) * clamp(w, 0.62, 1)",
+      "z": "z1 - ease(1 - p) * 3",
+      "gain": "smoothstep(0, 0.45, dd)",
+      "show": "p * smoothstep(0, 0.12, dd) * smoothstep(1, 0.93, dd)"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "show": "0"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "drum",
+  "name": "On a turning drum",
+  "group": "deep",
+  "secs": 5,
+  "best": 0.45,
+  "say": "The lines sit on a drum that turns one line further at a time.",
+  "words": {
+   "text": "Plan it\nShare it\n*Swim*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 1.08,
+    "size": 0.24
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 0.8,
+   "go": 0.5,
+   "ease": "out",
+   "knobs": [
+    {
+     "key": "speed",
+     "name": "Turns a second",
+     "from": 0,
+     "to": 2,
+     "at": 0.75
+    },
+    {
+     "key": "size",
+     "name": "How large",
+     "from": 0.6,
+     "to": 2,
+     "at": 1
+    },
+    {
+     "key": "pale",
+     "name": "Paler outwards",
+     "from": 0,
+     "to": 1,
+     "at": 0.75
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#f0ab7f"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "0",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "sheets": {
+      "of": "words",
+      "under": "picture",
+      "many": 3,
+      "cells": [
+       1,
+       24
+      ],
+      "wide": "aw",
+      "high": "ah",
+      "with": "rows = max(round(ah / em / 1.02), 1); one1 = ah / rows; a0 = t * speed; at1 = floor(a0) + snap((fract(a0) - 0.45) / 0.55); line1 = (v * rows - 0.5) + (i - 1) * rows - mod(at1, rows); rr = size * one1 * 1.62; g = line1 * one1 / rr + (1 - p) * 1.8; on = smoothstep(1.55, 1.2, abs(g))",
+      "pu": "(ax - aw / 2 + u * aw) / w + 0.5",
+      "pv": "ay - ah / 2 + v * ah + 0.5",
+      "x": "ax + fx",
+      "y": "ay + sin(g) * rr",
+      "z": "(cos(g) - 1) * rr",
+      "gain": "1",
+      "show": "on * mix(1, pow(max(cos(g), 0), 3), pale) * smoothstep(0.03, 0.26, t) * smoothstep(0, 0.22, left)"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "tiles",
+  "name": "Turning tiles",
+  "group": "deep",
+  "secs": 4,
+  "best": 0.14,
+  "say": "Small tiles turn over one after the other until the words are there.",
+  "words": {
+   "text": "Coming\n*up*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.3
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 1,
+   "go": 0.8,
+   "ease": "even",
+   "knobs": [
+    {
+     "key": "lag",
+     "name": "One after the other",
+     "from": 0,
+     "to": 1,
+     "at": 0.6
+    },
+    {
+     "key": "angle",
+     "name": "Runs towards",
+     "from": -180,
+     "to": 180,
+     "at": 20
+    },
+    {
+     "key": "ground",
+     "name": "Tiles",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#0c2a33",
+    "#1f4e5a",
+    "#2a626f"
+   ],
+   "parts": [
+    {
+     "sheets": {
+      "of": "tones",
+      "under": "picture",
+      "many": 384,
+      "cells": [
+       1,
+       1
+      ],
+      "wide": "w / 24 * 1.012",
+      "high": "1 / 16 * 1.012",
+      "with": "ci = mod(i, 24); cj = floor(i / 24); g = angle * pi / 180; along = 0.5 + ((ci / 23 - 0.5) * cos(g) + (cj / 15 - 0.5) * sin(g)) * 0.8; q = snap((p * (1 + lag) - along * lag - r * 0.08) / 0.92); a1 = (1 - q) * pi",
+      "x": "((ci + 0.5) / 24 - 0.5) * w + fx * cos(a1)",
+      "y": "(cj + 0.5) / 16 - 0.5 + fy",
+      "z": "fx * sin(a1)",
+      "paint": "1",
+      "tone": "(0.5 + 0.5 * r) * (1 - 0.9 * sin(a1))",
+      "show": "ground * step(0.5, q)"
+     }
+    },
+    {
+     "sheets": {
+      "of": "words",
+      "under": "picture",
+      "many": 384,
+      "cells": [
+       1,
+       1
+      ],
+      "wide": "w / 24 * 1.012",
+      "high": "1 / 16 * 1.012",
+      "with": "ci = mod(i, 24); cj = floor(i / 24); g = angle * pi / 180; along = 0.5 + ((ci / 23 - 0.5) * cos(g) + (cj / 15 - 0.5) * sin(g)) * 0.8; q = snap((p * (1 + lag) - along * lag - r * 0.08) / 0.92); a1 = (1 - q) * pi",
+      "pu": "(ci + 0.5 + (u - 0.5) * 1.012) / 24",
+      "pv": "(cj + 0.5 + (v - 0.5) * 1.012) / 16",
+      "x": "((ci + 0.5) / 24 - 0.5) * w + fx * cos(a1)",
+      "y": "(cj + 0.5) / 16 - 0.5 + fy",
+      "z": "fx * sin(a1)",
+      "gain": "1 - 0.4 * sin(a1)",
+      "show": "step(0.5, q)"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "x-ray-lens",
+  "name": "X-ray lens",
+  "group": "screen",
+  "secs": 5,
+  "best": 0.3,
+  "say": "Around the pointer one sees how the letters are drawn: only lines, points and measures.",
+  "words": {
+   "text": "Look *closer*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.3
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 0.6,
+   "go": 0.4,
+   "ease": "out",
+   "knobs": [
+    {
+     "key": "size",
+     "name": "Size of the circle",
+     "from": 0.1,
+     "to": 0.6,
+     "at": 0.27
+    },
+    {
+     "key": "grid1",
+     "name": "Grid",
+     "from": 0,
+     "to": 1,
+     "at": 0.5
+    },
+    {
+     "key": "line1",
+     "name": "Thickness",
+     "from": 0.5,
+     "to": 3,
+     "at": 1
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#17130f",
+    "#173f63",
+    "#bfe0ff"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "0",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "show": "word(x, y) * (1 - smoothstep(0.001, -0.001, length(x - px, y - py) - size * smoothstep(0.4, 1, p))) * p"
+     }
+    },
+    {
+     "pixels": {
+      "with": "d1 = length(x - px, y - py) - size * smoothstep(0.4, 1, p); in1 = smoothstep(0.001, -0.001, d1); e1 = abs(ink_edge(x, y, em * 0.2)); ln = 0.0016 * line1; l1 = smoothstep(ln * 1.6, ln * 0.6, e1); fil = word(x, y) * 0.16; gs = em * 0.14; gx = abs(fract((x - ax) / gs) - 0.5) * gs; gy = abs(fract((y - ay) / gs) - 0.5) * gs; gr = max(smoothstep(gs * 0.5 - 0.0012, gs * 0.5, gx), smoothstep(gs * 0.5 - 0.0012, gs * 0.5, gy)) * grid1 * 0.32; b1 = abs(box(x - ax, y - ay, aw / 2, ah / 2)); bl = smoothstep(0.0016, 0.0006, b1) * 0.8; rim1 = smoothstep(0.0022, 0.001, abs(d1)); v1 = clamp(l1 + fil + gr + bl) * in1",
+      "tone": "0.5 + 0.5 * max(v1, rim1)",
+      "paint": "max(in1, rim1) * p",
+      "show": "1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "scanned",
+  "name": "Scanned",
+  "group": "screen",
+  "secs": 4,
+  "best": 0.14,
+  "say": "A bar of light runs across the picture, behind it the words are solid.",
+  "words": {
+   "text": "Now *visible*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.27
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 1.2,
+   "go": 0.8,
+   "ease": "smooth",
+   "knobs": [
+    {
+     "key": "bar1",
+     "name": "Light of the bar",
+     "from": 0,
+     "to": 1.5,
+     "at": 0.8
+    },
+    {
+     "key": "dust1",
+     "name": "Points in front",
+     "from": 0,
+     "to": 1,
+     "at": 0.6
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#0f1c1f",
+    "#7df0d0"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "0",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "with": "f1 = ax + (p - 0.5) * (aw + em * 1.2) ; d1 = (f1 - x) / em; done = smoothstep(-0.004, 0.004, d1); c1 = em * 0.045; mx1 = (floor(x / c1) + 0.5) * c1; my1 = (floor(y / c1) + 0.5) * c1; dot1 = smoothstep(0.36, 0.2, length(x / c1 - floor(x / c1) - 0.5, y / c1 - floor(y / c1) - 0.5)) * step(0.5, word(mx1, my1)) * step(rand(floor(x / c1), floor(y / c1) + floor(t * 10) * 31), dust1 * exp(d1 * 0.9)); hot = exp(-max(d1, 0) * 3.4) * (1 - step(0.999, p))",
+      "tone": "1",
+      "paint": "max(1 - done, hot * 0.85)",
+      "show": "max(word(x, y) * done, dot1 * (1 - done) * step(0.001, p))"
+     }
+    },
+    {
+     "pixels": {
+      "with": "f1 = ax + (p - 0.5) * (aw + em * 1.2); d1 = (x - f1) / em; on1 = smoothstep(0, 0.06, p) * smoothstep(1, 0.94, p); high1 = smoothstep(ah * 0.5 + em * 0.5, ah * 0.5 + em * 0.2, abs(y - ay))",
+      "tone": "1",
+      "glow": "(exp(-abs(d1) * 70) + 0.32 * exp(-abs(d1) * 7) * step(d1, 0.02) + 0.2 * exp(-abs(d1) * 16)) * bar1 * on1 * high1",
+      "show": "1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "smeared",
+  "name": "Smeared by the pointer",
+  "group": "screen",
+  "secs": 5,
+  "best": 0.28,
+  "say": "The pointer drags fresh paint out of the letters when it runs over them.",
+  "words": {
+   "text": "Wet *paint*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.3
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 0.4,
+   "go": 0.4,
+   "ease": "even",
+   "knobs": [
+    {
+     "key": "much",
+     "name": "How much",
+     "from": 0,
+     "to": 2,
+     "at": 1
+    },
+    {
+     "key": "wide1",
+     "name": "Width of the finger",
+     "from": 0.05,
+     "to": 0.5,
+     "at": 0.2
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#f0c64a"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "0",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "with": "g = exp(-pow(length(x - px, y - py) / wide1, 2)); sp = length(vx, vy); lim = min(sp, 1.6) / max(sp, 0.001); dx1 = vx * lim * 0.16 * much * g; dy1 = vy * lim * 0.16 * much * g; st = 1 + 0.5 * (noise(rot_y(x, y, atan(vy, vx)) * 90, 3) - 0.5)",
+      "x": "x - dx1 * st",
+      "y": "y - dy1 * st",
+      "smear_x": "dx1 * 0.8",
+      "smear_y": "dy1 * 0.8",
+      "show": "p"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "struck",
+  "name": "Struck by the click",
+  "group": "screen",
+  "secs": 5,
+  "best": 0.48,
+  "say": "Every click sends a wave through the letters.",
+  "words": {
+   "text": "Click *me*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.28
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 0.5,
+   "go": 0.4,
+   "ease": "even",
+   "knobs": [
+    {
+     "key": "strong",
+     "name": "How strong",
+     "from": 0,
+     "to": 2,
+     "at": 1
+    },
+    {
+     "key": "speed",
+     "name": "Speed",
+     "from": 0.3,
+     "to": 2,
+     "at": 0.95
+    },
+    {
+     "key": "split1",
+     "name": "Colours apart",
+     "from": 0,
+     "to": 1,
+     "at": 0.4
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#253a6e"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "0",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "with": "d1 = length(x - cx, y - cy); r1 = ca * speed * 1.4; q = (d1 - r1) / 0.13; a1 = exp(-q * q) * exp(-ca * 1.5) * smoothstep(0, 0.05, ca) * strong * 0.07; nx1 = (x - cx) / max(d1, 0.01); ny1 = (y - cy) / max(d1, 0.01)",
+      "x": "x - nx1 * a1 * sin(q * 1.6 + 1.2) * 1.4",
+      "y": "y - ny1 * a1 * sin(q * 1.6 + 1.2) * 1.4",
+      "split_x": "nx1 * a1 * split1 * 0.7",
+      "split_y": "ny1 * a1 * split1 * 0.7",
+      "show": "p"
+     }
+    },
+    {
+     "pixels": {
+      "with": "d1 = length(x - cx, y - cy); r1 = ca * speed * 1.4; v1 = exp(-pow((d1 - r1) / 0.006, 2)) * exp(-ca * 2.2) * smoothstep(0, 0.05, ca)",
+      "lift": "v1 * 0.4 * strong * p",
+      "show": "1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "turned-over",
+  "name": "Colours change sides",
+  "group": "layout",
+  "secs": 4.5,
+  "best": 0.27,
+  "say": "A block of colour runs over the words, letters and background trade their colours.",
+  "words": {
+   "text": "Day\n*& night*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.32
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 0.4,
+   "go": 0.4,
+   "ease": "even",
+   "knobs": [
+    {
+     "key": "speed",
+     "name": "Changes a second",
+     "from": 0,
+     "to": 2,
+     "at": 0.7
+    },
+    {
+     "key": "angle",
+     "name": "Direction",
+     "from": -180,
+     "to": 180,
+     "at": 0
+    },
+    {
+     "key": "strips1",
+     "name": "Strips",
+     "from": 1,
+     "to": 8,
+     "at": 1
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#f4ecd8",
+    "#1b2b4b"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "words": true,
+      "with": "g = angle * pi / 180; q = rot_x(x, y, g); o = rot_y(x, y, g); st = floor((o / 1.2 + 0.5) * floor(strips1 + 0.5)); a0 = max(t - 0.4, 0) * speed + st * 0.12; c1 = floor(a0); e = snap((fract(a0) - 0.3) / 0.55); half1 = 0.5 * (abs(cos(g)) * w + abs(sin(g))) + 0.01; f1 = step(q, (e * 2 - 1) * half1); b1 = mod(c1 + f1, 2); i1 = word(x, y); v1 = abs(b1 - i1)",
+      "tone": "v1",
+      "paint": "1",
+      "show": "max(ground, i1) * smoothstep(0, 0.35, p) * if(ground > 0.99, 1, max(i1, ground))"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "mirrored-words",
+  "name": "Mirrored all around",
+  "group": "layout",
+  "secs": 4.5,
+  "best": 0.45,
+  "say": "Pieces of the words turn in a kaleidoscope around the words themselves.",
+  "words": {
+   "text": "All *new*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.17
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 0.9,
+   "go": 0.5,
+   "ease": "smooth",
+   "knobs": [
+    {
+     "key": "sides",
+     "name": "Sides",
+     "from": 3,
+     "to": 12,
+     "at": 6
+    },
+    {
+     "key": "speed",
+     "name": "Speed",
+     "from": -1,
+     "to": 1,
+     "at": 0.2
+    },
+    {
+     "key": "zoom1",
+     "name": "Size of the pieces",
+     "from": 0.5,
+     "to": 3,
+     "at": 1.4
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#f2a93b",
+    "#e3532f",
+    "#17324a",
+    "#fbf3e2"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "words": true,
+      "with": "dx1 = x - ax; dy1 = y - ay; d1 = length(dx1, dy1); n1 = floor(sides + 0.5); s1 = tau / n1; a1 = atan(dy1, dx1) + t * speed * 0.5; m1 = abs(mod(a1, s1) - s1 / 2); sx = d1 * cos(m1) / zoom1; sy = d1 * sin(m1) / zoom1; ox = mod(sx - t * speed * 0.35, aw * 1.1) - aw * 0.55; oy = mod(sy + 0.02, ah * 1.0) - ah * 0.5; i1 = word(ax + ox, ay + oy); o2 = mod(sx * 1.8 + t * speed * 0.3, aw * 1.1) - aw * 0.55; o3 = mod(sy * 1.8, ah) - ah * 0.5; i2 = word(ax + o2, ay + o3); ring = smoothstep(0, 1, p * 1.6 - d1 * 0.7)",
+      "tone": "if(i1 > 0.5, 0.667, if(i2 > 0.5, 0.334, 0))",
+      "paint": "1",
+      "show": "ground * ring"
+     }
+    },
+    {
+     "pixels": {
+      "with": "d = box(x - ax, y - ay, aw / 2 + em * 0.28, ah / 2 + em * 0.05, em * 0.2)",
+      "tone": "1",
+      "paint": "smoothstep(0.001, -0.001, d) * p",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "show": "p"
+     }
+    }
+   ]
+  }
+ }
+]

@@ -39,7 +39,7 @@ export interface PoseField {
 export const POSE_FIELDS: readonly PoseField[]
 ```
 
-Everything that can be added to a step, in the order of the list.
+Everything that can be added to a step, in the order of the list. The last one is the room it takes in its line.
 
 ## STEP_OF
 

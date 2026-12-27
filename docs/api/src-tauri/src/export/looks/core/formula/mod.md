@@ -43,7 +43,7 @@ The longest text that is read, in bytes.
 pub const MAX_PARTS: usize = 260;
 ```
 
-The most work one formula may ask for. Each function call counts 1, `noise` 3, `cells` and `cell` 9, `fbm` 12.
+The most work one formula may ask for. Each function call counts 1, `noise` 3, `cells` and `cell` 9, `fbm` and the `ink_…` functions 12.
 
 ## MAX_DEEP
 

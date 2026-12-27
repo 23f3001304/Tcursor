@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en" class="is-loading">
+  <head>
+    <meta charset="utf-8" />
+    <title>TCursor. Record your screen, it comes out finished.</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="A free screen recorder for Windows. It redraws your cursor, zooms in where you click, and gives you a timeline to change all of it. Open source, no account."
+    />
+    <meta name="theme-color" content="#0b1a33" />
+    <link rel="icon" href="./icon.png" />
+    <link rel="preload" href="./flex.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas id="far" aria-hidden="true"></canvas>
+    <canvas id="near" aria-hidden="true"></canvas>
+    <div id="deep" aria-hidden="true"></div>
+
+    <main>
+      <div id="film" aria-hidden="true"></div>
+
+      <section id="start" class="scene">
+        <h1 aria-label="TCursor"><span aria-hidden="true">TCurs<i class="o" id="o"></i>r</span></h1>
+        <div class="foot">
+          <p class="say">Record your screen.<br />It comes out finished.</p>
+          <div class="take">
+            <a class="btn" href="https://github.com/23f3001304/Tcursor/releases/latest">Download for Windows</a>
+            <p class="small">Free and open source</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="desk" id="desk">
+        <img
+          src="./editor.webp"
+          srcset="./editor-small.webp 2560w, ./editor.webp 4320w"
+          sizes="(max-width: 760px) 200vw, min(2356px, 168vw)"
+          alt="The TCursor editor: tools at the left, the picture in the middle, settings at the right, the timeline below"
+        />
+        <span id="now" aria-hidden="true">0:00.0</span>
+        <i id="head" aria-hidden="true"></i>
+      </div>
+      <div class="stage" id="window"></div>
+
+      <section id="try" class="scene">
+        <div class="tryit">
+          <div class="text">
+            <h2 id="try-title">Try it with your own mouse</h2>
+            <p id="try-words">Press the dot. You have six seconds to move around in this little app and click things.</p>
+          </div>
+          <div class="slot" id="try-slot"></div>
+          <div class="deck" id="deck">
+            <button class="rec" id="rec" aria-label="Record six seconds"><i></i></button>
+            <span class="clock" id="clock">00:06</span>
+            <span class="bars" id="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <div class="track" id="track" aria-hidden="true"></div>
+            <div class="which" id="which" role="group" aria-label="Which version">
+              <button data-v="raw">Raw</button><button data-v="done" aria-pressed="true">TCursor</button>
+            </div>
+            <button class="again" id="again">Again</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="edit" class="scene">
+        <div class="shade" id="edit-shade" aria-hidden="true"></div>
+        <div id="edit-lines">
+          <div class="foot"><h2>Every zoom is a block</h2><p>So is every cut, caption and effect. Drag it, stretch it, delete it. The recording under it never changes.</p></div>
+          <div class="foot"><h2>Pick one, change it</h2><p>Its settings open at the side. What you see while you line it up is drawn by the export itself.</p></div>
+          <div class="foot"><h2>Or just say it</h2><p>Ctrl K finds any tool and takes plain words. Nothing is edited for you until you ask.</p></div>
+        </div>
+      </section>
+
+      <section id="looks" class="scene effects">
+        <ul class="words" id="fx-list"></ul>
+        <div class="show"><div class="slot" id="fx-slot"></div><p id="fx-words" aria-live="polite"></p></div>
+      </section>
+
+      <section id="facts" class="scene">
+        <dl class="facts">
+          <div><dt>Free</dt><dd>MIT licence. The whole source is on <a href="https://github.com/23f3001304/Tcursor">GitHub</a>.</dd></div>
+          <div><dt>No account</dt><dd>No sign-up, no telemetry, no watermark.</dd></div>
+          <div><dt>On your PC</dt><dd>Recording, captions and export all run on your own machine.</dd></div>
+          <div><dt>Never lost</dt><dd>A take is saved while it runs. If something stops it, you keep all but the last few seconds.</dd></div>
+          <div><dt>Up to 4K</dt><dd>MP4, WebM or GIF, 30 or 60 frames a second, any shape.</dd></div>
+        </dl>
+      </section>
+
+      <section id="get" class="scene">
+        <div class="foot finish">
+          <div class="pile">
+            <p class="numeral" id="count" aria-hidden="true"><span id="percent">0</span><small>%</small></p>
+            <h2 id="final">Now record<br />something.</h2>
+          </div>
+          <div class="pile right">
+            <p class="status" id="status" aria-hidden="true">Exporting</p>
+            <div class="take" id="take">
+              <a class="btn" href="https://github.com/23f3001304/Tcursor/releases/latest">Download for Windows</a>
+              <p class="small">The installer is not signed yet. If Windows asks, choose More info, then Run anyway.</p>
+            </div>
+          </div>
+        </div>
+        <footer>
+          <a href="https://github.com/23f3001304/Tcursor">Source</a
+          ><a href="https://github.com/23f3001304/Tcursor/releases">Releases</a
+          ><a href="https://github.com/23f3001304/Tcursor/issues">Report a bug</a>
+        </footer>
+      </section>
+    </main>
+
+    <div id="dot" aria-hidden="true"></div>
+    <div id="hand" aria-hidden="true"></div>
+    <nav class="tape" id="tape" aria-label="Parts of this page"></nav>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

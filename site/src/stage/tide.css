@@ -1,0 +1,41 @@
+/* The invented app on the stage. Its size is fixed at 1334 x 750 and the stage scales it. */
+.tide { width: 1334px; height: 750px; display: grid; grid-template-columns: 280px 1fr; color: #13233f; background: #fdfaf4; font-size: 18px; line-height: 24px; user-select: none; }
+.tide button { font: inherit; text-align: left; cursor: inherit; }
+.tide small { font-size: 16px; line-height: 20px; color: #62718c; font-weight: 400; }
+.tide aside { display: flex; flex-direction: column; padding: 32px 16px 24px; background: #eef1f0; }
+.tide aside > b { padding: 0 16px 24px; font-size: 32px; line-height: 40px; font-weight: 700; letter-spacing: -0.03em; font-variation-settings: "ROND" 100; }
+.tide nav { display: grid; gap: 4px; }
+.tide nav button { display: flex; justify-content: space-between; align-items: center; height: 56px; padding: 0 16px; border-radius: 14px; font-weight: 560; }
+.tide nav .on { background: #13233f; color: #fffaf2; }
+.tide nav .on small { color: #a9bcdb; }
+.tide .who { margin-top: auto; display: flex; gap: 12px; align-items: center; padding: 0 12px; font-weight: 560; }
+.tide .who i { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(#ffc07a 50%, #1c6e9c 50%); }
+.tide .who span { display: grid; }
+.tide .who small { font-size: 14px; }
+.tide section { padding: 40px 40px 32px; display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+.tide header { display: flex; justify-content: space-between; align-items: flex-start; }
+.tide h3 { font-size: 56px; line-height: 60px; font-weight: 660; letter-spacing: -0.04em; }
+.tide header p { margin-top: 4px; color: #62718c; font-size: 20px; }
+.tide .unit { position: relative; display: flex; padding: 4px; border-radius: 14px; background: #e6eae9; }
+.tide .unit span { width: 52px; height: 40px; line-height: 40px; text-align: center; font-weight: 600; border-radius: 10px; }
+.tide .unit:not(.feet) span:first-child, .tide .unit.feet span:last-child { background: #fff; box-shadow: 0 2px 6px rgba(19, 35, 63, 0.16); }
+.tide .water { position: relative; flex: 1; min-height: 0; border-radius: 24px; background: linear-gradient(#ffe3bd, #ffd0a0); overflow: hidden; }
+.tide svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tide .fill { fill: #1f7fae; }
+.tide .line { fill: none; stroke: #9fe0ee; stroke-width: 5; vector-effect: non-scaling-stroke; }
+.tide .now { position: absolute; left: 31%; top: 0; bottom: 0; width: 3px; background: rgba(19, 35, 63, 0.75); }
+.tide ol { position: absolute; inset: auto 0 12px; display: flex; justify-content: space-around; list-style: none; color: #e4f6fa; font-size: 16px; }
+.tide .cells { display: grid; grid-template-columns: repeat(3, 1fr) 1.5fr; gap: 16px; align-items: center; }
+.tide .cells div { display: grid; }
+.tide .cells b { font-size: 34px; line-height: 40px; font-weight: 640; letter-spacing: -0.03em; }
+.tide .plan { height: 64px; border-radius: 18px; background: #1c6e9c; color: #fff; font-size: 20px; font-weight: 640; text-align: center; }
+.tide .plan.on { background: #13233f; }
+
+/* What the effects lay over the window. */
+.fx { position: absolute; opacity: 0; pointer-events: none; }
+.fx.blur { left: 10px; top: 668px; width: 260px; height: 74px; background: rgba(238, 241, 240, 0.25); }
+.fx.spot { inset: 0; }
+.fx.me { aspect-ratio: 1; overflow: hidden; box-shadow: 0 0 0 4px #fffaf2, 0 16px 40px rgba(4, 12, 30, 0.4); transition: left 0.7s var(--spring), top 0.7s var(--spring), width 0.7s var(--spring), border-radius 0.7s; }
+.fx.me svg { position: static; display: block; }
+.fx.cap { left: 0; right: 0; bottom: 7%; margin: auto; width: fit-content; max-width: 90%; padding: 0.35em 0.8em 0.42em; border-radius: 0.6em; background: rgba(9, 16, 32, 0.88); color: #fffaf2; text-align: center; font-size: calc(var(--w) * 0.031); line-height: 1.3; font-weight: 620; }
+.fx.cap .now { color: #ffc56b; }

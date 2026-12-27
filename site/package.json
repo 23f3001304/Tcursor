@@ -1,0 +1,10 @@
+{
+  "name": "tcursor-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc -p .",
+    "build": "tsc -p . && vite build"
+  }
+}

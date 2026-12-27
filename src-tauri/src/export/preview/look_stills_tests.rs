@@ -69,7 +69,7 @@ fn everything_ready_made_has_a_card() {
     assert!(card("made/nothing").is_none() && card("nothing").is_none());
 }
 
-// A tool, not a check: draws the card of every look for the project it is given.
+// A tool, not a check: draws the card of every look for the project it is given, or only those in TCURSOR_CARDS.
 #[test]
 #[ignore]
 fn draw_every_card() {
@@ -88,7 +88,10 @@ fn draw_every_card() {
     // A blur of what moves cannot be seen in a still, so it has no card.
     let stills = catalog().looks.iter().filter(|e| e.place != Place::Blur);
     let looks = stills.map(|e| e.key.clone());
-    let names: Vec<String> = looks.chain(ready_names()).collect();
+    let names: Vec<String> = match std::env::var("TCURSOR_CARDS") {
+        Ok(some) => some.split_whitespace().map(String::from).collect(),
+        Err(_) => looks.chain(ready_names()).collect(),
+    };
     for name in &names {
         let jpeg = cards.draw(card(name).expect("a card"), at).expect("a card");
         std::fs::write(out.join(format!("{}.jpg", name.replace('/', "~"))), jpeg).unwrap();

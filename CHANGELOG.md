@@ -6,6 +6,43 @@ whose version has no section here, so this file is where "what changed" gets wri
 pull request as the change, or at the latest before tagging. A release candidate (`v0.1.0-rc.1`)
 uses the section of the version it is a candidate for.
 
+## 0.3.0
+
+Graphics: numbers, charts, diagrams, figures and 3D scenes, made by you or by the AI. And 86 new text effects.
+
+### Graphics
+
+- A new page with 53 ready-made graphics in ten styles: big numbers, bars, lines, races, donuts, timelines, steps, a character that waves, and 3D scenes such as bars in a room, a podium or solid words. Change the words, the table, the colours, and every layer in them.
+- Your own files: add or drop in characters, logos, photos, GIFs, clips, SVG drawings and 3D models (glb, gltf, obj). You and the AI can use them in every video, and a 3D character can play its own movements.
+- The AI can draw graphics itself, part by part, from shapes, icons, words and tables, flat or in a room with light and a camera.
+
+### Text and effects
+
+- 86 new text effects: chat bubbles, a prompt box, stickers, ink, thread, smoke, a heat camera, words that react to your pointer, words around the window and more. Texts can have shapes that go with the words, such as bubbles, ticks, frames and arrows.
+- Moving, sizing or turning the frame of a text now moves everything that belongs to it.
+- The ground behind a text can be taken away, and the words have an opacity.
+- Brightness for every layer: the background, the window, the webcam, texts and graphics. The picture behind a text can be dimmed and blurred.
+- All effects stand on one page. Before, tabs hid most of them.
+
+### Recorder
+
+- Starting a recording is one smooth movement: the card becomes the pill without shaking, and Record turns into Stop.
+- The recorder shows the chosen screen or window live.
+- The taskbar icon moves, and rests during a recording. You can turn this off in the General settings.
+
+### Setup
+
+- The setup knows what is on your computer. It offers to update, open, repair or uninstall TCursor, and tells you both versions.
+- TCursor has its own uninstaller. Your recordings always stay, and you choose whether your settings go too.
+- If TCursor is open during an update, it is asked to close and can save its recording first.
+- An update no longer leaves files of the old version behind, and a shortcut you deleted stays deleted.
+- Projects have their own icon, and Windows shows new icons right after an update.
+
+### Fixed
+
+- A file dropped onto the window no longer opens in place of TCursor.
+- What the AI sets for the brightness of the window and the webcam is kept.
+
 ## 0.2.0
 
 A new editor, a much larger set of effects, and an AI that can edit a whole video when you ask for one.

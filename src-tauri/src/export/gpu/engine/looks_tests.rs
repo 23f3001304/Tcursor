@@ -116,7 +116,21 @@ fn the_same_moment_is_the_same_picture_whatever_was_drawn_before() {
     let first = drawn(&mut e, &s, &a, 3000);
     let other = drawn(&mut e, &s, &b, 3000);
     assert!(apart(&first, &other) > 1.0);
-    assert_eq!(first, drawn(&mut e, &s, &a, 3000));
+    // Windows' software renderer rounds a few values differently every time, also when nothing
+    // was drawn in between. Something left over from the other looks would change far more.
+    let again = drawn(&mut e, &s, &a, 3000);
+    let off: Vec<u8> = first
+        .iter()
+        .zip(&again)
+        .map(|(a, b)| a.abs_diff(*b))
+        .filter(|d| *d > 0)
+        .collect();
+    let most = off.iter().max().copied().unwrap_or(0);
+    assert!(
+        off.len() <= 20 && most <= 4,
+        "{} values differ, by up to {most}",
+        off.len()
+    );
 }
 
 // The mean of a small square, for each colour.

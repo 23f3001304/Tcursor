@@ -1,7 +1,7 @@
 # TCursor
 
 An auto-zoom screen recorder for Windows that turns a raw capture into a polished, intentional-looking
-demo - automatic cursor-follow zooms, a built-in editor, and a local-AI "director" that suggests edits.
+demo - automatic cursor-follow zooms, a built-in editor, and an AI that edits the video when you ask it to.
 
 Built with Tauri v2 (Rust) and React/TypeScript. GPU compositor (wgpu) for export, FFmpeg for
 muxing and proxies.

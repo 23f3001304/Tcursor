@@ -40,7 +40,7 @@ export function compose({ tag, section, sums, repo, sha, runUrl, signed }) {
   const { version, pre } = versionOf(tag);
   const out = [
     "TCursor is an auto-zoom screen recorder for Windows that turns a raw capture into a polished demo: " +
-      "automatic cursor-follow zooms, a built-in editor, on-device captions, and a local AI director that suggests edits.",
+      "automatic cursor-follow zooms, a built-in editor, on-device captions, and an AI that edits the video when you ask it to.",
     "",
   ];
   if (pre) {

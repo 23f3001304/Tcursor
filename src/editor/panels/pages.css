@@ -87,8 +87,8 @@
 @keyframes e-lookart { from { opacity: 0; } }
 
 .e-find { position: relative; display: flex; align-items: center; }
-.e-find > svg { position: absolute; left: 12px; color: var(--e-mut); pointer-events: none; }
-.e-find > .e-input { height: 36px; padding: 0 8px 0 36px; }
+.e-find > svg { position: absolute; left: 10px; color: var(--e-mut); pointer-events: none; }
+.e-find > .e-input { height: 36px; padding: 0 2px 0 28px; text-overflow: ellipsis; }
 .e-find > .e-input:not(:placeholder-shown) { padding-right: 36px; }
 .e-find > button { position: absolute; right: 6px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--e-r-xs); background: none; color: var(--e-mut); }
 .e-find > button:hover { background: var(--e-fill-2); color: var(--e-fg); }
@@ -96,7 +96,7 @@
 /* All effects stand on one page. The bar stays on top of them: what to look for, and where you are. */
 .e-effects { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .e-bar { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: -4px -8px -8px; padding: 8px; border-radius: var(--e-r-lg);
-  background: var(--e-pop); backdrop-filter: blur(20px) saturate(1.4); box-shadow: var(--e-edge); }
+  background: var(--e-pop), var(--e-surface); box-shadow: var(--e-edge); }
 .e-bar .e-picker-badge { display: none; }
 .e-bar.wide { grid-template-columns: minmax(0, 1fr); }
 .e-shelf { scroll-margin-top: 60px; }

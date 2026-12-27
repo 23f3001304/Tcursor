@@ -1,21 +1,15 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { stored } from "../../../shared/art/art.fixture";
 import type { Art, ArtChange, Row } from "../../../shared/art/types";
-import { look } from "../../../shared/looks/look.fixture";
 import { writeDisclosure } from "../../controls/Controls";
 import { startAsk } from "../../ask/startAsk";
-import { MenuHost } from "../../menu/MenuHost";
-import { editsFor } from "../../shell/shellFixture";
 import {
   button,
   choose,
-  docWith,
   fromPicker,
   key,
   named,
-  open,
   ops,
   press,
   slider,
@@ -23,6 +17,7 @@ import {
   type,
   useItemPage,
 } from "../parts/itemFixture";
+import { field, last, layer, sent, settle, show, write } from "./graphicFixture";
 
 let wrong = "";
 const kept: string[] = [];
@@ -44,33 +39,6 @@ beforeEach(() => {
   kept.length = 0;
   for (const id of ["graphic-style", "graphic-tones", "graphic-layers"]) writeDisclosure(id, true);
 });
-
-const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 260))));
-const show = async (graphic: string, over: Partial<Art> = {}, ids = ["g"]) => {
-  const looks = ids.map((id) => look(id, "graphic", 1000, 5000, { art: stored(graphic, over) }));
-  const doc = docWith({ looks });
-  const apply = async (op: (typeof ops)[number]) => (ops.push(op), doc);
-  open(
-    { looks },
-    ids,
-    { edits: editsFor(doc, { picks: () => ids, apply, doc: () => doc, dur: () => 20_000 }) },
-    MenuHost,
-  );
-  await act(async () => {});
-};
-const sent = () => ops.map((o) => (o.op === "update_look" ? o.art! : (o as ArtChange)));
-const last = () => sent()[ops.length - 1];
-const field = (label: string) => document.querySelector<HTMLInputElement>(`[aria-label="${label}"]`)!;
-const write = async (label: string, value: string) => {
-  type(field(label), value);
-  await settle();
-};
-const layer = (name: string) =>
-  act(async () =>
-    [...document.querySelectorAll<HTMLElement>(".e-act-head")]
-      .find((h) => h.textContent!.startsWith(name))!
-      .click(),
-  );
 
 describe("the words of a graphic", () => {
   it("are typed as they are read, and a number still counts up", async () => {

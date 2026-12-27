@@ -5,18 +5,18 @@ The parts of a drawing as a person reads them: their order, their names, and num
 ## Placed
 
 ```ts
-export interface Placed { part: Part; depth: number; of: string | null }
+export interface Placed { part: Part; depth: number; of: string | null; solid: boolean }
 ```
 
-A part, how deep it lies in groups, and the table its copies are made of.
+A part, how deep it lies in groups, the table its copies are made of (empty for copies without one), and whether it is a body in a stage.
 
 ## placedParts
 
 ```ts
-export function placedParts(parts: readonly Part[], depth = 0, of: string | null = null): Placed[]
+export function placedParts(parts: readonly Part[], depth = 0, of: string | null = null, solid = false): Placed[]
 ```
 
-Every part in every group, from the bottom one up.
+Every part in every group and every stage, from the bottom one up.
 
 ## partOf
 

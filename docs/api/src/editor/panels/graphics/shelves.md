@@ -5,7 +5,7 @@ The shelves of the Graphics page.
 ## GraphicShelf
 
 ```ts
-export type GraphicShelf = "yours" | "style" | "numbers" | "charts" | "diagrams" | "figures"
+export type GraphicShelf = "yours" | "style" | "numbers" | "charts" | "diagrams" | "figures" | "solids"
 ```
 
 The key of a shelf.

@@ -39,6 +39,21 @@ export interface Row {
   note?: string;
 }
 
+// What a thing with depth is made of.
+export type Stuff = "matte" | "clay" | "glossy" | "metal" | "glass" | "glow";
+
+// Where a stage is looked at from: `turn` goes around it, `tip` over it.
+export interface Eye {
+  turn?: Num;
+  tip?: Num;
+  roll?: Num;
+  zoom?: Num;
+  near?: Num;
+  x?: Num;
+  y?: Num;
+  z?: Num;
+}
+
 export interface Part {
   id?: string;
   kind: PartKind;
@@ -69,6 +84,19 @@ export interface Part {
   go?: Move;
   clip?: boolean;
   parts?: Part[];
+  // Leaned back, and swung like a door.
+  tip?: Num;
+  flip?: Num;
+  // From here on only what counts in a stage. `deep` is how thick a part is, and `act` the movement of a model.
+  z?: Num;
+  deep?: Num;
+  stuff?: Stuff;
+  shape?: string;
+  eye?: Eye;
+  lamp?: Record<string, Num>;
+  floor?: { y?: Num; alpha?: Num };
+  act?: string;
+  joints?: Record<string, Record<string, Num>>;
 }
 
 export interface Behind {

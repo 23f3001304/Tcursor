@@ -50,13 +50,29 @@ export interface Row { name?: string; value: number; more?: number[]; tone?: str
 
 One row of a table. `more` has the numbers of the other columns.
 
+## Stuff
+
+```ts
+export type Stuff = "matte" | "clay" | "glossy" | "metal" | "glass" | "glow"
+```
+
+What a thing with depth is made of.
+
+## Eye
+
+```ts
+export interface Eye { turn?; tip?; roll?; zoom?; near?; x?; y?; z? }
+```
+
+Where a stage is looked at from: `turn` goes around it, `tip` over it, `near` is how strong the perspective is, and x, y, z the point it looks at.
+
 ## Part
 
 ```ts
 export interface Part { id?: string; kind: PartKind; ... }
 ```
 
-One part of the drawing with its place, its colours and what it shows. A group has parts of its own, and `many` makes copies of them, one for every row of a table.
+One part of the drawing with its place, its colours and what it shows. A group has parts of its own, and `many` makes copies of them, one for every row of a table. The parts of a stage are bodies: `deep` is how thick one is, `stuff` its material, and `act` the movement of a 3D file. A stage has its `eye`, its light and maybe a floor.
 
 ## Behind
 

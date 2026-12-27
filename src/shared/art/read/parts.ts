@@ -5,14 +5,22 @@ export interface Placed {
   depth: number;
   // The table its copies are made of, if it lies in a group that has one.
   of: string | null;
+  // It stands in a stage, where parts are bodies.
+  solid: boolean;
 }
 
 const NO_ROWS = "";
 
-export function placedParts(parts: readonly Part[], depth = 0, of: string | null = null): Placed[] {
+export function placedParts(
+  parts: readonly Part[],
+  depth = 0,
+  of: string | null = null,
+  solid = false,
+): Placed[] {
   return parts.flatMap((part) => {
     const mine = part.many ? (part.many.data ?? NO_ROWS) : of;
-    return [{ part, depth, of: mine }, ...placedParts(part.parts ?? [], depth + 1, mine)];
+    const inner = placedParts(part.parts ?? [], depth + 1, mine, solid || part.kind === "stage");
+    return [{ part, depth, of: mine, solid: solid || part.kind === "solid" }, ...inner];
   });
 }
 

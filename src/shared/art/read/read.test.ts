@@ -3,6 +3,7 @@ import { stored } from "../art.fixture";
 import { GRAPHICS } from "../ready";
 import type { Art, Part } from "../types";
 import { movesItself, partName, partOf, placedParts, plainName, plainSum, restOf } from "./parts";
+import { actOf, hasDepth, usualDepth } from "./solids";
 import { cellOf, moved, newRow, renamed, tableChange, tablesOf, withCell } from "./tables";
 import { fillTone, hasOwnTones, hexOf, ownTones, plainTones, styleOf } from "./tones";
 import { fromTable, hasNumber, ownWords, readText, writeText } from "./words";
@@ -136,5 +137,29 @@ describe("the colours of a graphic", () => {
     expect(ownTones(art)).toEqual([{ key: "skin", label: "Skin" }]);
     expect(plainTones(art)).toEqual({ font: null, tones: { accent: null } });
     expect([art, drawing([], { tones: { skin: "#ffaa88" } })].map(hasOwnTones)).toEqual([true, false]);
+  });
+});
+
+describe("the things with depth", () => {
+  it("are known by the stage they stand in, however deep in a group", () => {
+    const solid = placedParts(stored("solid-word").parts).map(({ part, solid }) => [part.id, solid]);
+    expect(solid).toEqual([
+      ["stage", false],
+      ["word", true],
+      ["sub", false],
+    ]);
+  });
+
+  it("are as deep as the engine makes them when nothing is said", () => {
+    expect(usualDepth({ kind: "words", size: 100 }, 1)).toBe(22);
+    expect(usualDepth({ kind: "box", w: 140, h: 40 }, 1)).toBe(40);
+    expect(usualDepth({ kind: "picture", w: 1000 }, 1)).toBe(30);
+    expect(hasDepth({ kind: "box", line: "ink" })).toBe(false);
+    expect(hasDepth({ kind: "box", line: "ink", fill: "card" })).toBe(true);
+  });
+
+  it("find a movement by a piece of its name, as the engine does", () => {
+    expect(actOf("walk", ["Idle", "Armature|Walk"])).toBe("Armature|Walk");
+    expect([actOf("", ["Idle"]), actOf("swim", ["Idle"])]).toEqual(["", ""]);
   });
 });

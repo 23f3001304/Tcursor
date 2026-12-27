@@ -1,6 +1,6 @@
 [package]
 name = "tcursor-setup"
-version = "0.1.0"
+version = "0.2.0"
 # Also the FileDescription in the exe's version resource, which is the name Task Manager shows.
 description = "TCursor Setup"
 edition = "2021"

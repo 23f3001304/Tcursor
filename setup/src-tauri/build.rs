@@ -1,9 +1,9 @@
 use std::{env, fs, path::Path, path::PathBuf};
 
 // Stage the NSIS installer (built by the main app, copied here by setup/build.ps1) into OUT_DIR
-// so `install.rs` can `include_bytes!` it. To keep `cargo build`/`cargo check` working during dev
-// without a 58MB payload, fall back to an empty placeholder and warn - the runtime detects the
-// tiny payload and refuses to install, and build.ps1 always stages the real one for a shipping build.
+// so `payload.rs` can `include_bytes!` it. `TCURSOR_SETUP_PAYLOAD` names another file, or `none`:
+// a build without a payload is the uninstaller that is installed beside TCursor. Without a staged
+// file (a plain `cargo build` during dev) the payload is empty too, with a warning.
 //
 // Two more things are baked in here so the window can measure real work instead of pacing a fake
 // bar: how many bytes the installer will write (`expected_bytes.rs`) and the license as plain text
@@ -12,24 +12,38 @@ fn main() {
     let out = PathBuf::from(env::var("OUT_DIR").unwrap());
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let dest = out.join("nsis-setup.exe");
-    let staged = manifest.join("assets/nsis-setup.exe");
+    let wanted = env::var("TCURSOR_SETUP_PAYLOAD").unwrap_or_default();
+    let empty = wanted == "none";
+    let staged = match wanted.as_str() {
+        "" | "none" => manifest.join("assets/nsis-setup.exe"),
+        path => PathBuf::from(path),
+    };
 
-    if staged.exists() && fs::metadata(&staged).map(|m| m.len() > 1024).unwrap_or(false) {
+    if !empty && fs::metadata(&staged).is_ok_and(|m| m.len() > 1024) {
         fs::copy(&staged, &dest).expect("copy staged NSIS payload into OUT_DIR");
-    } else if !dest.exists() {
-        fs::write(&dest, b"").expect("write placeholder NSIS payload");
-        println!("cargo:warning=No NSIS payload at assets/nsis-setup.exe; embedding empty placeholder. Run setup/build.ps1 to produce a real installer.");
+        println!("cargo:rerun-if-changed={}", staged.display());
+    } else {
+        fs::write(&dest, b"").expect("write empty NSIS payload");
+        if !empty {
+            println!(
+                "cargo:warning=No NSIS payload at {}; this build can only uninstall. Run setup/build.ps1.",
+                staged.display()
+            );
+        }
     }
 
-    let bytes = expected_bytes(&manifest);
-    if bytes == 0 {
-        println!("cargo:warning=Install size unknown; the progress bar will use its timed fallback. Build through setup/build.ps1, or set TCURSOR_INSTALL_BYTES.");
+    let bytes = if empty { 0 } else { expected_bytes(&manifest) };
+    if bytes == 0 && !empty {
+        println!("cargo:warning=Install size unknown (no installer.nsi, no TCURSOR_INSTALL_BYTES): timed progress.");
     }
     fs::write(out.join("expected_bytes.rs"), format!("pub const EXPECTED_BYTES: u64 = {bytes};\n"))
         .expect("write expected_bytes.rs");
     fs::write(out.join("eula.txt"), license_text(&manifest)).expect("write eula.txt");
 
     println!("cargo:rerun-if-changed=assets/nsis-setup.exe");
+    for name in ["PAYLOAD", "PRODUCT", "BINARY", "BUNDLE_ID"] {
+        println!("cargo:rerun-if-env-changed=TCURSOR_SETUP_{name}");
+    }
     println!("cargo:rerun-if-env-changed=TCURSOR_INSTALL_BYTES");
     tauri_build::build();
 }

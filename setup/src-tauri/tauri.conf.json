@@ -11,6 +11,7 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "title": "TCursor Setup",
         "width": 960,
         "height": 600,

@@ -4,8 +4,8 @@ Where the Setup window gets its numbers. NSIS run with `/S` prints nothing and e
 channel, so instead of believing the installer we watch its effect: how many bytes have appeared in
 the install folder, against how many the bundler said it would write.
 
-Three things live here: the destination (derived, not guessed), a folder-size probe, and the pure
-mapping `step` that turns an observation into the percent, phase and status line the window shows.
+Two things live here: a folder-size probe, and the pure mappings `step` (install) and `left` (uninstall) that
+turn an observation into the percent, phase and status line the window shows.
 Everything is deterministic and side-effect free apart from `dir_bytes`, so the behaviour is pinned
 by unit tests rather than by watching a real install.
 
@@ -13,35 +13,6 @@ by unit tests rather than by watching a real install.
 `$OUT_DIR/expected_bytes.rs` (`pub const EXPECTED_BYTES: u64 = ...`) and this module `include!`s it,
 so the constant is baked per build. `0` means this build could not measure the payload; see `step`
 for what happens then, and `setup/src-tauri/build.rs` for where the number comes from.
-
-## MAIN_BINARY
-
-```rust
-pub const MAIN_BINARY: &str = "tcursor-scaffold.exe";
-```
-
-The file NSIS drops in `$INSTDIR`, and therefore what "Open TCursor" runs. It is `MAINBINARYNAME`
-in the generated `installer.nsi`, which Tauri takes from the main crate's Cargo package name
-(`tcursor-scaffold`), **not** from `productName`. If the main crate is ever renamed, or
-`mainBinaryName` is set in `src-tauri/tauri.conf.json`, this constant moves with it.
-
-## destination
-
-```rust
-pub fn destination() -> PathBuf
-```
-
-`%LOCALAPPDATA%\TCursor`.
-
-*Why that path and not `%LOCALAPPDATA%\Programs\...`:* `src-tauri/tauri.conf.json` sets
-`bundle.windows.nsis.installMode` to `currentUser`. The generated script then defines
-`MULTIUSER_INSTALLMODE_INSTDIR` as `${PRODUCTNAME}` and includes `MultiUser.nsh`, which resolves
-`$INSTDIR` to `$LOCALAPPDATA\<productName>` for a current-user install. `Programs\` is the
-Squirrel/Electron convention, not Tauri's.
-
-This is both the folder we poll and the folder we launch from, so a wrong answer here would show as
-a bar stuck at "Preparing" rather than as a crash - which is exactly why the fallback in `step`
-exists.
 
 ## dir_bytes
 
@@ -59,7 +30,7 @@ Called once per 150ms poll against a folder holding a few dozen files.
 ## Phase
 
 ```rust
-pub enum Phase { Preparing, Installing, Registering, Installed }
+pub enum Phase { Preparing, Installing, Registering, Installed, Removing }
 ```
 
 Serialized lowercase to the UI, which uses it for the progress bar's `data-phase` (only
@@ -74,8 +45,20 @@ the shortcuts, the file association and the uninstaller.
 pub struct Step { pub percent: u32, pub phase: Phase, pub status: String }
 ```
 
-One tick of `install://tick`. `status` is the exact sentence the window prints; the wording lives
+One tick of `setup://tick`. `status` is the exact sentence the window prints; the wording lives
 here rather than in `app.js` so it can be tested and so the UI stays a painter.
+
+## Step::note
+
+A step that has no measure yet, such as "Waiting for TCursor to close".
+
+## left
+
+```rust
+pub fn left(bytes: u64, before: u64) -> Step
+```
+
+An uninstall is done when nothing of what was there before is left. The sun on the page goes down with it.
 
 ## step
 

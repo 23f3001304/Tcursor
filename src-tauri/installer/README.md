@@ -16,5 +16,12 @@ it in `banner.bmp`.
 
 `node tools/brand/build.mjs` draws them, together with every icon, from `src/shared/brand/sunrise`.
 
+- `hooks.nsh` (NSIS `installerHooks`): puts `TCursorUninstall.exe` beside the app and registers it, gives
+  projects their icon, cleans up what the generated uninstaller leaves, and tells Explorer about new icons.
+  `setup/trial/run.ps1` tries all of it on a stand-in product.
+- `project.ico` and `project-icon.nsh`: the icon of a `.tcursor` project and the name it is installed under.
+  Explorer keeps a picture for as long as its path stays the same, so the name holds the hash of the file. Both
+  are written by `node tools/brand/project-icon.mjs`. The MSI has no hooks and still shows the app's icon.
+
 - `eula.rtf` — the license shown during install (a starter EULA; review before public release).
 - `SIGNING.md` / `sign-dev.ps1` — how to remove the "Unknown Publisher" warning (code signing).

@@ -95,6 +95,15 @@ pub struct Entry {
     pub set: Vec<Setting>,
     // How far into the block it looks its best, from 0 to 1. Most follow the rule of their place.
     pub best: Option<f32>,
+    // What the picture behind the words does by itself. The sliders for it begin there.
+    pub behind: Option<Behind>,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug, Default)]
+#[serde(default)]
+pub struct Behind {
+    pub dark: f32,
+    pub soft: f32,
 }
 
 impl Entry {

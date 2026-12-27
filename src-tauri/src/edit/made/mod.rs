@@ -84,7 +84,8 @@ impl Knob {
 
 // An effect that somebody wrote instead of picking it: a person, a model, or a ready-made one that was
 // opened. `like` is the ready-made one it began with. It comes in within `come` seconds and leaves within
-// `go`; with `fps` its own clock goes in steps, as in drawn animation.
+// `go`; with `fps` its own clock goes in steps, as in drawn animation. `ground` is how much of a flat ground
+// under its sheets there is.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Made {
@@ -103,11 +104,17 @@ pub struct Made {
     pub ease: Ease,
     #[serde(skip_serializing_if = "not")]
     pub fps: f32,
+    #[serde(skip_serializing_if = "all_of_it")]
+    pub ground: f32,
     pub parts: Vec<Part>,
 }
 
 fn not(v: &f32) -> bool {
     *v == 0.0
+}
+
+pub(crate) fn all_of_it(v: &f32) -> bool {
+    *v == 1.0
 }
 
 impl Default for Made {
@@ -123,6 +130,7 @@ impl Default for Made {
             go: 0.5,
             ease: Ease::Smooth,
             fps: 0.0,
+            ground: 1.0,
             parts: Vec::new(),
         }
     }

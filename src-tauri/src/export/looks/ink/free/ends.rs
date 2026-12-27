@@ -6,6 +6,7 @@ use crate::edit::words::Words;
 use crate::export::looks::core::space::{smooth, Pose, FLAT};
 use crate::export::looks::core::state::{Card, Now, State};
 use crate::export::looks::ink::kit::rnd;
+use crate::export::looks::plan::told::{DARKEST, SOFTEST};
 
 const KINDS: usize = 12;
 
@@ -114,11 +115,12 @@ pub fn tell(n: &Now) -> State {
     cards.push(raw([len - t, len, there, 0.0]));
     if let Some(flat) = &b.tone {
         let c = super::draw::tint::tone(&Some(flat.clone()), glow);
-        cards.push(raw([c[0], c[1], c[2], 1.0]));
+        let much = if b.hides() { 1.0 } else { b.much * e };
+        cards.push(raw([c[0], c[1], c[2], much]));
     }
     State {
-        blur: 0.03 * b.soft * e,
-        b: 0.85 * b.dark * e,
+        blur: SOFTEST * b.soft * e,
+        b: DARKEST * b.dark * e,
         p: (w.show != Show::Together) as u8 as f32,
         pose: (b.back > 0.0).then_some(Pose {
             grow: 1.0 - 0.18 * b.back * e,

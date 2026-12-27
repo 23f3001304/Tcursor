@@ -56,12 +56,12 @@ fn paint(v: V, px: vec2f) -> vec4f {
   let tone = ramp(m_tone(h)); var o = vec3f(m_red(h), m_green(h), m_blue(h)) * m_gain(h) + m_lift(h);
   o = clamp(mix(o, tone, clamp(m_paint(h), 0.0, 1.0)), vec3f(0.0), vec3f(1.0));
   o = mix(o, lit(o, n0 * face, v.p, u.pts[14].y), clamp(u.pts[14].x, 0.0, 1.0));
-  o = screen(o, tone * max(m_glow(h), 0.0));
-  return vec4f(clamp(o, vec3f(0.0), vec3f(1.0)), a * t.a * clamp(m_show(h), 0.0, 1.0));
+  o = screen(o, tone * max(m_glow(h), 0.0)) * (1.0 + u.cur2.y);
+  return vec4f(clamp(o, vec3f(0.0), vec3f(1.0)), a * t.a * clamp(m_show(h), 0.0, 1.0) * (1.0 - u.cur.z));
 }
 fn under(px: vec2f) -> vec3f {
   var c = S(px, 0.0);
-  if (UNDER == 1) { c = T(px, 0.0); } else if (UNDER == 2) { c = mix(c, ramp(0.0), smoothstep(0.0, 0.25, every(3))); }
+  if (UNDER == 1) { c = T(px, 0.0); } else if (UNDER == 2) { c = mix(c, ramp(0.0), smoothstep(0.0, 0.25, every(3)) * u.pts[1].w); }
   let k = u.pts[14].z * select(1.0, u.win.z, SPACE); if (k <= 0.0) { return c; }
   return mix(c, c * vec3f(0.05, 0.08, 0.16), clamp(shadow(px, 26.0) * k, 0.0, 0.95));
 }

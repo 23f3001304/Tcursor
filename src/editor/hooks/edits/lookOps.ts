@@ -45,5 +45,5 @@ export function resetOps(k: Look): EditOp[] {
     return [...(like ? madeOps(k, { like }) : []), { ...first, set: usual(setKeys(k)) }];
   }
   const set = usual((entryOf(k.look)?.set ?? []).map((s) => s.key));
-  return [{ ...first, set, parts: [], stills: [] }];
+  return [{ ...first, set, parts: [], stills: [], ...(k.stand && { stand: null }) }];
 }

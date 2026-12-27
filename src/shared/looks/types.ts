@@ -5,6 +5,19 @@ export type Rect4 = [number, number, number, number];
 
 export type LookValue = number | string;
 
+// How the words of a ready-made look are moved from where they usually are. `at` is in parts of the picture,
+// `turn` in degrees, and 1 is as usual for `size`, `alpha` and `light`. Without `dark` and `soft` the picture
+// behind the words does what the look wants.
+export interface Stand {
+  at?: [number, number];
+  size?: number;
+  turn?: number;
+  alpha?: number;
+  light?: number;
+  dark?: number;
+  soft?: number;
+}
+
 export interface Look {
   id: string;
   look: string;
@@ -18,6 +31,7 @@ export interface Look {
   stills?: number[];
   words?: Words;
   made?: Made;
+  stand?: Stand;
   layer: number;
 }
 
@@ -33,5 +47,6 @@ export interface LookChange {
   stills?: number[];
   words?: WordsChange;
   made?: MadeChange | null;
+  stand?: { [K in keyof Stand]?: Stand[K] | null } | null;
   layer?: number;
 }

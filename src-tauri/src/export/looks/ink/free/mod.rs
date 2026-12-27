@@ -5,7 +5,7 @@ pub mod measure;
 pub mod own;
 pub mod set;
 
-use crate::edit::words::place::{Hold, Path, Show};
+use crate::edit::words::place::{Hold, Path, Show, Spot};
 use crate::edit::words::Words;
 use crate::export::looks::core::space::{put, times};
 use crate::export::looks::core::state::{Now, State};
@@ -72,6 +72,26 @@ impl Ground {
             _ => [wide, high],
         }
     }
+}
+
+// The same text upright in the middle of the picture, as large as it is where it lies. `on` is the size of the
+// window in picture heights, `out` that of the picture in any unit.
+pub fn middle(w: &Words, on: [f32; 2], out: [f32; 2]) -> Words {
+    let mut own = w.clone();
+    own.spot = Spot {
+        at: [0.5, 0.5],
+        turn: 0.0,
+        lean: [0.0; 2],
+        hold: Hold::Picture,
+        ..w.spot
+    };
+    if w.spot.hold == Hold::Window {
+        let page = [out[0] / out[1], 1.0];
+        let short = |v: [f32; 2]| v[0].min(v[1]);
+        own.face.size *= 1080.0 / WINDOW * short(on) / short(page);
+        own.spot.wide *= on[0] / page[0];
+    }
+    own
 }
 
 // What is seen at one time, with the part of the block it has for itself.

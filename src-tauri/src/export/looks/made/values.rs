@@ -3,19 +3,22 @@ use crate::edit::made::names::EVERY;
 use crate::edit::made::parts::{Of, Part};
 use crate::edit::made::{Made, On};
 use crate::edit::words::place::Hold;
+use crate::edit::words::Words;
 use crate::export::looks::core::opts::rgb;
-use crate::export::looks::core::space::{mix, put, turn, Mat, P2};
+use crate::export::looks::core::space::{mix, put, times, turn, Mat, P2};
 use crate::export::looks::ink::free::act::ease::ease;
-use crate::export::looks::ink::free::{measure::area, Ground};
+use crate::export::looks::ink::free::{measure::area, middle, Ground};
 use crate::export::looks::plan::numbers::{row, Geo, U};
 use crate::export::looks::plan::told::Told;
 
 // The rows behind the tones that `EVERY` lies in, and those of the sheets. `code` reads them there.
 const TONES: usize = 6;
 const SHEET: usize = 13;
-// Behind the last of `EVERY`: 1 when a change-over has nothing to come from, 2 when it has nothing to go to.
-const BARE: usize = EVERY.len();
-const _: () = assert!(BARE == 27 && TONES + BARE / 4 < SHEET);
+const _: () = assert!(TONES + EVERY.len().div_ceil(4) <= SHEET);
+// The last number of a tone's row is free for one of the effect: how much of the ground there is, and 1 when a
+// change-over has nothing to come from, 2 when it has nothing to go to.
+const GROUND: usize = 1;
+const BARE: usize = 2;
 const LONG_AGO: f32 = 100.0;
 const STEPS: f32 = 30.0;
 
@@ -58,18 +61,35 @@ fn there(m: &Made, run: f32, len: f32, whole: bool) -> f32 {
     side(run, m.come).min(side(len - run, m.go))
 }
 
-// Two corners of the place the effect is about: the box of its words, or an area of the window.
-fn chosen(t: &Told, rect: [f32; 4], eye: &Eye) -> [P2; 2] {
+// Letters on sheets are drawn in the middle of the picture, where none of them is cut off, and the finished
+// whole is put where the text is. This is the text in that middle.
+pub fn in_middle(t: &Told, d: &Drawn, eye: &Eye) -> Option<Words> {
+    let w = t.live.look.words.as_deref()?;
+    let n = &eye.geo.units;
+    let on = n.win.map(|v| v * eye.scale());
+    (d.words && d.sheets.is_some()).then(|| middle(w, on, n.out))
+}
+
+// Two corners of the place the effect is about: the box of its words, or an area of the window. Then how high
+// the letters are set.
+fn chosen(t: &Told, rect: [f32; 4], eye: &Eye) -> ([P2; 2], f32) {
     let ([x0, y0, x1, y1], n) = (rect, &eye.geo.units);
     let Some(w) = &t.live.look.words else {
-        return [eye.at([x0, y0]), eye.at([x1, y1])];
+        return ([eye.at([x0, y0]), eye.at([x1, y1])], 0.0);
     };
-    let [x0, y0, x1, y1] = area(w, &Ground::flat(w, n.out, n.win), t.live.len);
+    let ground = Ground::flat(w, n.out, n.win);
+    let [x0, y0, x1, y1] = area(w, &ground, t.live.len);
     let on_window = w.spot.hold == Hold::Window;
-    [[x0, y0], [x1, y1]].map(|p| match on_window {
+    let at = [[x0, y0], [x1, y1]].map(|p| match on_window {
         true => eye.at([p[0] * n.win[0], p[1] * n.win[1]]),
         false => [0, 1].map(|i| (p[i] - 0.5) * n.out[i] / n.out[1]),
-    })
+    });
+    let of = if on_window {
+        n.win[1] * eye.scale()
+    } else {
+        1.0
+    };
+    (at, w.face.size * 1080.0 / ground.size[1] * of)
 }
 
 fn every(t: &Told, m: &Made, eye: &Eye) -> [f32; EVERY.len()] {
@@ -96,7 +116,7 @@ fn every(t: &Told, m: &Made, eye: &Eye) -> [f32; EVERY.len()] {
         })
     };
     let ([cx, cy, ca], [lx, ly, la]) = (click(), click());
-    let [a, b] = chosen(
+    let ([a, b], em) = chosen(
         t,
         now.rect.unwrap_or([0.0, 0.0, now.win[0], now.win[1]]),
         eye,
@@ -131,6 +151,7 @@ fn every(t: &Told, m: &Made, eye: &Eye) -> [f32; EVERY.len()] {
         eye.geo.view.zoom,
         frame,
         eye.geo.units.corner * size,
+        em,
     ]
 }
 
@@ -147,8 +168,16 @@ fn usual(d: &Drawn, all: &[f32], eye: &Eye) -> [f32; 3] {
     }
 }
 
+// How the text turns the whole that its letters became.
+fn leans(t: &Told) -> Mat {
+    let spot = t.live.look.words.as_ref().map(|w| w.spot);
+    spot.map_or(turn(0.0, 0.0, 0.0), |s| {
+        times(&turn(s.lean[0], s.lean[1], 0.0), &turn(0.0, 0.0, s.turn))
+    })
+}
+
 // What a sheet's own rows hold: its size, its light, and how the camera stands.
-fn sheet(u: &mut U, d: &Drawn, m: &Made, part: &Part, all: &[f32], eye: &Eye) {
+fn sheet(u: &mut U, d: &Drawn, m: &Made, part: &Part, all: &[f32], (eye, lean): (&Eye, &Mat)) {
     let Part::Sheets(s) = part else { return };
     let of = |i: usize, usual: f32| match &d.frame[i] {
         Some(f) => f.eval(all),
@@ -159,7 +188,7 @@ fn sheet(u: &mut U, d: &Drawn, m: &Made, part: &Part, all: &[f32], eye: &Eye) {
     let whole = s.pu.trim().is_empty() && s.pv.trim().is_empty();
     let corner = if whole { corner } else { 0.0 };
     let grow = of(8, 1.0);
-    let map = turn(of(2, 0.0), of(3, 0.0), of(4, 0.0));
+    let map = times(lean, &turn(of(2, 0.0), of(3, 0.0), of(4, 0.0)));
     let r = &mut u.0;
     let at = row::PTS + SHEET;
     r[at] = [
@@ -182,6 +211,24 @@ fn sheet(u: &mut U, d: &Drawn, m: &Made, part: &Part, all: &[f32], eye: &Eye) {
 // Everything the code of one part reads that is the same for the whole frame.
 pub fn numbers(u: &mut U, t: &Told, m: &Made, nth: usize, d: &Drawn, eye: Eye) {
     let mut all = every(t, m, &eye).to_vec();
+    let mut lean = turn(0.0, 0.0, 0.0);
+    let at = |name: &str| EVERY.iter().position(|n| *n == name).expect("a name");
+    if d.words && d.sheets.is_some() {
+        let to = ["ax", "ay"].map(|n| all[at(n)]);
+        for [x, y] in [["ax", "ay"], ["px", "py"], ["cx", "cy"], ["lx", "ly"]] {
+            all[at(x)] -= to[0];
+            all[at(y)] -= to[1];
+        }
+        for i in 0..2 {
+            u.0[row::CAM][1 + i] += to[i] * eye.geo.units.out[1];
+        }
+        lean = leans(t);
+    } else if let Some(w) = &t.live.look.words {
+        let (s, c) = w.spot.turn.to_radians().sin_cos();
+        let [wide, high] = ["aw", "ah"].map(|n| all[at(n)]);
+        all[at("aw")] = wide * c.abs() + high * s.abs();
+        all[at("ah")] = wide * s.abs() + high * c.abs();
+    }
     u.0[row::SIZE][2] = all[0];
     for (i, c) in m
         .tones
@@ -197,7 +244,12 @@ pub fn numbers(u: &mut U, t: &Told, m: &Made, nth: usize, d: &Drawn, eye: Eye) {
         u.0[row::PTS + TONES + i / 4][i % 4] = *v;
     }
     let (from, to) = t.live.open;
-    u.0[row::PTS + TONES + BARE / 4][BARE % 4] = from as u8 as f32 + 2.0 * to as u8 as f32;
+    u.0[row::PTS + BARE][3] = from as u8 as f32 + 2.0 * to as u8 as f32;
+    u.0[row::PTS + GROUND][3] = m.ground;
+    if !d.words {
+        u.0[row::CUR][2] = 0.0;
+        u.0[row::CUR2][1] = 0.0;
+    }
     u.0[row::OPT] = [0.0; 4];
     u.0[row::OPT + 1] = [0.0; 4];
     for (i, k) in m.knobs.iter().enumerate().take(8) {
@@ -206,5 +258,5 @@ pub fn numbers(u: &mut U, t: &Told, m: &Made, nth: usize, d: &Drawn, eye: Eye) {
         all.push(v);
     }
     u.0[row::FLIP][3] = 1.0;
-    sheet(u, d, m, &m.parts[nth], &all, &eye);
+    sheet(u, d, m, &m.parts[nth], &all, (&eye, &lean));
 }

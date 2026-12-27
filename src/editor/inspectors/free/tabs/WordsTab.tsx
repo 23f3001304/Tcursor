@@ -9,7 +9,7 @@ import { Share } from "../parts/Share";
 import { isCut, LettersFold, NARROWEST, WIDEST } from "../words/LettersFold";
 import { PlaceFold } from "../words/PlaceFold";
 
-const LARGEST = 0.4;
+const LARGEST = 0.8;
 const FLATTEST = 0.05;
 
 export function WordsTab({ time, ...p }: FreeProps & { time: ReactNode }) {

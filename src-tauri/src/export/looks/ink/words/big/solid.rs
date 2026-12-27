@@ -20,6 +20,8 @@ pub fn tell(n: &Now) -> State {
     let drop = if falls { 1.0 - a } else { 0.0 };
     State {
         p: e,
+        b: 0.49 * e,
+        blur: 0.0065 * e,
         stand: Some(Pose {
             rx: 14.0 - 80.0 * drop,
             ry,

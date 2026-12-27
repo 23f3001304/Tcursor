@@ -110,15 +110,34 @@ describe("the look", () => {
     expect(sent()).toEqual([{ ink: { stuff: { tone: "x + 1" } } }]);
   });
 
-  it("lies on a flat ground, which can be taken away again", async () => {
+  it("can be faded and lit, without opening anything", async () => {
+    await show({ ink: { alpha: 0.4 } }, "Look");
+    expect(shownAt("Opacity")).toBe(40);
+    key("Opacity", "ArrowLeft");
+    key("Brightness", "ArrowRight");
+    expect(sent()).toEqual([{ ink: { alpha: 0.39 } }, { ink: { light: 1.01 } }]);
+  });
+
+  it("dims and blurs the picture behind it", async () => {
     await show({}, "Look");
-    expect(slider("Darker picture")).not.toBeNull();
-    press("Flat ground: one more");
+    key("Dim the picture", "End");
+    key("Blur the picture", "ArrowRight");
+    expect(sent()).toEqual([{ behind: { dark: 1 } }, { behind: { soft: 0.01 } }]);
+  });
+
+  it("lies on a background, which can be thinned and taken away again", async () => {
+    await show({}, "Look");
+    expect(slider("Background opacity")).toBeNull();
+    press("Background: one more");
     await show({ behind: { tone: "#e8432d" } }, "Look");
-    expect(slider("Darker picture")).toBeNull();
-    expect(text()).toContain("Behind the wordsFlat ground");
-    press("Flat ground: one less");
-    expect(sent()).toEqual([{ behind: { tone: "#0e1a2f" } }, { behind: { tone: null } }]);
+    expect(slider("Dim the picture")).toBeNull();
+    key("Background opacity", "ArrowLeft");
+    press("Background: one less");
+    expect(sent()).toEqual([
+      { behind: { tone: "#0e1a2f" } },
+      { behind: { much: 0.99 } },
+      { behind: { much: 0 } },
+    ]);
   });
 
   it("is kept under a name, used again and taken out", async () => {

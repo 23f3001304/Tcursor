@@ -17,6 +17,8 @@ The camera and size formulas of sheets are worked out once for a frame, so they 
 
 The same keys are described for the AI in `ai/director/prompt/how/effects.md`.
 
+**The ground.** `ground` says how much of the flat colour under an effect's sheets shows, 1 by default. At 0 the picture is seen behind the words. A recipe whose ground is drawn by a pixel part has a knob called `ground` instead.
+
 ## MAX_KNOBS
 
 ```rust

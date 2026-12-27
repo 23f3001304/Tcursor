@@ -21,10 +21,7 @@ export const surfaceNote = ({ ink }: WholeWords): string =>
 export const behindNote = ({ back, behind }: WholeWords): string =>
   inUse([
     back.kind !== "none" && (back.kind === "accent" || back.kind === "under" ? "Marker" : "Plate"),
-    behind.tone && "Flat ground",
-    !behind.tone && behind.dark > 0 && "Dark",
-    !behind.tone && behind.soft > 0 && "Soft",
-    !behind.tone && behind.back > 0 && "Back",
+    behind.back > 0 && "Back",
   ]);
 
 export const echoNote = ({ echo, trail }: WholeWords): string =>

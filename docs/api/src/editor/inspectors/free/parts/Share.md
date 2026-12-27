@@ -10,6 +10,7 @@ export const Share = ({
   value,
   min = 0,
   max = 1,
+  usual,
   disabled,
   onChange,
 }: {
@@ -17,7 +18,10 @@ export const Share = ({
   value: number;
   min?: number;
   max?: number;
+  usual?: number;
   disabled?: boolean;
   onChange: (v: number) => unknown;
 }): JSX.Element
 ```
+
+`usual` is where a double click puts it back.

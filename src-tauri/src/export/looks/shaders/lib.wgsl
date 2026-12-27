@@ -13,7 +13,7 @@ fn square(m: vec2f, g: f32, next: f32) -> vec3f {
 }
 
 // Words and shapes drawn for this moment, laid over the picture.
-fn words(px: vec2f, c: vec3f) -> vec3f { let w = textureSampleLevel(s2, samp, turned_px(px) / u.size.xy, 0.0); return c * (1.0 - w.a) + w.rgb; }
+fn words(px: vec2f, c: vec3f) -> vec3f { let w = seen(textureSampleLevel(s2, samp, turned_px(px) / u.size.xy, 0.0)); return c * (1.0 - w.a) + w.rgb; }
 
 // A lens blur: a disc of samples in linear light, bright points grow into discs.
 fn lens(px: vec2f, coc: f32) -> vec3f {

@@ -90,6 +90,24 @@ fn looks_are_checked_against_the_catalogue() {
 }
 
 #[test]
+fn the_words_of_a_ready_made_look_can_be_moved_and_faded() {
+    let (mut w, _) = workspace();
+    let title =
+        |stand: Value| json!({"do": "look", "look": "title", "from": 2, "to": 6, "stand": stand});
+    no(&mut w, title(json!({"opacity": 0.5})), "alpha");
+    let tilt = json!({"do": "look", "look": "tilt", "from": 2, "to": 8, "stand": {"alpha": 0.5}});
+    no(&mut w, tilt, "no words");
+    put(&mut w, title(json!({"alpha": 0.5, "at": [0.1, 0.2]}))).unwrap();
+    put(
+        &mut w,
+        json!({"do": "change", "id": "look0", "stand": {"dark": 0.2, "alpha": null}}),
+    )
+    .unwrap();
+    let s = w.draft.looks[0].stand;
+    assert_eq!((s.at, s.alpha, s.dark), ([0.1, 0.2], 1.0, Some(0.2)));
+}
+
+#[test]
 fn marks_take_only_what_they_can_use() {
     let (mut w, _) = workspace();
     let mark = |kind: &str, more: Value| {

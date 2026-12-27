@@ -61,10 +61,18 @@ Whether a saved value fits this setting. `Opts` ignores a value that does not fi
 ## Entry
 
 ```rust
-pub struct Entry { pub key: String, pub name: String, pub group: String, pub place: Place, pub say: String, pub secs: f32, pub whole: bool, pub steady: bool, pub needs: Vec<Need>, pub set: Vec<Setting>, pub best: Option<f32> }
+pub struct Entry { pub key: String, pub name: String, pub group: String, pub place: Place, pub behind: Option<Behind>, pub say: String, pub secs: f32, pub whole: bool, pub steady: bool, pub needs: Vec<Need>, pub set: Vec<Setting>, pub best: Option<f32> }
 ```
 
 One look as the catalogue describes it.
+
+## Behind
+
+```rust
+pub struct Behind { pub dark: f32, pub soft: f32 }
+```
+
+How dark and how soft a look makes the picture behind its words by itself, both 0 to 1. The sliders of a title begin there. `texts_tests.rs` checks the numbers against what the look really does.
 
 ## Entry::best_secs
 

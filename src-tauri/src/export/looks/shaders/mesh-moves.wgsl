@@ -145,8 +145,9 @@ fn vert(v: u32, i: u32) -> V {
 }
 fn paint(v: V, px: vec2f) -> vec4f {
   let w = textureSampleGrad(s1, samp, v.uv, dpdx(v.uv), dpdy(v.uv)); let f = v.more.x; var n = normalize(v.n); let face_ = dot(n, see(v.p)) > 0.0; if (!face_) { n = -n; } let col = w.rgb / max(w.a, 0.01);
-  if ((face_ && f > 0.99) || (!face_ && f < 0.01)) { return vec4f(lit(col, n, v.p, 0.7), w.a); }
+  let on = w.a * (1.0 - u.cur.z); let more = 1.0 + u.cur2.y;
+  if ((face_ && f > 0.99) || (!face_ && f < 0.01)) { return vec4f(lit(col, n, v.p, 0.7) * more, on); }
   let e = 1.0 / u.size.y * 2.0; let gx = textureSampleLevel(s1, samp, v.uv + vec2f(e, 0.0), 0.0).a - textureSampleLevel(s1, samp, v.uv - vec2f(e, 0.0), 0.0).a; let gy = textureSampleLevel(s1, samp, v.uv + vec2f(0.0, e), 0.0).a - textureSampleLevel(s1, samp, v.uv - vec2f(0.0, e), 0.0).a;
-  let m = normalize(turned(vec3f(-gx, -gy, 0.001))); return vec4f(lit(u.tint2.rgb, m, v.p, 0.35), w.a);
+  let m = normalize(turned(vec3f(-gx, -gy, 0.001))); return vec4f(lit(u.tint2.rgb, m, v.p, 0.35) * more, on);
 }
-fn under(px: vec2f) -> vec3f { return shaded(S(px, 3.0 * u.knob.y) * mix(1.0, 0.62, u.knob.y), px, 60.0, 0.8); }
+fn under(px: vec2f) -> vec3f { return shaded(S(px, log2(1.0 + u.rect2.z)) * mix(vec3f(1.0), vec3f(0.16, 0.20, 0.32), u.knob.w), px, 60.0, 0.8); }

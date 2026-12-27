@@ -6,6 +6,7 @@ export const Share = ({
   value,
   min = 0,
   max = 1,
+  usual,
   disabled,
   onChange,
 }: {
@@ -13,6 +14,7 @@ export const Share = ({
   value: number;
   min?: number;
   max?: number;
+  usual?: number;
   disabled?: boolean;
   onChange: (v: number) => unknown;
 }) => (
@@ -21,6 +23,7 @@ export const Share = ({
     max={Math.round(Math.max(max, value) * 100)}
     step={1}
     value={Math.round(value * 100)}
+    usual={usual === undefined ? undefined : usual * 100}
     onChange={(v) => void onChange(v / 100)}
     disabled={disabled}
     label={label}

@@ -76,7 +76,7 @@
 
 /* The effects page: the pictures come from the recording itself, drawn once a card is in sight. */
 .e-gallery.two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 8px; }
-.e-gallery.two button { gap: 4px; content-visibility: auto; contain-intrinsic-size: auto 84px; }
+.e-gallery.two button { gap: 4px; }
 .e-gallery.two .e-card-art { height: auto; aspect-ratio: 16 / 9; }
 .e-gallery.two .e-card-art > b { inset: 0; border-radius: inherit; }
 .e-gallery small { font-size: 11px; line-height: 14px; color: var(--e-mut); }
@@ -88,9 +88,22 @@
 
 .e-find { position: relative; display: flex; align-items: center; }
 .e-find > svg { position: absolute; left: 12px; color: var(--e-mut); pointer-events: none; }
-.e-find > .e-input { height: 36px; padding: 0 36px; }
+.e-find > .e-input { height: 36px; padding: 0 8px 0 36px; }
+.e-find > .e-input:not(:placeholder-shown) { padding-right: 36px; }
 .e-find > button { position: absolute; right: 6px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--e-r-xs); background: none; color: var(--e-mut); }
 .e-find > button:hover { background: var(--e-fill-2); color: var(--e-fg); }
+
+/* All effects stand on one page. The bar stays on top of them: what to look for, and where you are. */
+.e-effects { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.e-bar { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: -4px -8px -8px; padding: 8px; border-radius: var(--e-r-lg);
+  background: var(--e-pop); backdrop-filter: blur(20px) saturate(1.4); box-shadow: var(--e-edge); }
+.e-bar .e-picker-badge { display: none; }
+.e-bar.wide { grid-template-columns: minmax(0, 1fr); }
+.e-shelf { scroll-margin-top: 60px; }
+.e-shelf > .e-group > h3 { display: flex; align-items: baseline; gap: 8px; font-size: 17px; line-height: 24px; }
+.e-shelf h3 small { font-size: 13px; font-weight: 450; color: var(--e-mut); }
+.e-shelf h4 { margin: 8px 0 0; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--e-mut); }
+.e-shelf h3 + h4 { margin-top: 0; }
 
 /* What is on from start to end: small, so the pictures stay in sight. */
 .e-ons { display: flex; flex-wrap: wrap; gap: 8px; }

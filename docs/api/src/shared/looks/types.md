@@ -24,7 +24,7 @@ What a setting holds: an amount from 0 to 1, or a word (a choice, a colour as `#
 export interface Look {
   id: string; look: string; start_ms: number; end_ms: number;
   whole: boolean; strength: number; set?: Record<string, LookValue>;
-  rect?: Rect4; parts?: Rect4[]; stills?: number[]; words?: Words; made?: Made; layer: number;
+  rect?: Rect4; parts?: Rect4[]; stills?: number[]; words?: Words; made?: Made; stand?: Stand; layer: number;
 }
 ```
 
@@ -37,7 +37,15 @@ export interface Look {
 ## LookChange
 
 ```ts
-export interface LookChange { look?; start_ms?; end_ms?; whole?; strength?; set?; rect?; parts?; stills?; words?; made?; layer? }
+export interface LookChange { look?; start_ms?; end_ms?; whole?; strength?; set?; rect?; parts?; stills?; words?; made?; stand?; layer? }
 ```
 
 A field that is missing stays as it is. `null` for a setting puts back the catalogue's value, and `null` for `rect` takes the box away. `null` for `made` takes the effect off a text.
+
+## Stand
+
+```ts
+export interface Stand { at?: [number, number]; size?: number; turn?: number; alpha?: number; light?: number; dark?: number; soft?: number }
+```
+
+How the words of a ready-made title are moved from where they usually are (`edit/stand.md`).

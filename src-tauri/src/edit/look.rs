@@ -1,4 +1,5 @@
 use super::made::Made;
+use super::stand::Stand;
 use super::words::Words;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -41,6 +42,8 @@ pub struct Look {
     // An effect that was written, not picked. A free text can have one too: it works on its words.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub made: Option<Box<Made>>,
+    #[serde(default, skip_serializing_if = "Stand::is_usual")]
+    pub stand: Stand,
     #[serde(default)]
     pub layer: u32,
 }

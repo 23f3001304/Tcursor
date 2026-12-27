@@ -9,6 +9,8 @@ import { CoverNote } from "./fields/CoverNote";
 import { Moments } from "./fields/Moments";
 import { Place } from "./fields/Place";
 import { Setting } from "./fields/Setting";
+import { canStand } from "./stand/stand";
+import { StandFields } from "./stand/StandFields";
 
 export interface LookPageProps extends ItemProps {
   look: Look;
@@ -72,6 +74,7 @@ export function LookInspector(p: LookPageProps) {
           {rest.map(field)}
         </Item>
       )}
+      {one && canStand(entry) && <StandFields look={look} entry={entry} send={send} />}
       {one && (entry.needs.includes("rect") || entry.needs.includes("parts")) && (
         <Item>
           <Place look={look} entry={entry} mid={p.mid} upd={upd} />

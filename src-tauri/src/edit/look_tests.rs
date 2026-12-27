@@ -38,6 +38,7 @@ fn everything_that_was_changed_comes_back() {
         stills: vec![1, 2],
         words: None,
         made: None,
+        stand: Default::default(),
         layer: 4,
     };
     let json = serde_json::to_string(&k).unwrap();

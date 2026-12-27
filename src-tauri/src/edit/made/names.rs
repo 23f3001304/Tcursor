@@ -6,10 +6,11 @@
 // how wide the picture is. Then the pointer and its speed, the last click and how long ago it was
 // (100 when there was none), the click before that, how many there were, the middle and the size of the
 // chosen area (the box of the words on a text, else the whole window when none is chosen), the size of the
-// window, how far the camera zooms, the number of the picture, and how round the window's corners are.
-pub const EVERY: [&str; 27] = [
+// window, how far the camera zooms, the number of the picture, how round the window's corners are, and how
+// large the letters of a text are set.
+pub const EVERY: [&str; 28] = [
     "t", "left", "len", "p", "k", "s", "w", "px", "py", "vx", "vy", "cx", "cy", "ca", "lx", "ly",
-    "la", "cn", "ax", "ay", "aw", "ah", "ww", "wh", "zoom", "frame", "wr",
+    "la", "cn", "ax", "ay", "aw", "ah", "ww", "wh", "zoom", "frame", "wr", "em",
 ];
 
 // A point of the picture: its place from the middle, the same from 0 to 1 from the top left, where it lies

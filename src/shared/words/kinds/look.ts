@@ -40,8 +40,11 @@ export interface Stuff {
   metal: number;
 }
 
+// `alpha` is how much of the finished letters can be seen, `light` how bright they are: 1 is as usual.
 export interface Ink {
   tones: Hex[];
+  alpha: number;
+  light: number;
   angle: number;
   over: Over;
   flow: number;
@@ -87,10 +90,11 @@ export interface Spot {
   hold: Hold;
 }
 
-// `tone` is a flat ground of that colour over the whole picture.
+// `tone` is a flat ground of that colour over the whole picture, and `much` how strong it is.
 export interface Behind {
   dark: number;
   soft: number;
   back: number;
   tone: Hex | null;
+  much: number;
 }

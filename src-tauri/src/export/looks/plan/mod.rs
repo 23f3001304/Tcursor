@@ -60,6 +60,12 @@ pub struct Step {
     pub inner: bool,
 }
 
+impl Step {
+    fn shapes(&self) -> bool {
+        matches!(self.draw, Draw::Mesh { .. })
+    }
+}
+
 #[derive(Default)]
 pub struct Plan {
     pub steps: Vec<Step>,
@@ -224,3 +230,7 @@ pub fn plan(m: &Moment, looks: &[Look], before: bool) -> Option<Plan> {
 #[cfg(test)]
 #[path = "plan_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "texts_tests.rs"]
+mod texts_tests;

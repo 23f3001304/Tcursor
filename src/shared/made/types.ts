@@ -78,6 +78,8 @@ export interface Made {
   go: number;
   ease: Ease;
   fps?: number;
+  // How much there is of the flat ground that some effects lay under their sheets.
+  ground?: number;
   parts: Part[];
 }
 

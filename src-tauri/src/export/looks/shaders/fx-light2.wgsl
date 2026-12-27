@@ -101,11 +101,11 @@ fn fx(px: vec2f, s: f32) -> vec3f { let c = S(px, 0.0); let kind = i32(opt(0) + 
 //# behind
 // Words on the wall, half hidden by the window. The window's shadow falls on them.
 fn fx(px: vec2f, s: f32) -> vec3f {
-  let c = S(px, 0.0); let on = cover(px); let w = textureSampleLevel(s2, samp, px / u.size.xy, 0.0); var sh = 0.0; if (u.pics.z < 0.5) { let p = at(u.fall, px); sh = clamp(soft_box(p.xy - u.win.xy * 0.5, u.win.xy * 0.5, 20.0, u.shade.x) * u.look.w, 0.0, 0.9); }
+  let c = S(px, 0.0); let on = cover(px); let w = seen(textureSampleLevel(s2, samp, px / u.size.xy, 0.0)); var sh = 0.0; if (u.pics.z < 0.5) { let p = at(u.fall, px); sh = clamp(soft_box(p.xy - u.win.xy * 0.5, u.win.xy * 0.5, 20.0, u.shade.x) * u.look.w, 0.0, 0.9); }
   let back_ = c * mix(1.0, 0.72, s); return mix(back_ * (1.0 - w.a) + w.rgb * mix(vec3f(1.0), vec3f(0.10, 0.13, 0.22), sh), c, on);
 }
 //# letters-cut
 fn fx(px: vec2f, s: f32) -> vec3f {
   let w = textureSampleLevel(s2, samp, turned_px(px) / u.size.xy, 0.0).a; let e = smoothstep(0.0, 0.25, u.knob.y) * (1.0 - smoothstep(0.75, 1.0, u.knob.y)); let sh = textureSampleLevel(s2, samp, turned_px(px - vec2f(-3.0, -5.0) * u.size.y / 1080.0) / u.size.xy, 0.0).a;
-  let c = mix(S(px, 0.0), u.tint.rgb, e * 0.88); return mix(c, T(px, 0.0) * mix(1.0, mix(0.62, 1.0, sh), e), w);
+  let c = mix(S(px, 0.0), u.tint.rgb * (1.0 + u.cur2.y), e * 0.88 * (1.0 - u.cur.z)); return mix(c, T(px, 0.0) * mix(1.0, mix(0.62, 1.0, sh), e), w);
 }

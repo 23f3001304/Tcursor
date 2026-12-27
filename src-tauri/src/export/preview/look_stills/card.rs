@@ -35,6 +35,7 @@ fn own(look: &str, made: Option<&Ready>, words: Option<Words>) -> Box<Look> {
         rect: None,
         parts: Vec::new(),
         stills: Vec::new(),
+        stand: Default::default(),
         layer: 0,
     })
 }

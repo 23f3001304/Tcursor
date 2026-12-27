@@ -69,6 +69,7 @@ fn fx(px: vec2f, s: f32) -> vec3f {
   var c = lens(px, u.rect2.z) * mix(vec3f(1.0), vec3f(0.16, 0.20, 0.32), u.knob.w);
   c = mix(c, u.cards[6].rgb, u.cards[6].a);
   if (u.cards[7].w > 0.5) { return c; }
+  let bare = c;
   if (!OWN_FRONT) { c = aired(c, px, W(px).a); }
   let push = own_warp(air(px, 0.0, 0.0)) * e; var p = px - push; var apart_ = a.w * e * 0.045;
   if (b.x > 0.0) {
@@ -92,11 +93,12 @@ fn fx(px: vec2f, s: f32) -> vec3f {
     w = mix(w, vec4f(v.rgb / max(v.a, 1e-3), 1.0) * dot_ * step(0.02, v.a), clamp(b.w * 1.5, 0.0, 1.0));
   }
   if (d.y > 0.0) { let g = max(e * 0.052, 3.0 * k); let v = abs(fract((px.y + t * g * 1.5) / g) - 0.5) * 2.0; w *= mix(1.0, smoothstep(0.30, 0.55, v), d.y * 0.85); }
+  w = vec4f(w.rgb * (1.0 + u.cur2.y), w.a);
   if (d.z > 0.0) { c *= 1.0 - 0.72 * long_(px, d.z); }
   if (a.x > 0.0) { let near = cloud(p, e * 0.42); let far = cloud(p, e * 1.7); let g = (near.rgb * 1.25 + far.rgb * 2.6) * a.x; c = 1.0 - (1.0 - min(c, vec3f(1.0))) * (1.0 - min(g, vec3f(1.0))); }
   if (b.y > 0.0) { let g = rays(px, b.y); c = 1.0 - (1.0 - min(c, vec3f(1.0))) * (1.0 - min(g, vec3f(1.0))); }
   if (d.w > 0.0) { let sharp = S(px, 0.0); w = vec4f(mix(w.rgb, sharp * w.a, d.w), w.a); }
   if (b.z > 0.0) { c = glass(p, c, w, b.z); } else { c = c * (1.0 - w.a) + w.rgb; }
   if (OWN_FRONT) { c = aired(c, px, w.a); }
-  return c;
+  return mix(c, bare, u.cur.z);
 }

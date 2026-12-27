@@ -16,7 +16,7 @@ Whether there is anything to show. `alike` says whether everything that is picke
 export function Knobs({ look, made, alike, send }): JSX.Element
 ```
 
-A double click puts a slider back. The value it begins with is never written down, so a change of the effect still reaches it. The strength is only there when a formula asks for it.
+A double click puts a slider back. The value it begins with is never written down, so a change of the effect still reaches it. The strength is only there when a formula asks for it. The slider `ground` and the colour it belongs to are left out: they have their own control (`parts/behind/ground.md`).
 
 ### Behaviours
 

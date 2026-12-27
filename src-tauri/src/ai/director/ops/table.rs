@@ -184,6 +184,7 @@ pub static OPS: [OpSpec; 21] = [
             may("box", Kind::Area, "[x, y, width, height] of the part it is about, in parts of the recorded screen."),
             may("parts", Kind::Areas(MAX_PARTS), "Several such boxes, for effects that need parts."),
             may("moments", Kind::Moments(4), "Up to four moments to show, for effects that need moments."),
+            may("stand", Kind::Settings, "Only for words: {\"at\": [right, down] from its place in parts of the picture, \"size\": 1, \"turn\": degrees, \"alpha\": 0 to 1, \"light\": 0 to 2, and \"dark\", \"soft\": 0 to 1 how the picture behind is dimmed and blurred}. null puts one back."),
             LAYER,
         ],
     },

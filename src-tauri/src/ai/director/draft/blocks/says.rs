@@ -49,6 +49,10 @@ pub fn look_more(k: &Look) -> String {
             serde_json::to_string(&k.set).unwrap_or_default()
         ));
     }
+    if !k.stand.is_usual() {
+        let stand = serde_json::to_string(&k.stand);
+        out.push(format!("stand {}", stand.unwrap_or_default()));
+    }
     if let Some(r) = &k.rect {
         out.push(format!("box {}", area(r)));
     }

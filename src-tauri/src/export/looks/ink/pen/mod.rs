@@ -5,6 +5,7 @@ pub mod turn;
 pub mod write;
 
 use super::atlas::{sheet, Cell, Key};
+use crate::edit::stand::Stand;
 use crate::export::looks::core::space::Mat;
 use bytemuck::{Pod, Zeroable};
 use own::Own;
@@ -203,6 +204,16 @@ impl Pen {
         (
             self.at, self.alpha, self.clip, self.emoji, self.dust, self.stuff,
         ) = was;
+    }
+
+    // Everything from here on is moved, turned and sized around the middle of the page.
+    pub fn stand(&mut self, s: &Stand) {
+        let [w, h] = self.page.size;
+        let mid = [w / 2.0, h / 2.0];
+        self.shift(mid[0] + s.at[0] * w, mid[1] + s.at[1] * h);
+        self.turn(s.turn.to_radians());
+        self.scale(s.size, s.size);
+        self.shift(-mid[0], -mid[1]);
     }
 
     pub fn shift(&mut self, x: f32, y: f32) {

@@ -5,6 +5,7 @@ use crate::edit::ops::api::EditOp;
 use crate::edit::ops::effects::clamp_rect;
 use crate::edit::ops::ids::next_look_id;
 use crate::edit::ops::region::{auto_layer, clamp_order, dur_bound};
+use crate::edit::stand::{can_stand, stood, Stand};
 use crate::edit::words::{patched, Words, FREE_TEXT};
 use crate::export::looks::catalog::{entry, mix, Place};
 use serde::{Deserialize, Serialize};
@@ -44,6 +45,12 @@ pub struct LookChange {
     // The same for an effect that was written. `null` takes it off a free text.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub made: Option<serde_json::Value>,
+    // Where the words of a ready-made look stand and how much of them is seen. `null` puts all of it back.
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::edit::ops::arrangement::double_option"
+    )]
+    pub stand: Option<Option<serde_json::Value>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub layer: Option<u32>,
 }
@@ -164,6 +171,11 @@ fn change(k: &mut Look, with: LookChange, dur: u32) {
     if let Some(r) = with.rect {
         k.rect = r.and_then(clamp_rect);
     }
+    match with.stand.filter(|_| can_stand(&k.look)) {
+        Some(Some(v)) => k.stand = stood(&k.stand, &v).unwrap_or(k.stand),
+        Some(None) => k.stand = Stand::default(),
+        None => {}
+    }
     if let Some(p) = with.parts {
         k.parts = p.into_iter().filter_map(clamp_rect).collect();
         k.parts.truncate(MAX_PARTS);
@@ -205,6 +217,7 @@ fn add(doc: &mut EditDoc, look: String, start_ms: u32, end_ms: u32, with: LookCh
         stills: Vec::new(),
         words: None,
         made: None,
+        stand: Stand::default(),
         layer,
     };
     let with = LookChange {

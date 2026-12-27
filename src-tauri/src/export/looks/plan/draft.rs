@@ -5,7 +5,9 @@ use super::told::Told;
 use super::window::shared::Shared;
 use super::{Draw, Step};
 use crate::edit::made::parts::Of;
+use crate::edit::words::Words;
 use crate::export::looks::catalog::Place;
+use crate::export::looks::core::state::Now;
 use crate::export::looks::ink::pen::{Page, Pen};
 use crate::export::looks::made::{self, Eye, GLASS, MADE};
 use crate::export::looks::story::gear::{Shares, PLAIN};
@@ -21,8 +23,6 @@ pub struct Draft {
 
 const SOFT: &str = "business";
 const FREE: &str = "text";
-// The passes that blur and darken the picture behind their words.
-const HAZY: [&str; 2] = [SOFT, FREE];
 
 impl Draft {
     fn add(&mut self, draw: Draw, mut u: U, role: Role) {
@@ -56,7 +56,7 @@ impl Draft {
         let u = numbers(&self.geo, Some(t), all, role);
         let mesh = g.mesh;
         self.add(Draw::Mesh { mesh, verts, count }, u, role);
-        self.write(t);
+        self.write(t, None);
     }
 
     pub fn fx(&mut self, t: &Told, all: &Shared, role: Role) {
@@ -84,7 +84,7 @@ impl Draft {
             many: (g.many)(&t.o),
         };
         self.add(fx, u, role);
-        self.write(t);
+        self.write(t, None);
     }
 
     // The parts of a written effect, one after the other, each over what the one before it left.
@@ -130,7 +130,7 @@ impl Draft {
             };
             self.add(draw, u, own);
             if d.words {
-                self.write(t);
+                self.write(t, made::in_middle(t, d, &eye).as_ref());
             }
             let step = self.steps.last_mut().expect("just added");
             step.own = Some(d.own.clone());
@@ -138,10 +138,16 @@ impl Draft {
         }
     }
 
-    fn write(&mut self, t: &Told) {
+    // `own` takes the place of the look's text.
+    fn write(&mut self, t: &Told, own: Option<&Words>) {
         let ink = t.live.gear.ink.map(|write| {
             let mut pen = Pen::new(self.page);
-            write(&mut pen, &t.now(), &t.state);
+            if t.state.stand.is_none() {
+                pen.stand(&t.live.look.stand);
+            }
+            let now = t.now();
+            let free = own.or(now.free);
+            write(&mut pen, &Now { free, ..now }, &t.state);
             pen.done()
         });
         let step = self.steps.last_mut().expect("just added");
@@ -187,11 +193,17 @@ impl Draft {
             free: true,
             ..Role::default()
         };
-        let soft = |t: &&&Told| HAZY.contains(&t.live.gear.fx);
+        let soft = |t: &&&Told| t.hazes();
         let every = looks.iter().filter(soft);
         let every = every.map(|t| numbers(&self.geo, Some(t), &all, Role::default()));
-        let [blur, dark] = haze(&every.collect::<Vec<_>>());
-        let once = looks.len() > 1 && (blur > 0.0 || dark > 0.0);
+        let [mut blur, mut dark] = haze(&every.collect::<Vec<_>>());
+        let mut once = looks.len() > 1;
+        for [b, d] in looks.iter().filter(|t| !t.hazes()).map(|t| t.haze()) {
+            once |= b > 0.0 || d > 0.0;
+            blur = blur.max(b * self.geo.units.out[1]);
+            dark = dark.max(d);
+        }
+        let once = once && (blur > 0.0 || dark > 0.0);
         if once {
             let mut u = numbers(&self.geo, None, &all, Role::default());
             u.0[row::RECT2][2] = blur;
@@ -218,6 +230,10 @@ impl Draft {
                 continue;
             }
             self.mesh(t, &all, role);
+            if let Some(s) = self.steps.last_mut().filter(|s| once && s.shapes()) {
+                s.u.0[row::RECT2][2] = 0.0;
+                s.u.0[row::KNOB][3] = 0.0;
+            }
             self.paint(t, u, Role::default());
             self.made(t, &all, Role::default());
         }

@@ -75,13 +75,14 @@ fn fx(px: vec2f, s: f32) -> vec3f {
   let tone = ramp(m_tone(h));
   var o = vec3f(m_red(h), m_green(h), m_blue(h)) * m_gain(h) + m_lift(h);
   o = clamp(mix(o, tone, clamp(m_paint(h), 0.0, 1.0)), vec3f(0.0), vec3f(1.0));
+  o = min(o * (1.0 + u.cur2.y), vec3f(1.0));
   if (WORDS && !OWN_INK) { o = plain * (1.0 - got.a) + o * got.a; }
   o = screen(screen(o, tone * max(m_glow(h), 0.0)), vec3f(1.0, 0.97, 0.92) * shine);
-  o = mix(plain, o, clamp(m_show(h), 0.0, 1.0));
+  o = mix(plain, o, clamp(m_show(h), 0.0, 1.0) * (1.0 - u.cur.z));
   // A change begins with nothing but the old clip and ends with nothing but the new one, unless a flat colour
   // lies right before it or after it: neither clip may be seen for a moment then.
   if (TWO) {
-    let bare = i32(every(27)); let come = select(smoothstep(0.0, 0.04, every(4)), 1.0, (bare & 1) != 0);
+    let bare = i32(u.pts[2].w); let come = select(smoothstep(0.0, 0.04, every(4)), 1.0, (bare & 1) != 0);
     let go = select(smoothstep(0.96, 1.0, every(4)), 0.0, (bare & 2) != 0); o = mix(mix(plain, o, come), T(px, 0.0), go);
   }
   return o;

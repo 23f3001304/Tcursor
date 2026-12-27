@@ -2,6 +2,7 @@ use super::letters::block::Room;
 use super::letters::fonts::{Font, FONTS};
 use super::letters::text::Style;
 use super::pen::paint::{Paint, NIGHT};
+use super::pen::turn::STILL;
 use super::pen::{Page, Pen};
 use crate::export::looks::core::clock::Clock;
 use crate::export::looks::core::opts::Opts;
@@ -139,10 +140,15 @@ pub fn dusk(pen: &mut Pen, place: usize, high: f32, e: f32) {
         2 => (h, h - tall, [0.0, h - tall, w, h]),
         _ => return,
     };
-    let tone = |a: f32| (NIGHT, a * e);
+    // The edge stays where it is and lets go of words that have been moved away from it.
+    let moved = (pen.at[4].hypot(pen.at[5]) / h * 6.0).min(1.0);
+    let tone = |a: f32| (NIGHT, a * e * (1.0 - moved));
     let stops = [tone(0.78), tone(0.66), tone(0.34), tone(0.0)];
     let paint = Paint::four(stops, [0.4, 0.72], [0.0, from], [0.0, to]);
-    pen.fill(at, 0.0, paint);
+    pen.apart(|p| {
+        p.at = STILL;
+        p.fill(at, 0.0, paint);
+    });
 }
 
 pub fn clamped(t: f32, from: f32, long: f32) -> f32 {

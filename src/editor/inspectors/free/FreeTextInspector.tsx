@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Look } from "../../../shared/looks/types";
+import type { Look, LookChange } from "../../../shared/looks/types";
 import type { WordsChange } from "../../../shared/words/types";
 import { MAX_CHARS, whole } from "../../../shared/words/words";
 import { Btn, Item, Segmented, SwitchRow } from "../../controls/Controls";
@@ -42,7 +42,8 @@ export function FreeTextInspector(p: FreePageProps) {
   const { app, write } = useAppSettings();
   const one = ids.length === 1;
   const words = look.words ?? { text: "" };
-  const send = (change: WordsChange) => onApply({ op: "update_look", id: look.id, words: change });
+  const change = (c: LookChange) => onApply({ op: "update_look", id: look.id, ...c });
+  const send = (c: WordsChange) => change({ words: c });
   const free: FreeProps = { w: whole(words), words, send };
   const saved = { all: app?.text_looks ?? [], write };
   const go = (to: Tab) => {
@@ -91,7 +92,7 @@ export function FreeTextInspector(p: FreePageProps) {
         <Segmented value={tab} options={TABS} onChange={go} ariaLabel="Part of the text" />
       </Item>
       {tab === "words" && <WordsTab {...free} time={time} />}
-      {tab === "look" && <LookTab {...free} pics={p.pics} saved={saved} />}
+      {tab === "look" && <LookTab {...free} look={look} change={change} pics={p.pics} saved={saved} />}
       {tab === "motion" && (
         <MotionTab
           {...free}
@@ -110,7 +111,7 @@ export function FreeTextInspector(p: FreePageProps) {
           pics={p.pics}
           ids={ids}
           edits={edits}
-          send={(change) => onApply({ op: "update_look", id: look.id, ...change })}
+          send={change}
         />
       )}
       <Item>

@@ -1,6 +1,7 @@
 use super::finish::Finish;
 use super::own::Stuff;
 use super::usual;
+use crate::edit::made::all_of_it;
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -82,6 +83,12 @@ pub enum Over {
 #[serde(default)]
 pub struct Ink {
     pub tones: Vec<String>,
+    // How much of the finished letters can be seen, with their shadow, glow and plate, and how bright they are:
+    // 1 is as usual, up to 2.
+    #[serde(skip_serializing_if = "all_of_it")]
+    pub alpha: f32,
+    #[serde(skip_serializing_if = "all_of_it")]
+    pub light: f32,
     pub angle: f32,
     pub over: Over,
     pub flow: f32,
@@ -105,6 +112,8 @@ impl Default for Ink {
     fn default() -> Self {
         Ink {
             tones: vec![WHITE.into()],
+            alpha: 1.0,
+            light: 1.0,
             angle: 90.0,
             over: Over::All,
             flow: 0.0,

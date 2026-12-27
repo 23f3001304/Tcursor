@@ -3,7 +3,7 @@ pub mod finish;
 pub mod ink;
 pub mod motion;
 pub mod own;
-mod patch;
+pub(super) mod patch;
 pub mod place;
 pub mod recipes;
 mod tidy;

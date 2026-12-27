@@ -43,7 +43,7 @@ impl Live<'_> {
 // Words on a flat ground, which covers the whole picture from its first moment to its last.
 pub fn covers(look: &Look) -> bool {
     let words = look.words.as_deref();
-    words.is_some_and(|w| w.behind.tone.is_some())
+    words.is_some_and(|w| w.behind.hides())
 }
 
 fn covered(looks: &[Look], ms: u32) -> bool {

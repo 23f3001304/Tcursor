@@ -39,6 +39,7 @@ pub struct Look {
     pub stills: Vec<u32>,
     pub words: Option<Box<Words>>,
     pub made: Option<Box<Made>>,
+    pub stand: Option<Stand>,
     pub layer: u32,
 }
 ```
@@ -50,6 +51,7 @@ pub struct Look {
 - `stills` - *moments of the recording in ms, at most `MAX_STILLS`. Empty means the engine chooses.*
 - `words` - *the recipe of a free text (`words/mod.md`). No other look has one.*
 - `made` - *an effect that was written, not picked (`made/mod.md`). A free text can have one too, which works on its words.*
+- `stand` - *how the words of a ready-made look are moved from their usual place (`stand.md`).*
 - `layer` - *the row on the effects track, shared with the older effects. The higher row lies on top. Of two change-overs only the higher one shows, then the later start.*
 
 Fields that were never changed are not written to `edit.json`.

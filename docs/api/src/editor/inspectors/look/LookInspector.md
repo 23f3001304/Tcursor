@@ -27,7 +27,7 @@ The effects it can be swapped for: the same tab and the same place in the pictur
 export function LookInspector(p: LookPageProps): JSX.Element
 ```
 
-For an effect of the catalogue; one that somebody made has `MadeInspector`. From the top: what it does, a note when another change-over covers it (`fields/CoverNote.md`), its words, the strength, its settings, where it goes, the moments it shows, on for the whole video or its times, and swap, reset and remove.
+For an effect of the catalogue; one that somebody made has `MadeInspector`. From the top: what it does, a note when another change-over covers it (`fields/CoverNote.md`), its words, how those words stand (`stand/StandFields.md`), the strength, its settings, where it goes, the moments it shows, on for the whole video or its times, and swap, reset and remove.
 
 - Only settings that do something now are there (`settingsShown`). There is no strength for a `steady` effect, and no whole video for a change-over.
 - With several of the same effect picked, a change reaches all of them. What belongs to one alone is hidden: place, moments, whole video and times.

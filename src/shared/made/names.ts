@@ -45,6 +45,7 @@ const PICTURE: NameGroup = {
     ["ay", "the middle of your box, down"],
     ["aw", "how wide your box is"],
     ["ah", "how high your box is"],
+    ["em", "how high a letter of the words is"],
   ],
 };
 const SEEN: NameGroup = {

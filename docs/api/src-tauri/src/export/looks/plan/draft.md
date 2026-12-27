@@ -50,14 +50,6 @@ const FREE: &str = "text";
 
 The pass of free text.
 
-## HAZY
-
-```rust
-const HAZY: [&str; 2] = [SOFT, FREE];
-```
-
-The passes that blur and darken the picture behind their words.
-
 ## Draft::fx
 
 ```rust

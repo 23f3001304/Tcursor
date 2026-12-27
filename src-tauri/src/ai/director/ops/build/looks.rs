@@ -5,6 +5,7 @@ use crate::edit::made::is_made;
 use crate::edit::model::{EditDoc, EffectKind};
 use crate::edit::ops::api::EditOp;
 use crate::edit::ops::looks::LookChange;
+use crate::edit::stand::{can_stand, stood, Stand};
 use crate::edit::words::FREE_TEXT;
 use crate::export::looks::catalog::{self, catalog, Entry, Kind, Need, Setting};
 use serde_json::{json, Map, Value};
@@ -67,6 +68,17 @@ fn needed(e: &Entry, has: impl Fn(&str) -> bool) -> Result<(), String> {
     Ok(())
 }
 
+fn stand(e: &Entry, a: &Args) -> Result<Option<Option<Value>>, String> {
+    let Some(given) = a.get::<Value>("stand") else {
+        return Ok(None);
+    };
+    if !can_stand(&e.key) {
+        return Err(format!("\"{}\" has no words of its own to move", e.key));
+    }
+    stood(&Stand::default(), &given).map_err(|why| format!("\"stand\": {why}"))?;
+    Ok(Some(Some(given)))
+}
+
 fn with(e: &Entry, a: &Args) -> Result<LookChange, String> {
     Ok(LookChange {
         whole: a.get("whole"),
@@ -75,6 +87,7 @@ fn with(e: &Entry, a: &Args) -> Result<LookChange, String> {
         rect: a.get::<[f32; 4]>("box").map(Some),
         parts: a.get("parts"),
         stills: a.moments("moments"),
+        stand: stand(e, a)?,
         layer: a.get("layer"),
         ..LookChange::default()
     })

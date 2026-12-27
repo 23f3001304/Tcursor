@@ -1,7 +1,10 @@
 import { STYLES, TEXTURES } from "../../../../shared/words/recipes";
 import { MAX_TONES } from "../../../../shared/words/words";
+import type { Look, LookChange } from "../../../../shared/looks/types";
 import { Item } from "../../../controls/Controls";
 import type { Stills } from "../../../panels/effects/gallery/stills";
+import { Background } from "../../parts/behind/Background";
+import { groundOf } from "../../parts/behind/ground";
 import { AccentFold } from "../look/AccentFold";
 import { ColourFold } from "../look/ColourFold";
 import { BehindFold } from "../look/depth/BehindFold";
@@ -20,9 +23,19 @@ import { hasLook } from "../saved/textLooks";
 const SMOOTH = "none";
 const NONE = { value: SMOOTH, label: "None", title: "Plain colour", art: <strong>Aa</strong> };
 
-export function LookTab({ pics, saved, ...p }: FreeProps & { pics: Stills; saved: Saved }) {
+interface LookTabProps extends FreeProps {
+  look: Look;
+  change: (change: LookChange) => Promise<unknown>;
+  pics: Stills;
+  saved: Saved;
+}
+
+const BRIGHTEST = 2;
+
+export function LookTab({ look, change, pics, saved, ...p }: LookTabProps) {
   const { w, send } = p;
-  const { ink } = w;
+  const { ink, behind } = w;
+  const covered = (groundOf(look)?.much ?? 0) >= 1;
   return (
     <>
       <Item>
@@ -61,10 +74,37 @@ export function LookTab({ pics, saved, ...p }: FreeProps & { pics: Stills; saved
           most={MAX_TONES}
           onChange={(tones) => send({ ink: { tones } })}
         />
+        <Share label="Opacity" value={ink.alpha} onChange={(alpha) => send({ ink: { alpha } })} />
+        <Share
+          label="Brightness"
+          value={ink.light}
+          max={BRIGHTEST}
+          usual={1}
+          onChange={(light) => send({ ink: { light } })}
+        />
         <Share label="Outline" value={ink.rim} onChange={(rim) => send({ ink: { rim } })} />
         <Share label="Shadow" value={ink.shadow} onChange={(shadow) => send({ ink: { shadow } })} />
         <Share label="Glow" value={ink.glow} onChange={(glow) => send({ ink: { glow } })} />
         <Share label="Depth" value={ink.deep} onChange={(deep) => send({ ink: { deep } })} />
+      </Item>
+      <Item>
+        <h3>Behind the words</h3>
+        <Background look={look} send={change} />
+        {!covered && (
+          <>
+            <Share
+              label="Dim the picture"
+              value={behind.dark}
+              onChange={(dark) => send({ behind: { dark } })}
+            />
+            <Share
+              label="Blur the picture"
+              value={behind.soft}
+              onChange={(soft) => send({ behind: { soft } })}
+            />
+          </>
+        )}
+        <BehindFold {...p} covered={covered} />
       </Item>
       <Item>
         <Finishes {...p} />
@@ -73,7 +113,6 @@ export function LookTab({ pics, saved, ...p }: FreeProps & { pics: Stills; saved
         <ColourFold {...p} />
         <SurfaceFold {...p} />
         <AccentFold {...p} />
-        <BehindFold {...p} />
         <EchoFold {...p} />
         <OwnFormula id="free-look" slots={LOOK_SLOTS} {...p} />
       </Item>

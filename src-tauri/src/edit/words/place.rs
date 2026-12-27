@@ -1,4 +1,5 @@
 use super::usual;
+use crate::edit::made::all_of_it;
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -60,8 +61,8 @@ pub enum Show {
 }
 
 // What the picture does behind the text: gets darker, goes soft, steps back, all from 0 to 1. With `tone` it
-// makes room for a flat ground of that colour.
-#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+// makes room for a flat ground of that colour, and `much` is how much of that there is.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Behind {
     pub dark: f32,
@@ -69,4 +70,25 @@ pub struct Behind {
     pub back: f32,
     #[serde(skip_serializing_if = "usual")]
     pub tone: Option<String>,
+    #[serde(skip_serializing_if = "all_of_it")]
+    pub much: f32,
+}
+
+impl Default for Behind {
+    fn default() -> Self {
+        Behind {
+            dark: 0.0,
+            soft: 0.0,
+            back: 0.0,
+            tone: None,
+            much: 1.0,
+        }
+    }
+}
+
+impl Behind {
+    // Whether nothing of the picture is left to see.
+    pub fn hides(&self) -> bool {
+        self.tone.is_some() && self.much > 0.999
+    }
 }

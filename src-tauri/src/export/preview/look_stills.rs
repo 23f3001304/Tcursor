@@ -81,6 +81,7 @@ fn sample(e: &Entry, start_ms: u32, film_ms: u32) -> Look {
         },
         words: None,
         made: None,
+        stand: Default::default(),
         layer: 0,
     }
 }

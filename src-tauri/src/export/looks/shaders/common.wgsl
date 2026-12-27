@@ -7,8 +7,8 @@ struct U {
   wall: vec4f,            // centre x, y (uv), 1 / zoom, px per window unit
   look: vec4f,            // corner, sheen, where the sheen is, shadow
   shade: vec4f,           // shadow softness (units), slab, the window holds a shape (1), how far behind the shadow falls (px)
-  cur: vec4f,             // the pointer: x, y (units), _, shown (0 or 1)
-  cur2: vec4f,            // how much darkness others have made already (0 to 1), _, where it was a moment ago (units)
+  cur: vec4f,             // the pointer: x, y (units), how much of the words is gone (0 to 1), shown (0 or 1)
+  cur2: vec4f,            // how much darkness others have made already (0 to 1), how much brighter the words are (-1 to 1), where it was a moment ago (units)
   hits: array<vec4f, 4>,  // x, y (px), age (s) or -1, px per unit
   rect: vec4f,            // the part that matters, min and max (units)
   rect2: vec4f,           // corner, lift, blur (px), depth in focus
@@ -38,6 +38,8 @@ const TAU = 6.2831853;
   return vec4f(f32((i << 1u) & 2u) * 2.0 - 1.0, 1.0 - f32(i & 2u) * 2.0, 0.0, 1.0);
 }
 fn opt(i: i32) -> f32 { return u.opt[i / 4][i % 4]; }
+// Finished words with their own opacity and brightness.
+fn seen(w: vec4f) -> vec4f { return vec4f(w.rgb * (1.0 + u.cur2.y), w.a) * (1.0 - u.cur.z); }
 fn turned_px(px: vec2f) -> vec2f { return mix(px, u.size.xy - px, u.flip.xy); }
 // Five colours, dark to light: sunrise, ocean, forest, graphite, or made from the chosen colour.
 fn pal(which: f32, i: i32) -> vec3f {

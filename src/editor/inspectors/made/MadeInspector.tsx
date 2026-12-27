@@ -9,6 +9,8 @@ import type { LookPageProps } from "../look/LookInspector";
 import { CoverNote } from "../look/fields/CoverNote";
 import { Moments } from "../look/fields/Moments";
 import { Describe, type Asker } from "../parts/Describe";
+import { Background } from "../parts/behind/Background";
+import { paintsGround } from "../parts/behind/ground";
 import { Times } from "../parts/Times";
 import { Area } from "./fields/Area";
 import { hasKnobs, Knobs } from "./fields/Knobs";
@@ -51,6 +53,11 @@ export function MadeInspector(p: MadePageProps) {
       {hasKnobs(look, alike) && (
         <Item>
           <Knobs look={look} made={made} alike={alike} send={send} />
+        </Item>
+      )}
+      {alike && paintsGround(look) && (
+        <Item>
+          <Background look={look} send={send} />
         </Item>
       )}
       {one && !cut && usesPlace(made) && (

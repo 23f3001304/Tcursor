@@ -38,7 +38,7 @@ What a run of colours is laid over.
 pub struct Ink { pub tones: Vec<String>, pub angle: f32, pub over: Over, pub flow: f32, pub rim: f32, pub rim_tone: Option<String>, pub hollow: bool, pub shadow: f32, pub glow: f32, pub glow_tone: Option<String>, pub deep: f32, pub deep_tone: Option<String>, pub shine: f32, pub finish: Vec<Finish>, pub stuff: Stuff }
 ```
 
-One to four `tones` run along `angle` (degrees) and travel `flow` rounds a second. `rim`, `shadow`, `glow`, `deep` and `shine` are 0 to 1. `finish` belongs to the style and is always on. `stuff` is the texture formulas.
+`alpha` is the opacity of the letters and `light` their brightness, 0 to 2 with 1 as usual. One to four `tones` run along `angle` (degrees) and travel `flow` rounds a second. `rim`, `shadow`, `glow`, `deep` and `shine` are 0 to 1. `finish` belongs to the style and is always on. `stuff` is the texture formulas.
 
 ## WHITE
 

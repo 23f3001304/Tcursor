@@ -50,6 +50,9 @@ pub fn look(r: &mut [[f32; 4]; ROWS], t: &Told, n: &Units, map: &Mat, k: f32, in
     r[row::TINT] = [a, b, c, 1.0];
     let [a, b, c] = t.o.colour("colour2").unwrap_or([1.0; 3]);
     r[row::TINT2] = [a, b, c, 1.0];
+    let [alpha, light] = t.seen();
+    r[row::CUR][2] = 1.0 - alpha;
+    r[row::CUR2][1] = light - 1.0;
     let o = t.o.numbers();
     r[row::OPT] = [o[0], o[1], o[2], o[3]];
     r[row::OPT + 1] = [o[4], o[5], o[6], o[7]];

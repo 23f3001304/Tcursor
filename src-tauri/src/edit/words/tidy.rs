@@ -43,6 +43,8 @@ fn finishes(all: &mut Vec<Finish>) {
 }
 
 fn ink(i: &mut Ink) {
+    share(&mut i.alpha);
+    within(&mut i.light, 0.0, 2.0);
     tones(&mut i.tones);
     if i.tones.is_empty() {
         i.tones.push(WHITE.into());
@@ -149,6 +151,7 @@ fn behind(b: &mut Behind) {
     share(&mut b.dark);
     share(&mut b.soft);
     share(&mut b.back);
+    share(&mut b.much);
     tone(&mut b.tone);
 }
 

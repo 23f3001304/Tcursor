@@ -37,7 +37,8 @@ export const isChanged = (k: Look): boolean =>
   k.strength !== FIRST_STRENGTH ||
   !!Object.keys(k.set ?? {}).length ||
   !!k.parts?.length ||
-  !!k.stills?.length;
+  !!k.stills?.length ||
+  !!Object.keys(k.stand ?? {}).length;
 
 const placeOf = (k: Look) => entryOf(k.look)?.place;
 

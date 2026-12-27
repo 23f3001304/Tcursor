@@ -60,9 +60,20 @@ pub fn ink(pen: &mut Pen, n: &Now, _: &State) {
     }
 }
 
+// A band that has been moved or made smaller still reaches from edge to edge.
+fn big(pen: &Pen) -> f32 {
+    pen.at[0].hypot(pen.at[1]).clamp(0.05, 1.0)
+}
+
+fn off(pen: &Pen) -> f32 {
+    let [w, h] = pen.page.size.map(|v| v / 2.0);
+    let [a, b, c, d, x, y, ..] = pen.at;
+    (a * w + c * h + x - w).hypot(b * w + d * h + y - h)
+}
+
 fn draw(pen: &mut Pen, b: &Band, high: f32, turn: f32, run: f32, s: Style) {
     let [w, h] = pen.page.size;
-    let half = w.hypot(h) / 2.0 + high;
+    let half = (w.hypot(h) / 2.0 + high + off(pen)) / big(pen);
     pen.shift(w / 2.0, h / 2.0 + b.y);
     pen.turn(turn * b.way);
     let to = -half + 2.0 * half * b.shown;

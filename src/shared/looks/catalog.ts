@@ -27,6 +27,8 @@ export interface LookEntry extends Named {
   whole: boolean;
   steady: boolean;
   needs: LookNeed[];
+  // What the picture behind the words does by itself, as shares of the most.
+  behind?: { dark?: number; soft?: number };
   set: LookSetting[];
 }
 

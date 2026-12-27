@@ -26,6 +26,7 @@ const PLAIN: Required<Omit<Made, "like">> = {
   go: 0.5,
   ease: "smooth",
   fps: 0,
+  ground: 1,
   parts: [],
 };
 
@@ -55,6 +56,9 @@ export function usesName(m: Pick<Made, "parts"> | undefined, ...names: string[])
   const said = new RegExp(`\\b(${names.join("|")})\\b`);
   return !!m && formulasOf(m).some((f) => said.test(f));
 }
+// Whether it hides the picture behind a flat colour of its own.
+export const hasGround = (m: Pick<Made, "parts">): boolean =>
+  m.parts.some((p) => isSheets(p) && p.sheets.under === "tone");
 export const usesStrength = (m: Made | undefined): boolean => usesName(m, "s");
 export const usesPlace = (m: Made | undefined): boolean => usesName(m, "ax", "ay", "aw", "ah", "near");
 export const usesStills = (m: Made): boolean => m.parts.some((p) => isSheets(p) && p.sheets.of === "stills");

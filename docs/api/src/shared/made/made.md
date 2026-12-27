@@ -175,3 +175,11 @@ export const nameOf = (k: Pick<Look, "made">): string
 - `has the value of a slider that was set, in its bounds, or the one it begins with`
 - `says what its formulas need`
 - `is the same with and without what is as usual`
+
+## hasGround
+
+```ts
+export const hasGround = (m: Pick<Made, "parts">): boolean
+```
+
+Whether its sheets lie on a flat colour, which is then the first one of its `tones`.

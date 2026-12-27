@@ -4,6 +4,7 @@ import { knobNow, MAX_TONES, usesTones } from "../../../../shared/made/made";
 import type { Knob, Made } from "../../../../shared/made/types";
 import { Slider } from "../../../controls/Controls";
 import { Tones } from "../../free/look/Tones";
+import { groundKnob, paintsGround } from "../../parts/behind/ground";
 import { pct } from "../../parts/item";
 import { dialOf } from "../model/dial";
 
@@ -29,11 +30,24 @@ function KnobSlider({ k, look, send }: { k: Knob; look: Look; send: Send }) {
 export const hasKnobs = (look: Look, alike: boolean): boolean =>
   hasStrength(look) || (alike && !!look.made && (!!look.made.knobs?.length || usesTones(look.made)));
 
+// The colour behind everything has a control of its own: here are the others.
+const ownTones = (look: Look, made: Made) => {
+  const ground = paintsGround(look) ? 1 : 0;
+  const all = made.tones ?? [];
+  return {
+    ground: all.slice(0, ground),
+    rest: all.slice(ground),
+    shown: usesTones(made) && (!ground || all.length > 1),
+  };
+};
+
 // `alike`: whether everything that is picked has these sliders.
 export function Knobs({ look, made, alike, send }: { look: Look; made: Made; alike: boolean; send: Send }) {
+  const { ground, rest, shown } = ownTones(look, made);
+  const knobs = made.knobs?.filter((k) => k !== groundKnob(look));
   return (
     <>
-      {alike && made.knobs?.map((k) => <KnobSlider key={k.key} k={k} look={look} send={send} />)}
+      {alike && knobs?.map((k) => <KnobSlider key={k.key} k={k} look={look} send={send} />)}
       {hasStrength(look) && (
         <Slider
           min={0}
@@ -46,13 +60,13 @@ export function Knobs({ look, made, alike, send }: { look: Look; made: Made; ali
           formatValue={pct}
         />
       )}
-      {alike && usesTones(made) && (
+      {alike && shown && (
         <Tones
           label="Colours"
-          tones={made.tones ?? []}
-          most={MAX_TONES}
+          tones={rest}
+          most={MAX_TONES - ground.length}
           none="Usual"
-          onChange={(tones) => send({ made: { tones } })}
+          onChange={(tones) => send({ made: { tones: [...ground, ...tones] } })}
         />
       )}
     </>

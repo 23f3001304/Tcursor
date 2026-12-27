@@ -14,7 +14,7 @@ export interface MadePageProps extends LookPageProps { picked: readonly Look[]; 
 export function MadeInspector(p: MadePageProps): JSX.Element | null
 ```
 
-From the top: what it does, a line to describe a change, its sliders and colours, its place, how it comes and goes, on for the whole video or its times, another one to start from, its formulas, and keep, reset and remove.
+From the top: what it does, a line to describe a change, its sliders and colours, the flat colour behind it (`parts/behind/Background.md`), its place, how it comes and goes, on for the whole video or its times, another one to start from, its formulas, and keep, reset and remove.
 
 - Only what its formulas listen to is there: the strength with `s`, the place with `ax` or `near`, coming and going with `p`.
 - With several picked, a change reaches all of them. The sliders stay when they are the same ones. What belongs to one alone is hidden.

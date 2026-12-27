@@ -8,7 +8,7 @@ use crate::export::looks::core::formula::Formula;
 use crate::export::looks::ink::pen::own::Own;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
-pub use values::{numbers, Eye};
+pub use values::{in_middle, numbers, Eye};
 
 // The shader sections that written effects are put into, one for pixels and one for sheets.
 pub const MADE: &str = "made";

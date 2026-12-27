@@ -121,6 +121,8 @@ export const PLAIN: WholeWords = {
   },
   ink: {
     tones: ["#fbfaf7"],
+    alpha: 1,
+    light: 1,
     angle: 90,
     over: "all",
     flow: 0,
@@ -158,7 +160,7 @@ export const PLAIN: WholeWords = {
   finish: [],
   trail: 0,
   echo: { many: 0, x: 0, y: 1, z: 0, lag: 0, fade: 0.3, both: true, hollow: true },
-  behind: { dark: 0, soft: 0, back: 0, tone: null },
+  behind: { dark: 0, soft: 0, back: 0, tone: null, much: 1 },
   style: "",
   motion: "",
 };

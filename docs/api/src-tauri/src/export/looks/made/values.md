@@ -18,9 +18,13 @@ const SHEET: usize = 13;
 
 Where the rows about sheets start, counted from the point rows.
 
+## GROUND
+
+The second number behind the last of `EVERY`: how much of the flat colour under the sheets shows (`Made::ground`).
+
 ## BARE
 
-The number behind the last of `EVERY`: 1 when a change-over has nothing to come from, 2 when it has nothing to go to, 3 for both (`Live::open`). The shader then leaves out the blend with that clip.
+The third number behind the last of `EVERY`: 1 when a change-over has nothing to come from, 2 when it has nothing to go to, 3 for both (`Live::open`). The shader then leaves out the blend with that clip.
 
 ## Eye
 
@@ -97,3 +101,19 @@ pub fn numbers(u: &mut U, t: &Told, m: &Made, nth: usize, d: &Drawn, eye: Eye)
 ```
 
 Fills `u` for part `nth`: tones, the `EVERY` values, up to 8 knob values and, for sheets, the sheet rows.
+
+## in_middle
+
+```rust
+pub fn in_middle(t: &Told, d: &Drawn, eye: &Eye) -> Option<Words>
+```
+
+The words of a part drawn upright in the middle, for effects that take them apart: such a part sees them unturned, and `leans` puts the sheets where the words are.
+
+## leans
+
+```rust
+fn leans(t: &Told) -> Mat
+```
+
+The move, turn and lean of the text's box, laid over the sheets of its effect.

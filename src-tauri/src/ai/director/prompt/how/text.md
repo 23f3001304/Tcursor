@@ -16,10 +16,10 @@ The keys of `words`:
 
 - `like`: a whole ready-made text to begin with. `style`: ready-made letters with their ground. `motion`: a ready-made movement. list_looks with "texts" names them all. What you write beside them is laid over them.
 - `face`: `font` rounded (the usual, any weight and width), classic (serifs), typewriter, poster; `weight` 100 to 1000; `width` 25 to 151, 100 is usual; `slant` 0 to 10; `round` 0 to 1 for round ends; `size` the height of a letter's square in parts of the short side of the picture: 0.06 small, 0.13 usual, 0.24 large, 0.5 one word that fills it; `space` between letters; `leap` line height; `case` typed, upper, lower; `side` left, middle, right; `fill` true makes every typed line as large as the room is wide; `block` true makes them all equally long by stretching the letters.
-- `ink`: `tones` one to four colours, `angle`, `over` what they run across: all, line, word, letter; `hollow` with `rim` 0 to 1 for outlines; `shadow` 0 to 1, best 0 on a flat ground; `stuff` what the letters are made of, see "texture".
+- `ink`: `alpha` 0 to 1 how much of the letters is seen, `light` 0 to 2 how bright they are, 1 is usual; `tones` one to four colours, `angle`, `over` what they run across: all, line, word, letter; `hollow` with `rim` 0 to 1 for outlines; `shadow` 0 to 1, best 0 on a flat ground; `stuff` what the letters are made of, see "texture".
 - `accent`: the same for words in *stars*: `tones`, `weight`, `width`, `slant`, `hollow`, `size` (1.2 is a little larger), `font`.
 - `back`: something under the words: `kind` none, all, line (a strip for every line), word, accent (a marker), under (a line below), side (an upright line beside all of it); `tone`, `alpha`, `round`, `pad`.
-- `behind`: what the picture does: `tone` covers it with a flat ground of that colour; `dark`, `soft`, `back`, each 0 to 1, darken, blur and step it back.
+- `behind`: what the picture does: `tone` covers it with a flat ground of that colour, `much` 0 to 1 how far; `dark`, `soft`, `back`, each 0 to 1, darken, blur and step it back.
 - `spot`: `at` [x, y] of its middle, `wide` the most it may take of the width, `turn` and `lean` [back, sideways] in degrees, `path` straight, arc, circle, wave with `bend`, `hold` picture, or window to lie on the recorded window and move with it.
 - `show`: together, or word or line: one after the other in the same place.
 - `from`, `steps`, `waves`, `play`: the movement, see "movement". `warp`, `air`: bending the text and drawing around it, see "texture".

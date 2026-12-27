@@ -229,6 +229,8 @@ impl Studio {
     }
 }
 
+const FAINT: f32 = 0.12;
+
 // How much of the light that a floor would get does not reach it.
 pub fn missing(s: &Studio, sight: &Sight, up: P3) -> f32 {
     let (mut lamp, mut all) = (0.0, 0.0);
@@ -238,9 +240,11 @@ pub fn missing(s: &Studio, sight: &Sight, up: P3) -> f32 {
     }
     let (mut room, mut whole) = (0.0, 0.0);
     for (way, seen) in s.ways.iter().zip(&sight[LAMPS..]) {
-        let k = dot(*way, up).max(0.0);
+        let k = dot(*way, up).max(0.0).powi(2);
         (room, whole) = (room + k * seen, whole + k);
     }
     let share = |a: f32, b: f32| if b > 1e-4 { 1.0 - a / b } else { 0.0 };
-    share(lamp, all) * 0.52 + share(room, whole) * 0.48
+    // The room has only a few ways to it, and what one of them alone does not reach is no shadow anybody would see.
+    let room = share(room, whole);
+    share(lamp, all) * 0.52 + room * room / (room + FAINT) * 0.54
 }

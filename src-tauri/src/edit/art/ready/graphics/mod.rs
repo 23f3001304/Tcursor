@@ -25,6 +25,7 @@ pub fn graphics() -> &'static [Graphic] {
         all.extend(read(include_str!("charts.json")));
         all.extend(read(include_str!("diagrams.json")));
         all.extend(read(include_str!("figures.json")));
+        all.extend(read(include_str!("solids.json")));
         all
     })
 }

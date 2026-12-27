@@ -39,6 +39,7 @@ pub fn frame(p: &Part, l: &Live) -> Frame {
     match p.kind {
         Kind::Box | Kind::Oval => or(100.0, 100.0),
         Kind::Chart => or(800.0, 480.0),
+        Kind::Stage => or(l.art.size[0], l.art.size[1]),
         Kind::Picture | Kind::Solid => {
             // With one side given, the other follows from its proportions.
             let own = asset(&p.asset).map_or([1.0; 2], |a| a.size.map(|v| v.max(1.0)));
@@ -64,7 +65,12 @@ pub fn frame(p: &Part, l: &Live) -> Frame {
             let size = size(p, l);
             let long = p.text.lines().map(|t| t.chars().count()).max().unwrap_or(0);
             match (&p.w, p.side.unwrap_or_default()) {
-                (Some(_), _) => or(0.0, size * 1.15 * lines),
+                // Without a height its lines stand around `y`.
+                (Some(w), _) if p.h.is_none() => {
+                    let h = size * 1.15 * lines;
+                    [x, y - h / 2.0, l.num(w), h]
+                }
+                (Some(_), _) => or(0.0, 0.0),
                 (None, side) => {
                     use crate::edit::words::ink::Side::*;
                     let w = long as f32 * size * 0.52;

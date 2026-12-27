@@ -60,6 +60,26 @@ fn ids(parts: &Value) -> Vec<&str> {
         .collect()
 }
 
+// Puts a part into another group, on top of what is there. One that lies in it already stays where it is.
+fn moved(on: &mut Value, id: &str, group: &str) -> Result<(), String> {
+    let has = |g: &Value| {
+        g["parts"]
+            .as_array()
+            .is_some_and(|all| all.iter().any(|p| p["id"] == id))
+    };
+    let g = find(on, group).ok_or(format!("there is no group \"{group}\""))?;
+    if has(g) {
+        return Ok(());
+    }
+    let part = find(on, id).cloned().unwrap_or_default();
+    without(on, id);
+    let g = find(on, group).ok_or(format!(
+        "\"{id}\" cannot lie in \"{group}\", which is a part of it"
+    ))?;
+    list(&mut g["parts"]).push(part);
+    Ok(())
+}
+
 fn one(on: &mut Value, id: &str, change: &Value) -> Result<(), String> {
     if change.is_null() {
         return match without(on, id) {
@@ -93,6 +113,9 @@ fn one(on: &mut Value, id: &str, change: &Value) -> Result<(), String> {
             }
             None => list(on).push(new),
         }
+    }
+    if let Some(group) = into.as_ref().and_then(Value::as_str) {
+        moved(on, id, group)?;
     }
     let part = find(on, id).expect("it is there or was just added");
     lay(part, &own);

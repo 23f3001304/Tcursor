@@ -1,15 +1,18 @@
 mod files;
 mod own;
+mod solid;
 
 use super::brought::{copy, used};
 use super::{Asset, Kind, ABOUT, DRAWING};
 use crate::edit::art::{svg, Art};
 use files::{moving, still};
 pub use own::{list, remove, rename};
+use solid::solid;
 use std::path::{Path, PathBuf};
 
 pub const STILL: [&str; 5] = ["png", "jpg", "jpeg", "webp", "bmp"];
 pub const MOVING: [&str; 5] = ["gif", "apng", "webm", "mov", "mp4"];
+pub const SOLID: [&str; 3] = ["glb", "gltf", "obj"];
 
 const MOST_BYTES: u64 = 400 << 20;
 
@@ -131,10 +134,15 @@ pub fn add(root: &Path, src: &Path) -> Result<Asset, String> {
         }
         e if STILL.contains(&e) => put(root, a, |dir, a| still(dir, src, a)),
         e if MOVING.contains(&e) => put(root, a, |dir, a| moving(dir, src, e, a)),
+        e if SOLID.contains(&e) => put(root, a, |dir, a| solid(dir, src, &bytes, a)),
+        "fbx" | "blend" | "usdz" | "stl" | "dae" => Err(format!(
+            "A .{ext} file cannot be read. Open it in the program it was made with, export it as .glb and add that."
+        )),
         _ => Err(format!(
-            "\"{ext}\" files cannot be added. Use svg, {} or {}.",
+            "\"{ext}\" files cannot be added. Use svg, {}, {} or {}.",
             STILL.join(", "),
-            MOVING.join(", ")
+            MOVING.join(", "),
+            SOLID.join(", ")
         )),
     }
 }

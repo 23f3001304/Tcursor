@@ -9,9 +9,9 @@ Kinds and their own keys:
 - words: `text`, `size`, `weight` 100 to 1000, `font` rounded, classic, typewriter, poster, `side` left, middle, right. With `w` they are wrapped and stand in the middle of the box's height; without it x, y is their middle, or their left end with `side` left. {0>128} counts up. {name}, {note} and {v} are those of the row, {v * grow:0} is a formula with 0 digits.
 - icon: `icon` a name from find_icons, `thick` its line. "-filled" names are solid.
 - picture: `asset` an id from list_assets: a picture, a moving one or a drawing the user added. With only `w` or only `h` it keeps its proportions. It is shown whole within its box; `clip` true fills the box and cuts off the rest. `round` its corners, `shade` a shadow that follows its outline. A moving one runs from when it comes, again and again; `play` is the second to show instead, as in 0.4 to hold it or "t * 0.5" for half the pace.
-- chart: see "charts". group: `parts`; `clip` true cuts at its box.
+- chart: see "charts". group: `parts`; `clip` true cuts at its box. stage and solid: things with depth, see "space".
 
-For all: `fill` a colour, or {"tones": ["#fff", "accent"], "turn": 90} for a run from the top down; `line` the colour of the outline and `thick`; `alpha`; `turn` degrees like a wheel, `tip` and `flip` lean it into the room, `scale`; `about` [x, y] the point it turns around; `shade` 0 to 1 a soft shadow, `glow`, `soft` blurs its edges; `draw` 0 to 1 how much of its line is there; `along` the id of a line it rides on and `way` 0 to 1 how far.
+For all: `fill` a colour, or {"tones": ["#fff", "accent"], "turn": 90} for a run from the top down; `line` the colour of the outline and `thick`; `alpha`; `turn` degrees like a wheel, `tip` and `flip` lean it into the room, `scale`; `about` [x, y] the point it turns around; `shade` 0 to 1 a soft shadow, `glow`, `soft` blurs the edges of a box or an oval; `draw` 0 to 1 how much of its line is there; `along` the id of a line it rides on and `way` 0 to 1 how far.
 
 `many`: the part again and again. {"data": "steps", "lay": "across", "gap": 40} once for each row; or {"n": 26}. `gap` is 24 when you do not say it. `lay` across, down, grid with `across`, ring with `far`, still (all in one place, for formulas). The colour "row" is the row's tone and the icon "row" its icon.
 

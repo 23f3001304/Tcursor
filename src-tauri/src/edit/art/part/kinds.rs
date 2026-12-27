@@ -18,6 +18,9 @@ pub enum Kind {
     Icon,
     Picture,
     Chart,
+    // A room with things in it, seen as a camera sees them: its parts are bodies and not flat.
+    Stage,
+    // A body that no flat part stands for, by its `shape`.
     Solid,
 }
 

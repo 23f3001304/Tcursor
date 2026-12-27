@@ -1,5 +1,5 @@
 use super::live::Live;
-use super::part::laid;
+use super::part::due::laid;
 use super::places::frame;
 use super::unit;
 use crate::edit::art::part::kinds::Kind;

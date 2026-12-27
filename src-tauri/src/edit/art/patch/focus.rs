@@ -20,10 +20,12 @@ fn names(art: &Art) -> HashSet<(String, String)> {
 // name that the change itself brings is a mistake.
 pub fn forget(art: &mut Art, old: &Art) {
     let old = names(old);
-    let known: HashSet<(String, String)> = art
-        .data
-        .iter()
-        .flat_map(|(of, rows)| rows.iter().map(|r| (of.clone(), r.name.clone())))
+    // A chart that names no table shows the first one.
+    let first = art.data.values().next().map(|rows| (String::new(), rows));
+    let all = art.data.iter().map(|(of, rows)| (of.clone(), rows));
+    let known: HashSet<(String, String)> = all
+        .chain(first)
+        .flat_map(|(of, rows)| rows.iter().map(move |r| (of.clone(), r.name.clone())))
         .collect();
     fn each(parts: &mut [Part], keep: &dyn Fn(&str, &str) -> bool) {
         for p in parts {

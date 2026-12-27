@@ -1,5 +1,8 @@
+mod faulty;
+
 use crate::edit::art::num::NAMES;
 use crate::edit::art::part::kinds::{Fill, Kind};
+use crate::edit::art::part::stage::Body;
 use crate::edit::art::part::Part;
 use crate::edit::art::ready::icons::{find, icon};
 use crate::edit::art::ready::styles::{style, styles};
@@ -7,54 +10,12 @@ use crate::edit::art::row::Row;
 use crate::edit::art::shape::read::read;
 use crate::edit::art::{Art, MAX_ALL, MAX_DEEP, MAX_LISTS};
 use crate::export::looks::core::formula::Formula;
-use serde_json::Value;
+use crate::shelf::asset;
 use std::collections::HashSet;
 
-const FONTS: [&str; 4] = ["rounded", "classic", "typewriter", "poster"];
+pub use faulty::faulty;
 
-// Which part could not be read, and why.
-pub fn faulty(all: &Value, e: serde_json::Error) -> String {
-    fn first(parts: &Value) -> Option<String> {
-        for (i, p) in parts.as_array()?.iter().enumerate() {
-            if let Some(why) = first(&p["parts"]) {
-                return Some(why);
-            }
-            let mut own = p.clone();
-            own.as_object_mut()?.remove("parts");
-            let Err(e) = serde_json::from_value::<Part>(own.clone()) else {
-                continue;
-            };
-            let name = p["id"]
-                .as_str()
-                .map_or(format!("parts[{i}]"), str::to_string);
-            let keys = own.as_object()?.iter();
-            let alone = |(k, v): &(&String, &Value)| {
-                serde_json::from_value::<Part>(serde_json::json!({ k.as_str(): v })).is_err()
-            };
-            let key = keys.into_iter().find(alone).map(|(k, _)| k.as_str());
-            return Some(match key {
-                Some(key) => format!("\"{name}.{key}\": {e}"),
-                None => format!("\"{name}\": {e}"),
-            });
-        }
-        None
-    }
-    // The rows of a table can be written in several ways, so what is wrong with one is said by example.
-    fn row(data: &Value) -> Option<String> {
-        const ROW: &str = "a row is [\"May\", 12], \"May\", or {\"name\": \"May\", \"value\": 12, \"more\": [14], \"note\": \"\", \"icon\": \"\", \"tone\": \"\"}";
-        data.as_object()?.iter().find_map(|(name, rows)| {
-            let Some(rows) = rows.as_array() else {
-                return Some(format!("\"data.{name}\": a table is a list of rows; {ROW}"));
-            };
-            let bad = |r: &Value| serde_json::from_value::<Row>(r.clone()).is_err();
-            let i = rows.iter().position(bad)?;
-            Some(format!("\"data.{name}[{i}]\": {ROW}"))
-        })
-    }
-    first(&all["parts"])
-        .or_else(|| row(&all["data"]))
-        .unwrap_or(e.to_string())
-}
+const FONTS: [&str; 4] = ["rounded", "classic", "typewriter", "poster"];
 
 fn deep(parts: &[Part]) -> usize {
     parts.iter().map(|p| 1 + deep(&p.parts)).max().unwrap_or(0)
@@ -174,6 +135,20 @@ impl Sheet<'_> {
             Kind::Picture if p.asset.is_empty() => {
                 return Err(at("asset")("a picture needs the id of an asset".into()));
             }
+            Kind::Picture => figure(p)?,
+            Kind::Solid if p.solid.shape == Body::Turned && p.points.len() < 2 => {
+                return Err(at("points")(
+                    "a turned body needs at least two points: [how far out, how high]".into(),
+                ));
+            }
+            Kind::Stage => {
+                if let Some(flat) = p.parts.iter().find_map(paper) {
+                    return Err(format!(
+                        "\"{}\" cannot stand in a stage. Build it from boxes, solids and words, with many and data for a chart, or lay it on the sheet over the stage",
+                        flat.id
+                    ));
+                }
+            }
             Kind::Chart => {
                 let c = p.chart.as_ref();
                 let c =
@@ -190,10 +165,52 @@ impl Sheet<'_> {
     }
 }
 
+// A part in a stage that is only there on paper.
+fn paper(p: &Part) -> Option<&Part> {
+    match p.kind {
+        Kind::Chart | Kind::Link | Kind::Stage => Some(p),
+        _ => p.parts.iter().find_map(paper),
+    }
+}
+
+// Whether a model has the movement and the parts that are asked of it.
+fn figure(p: &Part) -> Result<(), String> {
+    let s = &p.solid;
+    if s.act.is_empty() && s.joints.is_empty() {
+        return Ok(());
+    }
+    let Some(a) = asset(&p.asset) else {
+        return Ok(());
+    };
+    let has = |all: &[String], name: &str| {
+        let name = name.to_lowercase();
+        all.iter().any(|n| n.to_lowercase().contains(&name))
+    };
+    let none = |key: &str, name: &str, all: &[String]| {
+        let all = match all.is_empty() {
+            true => "It has none".to_string(),
+            false => format!("There are {}", all.join(", ")),
+        };
+        Err(format!(
+            "\"{}.{key}\": there is no \"{name}\" in it. {all}",
+            p.id
+        ))
+    };
+    if !s.act.is_empty() && !has(&a.moves, &s.act) {
+        return none("act", &s.act, &a.moves);
+    }
+    let exact = |name: &str| a.parts.iter().any(|n| n.eq_ignore_ascii_case(name));
+    match s.joints.keys().find(|k| !exact(k)) {
+        Some(k) => none("joints", k, &a.parts),
+        None => Ok(()),
+    }
+}
+
 // The formulas between the braces of a text. {name}, {note} and {a>b} are none.
 fn formulas(text: &str) -> impl Iterator<Item = &str> {
     let inside = text.split('{').skip(1).filter_map(|p| p.split('}').next());
     inside
+        .map(str::trim)
         .filter(|f| !matches!(*f, "name" | "note") && !f.contains('>'))
         .map(|f| f.rsplit_once(':').map_or(f, |(f, _)| f))
 }

@@ -1,3 +1,4 @@
+pub mod due;
 mod moved;
 
 use super::chart;
@@ -5,29 +6,16 @@ use super::draw::{paint, riding, shape, sign, words};
 use super::live::Live;
 use super::picture::picture;
 use super::places::{frame, Frame, Places};
-use crate::edit::art::part::kinds::{Fill, Kind, Lay, Many};
-use crate::edit::art::part::moves::{How, Move};
+use super::stage::{self, stage};
+use crate::edit::art::part::kinds::{Fill, Kind};
+use crate::edit::art::part::moves::Move;
 use crate::edit::art::part::Part;
-use crate::edit::art::row::Row;
 use crate::export::looks::ink::pen::turn::after;
 use crate::export::looks::ink::pen::Pen;
+use due::{copies, due, lined, queue, Over};
 use moved::{leaned, pen_size, Moved};
-use std::f32::consts::TAU;
 
 const MOST: usize = 9000;
-// How long bars grow and numbers count when nothing else is said.
-const GROWS: f32 = 1.4;
-
-// The way in and out that a part takes over from the group around it, and how much later it is than the others.
-#[derive(Clone, Copy, Default)]
-struct Over<'a> {
-    come: Option<&'a Move>,
-    go: Option<&'a Move>,
-    late: f32,
-    soon: f32,
-    // When the group around it set off, in seconds.
-    since: f32,
-}
 
 struct Sheet<'a> {
     places: Places<'a>,
@@ -54,64 +42,14 @@ pub fn sheet<'a>(pen: &mut Pen, l: &Live<'a>, come: Option<&'a Move>, go: &'a Mo
     pen.alpha = was;
 }
 
-// Where copy `i` stands, seen from the first one.
-pub fn laid(m: &Many, i: usize, n: usize, [_, _, w, h]: Frame) -> [f32; 2] {
-    let (at, side) = (i as f32, [w + m.gap, h + m.gap]);
-    match m.lay {
-        Lay::Across => [at * side[0], 0.0],
-        Lay::Down => [0.0, at * side[1]],
-        Lay::Grid => {
-            let row = m.across.max(1) as usize;
-            [(i % row) as f32 * side[0], (i / row) as f32 * side[1]]
-        }
-        Lay::Ring => {
-            let (s, c) = (at / n.max(1) as f32 * TAU).sin_cos();
-            [s * m.far, -c * m.far]
-        }
-        Lay::Still => [0.0; 2],
-    }
-}
-
 impl<'a> Sheet<'a> {
     fn many(&self, pen: &mut Pen, parts: &'a [Part], l: &Live<'a>, over: Over<'a>) {
-        let last = parts.len().saturating_sub(1) as f32;
-        for (i, p) in parts.iter().enumerate() {
-            let step = |m: Option<&Move>| m.map_or(0.0, |m| m.each);
-            let own = Over {
-                late: over.late + step(over.come) * i as f32,
-                soon: over.soon + step(over.go) * (last - i as f32),
-                ..over
-            };
-            self.copies(pen, p, l, own);
-        }
-    }
-
-    fn copies(&self, pen: &mut Pen, p: &'a Part, l: &Live<'a>, over: Over<'a>) {
-        let Some(m) = &p.many else {
-            return self.one(pen, p, l, over);
-        };
-        let rows: &'a [Row] = match m.data.is_empty() {
-            true => &[],
-            false => l.art.table(&m.data),
-        };
-        let n = if rows.is_empty() {
-            m.n as usize
-        } else {
-            rows.len()
-        };
-        for i in 0..n {
-            let own = l.copy(i, rows, n);
-            let step = |m: Option<&Move>| m.map_or(0.0, |m| m.each);
-            let (come, go) = (p.come.as_ref().or(over.come), p.go.as_ref().or(over.go));
-            let late = Over {
-                late: over.late + step(come) * i as f32,
-                soon: over.soon + step(go) * (n - 1 - i) as f32,
-                ..over
-            };
-            let [x, y] = laid(m, i, n, frame(p, &own));
-            pen.apart(|pen| {
-                pen.shift(x, y);
-                self.one(pen, p, &own, late);
+        for (p, over) in queue(parts, over) {
+            copies(p, l, over, |l, over, [x, y]| {
+                pen.apart(|pen| {
+                    pen.shift(x, y);
+                    self.one(pen, p, l, over);
+                });
             });
         }
     }
@@ -120,25 +58,12 @@ impl<'a> Sheet<'a> {
         if pen.many() > MOST {
             return;
         }
-        // A group whose parts follow one another hands its way in on to them.
-        let hands = |m: &Option<Move>| {
-            p.kind == Kind::Group && p.many.is_none() && m.as_ref().is_some_and(|m| m.each > 0.0)
-        };
-        let (gives, takes) = (hands(&p.come), hands(&p.go));
-        let come = p.come.as_ref().or(over.come).filter(|_| !gives);
-        let go = p.go.as_ref().or(over.go).filter(|_| !takes);
-        // What it says itself counts from its own time, late or not.
-        let moved = Moved::of(come, go, l, over.late, over.soon);
-        let since = come.map_or(over.since, |m| m.at + over.late);
-        let live = Live {
-            p: moved.p,
-            grown: match come.is_some_and(|m| m.how == How::Draw) {
-                true => moved.even,
-                false => ((l.t - since) / GROWS).clamp(0.0, 1.0),
-            },
-            ..*l
-        };
-        let l = &live;
+        // A body turns in space and not like a sheet of paper, so a camera of its own looks at it.
+        if stage::alone(p) {
+            return stage::single(pen, p, l, over, &self.places);
+        }
+        let own = due(p, l, over);
+        let l = &own.live;
         let alpha = l.or(&p.alpha, 1.0).clamp(0.0, 1.0);
         let scale = l.or(&p.scale, 1.0);
         if alpha <= 0.0 || scale <= 0.0 {
@@ -154,7 +79,10 @@ impl<'a> Sheet<'a> {
                 mid = p.about.unwrap_or(mid);
             }
             pen.alpha *= alpha;
-            moved.apply(pen, at, mid);
+            own.moved.apply(pen, at, mid);
+            if !lined(p) {
+                pen.alpha *= (own.moved.drawn() * 1.8).clamp(0.0, 1.0);
+            }
             if pen.alpha <= 0.002 {
                 return;
             }
@@ -168,12 +96,10 @@ impl<'a> Sheet<'a> {
                 pen.scale(scale, scale);
                 pen.shift(-mid[0], -mid[1]);
             }
-            let own = Over { since, ..over };
-            self.inside(pen, p, l, at, moved.drawn(), own, [gives, takes]);
+            self.inside(pen, p, l, at, own.moved.drawn(), own.inner);
         });
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn inside(
         &self,
         pen: &mut Pen,
@@ -181,8 +107,7 @@ impl<'a> Sheet<'a> {
         l: &Live<'a>,
         at: Frame,
         drawn: f32,
-        over: Over<'a>,
-        [gives, takes]: [bool; 2],
+        inner: Over<'a>,
     ) {
         match p.kind {
             Kind::Group => {
@@ -191,12 +116,7 @@ impl<'a> Sheet<'a> {
                     pen.also([x, y, x + w, y + h], l.or(&p.round, 0.0));
                 }
                 pen.shift(l.or(&p.x, 0.0), l.or(&p.y, 0.0));
-                let own = Over {
-                    come: p.come.as_ref().filter(|_| gives),
-                    go: p.go.as_ref().filter(|_| takes),
-                    ..over
-                };
-                self.many(pen, &p.parts, l, own);
+                self.many(pen, &p.parts, l, inner);
             }
             Kind::Words => {
                 let usual = Fill::One("ink".into());
@@ -207,7 +127,8 @@ impl<'a> Sheet<'a> {
             }
             Kind::Icon => sign(pen, p, l, drawn),
             Kind::Chart => chart::draw(pen, p, l, at),
-            Kind::Picture => picture(pen, p, l, at, l.t - over.since),
+            Kind::Picture => picture(pen, p, l, at, l.t - inner.since),
+            Kind::Stage => stage(pen, p, l, at, inner, &self.places),
             Kind::Solid => {}
             _ => shape(pen, p, l, &self.places, drawn),
         }

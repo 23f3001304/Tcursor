@@ -27,6 +27,9 @@ pub fn dots(pen: &mut Pen, s: &Sheet) {
     let size = s.size * SMALL;
     let [lx, hx, bx] = ends(s.rows.iter().map(|r| r.at(0)));
     let [ly, hy, by] = ends(s.rows.iter().map(|r| r.at(1)));
+    // What the plot says about its scale is about the one that goes up.
+    let ly = s.plot.least.unwrap_or(ly);
+    let hy = s.plot.most.unwrap_or(hy).max(ly + 1e-3);
     let titles = |i: usize| {
         s.plot
             .columns
@@ -60,7 +63,9 @@ pub fn dots(pen: &mut Pen, s: &Sheet) {
     let mut v = ly;
     while v <= hy + by * 0.01 {
         let at = on(lx, v);
-        s.hairline(pen, at, [from + wide, at[1]]);
+        if s.plot.grid {
+            s.hairline(pen, at, [from + wide, at[1]]);
+        }
         s.put(
             pen,
             quiet(s, s.say(v), [from - size * 0.6, at[1]], Side::Right),

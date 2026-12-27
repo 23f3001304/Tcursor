@@ -94,3 +94,37 @@ fn broken_files_are_told_and_never_break_anything() {
         let _ = read(&String::from_utf8_lossy(&bytes));
     }
 }
+
+#[test]
+fn colours_are_read_in_every_way_they_are_written() {
+    use super::tones::colour;
+    let is = |s: &str, hex: &str, much: f32| {
+        let (tone, alpha) = colour(s).unwrap_or_else(|| panic!("{s}"));
+        assert!(
+            tone == hex && (alpha - much).abs() < 0.01,
+            "{s}: {tone} {alpha}"
+        );
+    };
+    is("#0000", "#000", 0.0);
+    is("#ff880080", "#ff8800", 0.5);
+    is("rgb(100%, 50%, 0%)", "#ff8000", 1.0);
+    is("rgba(255, 128, 0, 50%)", "#ff8000", 0.5);
+    is("rgb(255 128 0 / 0.25)", "#ff8000", 0.25);
+    for odd in ["#\u{e9}\u{e9}a", "#12345\u{e9}", "rgb(1)", "#", "rgb("] {
+        assert_eq!(colour(odd), None, "{odd}");
+    }
+}
+
+#[test]
+fn a_huge_one_is_made_to_fit_with_all_its_parts() {
+    let d = read(
+        r#"<svg viewBox="0 0 40000 20000"><rect x="20000" width="20000" height="20000"/></svg>"#,
+    )
+    .unwrap();
+    assert_eq!(d.size, [8000.0, 4000.0]);
+    let at = serde_json::to_value(&d.parts[0]).unwrap();
+    assert_eq!(
+        (&at["x"], &at["w"]),
+        (&serde_json::json!(4000.0), &serde_json::json!(4000.0))
+    );
+}

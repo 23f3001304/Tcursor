@@ -15,7 +15,7 @@ const GROUND: f32 = 150.0;
 pub const LIST_ASSETS: Tool = Tool {
     name: "list_assets",
     title: "Looking at your assets",
-    say: "What the user has added for graphics: pictures, characters, logos, moving pictures and drawings, with the id each is used by. With an id it shows that one. A picture goes into a graphic as a part with kind picture and asset; a drawing can also be begun from with like, and then all its parts are yours to move.",
+    say: "What the user has added for graphics: pictures, characters, logos, moving pictures, drawings and 3D models, with the id each is used by. With an id it shows that one. A picture goes into a graphic as a part with kind picture and asset; a drawing can also be begun from with like, and then all its parts are yours to move. A 3D model is a picture part too, in a stage or on its own: act names one of its movements, joints moves its parts.",
     timed: false,
     fields: &[may("id", Kind::Words(64), "The one to look at.")],
     run: assets,
@@ -26,7 +26,7 @@ fn said(a: &Asset) -> String {
     let more = match a.kind {
         shelf::Kind::Picture => "picture".to_string(),
         shelf::Kind::Moving => format!("moving picture, {:.1} s, then again", a.secs()),
-        shelf::Kind::Drawing => {
+        shelf::Kind::Drawing | shelf::Kind::Model => {
             let names: Vec<&str> = a
                 .parts
                 .iter()
@@ -39,7 +39,15 @@ fn said(a: &Asset) -> String {
             } else {
                 String::new()
             };
-            format!("drawing with the parts {}{rest}", names.join(", "))
+            let what = match a.kind {
+                shelf::Kind::Model => "3D model",
+                _ => "drawing",
+            };
+            let moves = match a.moves.is_empty() {
+                true => String::new(),
+                false => format!(", and it can {}", a.moves.join(", ")),
+            };
+            format!("{what} with the parts {}{rest}{moves}", names.join(", "))
         }
     };
     format!("{}: \"{}\", {w} x {h}, {more}", a.id, a.name)

@@ -1,6 +1,7 @@
 pub mod chart;
 pub mod kinds;
 pub mod moves;
+pub mod stage;
 
 use super::num::Num;
 use super::usual;
@@ -9,6 +10,7 @@ use chart::Plot;
 use kinds::{Fill, Kind, Many, Tip, Way};
 use moves::Move;
 use serde::{Deserialize, Serialize};
+use stage::Solid;
 
 fn none<T>(v: &Option<T>) -> bool {
     v.is_none()
@@ -114,6 +116,8 @@ pub struct Part {
     pub play: Option<Num>,
     #[serde(skip_serializing_if = "none")]
     pub chart: Option<Plot>,
+    #[serde(flatten)]
+    pub solid: Solid,
 
     #[serde(skip_serializing_if = "none")]
     pub many: Option<Many>,
@@ -152,7 +156,7 @@ impl Part {
             ("size", &mut self.size, 0.0, 4000.0),
             ("play", &mut self.play, 0.0, 100_000.0),
         ];
-        let there = all.into_iter();
+        let there = all.into_iter().chain(self.solid.numbers());
         there
             .filter_map(|(key, n, lo, hi)| n.as_mut().map(|n| (key, n, lo, hi)))
             .collect()

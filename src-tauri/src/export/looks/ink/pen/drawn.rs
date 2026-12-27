@@ -2,7 +2,8 @@ use super::paint::Paint;
 use super::{Edge, Pen, FILL};
 use crate::export::looks::core::space::P2;
 use crate::export::looks::ink::letters::fonts::drawn::drawn;
-use crate::export::looks::ink::letters::fonts::pictured::pictured;
+use crate::export::looks::ink::letters::fonts::pictured::{pictured, sharp};
+use crate::export::looks::ink::letters::fonts::Glyph;
 use crate::shelf::Image;
 use std::sync::Arc;
 
@@ -19,8 +20,16 @@ impl Pen {
     }
 
     // A whole picture over this box: left, top, width and height. `name` stands for what can be seen in it.
-    pub fn image(&mut self, name: &str, of: Arc<Image>, [x, y, w, h]: [f32; 4], alpha: f32) {
-        let glyph = pictured(name, of);
+    pub fn image(&mut self, name: &str, of: Arc<Image>, on: [f32; 4], alpha: f32) {
+        self.lay(pictured(name, of), on, alpha);
+    }
+
+    // One that has as many pixels as it takes here.
+    pub fn sharp(&mut self, name: &str, of: Arc<Image>, on: [f32; 4], alpha: f32) {
+        self.lay(sharp(name, of), on, alpha);
+    }
+
+    fn lay(&mut self, glyph: Glyph, [x, y, w, h]: [f32; 4], alpha: f32) {
         let k = self.grows().max(1e-4);
         if w <= 0.0 || h <= 0.0 || glyph.empty() {
             return;

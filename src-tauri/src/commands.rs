@@ -63,13 +63,17 @@ pub async fn target_thumbnail(
     .map_err(|e| e.to_string())
 }
 
-fn jpeg_url(p: &TargetPicture) -> Option<String> {
+pub(crate) fn jpeg(p: &TargetPicture) -> Option<Vec<u8>> {
     let (w, h) = (u16::try_from(p.w).ok()?, u16::try_from(p.h).ok()?);
     let mut jpeg = Vec::new();
     jpeg_encoder::Encoder::new(&mut jpeg, 82)
         .encode(&p.bgra, w, h, jpeg_encoder::ColorType::Bgra)
         .ok()?;
-    let text = crate::export::preview::base64_encode(&jpeg);
+    Some(jpeg)
+}
+
+fn jpeg_url(p: &TargetPicture) -> Option<String> {
+    let text = crate::export::preview::base64_encode(&jpeg(p)?);
     Some(format!("data:image/jpeg;base64,{text}"))
 }
 

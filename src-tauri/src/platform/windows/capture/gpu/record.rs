@@ -1,4 +1,4 @@
-use super::super::target::{self, monitor_at};
+use super::super::target::{self, Item};
 use super::frames::{Cap, CapFlags, EncoderSpec, FrameTimes};
 use super::hold::BEAT;
 use super::watch::{self, SendWatch};
@@ -11,7 +11,6 @@ use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::Duration;
 use windows_capture::capture::{CaptureControl, GraphicsCaptureApiHandler};
-use windows_capture::monitor::Monitor;
 use windows_capture::settings::{
     ColorFormat, CursorCaptureSettings, DirtyRegionSettings, DrawBorderSettings,
     MinimumUpdateIntervalSettings, SecondaryWindowSettings, Settings, TryIntoCaptureItemWithType,
@@ -77,21 +76,10 @@ pub(super) fn start_capture(
     target_id: Option<&str>,
     flags: CapFlags,
 ) -> anyhow::Result<CaptureControl<Cap, anyhow::Error>> {
-    use windows_capture::window::Window;
-
-    match TargetId::from_arg(target_id) {
-        TargetId::Window(handle) => {
-            return launch(Window::from_raw_hwnd(handle as usize as *mut _), cfg, flags);
-        }
-        TargetId::Display(index) => {
-            if let Some(monitor) = monitor_at(index) {
-                return launch(monitor, cfg, flags);
-            }
-        }
-        TargetId::Primary => {}
+    match target::item(&TargetId::from_arg(target_id))? {
+        Item::Window(window) => launch(window, cfg, flags),
+        Item::Display(display) => launch(display, cfg, flags),
     }
-
-    launch(Monitor::primary()?, cfg, flags)
 }
 
 impl GpuRecorder {

@@ -70,7 +70,7 @@ pub(super) fn start_capture(
 ) -> anyhow::Result<CaptureControl<Cap, anyhow::Error>>
 ```
 
-Resolves `target_id` (`window:0x…`, `display:N`, or `None`/unparseable for the primary display) and starts capturing it with `flags`. A display index that no longer resolves falls back to the primary. `flags` is taken by value because a restart's `CapFlags` carries a non-clonable `EncoderSeed`: each branch moves it exactly once and returns.
+Starts capturing what `target::item` finds behind `target_id` with `flags`. `flags` is taken by value because a restart's `CapFlags` carries a non-clonable `EncoderSeed`.
 
 ## GpuRecorder::start
 

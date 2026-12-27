@@ -27,6 +27,7 @@ pub fn run() {
         .manage(export::preview::PreviewSession::default())
         .manage(export::preview::look_stills::CardsSession::default())
         .manage(export::play::PlaySession::default())
+        .manage(session::look::LookSession::default())
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 use tauri::Manager;
@@ -45,6 +46,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::list_displays,
             commands::target_thumbnail,
+            session::look::look_open,
+            session::look::look_next,
+            session::look::look_stop,
             commands::list_audio_inputs,
             session::record::recorder::start_recording,
             session::record::recorder::pause_recording,

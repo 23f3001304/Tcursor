@@ -15,7 +15,7 @@ export function HomePage(props: {
 }): JSX.Element
 ```
 
-- The preview is `Frame` with the settings' own layout (`look`), the chosen screen's live picture and the live camera.
+- The preview is `Frame` with the settings' own layout (`look`), the live picture of the chosen screen or window (`useLive`) and the live camera.
   With the camera off, or none connected, there is no bubble at all.
 - A row's words choose the device and its switch turns it on or off. Neither does the other's job.
 - With no camera or microphone connected, its row says so and has no switch and no list.

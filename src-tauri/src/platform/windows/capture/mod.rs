@@ -1,5 +1,6 @@
 pub mod gpu;
 pub mod legacy;
+mod live;
 mod picture;
 pub mod target;
 
@@ -9,8 +10,8 @@ use std::thread::JoinHandle;
 
 use crate::domain::time::Clock;
 use crate::ports::capture::{
-    CaptureGeometry, CapturePort, CaptureRequest, CaptureTarget, OnSize, TargetId, TargetPicture,
-    VideoSink as VideoSinkPort,
+    CaptureGeometry, CapturePort, CaptureRequest, CaptureTarget, OnPicture, OnSize, TargetId,
+    TargetPicture, VideoSink as VideoSinkPort,
 };
 use crate::session::record::pause_totals::PauseTotals;
 use crate::session::record::video_sink::{copied, FrameTimes, VideoStopped};
@@ -184,6 +185,15 @@ impl VideoSinkPort for Win32Sink {
 impl CapturePort for Win32Capture {
     fn picture(&self, target: &TargetId, max_w: u32) -> Option<TargetPicture> {
         picture::of(target, max_w)
+    }
+
+    fn live(
+        &self,
+        target: &TargetId,
+        max_w: u32,
+        show: OnPicture,
+    ) -> Result<Box<dyn Send>, String> {
+        live::start(target, max_w, show)
     }
 
     fn list_targets(&self) -> Vec<CaptureTarget> {

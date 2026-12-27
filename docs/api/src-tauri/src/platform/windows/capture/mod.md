@@ -186,3 +186,11 @@ fn picture(&self, target: &TargetId, max_w: u32) -> Option<TargetPicture>
 ```
 
 `picture::of`.
+
+## Win32Capture::live
+
+```rust
+fn live(&self, target: &TargetId, max_w: u32, show: OnPicture) -> Result<Box<dyn Send>, String>
+```
+
+`live::start` (`live/mod.md`).

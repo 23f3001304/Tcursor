@@ -57,7 +57,6 @@ export function LayoutTab({ settings, set, paper }: TabProps & { paper: string }
           mode={mode}
           ma={ma}
           paper={paper}
-          picture={null}
           cam={
             <span className="h-sitter">
               <IconUserFilled aria-hidden />

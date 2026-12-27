@@ -7,6 +7,7 @@ import { usePicture } from "../preview/pictures/usePicture";
 import "./pages.css";
 
 const PICTURE_W = 340;
+const SCREEN_EVERY_MS = 1000;
 
 interface Entry {
   id: string;
@@ -16,7 +17,7 @@ interface Entry {
 }
 
 function Target({ t, on, onPick }: { t: Entry; on: boolean; onPick: () => void }) {
-  const picture = usePicture(t.id, PICTURE_W, false);
+  const picture = usePicture(t.id, PICTURE_W, t.window ? null : SCREEN_EVERY_MS);
   return (
     <motion.button
       type="button"

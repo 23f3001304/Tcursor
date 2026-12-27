@@ -37,6 +37,7 @@ pub struct CaptureGeometry {
     pub origin_y: i32,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct TargetPicture {
     pub bgra: Vec<u8>,
     pub w: u32,
@@ -44,6 +45,9 @@ pub struct TargetPicture {
 }
 
 pub type OnSize = Box<dyn FnMut(u64, u32, u32) + Send>;
+
+// Gets the newest picture of a target whenever there is one, and nothing once the target is gone.
+pub type OnPicture = Box<dyn FnMut(Option<TargetPicture>) + Send>;
 
 pub struct CaptureRequest {
     pub target: TargetId,
@@ -71,6 +75,15 @@ pub trait CapturePort: Send + Sync {
     fn bounds(&self, target: &TargetId) -> CaptureGeometry;
     fn picture(&self, _target: &TargetId, _max_w: u32) -> Option<TargetPicture> {
         None
+    }
+    // Shows a target live until the answer is dropped. Dropping it may take a moment.
+    fn live(
+        &self,
+        _target: &TargetId,
+        _max_w: u32,
+        _show: OnPicture,
+    ) -> Result<Box<dyn Send>, String> {
+        Err("There is no live picture here".into())
     }
     fn start(&self, req: CaptureRequest) -> Result<(Box<dyn VideoSink>, CaptureGeometry), String>;
 }

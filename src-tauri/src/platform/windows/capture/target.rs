@@ -9,24 +9,17 @@ use windows::Win32::UI::WindowsAndMessaging::{
     IsWindow, IsWindowVisible, ShowWindowAsync, GWL_EXSTYLE, SW_RESTORE, WS_EX_TOOLWINDOW,
 };
 use windows_capture::monitor::Monitor;
+use windows_capture::window::Window;
 
 use crate::ports::capture::{CaptureGeometry, CaptureTarget, TargetId, TargetKind};
 
 pub(super) fn get_target_bounds(target_id: Option<&str>) -> CaptureGeometry {
-    match TargetId::from_arg(target_id) {
-        TargetId::Window(handle) => {
-            if let Some(b) = window_bounds(handle) {
-                return b;
-            }
-        }
-        TargetId::Display(index) => {
-            if let Some(b) = display_bounds(index) {
-                return b;
-            }
-        }
-        TargetId::Primary => {}
-    }
-    primary_bounds()
+    let found = match TargetId::from_arg(target_id) {
+        TargetId::Window(handle) => window_bounds(handle),
+        TargetId::Display(index) => display_bounds(index),
+        TargetId::Primary => None,
+    };
+    found.unwrap_or_else(primary_bounds)
 }
 
 fn primary_bounds() -> CaptureGeometry {
@@ -61,6 +54,24 @@ fn monitors() -> Vec<Monitor> {
 // `Monitor::from_index` counts from ONE, so it would hand back the display before the one picked.
 pub(super) fn monitor_at(index: usize) -> Option<Monitor> {
     monitors().into_iter().nth(index)
+}
+
+// What a target is captured as. A display that is gone gives way to the first one.
+pub(super) enum Item {
+    Window(Window),
+    Display(Monitor),
+}
+
+pub(super) fn item(target: &TargetId) -> anyhow::Result<Item> {
+    let display = match target {
+        TargetId::Window(handle) => {
+            let window = Window::from_raw_hwnd(*handle as usize as *mut _);
+            return Ok(Item::Window(window));
+        }
+        TargetId::Display(index) => monitor_at(*index),
+        TargetId::Primary => None,
+    };
+    Ok(Item::Display(display.map_or_else(Monitor::primary, Ok)?))
 }
 
 pub(super) fn exists(target_id: Option<&str>) -> bool {

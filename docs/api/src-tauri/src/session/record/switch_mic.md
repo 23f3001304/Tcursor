@@ -7,7 +7,7 @@ A `cpal::Stream` is `!Send`, lives on the thread that built it, and writes one W
 ## switch_mic
 
 ```rust
-#[tauri::command]
+#[tauri::command(async)]
 pub fn switch_mic(
     device_id: Option<String>,
     recorder: tauri::State<'_, Recorder>,

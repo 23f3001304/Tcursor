@@ -87,7 +87,7 @@ True while a take is actively recording (`inner` is `Some`) - i.e. nobody has st
 
 ### Used by
 
-- `src-tauri/src/lib.rs` - the `CloseRequested` guard's `is_busy()` check folds this in.
+- `src-tauri/src/lib.rs` - the `CloseRequested` guard's `is_busy()` check asks the same without waiting.
 - `src-tauri/src/session/record/close_guard.rs` - `finish_and_close` uses this to decide whether IT must run `stop_recording`, versus someone else already owning the stop.
 
 ## Recorder::is_busy
@@ -96,11 +96,13 @@ True while a take is actively recording (`inner` is `Some`) - i.e. nobody has st
 pub fn is_busy(&self) -> bool
 ```
 
-True while a take is recording OR its stop is still finalizing.
+True while a take is starting, recording, or its stop is still finalizing. Never waits.
 
 ### Returns
 
-`is_recording() || stopping.load(SeqCst)`. *Why both:* `stop_blocking` takes `Running` out of `inner` (making `is_recording()` false) well before the finalize it then runs - joining audio threads, writing the video's `moov` atom, `sync.json`, the manifest - actually completes; `stopping` covers exactly that window (same flag `start_recording` already checks to keep a new start out of a stop's teardown - see `Recorder::stopping` above).
+Whether there is a `Running`, or `stopping` is set. It only tries the lock: one that is taken counts as busy. *Why:* the
+window thread asks this, and a take holds the lock for as long as it is starting or changing its screen, which froze the
+window for that time. Test: `a_take_that_is_starting_is_busy_and_asking_never_waits_for_it`. *Why both:* `stop_blocking` takes `Running` out of `inner` (making `is_recording()` false) well before the finalize it then runs - joining audio threads, writing the video's `moov` atom, `sync.json`, the manifest - actually completes; `stopping` covers exactly that window (same flag `start_recording` already checks to keep a new start out of a stop's teardown - see `Recorder::stopping` above).
 
 ### Used by
 
@@ -205,7 +207,7 @@ Closes the in-progress span on `paused_totals`, then clears the shared `paused` 
 ## start_recording
 
 ```rust
-#[tauri::command]
+#[tauri::command(async)]
 pub fn start_recording(
     project_name: String,
     mic_id: Option<String>,
@@ -218,7 +220,7 @@ pub fn start_recording(
 ) -> Result<String, String>
 ```
 
-The Tauri wrapper over `start_take`: resolves `base` from `dirs_next::video_dir()`, builds the `TakeHooks` from the `AppHandle`, and on success swaps the main window's icon to the REC-lit variant (`shell::brand_icon::set_recording`). The icon is brand flair only - never fails the command - and it runs after `start_take` returns `Ok`, so it only ever fires on an actual successful start.
+The Tauri wrapper over `start_take`. It runs beside the window thread (`async`), as do pause and resume: starting takes up to a second or two, and the recorder moves in that time. It resolves `base` from `dirs_next::video_dir()`, builds the `TakeHooks` from the `AppHandle`, and on success swaps the main window's icon to the REC-lit variant (`shell::brand_icon::set_recording`). The icon is brand flair only - never fails the command - and it runs after `start_take` returns `Ok`, so it only ever fires on an actual successful start.
 
 - `platform: tauri::State<'_, Arc<Platform>>` - the process-wide adapter bundle, built once in `lib.rs`'s `setup`. An injected parameter like `recorder`, so the JS call (`invoke("start_recording", {...})`) is unchanged.
 - `app: tauri::AppHandle` - source of the four hooks (see `emit::TakeHooks::from_app`) and of the window whose icon is swapped.
@@ -226,7 +228,7 @@ The Tauri wrapper over `start_take`: resolves `base` from `dirs_next::video_dir(
 ## pause_recording
 
 ```rust
-#[tauri::command]
+#[tauri::command(async)]
 pub fn pause_recording(recorder: tauri::State<'_, Recorder>) -> Result<(), String>
 ```
 
@@ -235,7 +237,7 @@ The Tauri wrapper over `pause_take`.
 ## resume_recording
 
 ```rust
-#[tauri::command]
+#[tauri::command(async)]
 pub fn resume_recording(recorder: tauri::State<'_, Recorder>) -> Result<(), String>
 ```
 

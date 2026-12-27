@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from "react";
-import { MotionConfig } from "motion/react";
+import { useRef, useState } from "react";
+import { MotionConfig, motion } from "motion/react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Backdrop } from "../editor/shell/Backdrop";
 import { IdleCard } from "./card/IdleCard";
@@ -16,6 +16,7 @@ import { RecordingsPage } from "./pages/RecordingsPage";
 import { ScreensPage } from "./pages/ScreensPage";
 import { useOpener } from "./pages/useOpener";
 import { useRescued } from "./pages/useRescued";
+import { RedGlide, useRedGlide } from "./parts/RedGlide";
 import { StateSwap } from "./parts/StateSwap";
 import { lightOf, usePaper } from "./preview/pictures/paper";
 import { SettingsPage } from "./settings/SettingsPage";
@@ -34,7 +35,6 @@ export function Hud({ onEdit }: { onEdit?: (folder: string) => Promise<void> }) 
   const paper = usePaper(settings?.background);
   const stream = useRef<() => MediaStream | null>(() => null);
   const lastFolder = useRef("");
-  const [pillShown, setPillShown] = useState(false);
   const opener = useOpener(onEdit);
   const exp = useExportProgress(lastFolder);
   const [camErr, setCamErr] = useState<string | null>(null);
@@ -74,11 +74,9 @@ export function Hud({ onEdit }: { onEdit?: (folder: string) => Promise<void> }) 
 
   const warn = flow.err ?? change.err ?? camErr;
   const sheet = sources !== null && !saving ? sources : null;
-  const parts = { cam: camOn, meter: micOn || choices.sysOn, warn: warn !== null };
-  const mode = pillShown ? "take" : "idle";
-  useHudWindow(mode, parts, sheetSize(sheet));
-  const { width, height } = hudSize(mode, parts, sheetSize(sheet));
-  const frame = useMemo(() => ({ ...SIZE_VARS, width, height }), [width, height]);
+  const take = flow.phase !== "idle";
+  const glass = useHudWindow(hudSize(take ? "take" : "idle", sheetSize(sheet)).height);
+  const redGlides = useRedGlide(flow.phase, glass);
 
   const win = getCurrentWindow();
   const close = async () => {
@@ -101,14 +99,17 @@ export function Hud({ onEdit }: { onEdit?: (folder: string) => Promise<void> }) 
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className={`hud${pillShown ? " as-take" : ""}${sheet ? " has-sheet" : ""}`} style={frame}>
+      <motion.div
+        className={`hud${take ? " as-take" : ""}${sheet ? " has-sheet" : ""}${redGlides ? " red-glides" : ""}`}
+        style={{ ...SIZE_VARS, height: glass }}
+      >
         <Backdrop url={lightOf(paper)} />
         <StateSwap
-          take={recording || saving}
-          onSettled={setPillShown}
+          take={take}
           pill={
             <>
               <TakeBar
+                starting={flow.phase === "starting"}
                 paused={paused}
                 saving={saving}
                 savePct={flow.savePct}
@@ -192,7 +193,8 @@ export function Hud({ onEdit }: { onEdit?: (folder: string) => Promise<void> }) 
             </IdleCard>
           }
         />
-      </div>
+        {redGlides && <RedGlide glass={glass} />}
+      </motion.div>
     </MotionConfig>
   );
 }

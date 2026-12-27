@@ -20,11 +20,11 @@ export function Hud({ onEdit }: { onEdit?: (folder: string) => Promise<void> }):
 
 - The root is `.hud`. It sits under the same token selectors as `.editor` in `editor.css`, so the recorder and the
   editor share one palette, one type scale and one set of controls.
-- Its inline style carries `SIZE_VARS` and the width and height from `hudSize`, the same numbers the window is
-  given, so the card and the window cannot drift apart.
+- Its inline style carries `SIZE_VARS` and the height from `useHudWindow`, which glides between the heights of
+  `hudSize`. The width never changes.
 - `Backdrop` paints the light behind the glass from the default wallpaper (`lightOf(paper)`).
-- `pillShown` follows `StateSwap`'s `onSettled`, not `recording`: the window starts to glide when the card has
-  finished leaving.
+- The pill comes at the click, not when the capture runs: `flow.phase` is `starting` until then.
+- `RedGlide` carries the red button from Record to Stop.
 - One line of trouble at a time: `flow.err`, then `change.err`, then a failed export, then a recording that would
   not open. While idle it is the `Note` on the card, during a take it is the warning mark in the pill.
 - Choosing something in the sheet closes it first and switches after, so the pill is back before the switch ends.

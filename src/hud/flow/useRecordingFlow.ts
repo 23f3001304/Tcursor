@@ -26,6 +26,8 @@ export interface RecordingFlowDeps {
   lastFolderRef: { current: string };
 }
 
+export type Phase = "idle" | "starting" | "recording" | "saving";
+
 export type StopOutcome = { folder: string; camWarn?: string } | { err: string };
 
 export function settleStop(
@@ -52,7 +54,8 @@ export function useRecordingFlow(deps: RecordingFlowDeps) {
   const [err, setErr] = useState<string | null>(null);
   const preprocessDone = useRef<(() => void) | null>(null);
   const finishing = useRef(false);
-  const starting = useRef(false);
+  const busy = useRef(false);
+  const [starting, setStarting] = useState(false);
   const [ended, setEnded] = useState(false);
 
   useEffect(() => {
@@ -132,8 +135,9 @@ export function useRecordingFlow(deps: RecordingFlowDeps) {
   async function toggle() {
     if (saving) return;
     if (!recording) {
-      if (starting.current) return;
-      starting.current = true;
+      if (busy.current) return;
+      busy.current = true;
+      setStarting(true);
       setErr(null);
       setEnded(false);
       webcam.hold(false);
@@ -148,7 +152,8 @@ export function useRecordingFlow(deps: RecordingFlowDeps) {
           await stopRecording().catch(() => {});
         }
       } finally {
-        starting.current = false;
+        busy.current = false;
+        setStarting(false);
       }
     } else {
       await finish();
@@ -167,5 +172,6 @@ export function useRecordingFlow(deps: RecordingFlowDeps) {
 
   const clearErr = () => setErr(null);
 
-  return { recording, paused, saving, savePct, err, clearErr, toggle, togglePause, stopForClose };
+  const phase: Phase = saving ? "saving" : recording ? "recording" : starting ? "starting" : "idle";
+  return { phase, recording, paused, saving, savePct, err, clearErr, toggle, togglePause, stopForClose };
 }

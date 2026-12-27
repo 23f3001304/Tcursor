@@ -1,0 +1,37 @@
+/* The page of a picked graphic: its tables, its icons and the list of its parts. Distances come from
+   `side.css` and `items.css`. */
+
+.e-table { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.e-table > h3 { margin-top: 8px; }
+
+/* One row of a table: a well for the name and one for each number, and what can be done with it at its end. */
+.e-trow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.e-trow > div:first-child { display: flex; align-items: center; gap: 4px; }
+.e-trow .e-cell { flex: 1; width: 100%; min-width: 0; }
+.e-tname { flex: 1; position: relative; display: flex; min-width: 0; }
+.e-tname > i { position: absolute; right: 12px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 4px; }
+.e-tname:has(> i) > .e-cell { padding-right: 28px; }
+.e-trow > div:first-child > .e-cell.number { flex: 0 0 72px; }
+.e-trow .e-btn { flex: none; width: 28px; min-width: 28px; height: 34px; color: var(--e-mut); }
+.e-cell.number { padding: 0 8px; font-variant-numeric: tabular-nums; text-align: right; }
+.e-tvalues { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 4px; margin: 0 32px 4px 0; }
+.e-tvalues label { display: grid; gap: 2px; min-width: 0; }
+.e-tvalues span { overflow: hidden; padding-right: 8px; color: var(--e-mut); font-size: 11px; line-height: 14px; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.e-trow:has(> .e-tvalues, > .e-cell):not(:last-of-type) { padding-bottom: 4px; }
+
+.e-sign { flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: var(--e-r); background: var(--e-fill); box-shadow: var(--e-lift); color: var(--e-fg); }
+.e-sign[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--e-pick) inset; }
+.e-signs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px; border-radius: var(--e-r); background: var(--e-fill); }
+.e-signs > div[role] { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 4px; max-height: 156px; overflow: hidden auto; scrollbar-width: thin; }
+.e-signs button[role] { display: grid; place-items: center; height: 36px; padding: 0; border: 0; border-radius: var(--e-r-sm); background: none; color: var(--e-fg); }
+.e-signs button[role]:hover { background: var(--e-fill-2); }
+.e-signs [aria-checked="true"] { background: var(--e-fill-2); box-shadow: 0 0 0 2px var(--e-pick) inset; }
+
+.e-itself { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 4px 4px 4px 12px; border-radius: var(--e-r); background: var(--e-well); box-shadow: var(--e-well-edge); }
+.e-itself > span { min-width: 0; }
+.e-itself small { display: block; color: var(--e-mut); font-size: 12px; line-height: 16px; }
+.e-itself > .e-btn.soft { flex: none; width: auto; height: 28px; padding: 0 12px; border-radius: var(--e-r-sm); font-size: 12px; }
+
+.e-layer .e-act-head.plain { min-height: 44px; padding-bottom: 7px; }
+
+.e-more-tones { margin: 8px 0 0; padding-left: 4px; font-size: 13px; line-height: 16px; font-weight: 560; color: var(--e-mut); }

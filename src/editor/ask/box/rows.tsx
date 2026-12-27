@@ -3,6 +3,8 @@ import { IconAdjustments, IconMessageCircle, IconPlus } from "@tabler/icons-reac
 import type { ShellProps } from "../../shell/shellProps";
 import { SECTIONS } from "../../shell/side/sections";
 import { findThings } from "../../timeline/add/findThings";
+import { assetsNow } from "../../hooks/assets/assets";
+import { assetThing, GRAPHIC_THINGS } from "../../timeline/model/graphicThings";
 import { EVERY_LOOK, wantsWords } from "../../timeline/model/lookThings";
 import { keyOf, thingsFor, type Thing } from "../../timeline/model/things";
 import { findSettings } from "../words/find";
@@ -24,9 +26,11 @@ const talk = <IconMessageCircle size={17} stroke={1.7} />;
 export function askRows(p: ShellProps, query: string): AskRow[] {
   const said = query.trim();
   if (!said)
-    return ideasFor(p.picks.picked, { quiet: p.quiet.length > 0, captions: p.doc.captions.length > 0 }).map(
-      (label) => ({ id: label, label, icon: talk, run: () => p.ask(label) }),
-    );
+    return ideasFor(p.picks.picked, {
+      quiet: p.quiet.length > 0,
+      captions: p.doc.captions.length > 0,
+      asset: assetsNow()[0]?.name,
+    }).map((label) => ({ id: label, label, icon: talk, run: () => p.ask(label) }));
   const add = /^add\b/i.test(said) ? said.slice(3).trim() : said;
   const toAdd = (t: Thing): AskRow => ({
     id: `add-${keyOf(t)}`,
@@ -36,7 +40,7 @@ export function askRows(p: ShellProps, query: string): AskRow[] {
     run: () => void p.edits.add(t).then((ids) => ids.length && wantsWords(t) && p.focusWords()),
   });
   const meant = (t: Thing) => t.name.toLowerCase().startsWith(add.toLowerCase());
-  const all = [...thingsFor(p.hasWebcam), ...EVERY_LOOK];
+  const all = [...thingsFor(p.hasWebcam), ...assetsNow().map(assetThing), ...EVERY_LOOK, ...GRAPHIC_THINGS];
   const things = findThings(all, add).slice(0, MOST_THINGS);
   const settings = findSettings(said, p.hasWebcam)
     .slice(0, MOST_SETTINGS)

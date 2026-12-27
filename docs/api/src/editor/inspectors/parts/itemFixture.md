@@ -49,10 +49,15 @@ Mounts and removes the React root around each test, clears `ops`, and opens ever
 ## open
 
 ```ts
-export function open(over: Partial<EditDoc>, ids: string[], more?: More): void
+export function open(
+  over: Partial<EditDoc>,
+  ids: string[],
+  more?: More,
+  Around?: ComponentType<{ children: ReactNode }>,
+): void
 ```
 
-Shows the page for these picks. `more` overrides any of the editor's props.
+Shows the page for these picks. `more` overrides any of the editor's props. `Around` is what the page needs around it, such as the app's dialogs.
 
 ## text
 

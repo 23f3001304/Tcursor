@@ -21,10 +21,10 @@ A hit plus the zoom target under the pointer.
 ## PictureScene
 
 ```ts
-export interface PictureScene { texts; captions; capStyle; effects; looks?; words?; accent; frame; w; h; t }
+export interface PictureScene { texts; captions; capStyle; effects; looks?; held?; accent; frame; w; h; t }
 ```
 
-What is on screen at time `t`, on a canvas of `w` by `h`.
+What is on screen at time `t`, on a canvas of `w` by `h`. `held` are the free texts and the graphics with their frames.
 
 ## thingAt
 
@@ -32,7 +32,7 @@ What is on screen at time `t`, on a canvas of `w` by `h`.
 export function thingAt(s: PictureScene, x: number, y: number): PictureHit
 ```
 
-In drawing order from the top: free text and text (highest row first), caption, camera, then the box of a mask or of an effect that has a place of its own. The camera zoom is undone for boxes on the recording, so a box is hit where it is drawn.
+In drawing order from the top: free texts, graphics and texts (highest row first), caption, camera, then the box of a mask or of an effect that has a place of its own. The camera zoom is undone for boxes on the recording, so a box is hit where it is drawn.
 
 ### Behaviours
 

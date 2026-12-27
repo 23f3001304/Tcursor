@@ -1,31 +1,38 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { SHELVES, type ShelfKey } from "./shelves";
 
 const UNDER_BAR = 72;
 const SETTLED_MS = 140;
 
-interface Edge {
-  key: ShelfKey;
+interface Edge<K> {
+  key: K;
   top: number;
 }
 
 // The one you are looking at: the last that has reached the bar, and the last of all at the very end.
-export function inView(edges: readonly Edge[], line: number, atEnd: boolean): ShelfKey {
+export function inView<K extends string>(
+  edges: readonly Edge<K>[],
+  line: number,
+  atEnd: boolean,
+  first: K,
+): K {
   if (atEnd && edges.length) return edges[edges.length - 1].key;
-  return edges.filter((e) => e.top <= line).pop()?.key ?? SHELVES[0].value;
+  return edges.filter((e) => e.top <= line).pop()?.key ?? first;
 }
 
-let wanted: ShelfKey | null = null;
-// From another page: the Effects page begins there the next time it opens.
-export const beginAt = (key: ShelfKey): void => void (wanted = key);
+let wanted: string | null = null;
+// From another page: the page with this shelf begins there the next time it opens.
+export const beginAt = (key: string): void => void (wanted = key);
 
 const slow = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function useShelves(page: RefObject<HTMLElement | null>): {
-  here: ShelfKey;
-  goTo: (key: ShelfKey) => void;
+export function useShelves<K extends string>(
+  page: RefObject<HTMLElement | null>,
+  first: K,
+): {
+  here: K;
+  goTo: (key: K) => void;
 } {
-  const [here, setHere] = useState<ShelfKey>(SHELVES[0].value);
+  const [here, setHere] = useState<K>(first);
   const going = useRef(false);
 
   useEffect(() => {
@@ -37,12 +44,12 @@ export function useShelves(page: RefObject<HTMLElement | null>): {
       frame = 0;
       if (going.current) return;
       const edges = [...roll.querySelectorAll<HTMLElement>("[data-shelf]")].map((el) => ({
-        key: el.dataset.shelf as ShelfKey,
+        key: el.dataset.shelf as K,
         top: el.getBoundingClientRect().top,
       }));
       if (!edges.length) return;
       const atEnd = roll.scrollTop > 0 && roll.scrollTop + roll.clientHeight >= roll.scrollHeight - 2;
-      setHere(inView(edges, roll.getBoundingClientRect().top + UNDER_BAR, atEnd));
+      setHere(inView(edges, roll.getBoundingClientRect().top + UNDER_BAR, atEnd, first));
     };
     const onScroll = () => {
       frame ||= requestAnimationFrame(look);
@@ -55,10 +62,10 @@ export function useShelves(page: RefObject<HTMLElement | null>): {
       cancelAnimationFrame(frame);
       clearTimeout(settled);
     };
-  }, [page]);
+  }, [page, first]);
 
   const goTo = useCallback(
-    (key: ShelfKey, glide = slow()) => {
+    (key: K, glide = slow()) => {
       setHere(key);
       going.current = true;
       page.current
@@ -68,7 +75,7 @@ export function useShelves(page: RefObject<HTMLElement | null>): {
     [page],
   );
   useEffect(() => {
-    if (wanted) goTo(wanted, false);
+    if (wanted) goTo(wanted as K, false);
     wanted = null;
   }, [goTo]);
   return { here, goTo };

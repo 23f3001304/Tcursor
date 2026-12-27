@@ -9,7 +9,8 @@ import { joinNear, joinsOf } from "../../timeline/model/joins";
 import { boxAround, lookThing, mixThing, textThing } from "../../timeline/model/lookThings";
 import { MIN_LEN, rowFor } from "../../timeline/model/place";
 import { probeFor, type Spot, type Thing } from "../../timeline/model/things";
-import { resetOps, swapMadeOps } from "./lookOps";
+import { isGraphic } from "../../model/graphic";
+import { resetOps, swapGraphicOps, swapMadeOps } from "./lookOps";
 import type { AddMore, EditIo } from "./makeEdits";
 
 export interface LookBase {
@@ -113,6 +114,10 @@ export function makeLooks({ io, blocks, run, inTurn, place }: LookBase) {
     swapMade: async (ids: readonly string[], t: Thing): Promise<void> => {
       const mine = all().filter((k) => ids.includes(k.id));
       await run(oneOp(mine.flatMap((k) => swapMadeOps(k, t, io.dur()))));
+    },
+    swapGraphic: async (ids: readonly string[], key: string): Promise<void> => {
+      const mine = all().flatMap((k) => (ids.includes(k.id) && isGraphic(k) ? k : []));
+      await run(oneOp(mine.flatMap((k) => swapGraphicOps(k, key, io.dur()))));
     },
     reset: async (ids: readonly string[]): Promise<void> => {
       const mine = all().filter((k) => ids.includes(k.id));

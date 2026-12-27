@@ -15,6 +15,8 @@ The bar has two faces. While the AI has suggestions waiting (`plan.rows`) it sho
 - The placeholder names the picked thing ("Change this zoom") so the person knows a short request applies to it. An effect of the catalogue is called "this effect", because its own name reads badly there (`nounOf`). Cuts and clips do not get this.
 - The foot of the list names the AI and leads to its settings (`WayLine`).
 - `NeedsCard` opens when something is missing before the AI can start.
+- `useAskStart` lets other pages put the beginning of a sentence into the field, for the person to finish (`ask/startAsk.md`).
+- The list itself is `cards/RowsCard.tsx`.
 - An error or a note with no suggestions shows as a card above the bar (`SaidCard`), only while the field is closed.
 - `PlanCard` opens when there is more than one suggestion, or a note.
 - Rows are pressed with `preventDefault` so the input does not blur and close the list before the click lands.

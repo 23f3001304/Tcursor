@@ -8,15 +8,15 @@ const edges = [
 ] as const;
 
 it("names the last shelf that has reached the bar", () => {
-  expect(inView(edges, 72, false)).toBe("studio");
-  expect(inView(edges, 10, false)).toBe("basics");
-  expect(inView(edges, 900, false)).toBe("depth");
+  expect(inView(edges, 72, false, "basics")).toBe("studio");
+  expect(inView(edges, 10, false, "basics")).toBe("basics");
+  expect(inView(edges, 900, false, "basics")).toBe("depth");
 });
 
 it("names the last one at the very end, even when it is too short to reach the bar", () => {
-  expect(inView(edges, 72, true)).toBe("depth");
+  expect(inView(edges, 72, true, "basics")).toBe("depth");
 });
 
 it("names the first while there is nothing to look at", () => {
-  expect(inView([], 72, true)).toBe("basics");
+  expect(inView([], 72, true, "basics")).toBe("basics");
 });

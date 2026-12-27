@@ -138,7 +138,8 @@ export function MenuBox({ at, spec, close }: { at: MenuPoint; spec: MenuSpec; cl
       >
         <input
           ref={field}
-          aria-label={spec.hint}
+          className={spec.hint || query ? undefined : "still"}
+          aria-label={spec.hint || "Find"}
           placeholder={spec.hint}
           value={query}
           autoComplete="off"

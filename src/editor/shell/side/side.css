@@ -43,7 +43,7 @@
 .t-captions { --c: 255 170 60; --on: var(--e-tile-amber); }
 .t-sound { --c: 60 195 230; --on: var(--e-tile-cyan); }
 .t-zoom { --c: 100 136 255; --on: var(--e-tile-blue); }
-.t-speed { --c: 70 220 196; --on: var(--e-tile-teal); }
+.t-speed, .t-graphics { --c: 70 220 196; --on: var(--e-tile-teal); }
 .t-effects, .t-text, .t-blur, .t-pixelate, .t-highlight, .t-spotlight,
 .t-depth, .t-clicks, .t-movement, .t-light, .t-point-out, .t-words, .t-business, .t-own { --c: 255 90 140; --on: var(--e-tile-pink); }
 .e-tile .e-glyph { position: relative; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .28)); }

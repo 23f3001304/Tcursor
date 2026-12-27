@@ -1,24 +1,25 @@
 import type { EditDoc, EditOp } from "../../../shared/edit";
 import { StageGuides } from "../StageGuides";
 import type { StageProps } from "../stageProps";
-import type { WordBox } from "./useWordBoxes";
-import type { Pt } from "./drag/frameMath";
-import { useWordsDrag, type Grip } from "./drag/useWordsDrag";
+import type { Pt } from "../words/drag/frameMath";
+import type { Held } from "./held";
+import { useFrameDrag, type Grip } from "./useFrameDrag";
 
 const CORNERS = ["tl", "tr", "bl", "br"] as const;
 
-function WordsFrame({
-  box,
+function Frame({
+  held,
   canvas,
   onApply,
   onWords,
 }: {
-  box: WordBox;
+  held: Held;
   canvas: Pt;
   onApply: (op: EditOp) => Promise<EditDoc | null>;
   onWords: () => void;
 }) {
-  const { middle, half, turn, guides, grip, said, onDown } = useWordsDrag(box, canvas, onApply);
+  const { pose, guides, grip, said, onDown } = useFrameDrag(held, canvas, onApply);
+  const { middle, half, turn } = pose;
   const down = (g: Grip) => (e: React.PointerEvent) => onDown(e, g);
   return (
     <div className="e-over">
@@ -31,7 +32,7 @@ function WordsFrame({
           height: `${((half[1] * 2) / canvas[1]) * 100}%`,
           rotate: `${turn}deg`,
         }}
-        title={grip ? undefined : "Drag to move it, double click to change the words"}
+        title={grip ? undefined : held.title}
         onPointerDown={down("move")}
         onClick={(e) => e.detail > 1 && onWords()}
       >
@@ -46,16 +47,16 @@ function WordsFrame({
   );
 }
 
-export function PickedWords({
-  boxes,
+export function PickedFrame({
+  all,
   canvas,
   p,
 }: {
-  boxes: readonly WordBox[];
+  all: readonly Held[];
   canvas: Pt;
   p: Pick<StageProps, "sel" | "onApply" | "onWords">;
 }) {
-  const box = boxes.find((b) => b.id === p.sel);
-  if (!box) return null;
-  return <WordsFrame key={box.id} box={box} canvas={canvas} onApply={p.onApply} onWords={p.onWords} />;
+  const held = all.find((b) => b.id === p.sel);
+  if (!held) return null;
+  return <Frame key={held.id} held={held} canvas={canvas} onApply={p.onApply} onWords={p.onWords} />;
 }

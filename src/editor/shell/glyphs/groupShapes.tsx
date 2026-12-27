@@ -18,8 +18,11 @@ const RAYS = [0, 45, 90, 135, 180, 225, 270, 315]
   })
   .join("");
 
+// The groups of effects, and the graphics.
+export type Shaped = LookGroup | "graphics";
+
 // Drawn twice: as SVG in the panels and with Path2D on the timeline.
-export const GROUP_SHAPES: Record<LookGroup, GroupShape> = {
+export const GROUP_SHAPES: Record<Shaped, GroupShape> = {
   depth: { soft: bar(7.4, 3, 14.6, 11.4, 3), solid: bar(2, 8.6, 14.6, 11.4, 3) },
   clicks: { soft: dot(9.4, 9.4, 7.4), solid: "M8.6 8.2 21.4 13.2 15.8 15.4 13.4 21Z" },
   movement: { soft: bar(2, 4.6, 8.6, 14.8, 2.8), solid: bar(13.4, 4.6, 8.6, 14.8, 2.8) },
@@ -44,14 +47,18 @@ export const GROUP_SHAPES: Record<LookGroup, GroupShape> = {
     soft: bar(2, 6.3, 20, 3.4, 1.7) + bar(2, 14.3, 20, 3.4, 1.7),
     solid: dot(8.2, 8, 3.8) + dot(15.8, 16, 3.8),
   },
+  graphics: {
+    soft: "M10.6 4.8v8.6h8.6a8.6 8.6 0 1 1-8.6-8.6Z",
+    solid: "M13.4 3.4a1.2 1.2 0 0 1 1.4-1.2 8.6 8.6 0 0 1 7 7 1.2 1.2 0 0 1-1.2 1.4h-6a1.2 1.2 0 0 1-1.2-1.2Z",
+  },
 };
 
 export const GROUP_MARKS = Object.fromEntries(
-  GROUPS.map(({ key }) => [
+  [...GROUPS.map((g): Shaped => g.key), "graphics" as const].map((key) => [
     key,
     <>
       <path d={GROUP_SHAPES[key].soft} opacity=".4" />
       <path d={GROUP_SHAPES[key].solid} fillRule="evenodd" />
     </>,
   ]),
-) as Record<LookGroup, ReactNode>;
+) as Record<Shaped, ReactNode>;

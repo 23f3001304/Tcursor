@@ -5,12 +5,14 @@ import { Btn } from "../../controls/Controls";
 import { NONE, QUICK, SOFT } from "../../controls/springs";
 import { nounOf } from "../../model/selected";
 import type { ShellProps } from "../../shell/shellProps";
+import { useAssets } from "../../hooks/assets/assets";
+import { useAskStart } from "../startAsk";
 import { askError } from "./askError";
 import { DoingCard } from "./cards/DoingCard";
 import { NeedsCard } from "./cards/NeedsCard";
 import { OfferActs, PlanCard } from "./cards/PlanCard";
+import { RowsCard } from "./cards/RowsCard";
 import { SaidCard } from "./cards/SaidCard";
-import { WayLine } from "./cards/WayLine";
 import { askRows, type AskRow } from "./rows";
 import "./ask.css";
 
@@ -43,6 +45,17 @@ export function AskBox({ p }: { p: ShellProps }) {
     setQuery("");
     setOpen(false);
   }, [offer]);
+
+  useAssets();
+  useAskStart((text) => {
+    if (busy || offer) return;
+    setQuery(text);
+    setOpen(true);
+    requestAnimationFrame(() => {
+      field.current?.focus();
+      field.current?.setSelectionRange(text.length, text.length);
+    });
+  });
 
   const leave = () => {
     setQuery("");
@@ -152,29 +165,16 @@ export function AskBox({ p }: { p: ShellProps }) {
           up(
             "rows",
             "",
-            <>
-              {rows.map((r, k) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  tabIndex={-1}
-                  className={`e-menu-row${k === lit ? " lit" : ""}`}
-                  onPointerEnter={() => setLit(k)}
-                  onPointerDown={(e) => e.preventDefault()}
-                  onClick={() => go(r)}
-                >
-                  <span className="ic">{r.icon}</span>
-                  <span className="name">{r.label}</span>
-                  {r.more && <small>{r.more}</small>}
-                </button>
-              ))}
-              <WayLine
-                onOpen={() => {
-                  leave();
-                  p.openAi();
-                }}
-              />
-            </>,
+            <RowsCard
+              rows={rows}
+              lit={lit}
+              onLit={setLit}
+              onPick={go}
+              onWay={() => {
+                leave();
+                p.openAi();
+              }}
+            />,
           )}
         {busy && plan.doing.length > 0 && up("doing", "doing", <DoingCard lines={plan.doing} />)}
         {plan.needs &&

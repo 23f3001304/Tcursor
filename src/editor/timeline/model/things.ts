@@ -1,3 +1,5 @@
+import { GRAPHIC } from "../../../shared/art/ready";
+import type { ArtChange } from "../../../shared/art/types";
 import type { EditOp, EffectKind, Rect4 } from "../../../shared/edit";
 import type { LayoutPresetName } from "../../../shared/ipc";
 import type { MadeChange } from "../../../shared/made/types";
@@ -32,6 +34,10 @@ export interface Thing {
   look?: string;
   like?: string;
   made?: MadeThing;
+  // A graphic: `like` is the ready-made one or the asset that it begins with.
+  art?: ArtChange;
+  // A file with its picture, if there is one. Others are drawn by the engine.
+  pic?: string;
   rect?: Rect4;
 }
 export interface Spot extends Span {
@@ -99,7 +105,9 @@ const HEAD_START: Record<Thing["kind"], number> = {
 export const startFor = (t: Thing, playhead: number): number => Math.max(0, playhead - HEAD_START[t.kind]);
 
 export const keyOf = (t: Thing): string =>
-  t.look && t.id !== "text" ? [t.id, t.look, t.like, t.made?.id].filter(Boolean).join("-") : t.id;
+  t.look && t.id !== "text"
+    ? [t.id, t.look, t.like, t.made?.id, t.art?.like].filter(Boolean).join("-")
+    : t.id;
 
 export const probeFor = (t: Thing): Block => ({
   id: "",
@@ -110,6 +118,7 @@ export const probeFor = (t: Thing): Block => ({
   row: 0,
   label: t.name,
   hint: "",
+  mark: t.look === GRAPHIC ? "graphics" : undefined,
   rampIn: 350,
   rampOut: 350,
 });
@@ -152,6 +161,7 @@ export function addOp(t: Thing, { s, e, row }: Spot): EditOp {
         ...(t.rect && { rect: t.rect }),
         ...(t.like && { words: { like: t.like } }),
         ...(t.made && { made: t.made.change }),
+        ...(t.art && { art: t.art }),
       };
       return { op: "add_look", look: t.look!, ...span, layer: row, ...more };
     }

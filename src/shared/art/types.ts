@@ -97,12 +97,18 @@ export interface Art {
 
 type Loose<T> = { [K in keyof T]?: T[K] | null };
 
+// What is different about a part. `in` names the group that a new one is put into.
+export type PartChange = Loose<Omit<Part, "chart">> & {
+  chart?: Partial<NonNullable<Part["chart"]>> | null;
+  in?: string;
+};
+
 // What is different about a graphic. `like` begins again from a ready-made one or from an asset. In `parts` an
 // object changes parts by their id, and `null` takes one away.
 export type ArtChange = Loose<Omit<Art, "parts" | "behind" | "data" | "tones">> & {
   behind?: Loose<Behind> | null;
   data?: Record<string, (Row | [string, ...number[]] | string)[] | null>;
   tones?: Record<string, string | null>;
-  parts?: Part[] | Record<string, (Loose<Part> & { in?: string }) | null>;
+  parts?: Part[] | Record<string, PartChange | null>;
   svg?: string;
 };

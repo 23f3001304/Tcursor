@@ -19,10 +19,10 @@ A ready-made effect, or one the person kept. `still` names the picture of it.
 ## Thing
 
 ```ts
-export interface Thing { id; name; hint; words; mark; kind; len; layout?; look?; like?; made?; rect? }
+export interface Thing { id; name; hint; words; mark; kind; len; layout?; look?; like?; made?; rect?; art?; pic? }
 ```
 
-`words` are extra search words, `len` the default length. `look` is the key in the catalogue of an effect or a mix, `like` the ready text a free text begins as, `made` the effect somebody made that it brings, and `rect` its box. Those things are made in `lookThings.ts`.
+`words` are extra search words, `len` the default length. `look` is the key in the catalogue of an effect or a mix, `like` the ready text a free text begins as, `made` the effect somebody made that it brings, and `rect` its box. `art` is the drawing a graphic begins with and `pic` a picture file of it. Those things are made in `lookThings.ts` and `graphicThings.ts`.
 
 ## keyOf
 

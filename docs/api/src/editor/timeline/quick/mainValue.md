@@ -44,7 +44,7 @@ An effect's strength or darkness, with the default when it has none of its own.
 export function mainValue(hits: readonly SelectedClip[], dimDefault: number): MainValue | null
 ```
 
-Zoom amount, speed, text size, effect strength or darkness. For a free text it is the size of its letters. An effect that is `steady` in the catalogue has none, nor one that somebody made without using the strength. The shown text is from the first pick; each pick steps from its own value. `null` for kinds without such a value.
+Zoom amount, speed, text size, effect strength or darkness. For a free text it is the size of its letters, and for a graphic the size of all of it. An effect that is `steady` in the catalogue has none, nor one that somebody made without using the strength. The shown text is from the first pick; each pick steps from its own value. `null` for kinds without such a value.
 
 ### Behaviours
 

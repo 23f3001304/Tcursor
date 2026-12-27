@@ -114,3 +114,18 @@
 .e-ons .e-glyph { flex: none; }
 .e-ons .off { flex: none; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--e-r-xs); background: none; color: var(--e-mut); }
 .e-ons .off:hover { background: var(--e-fill-2); color: var(--e-fg); }
+
+/* The graphics page: the user's own things, and a small sheet in the colours of each style. */
+.e-asset small { display: block; color: var(--e-mut); font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; }
+.e-lookart.own { background: var(--e-well-hi); }
+.e-lookart.own > i { width: auto; height: auto; position: absolute; inset: 3px; background-size: contain; background-repeat: no-repeat; }
+.e-sheet { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: auto 1fr; align-items: end; gap: 5px 3px; padding: 8px 10px 7px; border-radius: inherit; box-shadow: 0 0 0 1px var(--e-line) inset; }
+.e-sheet em { grid-column: 1 / 3; height: 4px; border-radius: 2px; }
+.e-sheet i { height: 45%; border-radius: 2px; }
+.e-sheet i:nth-of-type(2) { height: 100%; }
+.e-sheet i:nth-of-type(3) { height: 70%; }
+.e-cards:has(.e-sheet) .e-card-name { margin-inline: -6px; font-size: 11px; white-space: nowrap; }
+.e-graphics .e-gallery button { gap: 2px; text-align: left; }
+.e-graphics .e-gallery .e-card-art { margin-bottom: 4px; }
+.e-graphics .e-gallery .e-card-name { margin: 0; color: var(--e-fg); }
+.e-graphics .e-gallery small { font-size: 12px; line-height: 16px; text-wrap: pretty; }

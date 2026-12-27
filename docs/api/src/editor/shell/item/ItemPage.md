@@ -22,7 +22,7 @@ export function ItemPage({ p, picked }: { p: ShellProps; picked: Picked }): JSX.
 
 Things of different kinds have no settings in common, so they get one sentence and a list to pick one of them from (`PickList.tsx`) instead of a page. A caption returns `null`: `usePicks` opens the captions page for it.
 
-A free text has a page of its own (`inspectors/free/FreeTextInspector.md`), and so has an effect that somebody made (`inspectors/made/MadeInspector.md`). An old text has a button that turns it into one; the new block is picked, so its page opens in place.
+A free text has a page of its own (`inspectors/free/FreeTextInspector.md`), and so have an effect that somebody made (`inspectors/made/MadeInspector.md`) and a graphic (`inspectors/graphic/GraphicInspector.md`). An old text has a button that turns it into one; the new block is picked, so its page opens in place.
 
 **Blur to squares.** A mask's kind has no op that changes it. `onCover` sends one batch that adds the new masks, copies the settings and removes the old ones (`inspectors/mask/maskModel.md`), then picks the new ids so the page stays open.
 

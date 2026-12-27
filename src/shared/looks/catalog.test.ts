@@ -5,7 +5,7 @@ const twice = (names: string[]) => names.filter((n, i) => names.indexOf(n) !== i
 
 describe("the catalogue of effects", () => {
   it("has every effect once, in a group that exists, and no empty group", () => {
-    expect(LOOKS).toHaveLength(139);
+    expect(LOOKS).toHaveLength(140);
     expect(twice(LOOKS.map((e) => e.key))).toEqual([]);
     expect(twice(LOOKS.map((e) => e.name))).toEqual([]);
     const sizes = GROUPS.map((g) => inGroup(g.key).length);

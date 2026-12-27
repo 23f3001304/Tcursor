@@ -6,6 +6,7 @@ import type { EditDoc, EditOp } from "../../../shared/edit";
 import { GROUPS, inGroup, MIXES } from "../../../shared/looks/catalog";
 import { look } from "../../../shared/looks/look.fixture";
 import { MOTION_GROUPS, TEXTS } from "../../../shared/words/recipes";
+import { GRAPHIC } from "../../../shared/art/ready";
 import { FREE_TEXT } from "../../../shared/words/words";
 import { DEFAULT_APPEARANCE } from "../../../hud/preferences/appearanceFields";
 import { DOC, editsFor, shellProps } from "../../shell/shellFixture";
@@ -91,7 +92,7 @@ it("shows the ready texts by kind, and the older word effects after them", async
   expect(heads).toEqual([...kinds, "More word effects"]);
   expect(names("Calm")).toEqual(TEXTS.filter((t) => t.group === "calm").map((t) => t.name));
   expect(names("More word effects")).toEqual(
-    inGroup("words").flatMap((e) => (e.key === FREE_TEXT ? [] : e.name)),
+    inGroup("words").flatMap((e) => ([FREE_TEXT, GRAPHIC].includes(e.key) ? [] : e.name)),
   );
   await press("Open wide");
   expect(ops[0]).toMatchObject({ op: "add_look", look: FREE_TEXT, words: { like: "open-wide" } });

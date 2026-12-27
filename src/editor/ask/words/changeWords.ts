@@ -1,5 +1,5 @@
 import type { EditDoc, EditOp } from "../../../shared/edit";
-import { isFree } from "../../model/freeText";
+import { hasSize } from "../../model/graphic";
 import { pickedOf, selectedClip, wordFor, type SelectedClip } from "../../model/selected";
 import { hides } from "../../model/strength";
 import { movementPatch, type Pace } from "../../inspectors/zoom/movement";
@@ -173,7 +173,7 @@ export function changeWords(
       const masks =
         first.kind === "mask" && hides(first.effect.kind) ? ["stronger", "lighter"] : ["darker", "lighter"];
       if (!value) return null;
-      const said = first.kind === "look" && isFree(first.look) ? "text" : first.kind;
+      const said = first.kind === "look" && hasSize(first.look) ? "text" : first.kind;
       put((MORE_LESS[said] ?? masks)[up ? 0 : 1], up ? value.more : value.less);
     }
   }

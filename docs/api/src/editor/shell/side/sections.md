@@ -5,7 +5,7 @@ The sections of the tool sidebar and which one was open.
 ## Section
 
 ```ts
-export type Section = "background" | "effects" | "cursor" | "camera" | "layout" | "captions" | "sound";
+export type Section = "background" | "effects" | "graphics" | "cursor" | "camera" | "layout" | "captions" | "sound";
 ```
 
 ## SECTIONS

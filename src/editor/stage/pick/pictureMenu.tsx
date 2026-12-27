@@ -5,6 +5,7 @@ import { Glyph } from "../../shell/glyphs/Glyph";
 import type { ShellProps } from "../../shell/shellProps";
 import { clipMenu } from "../../timeline/menus/clipMenu";
 import { addEffect } from "../../timeline/menus/effects/addEffect";
+import { addGraphic } from "../../timeline/menus/effects/addGraphic";
 import { icon } from "../../timeline/menus/parts";
 import { withPicks } from "../../timeline/menus/withPicks";
 import { boxAround } from "../../timeline/model/lookThings";
@@ -51,6 +52,7 @@ export function pictureMenu(p: ShellProps, { hit, aim }: PicturePress, at: MenuP
       frac && add("blur", "Blur this part", boxed),
       frac && add("highlight", "Highlight this part", boxed),
       addEffect(p, p.timeMsRef.current, box ?? undefined),
+      addGraphic(p, p.timeMsRef.current),
       {
         label: "Add something else",
         icon: icon(IconPlus),

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EffectRegion, Speed, Zoom } from "../../../shared/edit";
+import { stored } from "../../../shared/art/art.fixture";
+import { look } from "../../../shared/looks/look.fixture";
 import type { SelectedClip } from "../../model/selected";
 import { strengthOf, strengthShare } from "../../model/strength";
 import { mainValue, stepIn } from "./mainValue";
@@ -19,6 +21,12 @@ describe("mainValue", () => {
       { op: "update_zoom", id: "z", scale: 1.8 },
       { op: "update_zoom", id: "z", scale: 2.2 },
     ]);
+  });
+  it("changes the size of a graphic, not its strength", () => {
+    const g = look("g", "graphic", 0, 4000, { art: stored("bars"), stand: { size: 2 } });
+    const got = mainValue([{ kind: "look", look: g }], 0.5)!;
+    expect(got).toMatchObject({ name: "Size", text: "200%" });
+    expect(got.more).toEqual([{ op: "update_look", id: "g", stand: { size: 2.3 } }]);
   });
   it("stops at the ends", () => {
     expect(mainValue([zoom(4)], 0.5)!.more).toEqual([{ op: "update_zoom", id: "z", scale: 4 }]);

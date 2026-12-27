@@ -3,6 +3,7 @@ import { BackgroundPanel } from "../../panels/background/BackgroundPanel";
 import { CaptionsPanel } from "../../panels/captions/CaptionsPanel";
 import { EffectsPanel } from "../../panels/effects/EffectsPanel";
 import { ClickLookRow, WavesRow } from "../../panels/effects/pages/LookRows";
+import { GraphicsPanel } from "../../panels/graphics/GraphicsPanel";
 import { LayoutPanel } from "../../panels/layout/LayoutPanel";
 import { CursorPanel } from "../../panels/cursor/CursorPanel";
 import { SoundPanel } from "../../panels/sound/SoundPanel";
@@ -35,6 +36,8 @@ export function SectionPage({
       );
     case "effects":
       return <EffectsPanel p={p} picture={wallpaper} />;
+    case "graphics":
+      return <GraphicsPanel p={p} />;
     case "layout":
       return (
         <LayoutPanel

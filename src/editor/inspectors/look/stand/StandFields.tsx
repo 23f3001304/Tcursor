@@ -13,6 +13,9 @@ const HALF_TURN = 180;
 interface Props {
   look: Look;
   entry: LookEntry;
+  // What stands there, and whether the picture behind it is dimmed from here too.
+  what?: string;
+  dims?: boolean;
   send: (change: LookChange) => Promise<unknown>;
 }
 
@@ -33,12 +36,12 @@ function Away({ label, value, onChange }: { label: string; value: number; onChan
   );
 }
 
-export function StandFields({ look, entry, send }: Props) {
+export function StandFields({ look, entry, what = "Words", dims = true, send }: Props) {
   const s = wholeStand(entry, look.stand);
   const set = (stand: Stand) => send({ stand });
   return (
     <Item>
-      <h3>Words</h3>
+      <h3>{what}</h3>
       <Share label="Opacity" value={s.alpha} usual={1} onChange={(alpha) => set({ alpha })} />
       <Share
         label="Brightness"
@@ -55,18 +58,22 @@ export function StandFields({ look, entry, send }: Props) {
         usual={1}
         onChange={(size) => set({ size })}
       />
-      <Share
-        label="Dim the picture"
-        value={s.dark}
-        usual={entry.behind?.dark ?? 0}
-        onChange={(dark) => set({ dark })}
-      />
-      <Share
-        label="Blur the picture"
-        value={s.soft}
-        usual={entry.behind?.soft ?? 0}
-        onChange={(soft) => set({ soft })}
-      />
+      {dims && (
+        <>
+          <Share
+            label="Dim the picture"
+            value={s.dark}
+            usual={entry.behind?.dark ?? 0}
+            onChange={(dark) => set({ dark })}
+          />
+          <Share
+            label="Blur the picture"
+            value={s.soft}
+            usual={entry.behind?.soft ?? 0}
+            onChange={(soft) => set({ soft })}
+          />
+        </>
+      )}
       <Disclosure id="look-place" label="Place" note={placeNote(s)}>
         <Away label="Left and right" value={s.at[0]} onChange={(x) => void set({ at: [x, s.at[1]] })} />
         <Away label="Up and down" value={s.at[1]} onChange={(y) => void set({ at: [s.at[0], y] })} />

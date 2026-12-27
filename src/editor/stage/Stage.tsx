@@ -10,8 +10,8 @@ import { StageEmpty } from "./StageEmpty";
 import { mediaError, StageMedia } from "./StageMedia";
 import { StageNotice } from "./StageNotice";
 import { useStageEngine } from "./useStageEngine";
-import { useWordBoxes } from "./words/useWordBoxes";
-import { PickedWords } from "./words/WordsFrame";
+import { PickedFrame } from "./frame/PickedFrame";
+import { useHeld } from "./frame/useHeld";
 import type { StageProps } from "./stageProps";
 import { stageFrameStyle, useFrameSize, useViewMode } from "./transport/viewMode";
 import "./stage.css";
@@ -65,14 +65,14 @@ export const Stage = memo(function Stage(p: StageProps) {
     onAimAt: p.onAimAt,
   });
 
-  const words = useWordBoxes(p.looks, mask.frame, canvasW, canvasH, tOut);
+  const held = useHeld(p.looks, mask.frame, canvasW, canvasH, tOut);
   const placing = arranging || p.moveMode || p.aimMode || p.playing;
   const press = usePicturePress(p, {
     canvasW,
     canvasH,
     tOut,
     arranging,
-    words,
+    held,
     aimUnder: targetUnderPointer,
   });
 
@@ -142,7 +142,7 @@ export const Stage = memo(function Stage(p: StageProps) {
             n={mask.n}
           />
         )}
-        {!placing && <PickedWords boxes={words} canvas={[canvasW, canvasH]} p={p} />}
+        {!placing && <PickedFrame all={held} canvas={[canvasW, canvasH]} p={p} />}
         {arranging && p.arrangeSeg && arrange.panels && (
           <ArrangeOverlay
             seg={p.arrangeSeg}

@@ -7,6 +7,7 @@ import { Item, toHex } from "../../controls/Controls";
 import { CameraMoveInspector } from "../../inspectors/camera/CameraMoveInspector";
 import { CaptionInspector } from "../../inspectors/caption/CaptionInspector";
 import { FreeTextInspector } from "../../inspectors/free/FreeTextInspector";
+import { GraphicInspector } from "../../inspectors/graphic/GraphicInspector";
 import { LayoutInspector } from "../../inspectors/layout/LayoutInspector";
 import { LookInspector } from "../../inspectors/look/LookInspector";
 import { MadeInspector } from "../../inspectors/made/MadeInspector";
@@ -19,6 +20,7 @@ import { CutInspector } from "../../inspectors/time/CutInspector";
 import { SpeedInspector } from "../../inspectors/time/SpeedInspector";
 import { ZoomInspector } from "../../inspectors/zoom/ZoomInspector";
 import { isFree } from "../../model/freeText";
+import { isGraphic } from "../../model/graphic";
 import type { Picked } from "../../model/selected";
 import { useStills } from "../../panels/effects/gallery/ThingArt";
 import { blocksOf } from "../../timeline/model/blocks";
@@ -94,6 +96,16 @@ export function ItemPage({ p, picked }: { p: ShellProps; picked: Picked }) {
             plan={p.plan}
             pics={pics}
             now={() => p.timeMsRef.current}
+            onRemove={() => void p.edits.remove()}
+          />
+        );
+      if (isGraphic(first.look))
+        return (
+          <GraphicInspector
+            {...base}
+            key={first.look.id}
+            look={first.look}
+            edits={p.edits.looks}
             onRemove={() => void p.edits.remove()}
           />
         );

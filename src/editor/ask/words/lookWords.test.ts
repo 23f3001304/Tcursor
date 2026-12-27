@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EditDoc } from "../../../shared/edit";
+import { stored } from "../../../shared/art/art.fixture";
 import { look } from "../../../shared/looks/look.fixture";
 import { LOOKS } from "../../../shared/looks/catalog";
 import { TEXTS } from "../../../shared/words/recipes";
@@ -16,6 +17,7 @@ const doc: EditDoc = {
     look("k", "tilt", 1000, 5000),
     look("w", "word-by-word", 0, 2000),
     look("f", "free-text", 0, 2000, { words: { text: "Hi", face: { size: 0.2 } } }),
+    look("g", "graphic", 0, 2000, { art: stored("big-number") }),
   ],
 };
 const ask = (text: string, ...picks: string[]) => changeWords(text, doc, picks, { dur: 20_000, dim: 0.5 });
@@ -67,12 +69,35 @@ describe("words about a picked effect", () => {
     });
   });
 
+  it("rewrite the line of a graphic or the number it counts to, and size all of it", () => {
+    expect(ask("say “files sorted”", "g")?.op).toEqual({
+      op: "update_look",
+      id: "g",
+      art: { parts: { label: { text: "files sorted" } } },
+    });
+    expect(ask("say “4,000”", "g")?.op).toMatchObject({
+      art: { parts: { value: { text: "{0>4,000}" } } },
+    });
+    expect(ask("bigger", "g")).toMatchObject({ op: { stand: { size: 1.15 } } });
+  });
+
   it("are offered as ideas", () => {
     expect(ideasFor(pickedOf(doc, ["k"]), { quiet: false, captions: false })).toContain("Stronger");
+    expect(ideasFor(pickedOf(doc, ["g"]), { quiet: false, captions: false })).toContain("Bigger");
   });
 });
 
 it("offers an effect by name in the list under the box, the best match first", () => {
   const rows = askRows(shellProps({ doc }), "confetti");
   expect(rows[0]).toMatchObject({ id: "add-look-confetti", label: "Add confetti", more: "Clicks" });
+});
+
+describe("ideas for a whole video", () => {
+  const has = { quiet: false, captions: false };
+
+  it("begin with one about the user's own things only when there are some", () => {
+    const own = ideasFor(null, { ...has, asset: "Mascot" }).filter((i) => i.includes("Mascot"));
+    expect(own).toEqual(['Let "Mascot" show what matters']);
+    expect(ideasFor(null, has).join(" ")).not.toContain("undefined");
+  });
 });

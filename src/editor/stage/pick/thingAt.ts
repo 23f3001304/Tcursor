@@ -5,8 +5,8 @@ import { fxCamRect, fxFrameGeometry } from "../fx/fxGeometry";
 import { hasRect } from "../mask/lookBoxes";
 import type { MaskFrame } from "../mask/maskFrame";
 import { layOne } from "../text/textPreview";
-import { halfPx, inFrame, middleOf, sizeOf } from "../words/drag/frameMath";
-import type { WordBox } from "../words/useWordBoxes";
+import type { Held } from "../frame/held";
+import { inFrame } from "../words/drag/frameMath";
 
 export interface PictureHit {
   id: string | null;
@@ -25,7 +25,7 @@ export interface PictureScene {
   capStyle: CaptionStyle;
   effects: readonly EffectRegion[];
   looks?: readonly Look[];
-  words?: readonly WordBox[];
+  held?: readonly Held[];
   accent: [number, number, number];
   frame: MaskFrame;
   w: number;
@@ -53,12 +53,9 @@ export function thingAt(s: PictureScene, x: number, y: number): PictureHit {
   const over = (b: Box) =>
     x >= b[0] - slack && x <= b[0] + b[2] + slack && y >= b[1] - slack && y <= b[1] + b[3] + slack;
 
-  const free = [...(s.words ?? [])]
+  const free = [...(s.held ?? [])]
     .sort((a, b) => b.layer - a.layer)
-    .find(({ w, ground, room }) => {
-      const half = halfPx(ground, room, sizeOf(w));
-      return inFrame([x, y], middleOf(ground, w.spot.at), half, w.spot.turn, slack);
-    });
+    .find(({ middle, half, turn }) => inFrame([x, y], middle, half, turn, slack));
   if (free) return { ...NOTHING, id: free.id };
 
   const text = s.texts

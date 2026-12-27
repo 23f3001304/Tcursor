@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Look } from "../../../shared/edit";
 import { freeTextArea } from "../../../shared/ipc";
-import type { WholeWords, Words } from "../../../shared/words/types";
+import type { Hold, WholeWords, Words } from "../../../shared/words/types";
 import { whole } from "../../../shared/words/words";
 import { isFree } from "../../model/freeText";
 import { fxFrameGeometry } from "../fx/fxGeometry";
@@ -16,8 +16,8 @@ export interface WordBox {
   room: Room;
 }
 
-export function groundOf(w: WholeWords, frame: MaskFrame, canvasW: number, canvasH: number): Ground {
-  if (w.spot.hold === "picture") return { at: [0, 0], size: [canvasW, canvasH] };
+export function groundOf(hold: Hold, frame: MaskFrame, canvasW: number, canvasH: number): Ground {
+  if (hold === "picture") return { at: [0, 0], size: [canvasW, canvasH] };
   const { map } = fxFrameGeometry(canvasW, canvasH, frame.layout, frame.cam, 1);
   const [a, b] = [map(0, 0)!, map(1, 1)!];
   return { at: a, size: [b[0] - a[0], b[1] - a[1]] };
@@ -65,7 +65,7 @@ export function useWordBoxes(
         const room = rooms[k.id];
         const w = whole(k.words);
         return room
-          ? [{ id: k.id, layer: k.layer, w, ground: groundOf(w, frame, canvasW, canvasH), room }]
+          ? [{ id: k.id, layer: k.layer, w, ground: groundOf(w.spot.hold, frame, canvasW, canvasH), room }]
           : [];
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps

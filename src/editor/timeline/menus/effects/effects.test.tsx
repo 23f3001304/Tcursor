@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { EditDoc, EditOp } from "../../../../shared/edit";
+import { GRAPHIC } from "../../../../shared/art/ready";
 import { LOOKS } from "../../../../shared/looks/catalog";
 import { look } from "../../../../shared/looks/look.fixture";
 import { madeOf, READY, readyOf } from "../../../../shared/made/recipes";
@@ -48,7 +49,7 @@ describe("Add an effect", () => {
     const row = addEffect(props(), 4000);
     expect(names(row.sub).length).toBeLessThan(10);
     const all = names([...row.sub!, ...row.rest!]);
-    const looks = LOOKS.filter((e) => e.group !== "own");
+    const looks = LOOKS.filter((e) => e.group !== "own" && e.key !== GRAPHIC);
     expect(all).toEqual(expect.arrayContaining([...looks, ...READY].map((e) => e.name)));
     const plain = LOOKS.filter((e) => e.group === "own").map((e) => e.name);
     expect(plain.filter((name) => all.includes(name))).toEqual([]);

@@ -49,10 +49,10 @@ Not for a `steady` effect, and for one that somebody made only when a formula as
 ## titleOf
 
 ```ts
-export const titleOf = (k: Pick<Look, "look" | "made">): string
+export const titleOf = (k: Pick<Look, "look" | "made" | "art">): string
 ```
 
-An effect that somebody made goes by its own name, a text by what it is.
+An effect that somebody made goes by its own name, a graphic by what it shows, a text by what it is.
 
 ## naturalMs
 
@@ -66,7 +66,7 @@ export const naturalMs = (entry: LookEntry): number
 export const isChanged = (k: Look): boolean
 ```
 
-Whether Reset would do anything. The times, the row and the box do not count. An effect that began with a ready-made one is changed when it is not the same as that any more.
+Whether Reset would do anything. The times, the row and the box do not count. An effect that began with a ready-made one is changed when it is not the same as that any more. A graphic can always go back.
 
 ## wholeOf
 

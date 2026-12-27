@@ -20,6 +20,7 @@ import { thingOf } from "../model/things";
 import { TRACK_NAMES } from "../model/tracks";
 import { captionItems } from "./captionItems";
 import { addEffect } from "./effects/addEffect";
+import { addGraphic } from "./effects/addGraphic";
 import { changeOver } from "./effects/changeOver";
 import { SPEEDS } from "./kindItems";
 import { allOf, choices, icon, nearest, type Choice } from "./parts";
@@ -66,6 +67,7 @@ function filmItems(p: ShellProps, t: number, add: MenuItem): MenuItem[] {
   return tidy([
     add,
     addEffect(p, t),
+    addGraphic(p, t),
     changeOver(p, t),
     p.edits.canSplit(t) && {
       label: "Split here",
@@ -178,7 +180,10 @@ export function placeMenu(p: ShellProps, track: TrackId | null, t: number, at: M
         "Ask for a camera move",
       );
     case "effect":
-      return make([addEffect(p, t), add, ...allOf(p, "effect"), "-", snap], "Ask for an effect");
+      return make(
+        [addEffect(p, t), addGraphic(p, t), add, ...allOf(p, "effect"), "-", snap],
+        "Ask for an effect or a graphic",
+      );
     case "film":
       return make([...filmItems(p, t, add), "-", snap], "Ask about this part");
   }

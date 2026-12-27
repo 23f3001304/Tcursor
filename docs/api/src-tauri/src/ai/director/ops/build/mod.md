@@ -2,6 +2,10 @@
 
 Turns one op of the AI into the edits it stands for. Everything the edit itself would quietly bend or drop is refused here instead, with the reason.
 
+## drawn
+
+Graphics (`graphic`). See `drawn.md`.
+
 ## looks
 
 Effects, mixes and marks. See `looks.md`.
@@ -68,7 +72,7 @@ Refused for the first clip, which has nothing before it.
 
 ## maker
 
-The op whose fields a `change` of this block takes: an older text block takes `OLD_TEXT`, a clip is refused, any other takes the op that made it. A look made by `text` or `effect` is changed by `own::change`.
+The op whose fields a `change` of this block takes: an older text block takes `OLD_TEXT`, a clip is refused, any other takes the op that made it. A look made by `text` or `effect` is changed by `own::change`, a graphic by `drawn::change`.
 
 ## change
 

@@ -277,7 +277,7 @@ Root of `edit.json`. Carries the complete editor state for one recording project
 pub fn save(&self, path: &std::path::Path) -> std::io::Result<()>
 ```
 
-Serializes the doc to pretty-printed JSON and writes it atomically to `path`: the bytes go to a temp sibling (`crate::process::proc::tmp_sibling`) first, then `std::fs::rename` moves it into place. A crash or power loss mid-write leaves the old `edit.json` untouched (the rename either fully happens or not at all) instead of a half-written, truncated file - the failure mode `EditDoc::load` used to see as silent corruption.
+First copies what the graphics use from the shelf into the project folder, the parent of `path` (`shelf/brought.md`). Then it serializes the doc to pretty-printed JSON and writes it atomically to `path`: the bytes go to a temp sibling (`crate::process::proc::tmp_sibling`) first, then `std::fs::rename` moves it into place. A crash or power loss mid-write leaves the old `edit.json` untouched (the rename either fully happens or not at all) instead of a half-written, truncated file - the failure mode `EditDoc::load` used to see as silent corruption.
 
 ### Inputs
 

@@ -70,7 +70,7 @@ Whether a letter is put together.
 pub fn coloured(&self) -> bool
 ```
 
-Whether it has colours of its own.
+Whether it has colours of its own: an emoji or a whole picture.
 
 ## parts
 

@@ -6,6 +6,10 @@ What usually goes wrong in an edit, found by rules and not by the AI. It knows t
 
 What only a free text can do wrong. See `free.md`.
 
+## drawn
+
+What only a graphic can do wrong. See `drawn.md`.
+
 ## cuts
 
 Edges that meet a page in the middle of a change. See `cuts.md`.

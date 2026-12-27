@@ -1,0 +1,67 @@
+# src-tauri/src/shelf/look.rs
+
+Looks an id up and remembers the answer, since every frame asks.
+
+## Known
+
+An asset with its folder and, for a drawing, its `Art`.
+
+## KNOWN
+
+What was found, by id. An id that was not found is not remembered, so it is found once it appears.
+
+## read
+
+```rust
+pub(super) fn read(dir: &Path) -> Option<Asset>
+```
+
+The `asset.json` of a folder. Its id must be the folder's name.
+
+## known
+
+The asset of an id, from the cache or from the first folder that has it.
+
+## asset
+
+```rust
+pub fn asset(id: &str) -> Option<Arc<Asset>>
+```
+
+What is kept under an id.
+
+## drawing
+
+```rust
+pub fn drawing(id: &str) -> Option<Arc<Art>>
+```
+
+The drawing of an id, `None` for a picture.
+
+## begin
+
+```rust
+pub fn begin(id: &str) -> Option<Value>
+```
+
+A graphic to begin from, as `like` takes it: a drawing as it is, or for a picture a sheet with one `picture` part that pops in.
+
+## missing
+
+```rust
+pub fn missing(art: &Art) -> Vec<String>
+```
+
+The assets a graphic names that are in no folder.
+
+## dir
+
+The folder of an id.
+
+## forget
+
+```rust
+pub fn forget(id: &str)
+```
+
+Drops an id from the cache, after it was added, renamed or taken away.

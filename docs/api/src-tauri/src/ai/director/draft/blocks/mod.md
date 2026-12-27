@@ -24,7 +24,7 @@ The name of the op that makes such a block, and the word for several of them, wh
 pub struct Block { pub kind: BlockKind, pub id: String, pub from: u32, pub to: u32, pub layer: u32, pub name: String, pub more: String, pub by: Option<&'static str> }
 ```
 
-Times are milliseconds of the recording. `more` is what else matters about it, for the AI only, and `by` is the op that made it when the kind does not say so (`text` or `effect` for a look). Neither travels to the interface or into a saved plan.
+Times are milliseconds of the recording. `more` is what else matters about it, for the AI only, and `by` is the op that made it when the kind does not say so (`text`, `effect` or `graphic` for a look). Neither travels to the interface or into a saved plan.
 
 ## Block::op
 
@@ -32,7 +32,7 @@ The op that makes this block: `by`, else the kind's.
 
 ## Block::many
 
-The word `clear` takes for it. A free text counts as `texts`.
+The word `clear` takes for it. A free text counts as `texts`, a graphic as `graphics`.
 
 ## blocks
 

@@ -1,6 +1,6 @@
 # src-tauri/src/ai/director/ops/table.rs
 
-The 21 ops, as data: `style`, `zoom`, `cut`, `speed`, `trim`, `split`, `join`, `move_clip`, `dissolve`, `layout`, `text`, `effect`, `caption`, `look`, `mix`, `mark`, `camera`, `aspect`, `change`, `remove`, `clear`.
+The 22 ops, as data: `style`, `zoom`, `cut`, `speed`, `trim`, `split`, `join`, `move_clip`, `dissolve`, `layout`, `text`, `effect`, `graphic`, `caption`, `look`, `mix`, `mark`, `camera`, `aspect`, `change`, `remove`, `clear`.
 
 To add one, write it here and give it an arm in `build`. The schema, the check of its fields and the error messages follow from the entry.
 

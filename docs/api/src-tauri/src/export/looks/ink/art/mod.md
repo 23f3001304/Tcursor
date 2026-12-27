@@ -1,0 +1,97 @@
+# src-tauri/src/export/looks/ink/art/mod.rs
+
+Draws a graphic with the pen. It is the story and the ink of the look `graphic`: `tell` says what happens to the video behind it, `ink` draws the ground and the parts.
+
+The way of one frame:
+
+1. The flat ground, if `behind.tone` names one.
+2. The sheet is scaled and centred on the page, or on the window when `hold` is `window`.
+3. `part::sheet` draws the parts, each for this moment (`live.md`).
+
+## area
+
+The room a drawing takes. See `area.md`.
+
+## chart
+
+The charts. See `chart/mod.md`.
+
+## draw
+
+Shapes, lines and words. See `draw/mod.md`.
+
+## live
+
+Time, copies and formulas. See `live.md`.
+
+## part
+
+The parts and their coming and going. See `part/mod.md`.
+
+## picture
+
+Things from the shelf. See `picture.md`.
+
+## places
+
+Where parts stand. See `places.md`.
+
+## ROOM
+
+```rust
+const ROOM: [f32; 2] = [0.88, 0.84];
+```
+
+The most of the picture's width and height that a drawing takes with `fit` `inside`.
+
+## WINDOW
+
+```rust
+const WINDOW: f32 = 864.0;
+```
+
+For a drawing on the window, the units of the window's shorter side, so that it is scaled the same at every window size.
+
+## FADE
+
+```rust
+const FADE: f32 = 0.35;
+```
+
+The seconds of the fade at the end of a drawing without its own `go`. It is at most 0.3 of the block.
+
+## unit
+
+```rust
+pub fn unit(art: &Art, page: [f32; 2]) -> f32
+```
+
+How large one unit of the sheet is, in the units of `page`. `cover` fills the page, a drawing on the window fits into it, and any other fits into `ROOM` of it.
+
+## there
+
+```rust
+fn there(n: &Now) -> f32
+```
+
+How much of the background treatment is on, 0 to 1. It comes and goes over 0.6 s, at most 0.4 of the block. An open end (`plan/live.md`) does not fade.
+
+## tell
+
+```rust
+pub fn tell(n: &Now) -> State
+```
+
+The blur, darkness and push back of `behind`. A drawing pushed back shrinks the video by up to 18%.
+
+## ground
+
+The flat colour over the whole picture, with `behind.much` as its share. It does not move with the drawing.
+
+## ink
+
+```rust
+pub fn ink(pen: &mut Pen, n: &Now, _: &State)
+```
+
+Draws one frame. A drawing that lies on the picture with `fit` `inside` makes room for the captions that are on during the block.

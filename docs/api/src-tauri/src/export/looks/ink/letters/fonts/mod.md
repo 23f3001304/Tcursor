@@ -1,10 +1,18 @@
 # src-tauri/src/export/looks/ink/letters/fonts/mod.rs
 
-Which font a letter comes from. The four choices are Google Sans Flex (bundled), Georgia, Consolas and Impact. Free text can also use Google Sans Flex as a variable font in any cut. A letter that the chosen font does not have is taken from the first font in the list that has it, so names in other scripts are drawn too. `files` lists the font files, `letter` holds `Glyph`, `cut` the cuts of the variable font, `colr` reads the colours of emoji and `made` puts several glyphs together into one letter.
+Which font a letter comes from. The four choices are Google Sans Flex (bundled), Georgia, Consolas and Impact. Free text can also use Google Sans Flex as a variable font in any cut. A letter that the chosen font does not have is taken from the first font in the list that has it, so names in other scripts are drawn too. `files` lists the font files, `letter` holds `Glyph`, `cut` the cuts of the variable font, `colr` reads the colours of emoji and `made` puts several glyphs together into one letter. `drawn` and `pictured` let outlines and whole pictures go the same way as letters.
 
 Each font file is read once, when it is first needed. A font that is missing on a computer is skipped; the bundled ones are always there.
 
 The fonts at the end of the list are for Myanmar, Tibetan, Mongolian, Syriac and the Indian scripts. They come last so that all other letters are still found where they were.
+
+## drawn
+
+Drawn outlines as letters. See `drawn.md`.
+
+## pictured
+
+Whole pictures as letters. See `pictured.md`.
 
 ## Font
 

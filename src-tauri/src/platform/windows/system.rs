@@ -1,12 +1,16 @@
 use windows::core::PCWSTR;
-use windows::Win32::Foundation::HWND;
+use windows::Win32::Foundation::{BOOL, HWND, LPARAM, WPARAM};
 use windows::Win32::Graphics::Gdi::{EnumDisplaySettingsW, DEVMODEW, ENUM_CURRENT_SETTINGS};
 use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetWindowDisplayAffinity, SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WDA_NONE,
+    CreateIcon, GetWindowDisplayAffinity, IsWindow, SendMessageTimeoutW, SetWindowDisplayAffinity,
+    SystemParametersInfoW, ICON_BIG, ICON_SMALL, SMTO_ABORTIFHUNG, SPI_GETCLIENTAREAANIMATION,
+    SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WDA_EXCLUDEFROMCAPTURE, WDA_NONE, WM_SETICON,
 };
 
-use crate::ports::system::{SystemPort, WindowHandle};
+use crate::ports::system::{IconHandle, SystemPort, WindowHandle};
+
+const ICON_WAIT_MS: u32 = 200;
 
 pub struct Win32System;
 
@@ -66,4 +70,56 @@ impl SystemPort for Win32System {
         }
         ok
     }
+    fn animations(&self) -> bool {
+        let mut on = BOOL(1);
+        let asked = unsafe {
+            SystemParametersInfoW(
+                SPI_GETCLIENTAREAANIMATION,
+                0,
+                Some(&mut on as *mut BOOL as *mut _),
+                SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+            )
+        };
+        asked.is_err() || on.as_bool()
+    }
+
+    fn make_icon(&self, rgba: &[u8], size: u32) -> Option<IconHandle> {
+        let n = size as usize;
+        if rgba.len() != n * n * 4 {
+            return None;
+        }
+        let mut bgra = rgba.to_vec();
+        for p in bgra.chunks_exact_mut(4) {
+            p.swap(0, 2);
+        }
+        // One bit for every pixel, in rows of whole words. The alpha above says what is see-through.
+        let mask = vec![0u8; n.div_ceil(16) * 2 * n];
+        let side = size as i32;
+        let made =
+            unsafe { CreateIcon(None, side, side, 1, 32, mask.as_ptr(), bgra.as_ptr()) }.ok()?;
+        Some(IconHandle(made.0 as isize))
+    }
+
+    fn show_icon(&self, window: WindowHandle, icon: IconHandle) -> bool {
+        let h = HWND(window.0 as *mut _);
+        for which in [ICON_BIG, ICON_SMALL] {
+            let (which, icon) = (WPARAM(which as usize), LPARAM(icon.0));
+            unsafe {
+                SendMessageTimeoutW(
+                    h,
+                    WM_SETICON,
+                    which,
+                    icon,
+                    SMTO_ABORTIFHUNG,
+                    ICON_WAIT_MS,
+                    None,
+                )
+            };
+        }
+        unsafe { IsWindow(h) }.as_bool()
+    }
 }
+
+#[cfg(test)]
+#[path = "system_tests.rs"]
+mod tests;

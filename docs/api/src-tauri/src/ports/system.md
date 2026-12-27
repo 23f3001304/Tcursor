@@ -1,8 +1,8 @@
 # src-tauri/src/ports/system.rs
 
-The small OS facts the app asks for that are not capture, input or audio: the display's refresh rate, the desktop's dark-mode preference, and whether a window of ours is hidden from screen capture.
+The small OS facts the app asks for that are not capture, input or audio: the display's refresh rate, the desktop's dark-mode preference, whether a window of ours is hidden from screen capture, and the icon of a window.
 
-Three methods, not six. Target enumeration lives on `CapturePort` instead, so starting a capture and asking for a target's rectangle resolve it the same way. The app icon and the taskbar progress bar are not here at all: they are pure Tauri calls (`set_icon`, `set_progress_bar`) that Tauri implements on all three platforms, so they are shell code with no port.
+Target enumeration lives on `CapturePort` instead, so starting a capture and asking for a target's rectangle resolve it the same way. The taskbar progress bar is not here at all: it is a pure Tauri call (`set_progress_bar`) that Tauri implements on all three platforms. The icon was one too, until it began to move: Tauri's `set_icon` makes a new icon every time and only sets the small one.
 
 ## WindowHandle
 
@@ -49,3 +49,35 @@ fn exclude_from_capture(&self, window: WindowHandle, exclude: bool) -> bool
 Hides a window from screen capture and screenshots, or restores it.
 
 Returns whether the window NOW HAS the requested affinity, read back rather than assumed. *Why that and not "did the call succeed":* the owner saw the take pill in a display capture with the flag already set, so callers re-apply it after every HUD window morph and need the truth each time. A `bool` that only reported the setter's return value would have said everything was fine throughout that bug.
+
+## IconHandle
+
+```rust
+pub struct IconHandle(pub isize);
+```
+
+A picture that the system has ready to show as an icon. It stays for as long as the program runs.
+
+## SystemPort::animations
+
+```rust
+fn animations(&self) -> bool
+```
+
+Whether the system is set to let things move. True where nobody can say.
+
+## SystemPort::make_icon
+
+```rust
+fn make_icon(&self, rgba: &[u8], size: u32) -> Option<IconHandle>
+```
+
+An icon from a square picture. `None` where there is no such thing.
+
+## SystemPort::show_icon
+
+```rust
+fn show_icon(&self, window: WindowHandle, icon: IconHandle) -> bool
+```
+
+Puts an icon on the window's button in the taskbar. False once there is no such window.

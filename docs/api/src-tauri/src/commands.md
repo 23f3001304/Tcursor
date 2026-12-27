@@ -73,13 +73,21 @@ pub async fn target_thumbnail(id: String, max_w: u32, platform: tauri::State<'_,
 
 One still of a capture target for the picker, as a JPEG data URL (quality 82). `id` is the wire id from `list_displays`; `max_w` is the widest picture wanted. `Ok(None)` when the adapter has no picture (`CapturePort::picture`) or it cannot be encoded. The grab runs in `spawn_blocking`, since it can wait on another program's window.
 
+## jpeg
+
+```rust
+pub(crate) fn jpeg(p: &TargetPicture) -> Option<Vec<u8>>
+```
+
+A BGRA picture as a JPEG; `None` when a side does not fit in `u16` or the encoder fails. `session::look` uses it too.
+
 ## jpeg_url
 
 ```rust
 fn jpeg_url(p: &TargetPicture) -> Option<String>
 ```
 
-The data URL of a BGRA picture; `None` when a side does not fit in `u16` or the encoder fails.
+`jpeg` as a data URL.
 
 ## default_first
 
@@ -200,7 +208,8 @@ Persists a new settings value.
 
 ### Implementation
 
-1. Call `crate::settings::store::save(&settings)`. Map `io::Error` to `String` via `.map_err(|e| e.to_string())`.
+1. Tell the taskbar icon whether it may move (`shell::brand_icon::set_moving`).
+2. Call `crate::settings::store::save(&settings)`. Map `io::Error` to `String` via `.map_err(|e| e.to_string())`.
 
 ## set_capturable
 

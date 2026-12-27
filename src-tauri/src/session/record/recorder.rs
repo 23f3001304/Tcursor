@@ -261,7 +261,7 @@ pub fn start_recording(
         game_mode,
     };
     let folder = start_take(spec, TakeHooks::from_app(&app), &platform, &recorder)?;
-    crate::shell::brand_icon::set_recording(&app, true);
+    crate::shell::brand_icon::set_recording(true);
     Ok(folder)
 }
 

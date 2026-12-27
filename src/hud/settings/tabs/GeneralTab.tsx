@@ -49,6 +49,12 @@ export function GeneralTab({
           on={ui.interface_effects}
           onChange={(interface_effects) => setUi({ interface_effects })}
         />
+        <SwitchRow
+          label="Moving taskbar icon"
+          hint="It rests during a recording"
+          on={ui.animated_brand}
+          onChange={(animated_brand) => setUi({ animated_brand })}
+        />
       </Item>
       <Item>
         <h3>Titles and captions</h3>

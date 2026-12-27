@@ -4,7 +4,7 @@ MODULE OVERVIEW: Tauri-only chrome around the app - code that talks to the windo
 
 ## brand_icon
 
-The REC-lit app icon while recording and the taskbar progress bar during export. Key items: `set_recording`, `set_export_progress`. Both swallow every failure. See `brand_icon.md`.
+The icon in the taskbar, which moves and is red during a recording, and the progress bar on it during an export. Key items: `start`, `set_recording`, `set_moving`, `set_export_progress`. See `brand_icon/mod.md`.
 
 ## window
 

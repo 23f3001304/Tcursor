@@ -120,6 +120,7 @@ pub fn get_settings() -> crate::settings::model::Settings {
 
 #[tauri::command]
 pub fn set_settings(settings: crate::settings::model::Settings) -> Result<(), String> {
+    crate::shell::brand_icon::set_moving(settings.ui.animated_brand);
     crate::settings::store::save(&settings).map_err(|e| e.to_string())
 }
 

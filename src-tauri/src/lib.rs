@@ -131,6 +131,10 @@ pub fn run() {
             std::thread::spawn(crate::encode::ffmpeg_encoder::prewarm);
             std::thread::spawn(crate::export::preview::bg_thumbs::prewarm);
             if let Some(win) = app.get_webview_window("main") {
+                if let Some(h) = crate::shell::window::handle(&win) {
+                    let scale = win.scale_factor().unwrap_or(1.0);
+                    shell::brand_icon::start(h, scale, platform.clone());
+                }
                 const CAPTURE_EXCLUDE: bool = true;
                 if CAPTURE_EXCLUDE {
                     if let Some(h) = crate::shell::window::handle(&win) {

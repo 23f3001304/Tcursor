@@ -6,11 +6,40 @@
 // how wide the picture is. Then the pointer and its speed, the last click and how long ago it was
 // (100 when there was none), the click before that, how many there were, the middle and the size of the
 // chosen area (the box of the words on a text, else the whole window when none is chosen), the size of the
-// window, how far the camera zooms, the number of the picture, how round the window's corners are, and how
-// large the letters of a text are set.
-pub const EVERY: [&str; 28] = [
-    "t", "left", "len", "p", "k", "s", "w", "px", "py", "vx", "vy", "cx", "cy", "ca", "lx", "ly",
-    "la", "cn", "ax", "ay", "aw", "ah", "ww", "wh", "zoom", "frame", "wr", "em",
+// window, how far the camera zooms, the number of the picture, how round the window's corners are, how large
+// the letters of a text are set, the middle of the window, and the brightness of the text (1 as usual).
+pub const EVERY: [&str; 31] = [
+    "t",
+    "left",
+    "len",
+    "p",
+    "k",
+    "s",
+    "w",
+    "px",
+    "py",
+    "vx",
+    "vy",
+    "cx",
+    "cy",
+    "ca",
+    "lx",
+    "ly",
+    "la",
+    "cn",
+    "ax",
+    "ay",
+    "aw",
+    "ah",
+    "ww",
+    "wh",
+    "zoom",
+    "frame",
+    "wr",
+    "em",
+    "win_x",
+    "win_y",
+    "text_light",
 ];
 
 // A point of the picture: its place from the middle, the same from 0 to 1 from the top left, where it lies
@@ -25,8 +54,9 @@ pub const SEEN: [&str; 5] = ["red", "green", "blue", "bright", "ink"];
 // of its own, and where it would be if it lay flat in the middle.
 pub const CORNER: [&str; 7] = ["u", "v", "i", "n", "r", "fx", "fy"];
 
-// The same for a point on the finished sheet: where it is, and 1 on its front, -1 on its back.
-pub const ON_SHEET: [&str; 4] = ["x", "y", "z", "face"];
+// The same for a point on the finished sheet: where it is, 1 on its front and -1 on its back, and how far it is from
+// the edge of the window as it is seen (negative inside).
+pub const ON_SHEET: [&str; 5] = ["x", "y", "z", "face", "win_edge"];
 
 pub fn with<'a>(sets: &[&[&'a str]], more: &[&'a str]) -> Vec<&'a str> {
     let all = sets.iter().flat_map(|s| s.iter().copied());

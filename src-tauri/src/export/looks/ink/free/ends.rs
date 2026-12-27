@@ -1,5 +1,5 @@
 use super::act::needs;
-use super::{items, Ground};
+use super::{items, turnouts, Ground};
 use crate::edit::words::finish::{Finish, Kind, When};
 use crate::edit::words::place::{Hold, Show};
 use crate::edit::words::Words;
@@ -9,6 +9,7 @@ use crate::export::looks::ink::kit::rnd;
 use crate::export::looks::plan::told::{DARKEST, SOFTEST};
 
 const KINDS: usize = 12;
+const LONG_AGO: f32 = 99.0;
 
 // Bursts: now and then, for a short moment, with a flicker inside.
 fn burst(t: f32) -> f32 {
@@ -23,7 +24,21 @@ fn burst(t: f32) -> f32 {
     }
 }
 
-fn much(f: &Finish, t: f32, len: f32, [come, go]: [f32; 2]) -> f32 {
+// How near this moment is to the one at which a line or a word gives way to the next.
+fn turns(w: &Words, t: f32, len: f32) -> f32 {
+    let all = turnouts(w, len);
+    let near = |from: f32, shared: f32| {
+        let (mid, wide) = (from + shared / 2.0, shared.max(0.2) * 0.75);
+        1.0 - smooth((t - mid).abs(), wide * 0.35, wide)
+    };
+    let each = all
+        .windows(2)
+        .map(|w| near(w[1].from, w[0].from + w[0].len - w[1].from));
+    each.fold(0.0, f32::max)
+}
+
+fn much(w: &Words, f: &Finish, t: f32, len: f32) -> f32 {
+    let [come, go] = needs(w);
     let coming = 1.0 - smooth(t, 0.0, come.max(0.4).min(len * 0.6));
     let leaving = smooth(t, len - go.max(0.4).min(len * 0.6), len);
     let on = match f.when {
@@ -32,6 +47,7 @@ fn much(f: &Finish, t: f32, len: f32, [come, go]: [f32; 2]) -> f32 {
         When::Leaving => leaving,
         When::Ends => coming.max(leaving),
         When::Bursts => burst(t),
+        When::Turns => turns(w, t, len),
     };
     on * f.much
 }
@@ -41,7 +57,7 @@ pub fn finishes(w: &Words, t: f32, len: f32) -> [f32; KINDS] {
     let mut out = [0.0f32; KINDS];
     for f in w.ink.finish.iter().chain(&w.finish) {
         let at = &mut out[f.look as usize];
-        *at = at.max(much(f, t, len, needs(w)));
+        *at = at.max(much(w, f, t, len));
     }
     out
 }
@@ -111,8 +127,21 @@ pub fn tell(n: &Now) -> State {
     let own = super::draw::tint::tone(&w.ink.glow_tone, glow);
     let mut cards: Vec<Card> = f.chunks(4).map(|c| raw([c[0], c[1], c[2], c[3]])).collect();
     cards.push(raw([own[0], own[1], own[2], em]));
-    cards.push(raw([mid[0], mid[1], w.spot.wide, 0.0]));
-    cards.push(raw([len - t, len, there, 0.0]));
+    // `own_warp` and `own_air` also know the pointer and the last click: they lie beside the cards.
+    let [l, top, r, b_] = n.room;
+    let onto = |p: [f32; 2]| {
+        let part = [
+            (p[0] - l) / (r - l).max(1.0),
+            (p[1] - top) / (b_ - top).max(1.0),
+        ];
+        part
+    };
+    let click = n.clicks.last();
+    let at = [onto(n.pointer), onto(click.map_or([-1e4; 2], |c| c.at))];
+    let beside = |rect: [f32; 4], [up, corner]: [f32; 2]| Card { rect, up, corner };
+    cards.push(beside([mid[0], mid[1], w.spot.wide, 0.0], at[0]));
+    let age = click.map_or(LONG_AGO, |c| c.age);
+    cards.push(beside([len - t, len, there, age], at[1]));
     if let Some(flat) = &b.tone {
         let c = super::draw::tint::tone(&Some(flat.clone()), glow);
         let much = if b.hides() { 1.0 } else { b.much * e };

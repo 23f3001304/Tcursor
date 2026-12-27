@@ -28,12 +28,13 @@ pub struct Drawn {
     pub sheets: Option<[u32; 2]>,
     pub of: Of,
     pub words: bool,
+    pub asks: bool,
     pub glass: bool,
     frame: Vec<Option<Formula>>,
 }
 ```
 
-One part ready to draw. `sheets` is the corners per sheet and the number of sheets, `None` for pixels. `of` is what lies on the sheets, `words` says it shows the letters of its text, and `frame` holds the formulas worked out once per frame.
+One part ready to draw. `sheets` is the corners per sheet and the number of sheets, `None` for pixels. `of` is what lies on the sheets, `words` says it shows the letters of its text, `asks` that it looks at them (`Part::asks_for_words`), and `frame` holds the formulas worked out once per frame.
 
 ## AllDrawn
 

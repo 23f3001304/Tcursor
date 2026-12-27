@@ -4,7 +4,7 @@ What the director looks up only when it writes its own text or effect, so that o
 
 ## TOPICS
 
-The five topics: `text`, `movement`, `texture`, `effects`, `formulas`.
+The six topics: `text`, `movement`, `marks`, `texture`, `effects`, `formulas`.
 
 ## part
 

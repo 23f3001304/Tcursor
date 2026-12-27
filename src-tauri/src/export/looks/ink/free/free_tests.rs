@@ -96,6 +96,12 @@ fn a_finish_comes_when_it_should() {
         .collect();
     let share = on.iter().filter(|v| **v).count();
     assert!((20..90).contains(&share), "{share}");
+    let two = json!({"text": "One\ntwo", "show": "line", "finish": [{"look": "glow", "much": 1, "when": "turns"}]});
+    let two = words(two);
+    let turned: Vec<f32> = (0..50)
+        .map(|i| finishes(&two, i as f32 * 0.1, 5.0)[Kind::Glow as usize])
+        .collect();
+    assert!(turned[0] == 0.0 && turned[49] == 0.0 && turned.contains(&1.0));
     let shape = |look: &str| words(json!({"text": "Hi", "finish": [{"look": look, "much": 1}]}));
     assert_eq!(reshaped(&shape("glow"), 1.0, 5.0), 0.0);
     assert_eq!(reshaped(&shape("liquid"), 1.0, 5.0), 1.0);

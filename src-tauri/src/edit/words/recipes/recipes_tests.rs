@@ -30,7 +30,9 @@ fn every_recipe_can_be_used_and_has_a_name_of_its_own() {
     for q in &r.texts {
         let w = made(json!({"like": q.key}));
         assert!(!w.text.is_empty(), "{}", q.key);
-        assert!(!w.style.is_empty() && !w.motion.is_empty(), "{}", q.key);
+        let own = !w.steps.is_empty() || !w.play.is_empty();
+        assert!(own || !w.motion.is_empty(), "{} stands still", q.key);
+        assert!(q.best.is_none_or(|b| b > 0.0 && b < 1.0), "{}", q.key);
     }
 }
 
@@ -50,7 +52,8 @@ fn nothing_in_a_recipe_is_cut_down_when_it_is_used() {
         }
     };
     let r = recipes();
-    r.styles.iter().chain(&r.motions).for_each(same);
+    let all = r.styles.iter().chain(&r.motions).chain(&r.texts);
+    all.for_each(same);
 }
 
 #[test]

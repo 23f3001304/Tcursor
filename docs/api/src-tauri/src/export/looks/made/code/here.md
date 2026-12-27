@@ -5,7 +5,7 @@ The `Here` struct of a written effect: one `f32` field for every name its formul
 ## WINDOW
 
 ```rust
-const WINDOW: [&str; 3] = ["wx", "wy", "edge"];
+const WINDOW: [&str; 4] = ["wx", "wy", "edge", "win_edge"];
 ```
 
 Names that need the place on the window to be worked out.

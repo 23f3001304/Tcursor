@@ -97,10 +97,12 @@ fn opacity_and_brightness_reach_every_pass_with_words() {
         w.ink.light = 1.5;
     });
     for (key, steps) in faint {
+        let bright = |s: &Step| (s.u.0[row::CUR2][1] - 0.5).abs() < 1e-5;
+        assert!(steps.iter().any(bright), "{key}");
         for s in steps {
             let u = &s.u.0;
             assert!((u[row::CUR][2] - 0.6).abs() < 1e-5, "{key}");
-            assert!((u[row::CUR2][1] - 0.5).abs() < 1e-5, "{key}");
+            assert!(bright(&s) || u[row::CUR2][1] == 0.0, "{key}");
         }
     }
 }

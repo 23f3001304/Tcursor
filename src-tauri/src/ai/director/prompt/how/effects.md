@@ -11,7 +11,7 @@ What makes an effect good: it has a cause that can be seen (a click, a cut, the 
 - `tones`: up to 6 colours. `ground`: 0 to 1, how much of the flat colour there is that `under` tone lays behind sheets. `come`, `go`: seconds in which `p` rises from 0 to 1 and falls again; `ease` snap, out, smooth, even for that. `fps` 12 draws it in steps, as if by hand; 0 is smooth.
 - `parts`: up to 6, one after the other, each on what the last one left. Each is {"pixels": {...}} or {"sheets": {...}}.
 
-Every formula knows, in picture heights from the middle, y down: `t`, `left`, `len` seconds, `p` how much of it is there, `k` 0 to 1 over the whole block, `s` its strength, `w` how wide the picture is; `px`, `py` the pointer and `vx`, `vy` its speed; `cx`, `cy` the last click, `ca` seconds since it, 100 when there was none; `lx`, `ly`, `la` the click before; `cn` how many; `ax`, `ay`, `aw`, `ah` middle and size of the box you gave, else of the window; `ww`, `wh` size of the window, `wr` its corner; `zoom`, `frame`; `em` how large the letters of a text are set.
+Every formula knows, in picture heights from the middle, y down: `t`, `left`, `len` seconds, `p` how much of it is there, `k` 0 to 1 over the whole block, `s` its strength, `w` how wide the picture is; `px`, `py` the pointer and `vx`, `vy` its speed; `cx`, `cy` the last click, `ca` seconds since it, 100 when there was none; `lx`, `ly`, `la` the click before; `cn` how many; `ax`, `ay`, `aw`, `ah` middle and size of the box you gave, else of the window; `ww`, `wh` size of the window, `wr` its corner; `zoom`, `frame`; `em` how large the letters of a text are set; `win_x`, `win_y` the middle of the window; `text_light` how bright the text is set.
 
 `pixels` works on every point:
 - It also knows `x`, `y` the point, `u`, `v` 0 to 1 across the picture, `wx`, `wy` 0 to 1 across the window, `edge` how far outside the window and `near` how far outside the box it is, negative inside. Colours also know `red`, `green`, `blue`, `bright` and `ink`, what is seen there after moving.
@@ -22,7 +22,7 @@ Every formula knows, in picture heights from the middle, y down: `t`, `left`, `l
 
 `sheets` are up to 400 sheets in space:
 - `of` window, picture, next, stills, tones, words. `many`; `cells` [across, down], many for bending, [1, 1] for flat ones; `wide`, `high` their size; `under` what is behind them: picture, next, tone.
-- `x`, `y`, `z` where a corner is, z away from the viewer. They know `u`, `v` along the sheet, `i` of `n` which one, `r` its chance, `fx`, `fy` where it would lie flat. `pu`, `pv` which part of the picture lies there, `wrap` true to begin again.
+- `x`, `y`, `z` where a corner is, z away from the viewer. They know `u`, `v` along the sheet, `i` of `n` which one, `r` its chance, `win_edge` how far outside the window it is, `fx`, `fy` where it would lie flat. `pu`, `pv` which part of the picture lies there, `wrap` true to begin again.
 - The camera: `turn_x`, `turn_y`, `turn_z` in degrees, `move_x`, `move_y`, `move_z`, `grow`; `eye` 40 is usual. `lit`, `gloss`, `shadow`, `blur`, `show` and the colours as above. `glass` true lets them be seen through each other.
 
 At `p` 0 everything must look as if there were no effect, or it jumps when it begins. A cut needs 0.4 to 0.9 seconds and has to end on the clean next clip.

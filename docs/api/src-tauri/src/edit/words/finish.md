@@ -13,10 +13,10 @@ pub enum Kind { Glow, Liquid, Glitch, Split, Ripple, Rays, Glass, Dots, Pixels, 
 ## When
 
 ```rust
-pub enum When { Always, Coming, Leaving, Ends, Bursts }
+pub enum When { Always, Coming, Leaving, Ends, Bursts, Turns }
 ```
 
-When a finish runs. `bursts` is short moments now and then.
+When a finish runs. `bursts` is short moments now and then, `turns` the moments at which one word or line gives way to the next (`show`).
 
 ## Finish
 

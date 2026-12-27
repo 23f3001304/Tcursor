@@ -29,6 +29,8 @@ pub enum When {
     Ends,
     // In short bursts, now and then.
     Bursts,
+    // While one line or word gives way to the next one in its place.
+    Turns,
 }
 
 // Something that happens to the finished letters as one picture.

@@ -36,6 +36,7 @@ From the top: a line to describe a change, the words, and four parts: Words, Loo
 
 ### Behaviours
 
+- `draws a shape with the words, and changes it`
 - `are typed in one field, and wait for a pause`
 - `change one thing at a time`
 - `bend as soon as they lie on an arc, and say what does nothing yet`

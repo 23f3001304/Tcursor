@@ -80,10 +80,18 @@ function Field({ slot, w, words, send }: FreeProps & { slot: Slot }) {
 
 export function OwnFormula({
   id,
+  label = "Own formula",
+  note,
   slots,
   extra,
   ...p
-}: FreeProps & { id: string; slots: readonly Slot[]; extra?: (slot: Slot) => ReactNode }) {
+}: FreeProps & {
+  id: string;
+  label?: string;
+  note?: string;
+  slots: readonly Slot[];
+  extra?: (slot: Slot) => ReactNode;
+}) {
   const [key, setKey] = useState(() => (slots.find((s) => s.now(p.w)) ?? slots[0]).key);
   const slot = slots.find((s) => s.key === key) ?? slots[0];
   const options = slots.map((s) => ({
@@ -93,7 +101,7 @@ export function OwnFormula({
     badge: s.now(p.w).trim() ? "In use" : undefined,
   }));
   return (
-    <Disclosure id={id} label="Own formula" note={formulaNote(p.w, slots)}>
+    <Disclosure id={id} label={label} note={note ?? formulaNote(p.w, slots)}>
       <Pick label="For" value={slot.key} options={options} onChange={setKey} />
       {extra?.(slot)}
       <Field key={slot.key} slot={slot} {...p} />

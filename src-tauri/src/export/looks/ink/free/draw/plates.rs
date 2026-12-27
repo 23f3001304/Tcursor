@@ -24,7 +24,7 @@ struct Group {
 }
 
 impl Item<'_> {
-    fn same(&self, differs: impl Fn(usize, usize) -> bool) -> Vec<Range<usize>> {
+    pub(super) fn same(&self, differs: impl Fn(usize, usize) -> bool) -> Vec<Range<usize>> {
         let mut out: Vec<Range<usize>> = Vec::new();
         for i in 0..self.set.bits.len() {
             match out.last_mut() {

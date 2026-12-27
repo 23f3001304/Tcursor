@@ -58,7 +58,8 @@ fn whole(on: On, kind: &str, part: Value) -> Made {
 
 #[test]
 fn every_kind_of_effect_becomes_a_sound_shader() {
-    let sees = "red(u, v) + lum(u, v, 0.1) + word(u, v) + next(u, v, 0.02)";
+    let sees = "red(u, v) + lum(u, v, 0.1) + word(u, v) + next(u, v, 0.02) \
+        + ink_edge(u, v, 0.1) + ink_soft(u, v, 0.1) + ink_most(u, v, 0, 0) + ink_mean(u, v, 0, 0)";
     let (place, seen) = (
         format!("a1 + size * Way_2 + fbm(u, v) + {sees}"),
         format!("b1 + ink * red + {sees} + sin(blue)"),
@@ -118,4 +119,11 @@ fn only_sheets_with_the_window_ask_for_its_picture() {
     };
     assert!(of(On::Space, "window") && of(On::Picture, "stills"));
     assert!(!of(On::Space, "picture") && !of(On::Cut, "window"));
+}
+
+#[test]
+fn a_part_that_looks_at_the_letters_gets_their_picture() {
+    let asks = |part: Value| drawn(&whole(On::Picture, "pixels", part))[0].asks;
+    assert!(asks(json!({"gain": "ink_soft(x, y, 0.1)"})));
+    assert!(!asks(json!({"gain": "red(x, y)"})));
 }

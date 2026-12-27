@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import full from "../../../src-tauri/src/edit/words/full.json";
-import { FUNCTIONS, OF_AIR, OF_PLAY, OF_STUFF, OF_WARP } from "./kinds/formula";
-import { MOTION_GROUPS, MOTIONS, STYLES, TEXTS, TEXTURES } from "./recipes";
-import { FINISH, PLAIN, PLAY, REST, STEP, STUFF, WAVE, whole } from "./words";
+import { FUNCTIONS, OF_AIR, OF_MARK, OF_PLAY, OF_STUFF, OF_WARP } from "./kinds/formula";
+import { MOTION_GROUPS, MOTIONS, STYLES, TEXT_GROUPS, TEXTS, TEXTURES } from "./recipes";
+import { FINISH, MARK, PLAIN, PLAY, REST, STEP, STUFF, WAVE, whole } from "./words";
 
 const keys = (o: object) => Object.keys(o).sort();
 
@@ -17,6 +17,7 @@ describe("free text", () => {
     expect(keys(STEP)).toEqual(keys(full.steps[0]));
     expect(keys(WAVE)).toEqual(keys(full.waves[0]));
     expect(keys(PLAY)).toEqual(keys(full.play[0]));
+    expect(keys(MARK)).toEqual(keys(full.marks[0]));
   });
 
   it("fills in what a project left out", () => {
@@ -39,22 +40,23 @@ describe("free text", () => {
   });
 
   it("explains every name once", () => {
-    for (const all of [OF_STUFF, OF_WARP, OF_AIR, OF_PLAY]) {
+    for (const all of [OF_STUFF, OF_WARP, OF_AIR, OF_PLAY, OF_MARK]) {
       const names = all.map(([name]) => name);
       expect(new Set(names).size).toBe(names.length);
     }
     expect(OF_STUFF.map(([n]) => n)).toEqual(["x", "y", "u", "v", "e", "t", "i", "r", "p"]);
-    expect(OF_AIR.map(([n]) => n)).toEqual(["x", "y", "u", "v", "t", "left", "len", "p", "on", "near"]);
-    expect(OF_PLAY).toHaveLength(16);
+    expect(OF_AIR.map(([n]) => n)).toEqual([...OF_WARP.map(([n]) => n), "on", "near"]);
+    expect([OF_WARP, OF_PLAY, OF_MARK].map((all) => all.length)).toEqual([13, 28, 32]);
     expect(new Set(FUNCTIONS).size).toBe(FUNCTIONS.length);
   });
 
   it("has recipes that point to each other", () => {
     const has = (all: readonly { key: string }[], key: unknown) => all.some((r) => r.key === key);
-    for (const m of [...MOTIONS, ...TEXTS]) expect(has(MOTION_GROUPS, m.group), m.key).toBe(true);
-    for (const t of TEXTS) {
-      expect(has(STYLES, t.words.style), t.key).toBe(true);
-      expect(has(MOTIONS, t.words.motion), t.key).toBe(true);
+    for (const m of MOTIONS) expect(has(MOTION_GROUPS, m.group), m.key).toBe(true);
+    for (const { key, group, words } of TEXTS) {
+      expect(has(TEXT_GROUPS, group), key).toBe(true);
+      expect(has(STYLES, words.style ?? STYLES[0].key), key).toBe(true);
+      expect(has(MOTIONS, words.motion ?? MOTIONS[0].key), key).toBe(true);
     }
     for (const t of TEXTURES) expect(keys(STUFF), t.key).toEqual(expect.arrayContaining(keys(t.words.stuff)));
   });

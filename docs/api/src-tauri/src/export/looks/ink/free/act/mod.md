@@ -23,18 +23,26 @@ The poses of a letter and of what it belongs to, indexed by `By`.
 ## place
 
 ```rust
-fn place(b: &Bit, by: By, i: usize) -> usize
+pub fn place(b: &Bit, by: By, i: usize) -> usize
 ```
 
 Which letter, word or line this letter is in, counted as `by` counts.
 
+## plain
+
+```rust
+pub fn plain(word: &str) -> String
+```
+
+A word in small letters and without its signs, for telling words apart by what they say.
+
 ## takes
 
 ```rust
-fn takes(who: &Who, b: &Bit, nth: usize, first_word: usize) -> bool
+pub fn takes(who: &Who, b: &Bit, nth: usize, first_word: usize, said: &[String]) -> bool
 ```
 
-Whether a step, wave or formula applies to this letter. Word numbers count over the whole text, also when words are shown one by one.
+Whether a step, wave, formula or mark applies to this letter. `said` is what each word says (`Set::said`). Word numbers count over the whole text, also when words are shown one by one.
 
 ## turn
 
@@ -58,6 +66,8 @@ One step with its times on the clock of the text and a start time for each lette
 pub struct Score<'a> {
     pub hand: Hand,
     pub recuts: bool,
+    pub rooms: bool,
+    pub first_word: usize,
     pub come: f32,
     pub go: f32,
     pub len: f32,
@@ -65,7 +75,7 @@ pub struct Score<'a> {
 }
 ```
 
-The whole movement of one text or word. `hand` is the pointer and last click for formulas, `recuts` says that weight or width change (so letters have to be reshaped every frame), `come` is when all has arrived and `go` when leaving begins.
+The whole movement of one text or word. `hand` is the pointer and last click for formulas, `recuts` says that weight or width change (so letters have to be reshaped every frame), `rooms` that the line closes up or opens somewhere, `first_word` is the number of its first word in the whole text, `come` is when all has arrived and `go` when leaving begins.
 
 ## long
 
@@ -90,6 +100,14 @@ fn recuts(w: &Words) -> bool
 ```
 
 Whether any pose, wave or formula changes weight or width.
+
+## rooms
+
+```rust
+fn rooms(w: &Words) -> bool
+```
+
+Whether any of them changes how much room something takes.
 
 ## Score::of
 

@@ -36,13 +36,29 @@ export interface MotionRecipe extends Recipe {
 
 `secs` is the length it was made for.
 
+## Group
+
+```ts
+export interface Group { key: string; name: string }
+```
+
+A heading.
+
 ## MOTION_GROUPS
 
 ```ts
-export const MOTION_GROUPS: readonly { key: string; name: string }[]
+export const MOTION_GROUPS: readonly Group[]
 ```
 
-The headings of the motions and of the ready texts, in order.
+The headings of the motions, in order.
+
+## TEXT_GROUPS
+
+```ts
+export const TEXT_GROUPS: readonly Group[]
+```
+
+The headings of the ready texts: those of the motions, then Material, Light and shadow, Letters apart, Moving letters, Layout, Interface and Talking to the screen. The written effects on words use them too.
 
 ## STYLES
 

@@ -17,7 +17,7 @@
   "show": "line",
   "from": {
     "x": 1.0, "y": 1.2, "z": 3.0, "turn": 90.0, "flip": -80.0, "spin": 45.0, "size": 0.5, "wide": 0.6, "tall": 1.5, "slant": 12.0,
-    "alpha": 0.0, "blur": 0.4, "bold": 0.3, "weight": -200.0, "width": 20.0, "apart": 0.5, "dust": 0.5, "wrong": 0.6, "tone": "#ff5b3d", "chance": 0.7, "slot": true
+    "alpha": 0.0, "blur": 0.4, "bold": 0.3, "weight": -200.0, "width": 20.0, "apart": 0.5, "room": 0.6, "dust": 0.5, "wrong": 0.6, "tone": "#ff5b3d", "chance": 0.7, "slot": true
   },
   "steps": [
     {
@@ -31,7 +31,14 @@
       "by": "word", "who": "odd", "around": "top", "slot": true,
       "x": "mx * 0.1", "y": "sin(t * 3 - i * 0.4) * 0.2", "z": "k", "turn": "r * 9", "flip": "cx", "spin": "cy", "slant": "word", "apart": "line",
       "size": "1 + pulse(click, 0, 0.3)", "wide": "1", "tall": "n / n", "alpha": "min(t, left)", "blur": "my * 0", "bold": "x * 0", "dust": "y * 0", "wrong": "t / len * 0",
-      "weight": "300 * sin(t)", "width": "k * 10"
+      "weight": "300 * sin(t)", "width": "k * 10", "room": "j / jn"
+    }
+  ],
+  "marks": [
+    {
+      "shape": "scribble", "by": "word", "who": ["everyone"], "tones": ["#ffc06a", "#ff5b3d"], "front": true, "holds": true, "shadow": 0.4,
+      "x": "tip_x", "y": "tip_y", "wide": "w + 0.4", "high": "h + 0.2", "turn": "sin(t)", "round": "0.2", "rim": "0.05", "part": "counted",
+      "alpha": "p", "tone": "rows"
     }
   ],
   "warp": { "x": "sin(y * 4 + t) * 0.1", "y": "p * 0" },

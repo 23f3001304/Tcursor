@@ -12,7 +12,7 @@ fn examples(about: &str) -> Vec<Value> {
 
 #[test]
 fn every_example_works_as_it_is_written() {
-    for about in ["text", "movement", "texture"] {
+    for about in ["text", "movement", "marks", "texture"] {
         let all = examples(about);
         assert!(all.len() > 3, "{about}");
         for v in all {
@@ -54,5 +54,13 @@ fn every_function_and_every_name_is_explained() {
     let text = part("effects").unwrap();
     for name in made::names::EVERY.iter().chain(&made::names::POINT) {
         assert!(text.contains(&format!("`{name}`")), "{name}");
+    }
+    let [movement, marks] = ["movement", "marks"].map(|a| part(a).unwrap());
+    for name in words::own::PLAY {
+        assert!(movement.contains(&format!("`{name}`")), "{name}");
+    }
+    for name in words::marks::MARK {
+        let known = words::own::PLAY.contains(&name);
+        assert!(known || marks.contains(&format!("`{name}`")), "{name}");
     }
 }

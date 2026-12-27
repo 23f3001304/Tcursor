@@ -7,7 +7,7 @@ use crate::ai::director::prompt::how;
 pub const HOW_TO: Tool = Tool {
     name: "how_to",
     title: "Looking up how it is made",
-    say: "How to write your own text and effects: every key, what looks good, and whole examples. text: letters, layout, grounds. movement: how letters come, change and go. texture: what letters are made of, and drawing around them. effects: effects of your own for the picture, the window, a cut, or in space. formulas: what a formula may say.",
+    say: "How to write your own text and effects: every key, what looks good, and whole examples. text: letters, layout, grounds. movement: how letters come, change and go. marks: shapes drawn with the words, such as bubbles, carets, ticks and arrows. texture: what letters are made of, and drawing around them. effects: effects of your own for the picture, the window, a cut, or in space. formulas: what a formula may say.",
     timed: false,
     fields: &[must("about", Kind::Pick(&how::TOPICS), "")],
     run: read,

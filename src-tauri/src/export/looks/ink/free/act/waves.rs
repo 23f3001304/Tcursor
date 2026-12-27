@@ -60,5 +60,6 @@ pub fn sway(at: &mut At, w: &Wave, i: usize, run: f32) {
         What::Apart => a[APART] += v,
         What::Weight => a[WEIGHT] += v,
         What::Width => a[WIDTH] += v,
+        What::Room => a[ROOM] *= (1.0 + v).max(0.0),
     }
 }

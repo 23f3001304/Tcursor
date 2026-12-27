@@ -2,7 +2,7 @@ use crate::export::looks::ink::free::act::at::*;
 use crate::export::looks::ink::pen::turn::{away, Turn};
 
 // How far the eye is from the page, in its units.
-const EYE: f32 = 1150.0;
+pub const EYE: f32 = 1150.0;
 const NEAREST: f32 = 0.06;
 
 // Turns, sizes and moves in space: x to the right, y down, z towards us.

@@ -1,0 +1,1631 @@
+[
+ {
+  "key": "takeover",
+  "name": "One word stays",
+  "group": "layout",
+  "secs": 4.5,
+  "best": 0.6,
+  "say": "The sentence makes way until only its last word is left, large in the middle.",
+  "words": {
+   "text": "All of this is\nnow simple",
+   "face": {
+    "weight": 620,
+    "width": 104,
+    "size": 0.15,
+    "leap": 1.02,
+    "space": -0.02
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "tone": "#17130f"
+   },
+   "spot": {
+    "wide": 0.95
+   },
+   "from": {
+    "alpha": 0,
+    "y": 0.3
+   },
+   "steps": [
+    {
+     "secs": 0.4,
+     "spread": 0.35,
+     "by": "word",
+     "ease": "out"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "word",
+     "room": "if(i > n - 1.5, 1, 1 - snap((t - 1.25) / 0.6))",
+     "alpha": "if(i > n - 1.5, 1, 1 - smoothstep(1.3, 1.55, t))",
+     "blur": "if(i > n - 1.5, 0, 0.25 * smoothstep(1.25, 1.55, t))",
+     "size": "if(i > n - 1.5, 1 + (min(2.25, pic_w * 0.7 / max(pw, 0.1)) - 1) * snap((t - 1.25) / 0.65) + 0.05 * clamp((t - 1.9) / 3), 1)",
+     "weight": "if(i > n - 1.5, 280 * snap((t - 1.25) / 0.65), 0)",
+     "width": "if(i > n - 1.5, 14 * snap((t - 1.25) / 0.65), 0)"
+    },
+    {
+     "by": "line",
+     "y": "e = snap((t - 1.25) / 0.65); e * (0 - y)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "first-letters",
+  "name": "Opened up",
+  "group": "layout",
+  "secs": 4.5,
+  "best": 0.34,
+  "say": "A few letters stand close together, then each one opens into its whole word.",
+  "words": {
+   "text": "Work In Progress",
+   "face": {
+    "weight": 860,
+    "width": 112,
+    "size": 0.2,
+    "space": -0.02
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "tone": "#f7c59f"
+   },
+   "spot": {
+    "wide": 0.94
+   },
+   "from": {
+    "alpha": 0,
+    "y": 0.5
+   },
+   "steps": [
+    {
+     "secs": 0.4,
+     "spread": 0.12,
+     "by": "word",
+     "ease": "snap"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "letter",
+     "room": "if(j < 0.5, 1, snap((t - 1 - (word * 0.16)) / 0.5))",
+     "alpha": "if(j < 0.5, 1, smoothstep(0.25, 0.8, (t - 1 - word * 0.16) / 0.5))",
+     "x": "if(j < 0.5, 0, 0 - 0.5 * (1 - snap((t - 1 - word * 0.16) / 0.5)))"
+    },
+    {
+     "by": "all",
+     "size": "1.7 - 0.7 * snap((t - 1.05) / 0.75)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "joins-in",
+  "name": "Word by word, always centred",
+  "group": "layout",
+  "secs": 4.5,
+  "best": 0.33,
+  "say": "Every new word pushes the others aside, the line stays in the middle.",
+  "words": {
+   "text": "One thing at a time",
+   "face": {
+    "weight": 800,
+    "width": 110,
+    "size": 0.2,
+    "space": -0.025
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "dark": 0.62,
+    "soft": 0.35
+   },
+   "spot": {
+    "wide": 0.96
+   },
+   "from": {
+    "alpha": 0,
+    "blur": 0.15
+   },
+   "steps": [
+    {
+     "at": 0.2,
+     "secs": 0.26,
+     "spread": 1.5,
+     "by": "word",
+     "ease": "out"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "word",
+     "room": "if(i < 0.5, 1, snap((t + 0.02 - k * 1.5) / 0.36))",
+     "size": "0.75 + 0.25 * out((t - 0.1 - k * 1.5) / 0.4)"
+    },
+    {
+     "by": "all",
+     "size": "a = (t - 0.02) / 1.5 * 4; 1.35 - 0.35 * smoothstep(1, 4.4, a)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "swell",
+  "name": "Swelling words",
+  "group": "layout",
+  "secs": 5,
+  "best": 0.3,
+  "say": "One word after the other grows heavy and wide, its neighbours make room.",
+  "words": {
+   "text": "Plan\nShare\nSwim",
+   "face": {
+    "weight": 900,
+    "width": 140,
+    "size": 0.27,
+    "leap": 0.92,
+    "space": -0.02,
+    "case": "upper"
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "tone": "#d6e264"
+   },
+   "spot": {
+    "wide": 0.96
+   },
+   "from": {
+    "alpha": 0,
+    "tall": 0.2
+   },
+   "steps": [
+    {
+     "secs": 0.4,
+     "spread": 0.2,
+     "by": "line",
+     "ease": "snap"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "line",
+     "width": "a = (t - 0.5) * 0.95; f = mod(floor(a) + snap(fract(a) * 1.5), n); d = min(abs(f - i), n - abs(f - i)); 0 - 80 + 80 * clamp(1 - d) * step(0.5, t) - 20 * clamp(d) * step(0.5, t)",
+     "weight": "a = (t - 0.5) * 0.95; f = mod(floor(a) + snap(fract(a) * 1.5), n); d = min(abs(f - i), n - abs(f - i)); 0 - 650 * clamp(d) * smoothstep(0.4, 0.7, t)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "wall",
+  "name": "Fills the wall",
+  "group": "layout",
+  "secs": 4,
+  "best": 0.35,
+  "say": "Heavy lines of one width slam in from both sides, every typed line fills the width.",
+  "words": {
+   "text": "Bigger\nthan you\nthink",
+   "face": {
+    "weight": 900,
+    "width": 100,
+    "size": 0.36,
+    "leap": 0.8,
+    "space": -0.03,
+    "case": "upper",
+    "block": true
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "tone": "#e8432e"
+   },
+   "spot": {
+    "wide": 0.9
+   },
+   "steps": [],
+   "play": [
+    {
+     "by": "line",
+     "x": "(mod(i, 2) * 2 - 1) * ((1 - snap((t - 0.05 - i * 0.12) / 0.5)) * (pic_w + 1) * 1.1) - (mod(i, 2) * 2 - 1) * into((0.4 - left + (n - 1 - i) * 0.05) / 0.4) * (pic_w + 1) * 1.1",
+     "slant": "(mod(i, 2) * 2 - 1) * 9 * pulse(t, 0.3 + i * 0.12, 0.22)"
+    },
+    {
+     "by": "all",
+     "size": "1 + 0.035 * t / len"
+    }
+   ]
+  }
+ },
+ {
+  "key": "drafted",
+  "name": "Drawn to measure",
+  "group": "layout",
+  "secs": 4.5,
+  "best": 0.5,
+  "say": "Thin guide lines run across the picture first, the words are set exactly between them.",
+  "words": {
+   "text": "Built to fit",
+   "face": {
+    "weight": 720,
+    "width": 108,
+    "size": 0.21,
+    "space": -0.02
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "tone": "#1c4f7a"
+   },
+   "spot": {
+    "wide": 0.9
+   },
+   "from": {
+    "alpha": 0,
+    "y": 1.1,
+    "slot": true
+   },
+   "steps": [
+    {
+     "at": 0.55,
+     "secs": 0.55,
+     "spread": 0.3,
+     "ease": "snap"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "marks": [
+    {
+     "shape": "line",
+     "tones": [
+      "#9cc7e8"
+     ],
+     "y": "0 - 0.36 * h",
+     "wide": "pic_w * 1.05",
+     "rim": "0.014",
+     "part": "snap(t / 0.7)",
+     "alpha": "0.95 * smoothstep(0, 0.35, left)"
+    },
+    {
+     "shape": "line",
+     "tones": [
+      "#9cc7e8"
+     ],
+     "y": "0.35 * h",
+     "wide": "pic_w * 1.05",
+     "rim": "0.014",
+     "part": "snap((t - 0.08) / 0.7)",
+     "alpha": "0.95 * smoothstep(0, 0.35, left)"
+    },
+    {
+     "shape": "line",
+     "tones": [
+      "#9cc7e8"
+     ],
+     "y": "0 - 0.2 * h",
+     "wide": "pic_w * 1.05",
+     "rim": "0.007",
+     "part": "snap((t - 0.16) / 0.7)",
+     "alpha": "0.5 * smoothstep(0, 0.35, left)"
+    },
+    {
+     "shape": "line",
+     "tones": [
+      "#9cc7e8"
+     ],
+     "y": "0.5 * h",
+     "wide": "pic_w * 1.05",
+     "rim": "0.007",
+     "part": "snap((t - 0.24) / 0.7)",
+     "alpha": "0.5 * smoothstep(0, 0.35, left)"
+    },
+    {
+     "shape": "line",
+     "tones": [
+      "#9cc7e8"
+     ],
+     "x": "-1 * (w / 2 + 0.02)",
+     "turn": "90",
+     "wide": "pic_h * 1.05",
+     "rim": "0.014",
+     "part": "snap((t - 0.2) / 0.7)",
+     "alpha": "0.95 * smoothstep(0, 0.35, left)"
+    },
+    {
+     "shape": "line",
+     "tones": [
+      "#9cc7e8"
+     ],
+     "x": "1 * (w / 2 + 0.02)",
+     "turn": "90",
+     "wide": "pic_h * 1.05",
+     "rim": "0.014",
+     "part": "snap((t - 0.2) / 0.7)",
+     "alpha": "0.95 * smoothstep(0, 0.35, left)"
+    },
+    {
+     "shape": "arrow",
+     "tones": [
+      "#f7c59f"
+     ],
+     "y": "h * 0.5 + 0.42",
+     "x": "w / 4",
+     "wide": "w / 2",
+     "rim": "0.022",
+     "part": "snap((t - 1.2) / 0.5)",
+     "alpha": "smoothstep(0, 0.35, left)"
+    },
+    {
+     "shape": "arrow",
+     "tones": [
+      "#f7c59f"
+     ],
+     "y": "h * 0.5 + 0.42",
+     "x": "0 - w / 4",
+     "wide": "w / 2",
+     "turn": "180",
+     "rim": "0.022",
+     "part": "snap((t - 1.2) / 0.5)",
+     "alpha": "smoothstep(0, 0.35, left)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "one-of-many",
+  "name": "One of many",
+  "group": "layout",
+  "secs": 4,
+  "best": 0.5,
+  "say": "Hollow copies of the words slide apart above and below, one stays solid.",
+  "words": {
+   "text": "Stand *out*",
+   "face": {
+    "weight": 880,
+    "width": 112,
+    "size": 0.26,
+    "space": -0.03
+   },
+   "accent": {
+    "tones": [
+     "#e8432e"
+    ]
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "tone": "#17130f"
+   },
+   "spot": {
+    "wide": 0.92
+   },
+   "from": {
+    "alpha": 0
+   },
+   "steps": [
+    {
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "out"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "echo": {
+    "many": 4,
+    "x": 0,
+    "y": 0.8,
+    "z": 0,
+    "lag": 0,
+    "fade": 0.28,
+    "both": true,
+    "hollow": true
+   },
+   "play": [
+    {
+     "by": "all",
+     "x": "0.35 * sin(t * 1.3)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "boil",
+  "name": "Drawn again and again",
+  "group": "moving",
+  "secs": 4,
+  "best": 0.5,
+  "say": "The outline is never still, as if every picture had been drawn anew by hand.",
+  "words": {
+   "text": "Hand *made*",
+   "face": {
+    "weight": 760,
+    "width": 108,
+    "size": 0.25,
+    "space": 0.01,
+    "round": 0.7
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "hollow": true,
+    "rim": 0.17,
+    "shadow": 0
+   },
+   "accent": {
+    "tones": [
+     "#e8432e"
+    ],
+    "hollow": false
+   },
+   "behind": {
+    "tone": "#f3eee4"
+   },
+   "spot": {
+    "wide": 0.92
+   },
+   "from": {
+    "alpha": 0
+   },
+   "steps": [
+    {
+     "secs": 0.01,
+     "spread": 0.5,
+     "ease": "ticks"
+    },
+    {
+     "end": true,
+     "secs": 0.01,
+     "spread": 0.3,
+     "order": "last",
+     "ease": "ticks",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "letter",
+     "turn": "(rand(floor(t * 8), i) - 0.5) * 5",
+     "y": "(rand(i, floor(t * 8) + 3) - 0.5) * 0.05"
+    }
+   ],
+   "warp": {
+    "x": "f = floor(t * 8) * 3.7; (noise(x * 3.1 + f, y * 3.1) - 0.5) * 0.12 + (noise(x * 9, y * 9 + f) - 0.5) * 0.035",
+    "y": "f = floor(t * 8) * 3.7; (noise(x * 3.1, y * 3.1 + f) - 0.5) * 0.12 + (noise(x * 9 + f, y * 9 + 5) - 0.5) * 0.035"
+   }
+  }
+ },
+ {
+  "key": "breathing",
+  "name": "Breathing",
+  "group": "moving",
+  "secs": 5,
+  "best": 0.3,
+  "say": "The words breathe in and out: wider and heavier, then narrow and light.",
+  "words": {
+   "text": "Breathe\nin and *out*",
+   "face": {
+    "weight": 420,
+    "width": 90,
+    "size": 0.23,
+    "leap": 1,
+    "space": 0.02,
+    "round": 0.6
+   },
+   "ink": {
+    "tones": [
+     "#e9f1ea"
+    ],
+    "shadow": 0
+   },
+   "accent": {
+    "weight": 420,
+    "width": 90
+   },
+   "behind": {
+    "tone": "#2f5d55"
+   },
+   "spot": {
+    "wide": 0.96
+   },
+   "from": {
+    "alpha": 0,
+    "blur": 0.35
+   },
+   "steps": [
+    {
+     "secs": 0.9,
+     "spread": 0.3,
+     "by": "line",
+     "ease": "out"
+    },
+    {
+     "end": true,
+     "secs": 0.6,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0,
+      "blur": 0.3
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "letter",
+     "weight": "b = 0.5 - 0.5 * cos((t - abs(k - 0.5) * 0.35) * 2.3); 440 * ease(b)",
+     "width": "b = 0.5 - 0.5 * cos((t - abs(k - 0.5) * 0.35) * 2.3); 44 * ease(b)"
+    },
+    {
+     "by": "all",
+     "size": "0.94 + 0.08 * ease(0.5 - 0.5 * cos(t * 2.3))"
+    }
+   ]
+  }
+ },
+ {
+  "key": "flythrough",
+  "name": "Flying past",
+  "group": "moving",
+  "secs": 4,
+  "best": 0.45,
+  "say": "One word after the other rushes out of the distance, stands for a moment and flies past you.",
+  "words": {
+   "text": "Open Record Share Done",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "size": 0.42,
+    "space": -0.03
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "tone": "#17130f"
+   },
+   "spot": {
+    "wide": 0.86
+   },
+   "show": "word",
+   "steps": [],
+   "play": [
+    {
+     "by": "all",
+     "z": "l = t + left; a = clamp(t / 0.36); b = clamp((0.2 - left) / 0.2); -34 * (1 - out(a)) + 0.5 * t + 7.2 * into(b)",
+     "blur": "0.35 * into(clamp((0.2 - left) / 0.2)) + 0.12 * (1 - out(t / 0.3))",
+     "alpha": "smoothstep(0, 0.12, t) * smoothstep(0, 0.06, left)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "puzzle",
+  "name": "Seen from the right place",
+  "group": "moving",
+  "secs": 4.5,
+  "best": 0.45,
+  "say": "Pieces hang in the air at all distances, one turn of the view and they are words.",
+  "words": {
+   "text": "It *all*\nfits",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "size": 0.36,
+    "leap": 0.86,
+    "space": -0.02
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "accent": {
+    "tones": [
+     "#e8432e"
+    ]
+   },
+   "behind": {
+    "tone": "#f3eee4"
+   },
+   "spot": {
+    "wide": 0.9
+   },
+   "steps": [],
+   "play": [
+    {
+     "by": "letter",
+     "z": "d = (r - 0.5) * 9; q = 1 - snap((t - 0.1) / 1.25); o = into((0.45 - left) / 0.45); d * max(q, 0) + o * (6 + r * 5)",
+     "x": "d = (r - 0.5) * 9; q = 1 - snap((t - 0.1) / 1.25); 0 - x * d * q / eye",
+     "y": "d = (r - 0.5) * 9; q = 1 - snap((t - 0.1) / 1.25); 0 - y * d * q / eye",
+     "size": "d = (r - 0.5) * 9; q = 1 - snap((t - 0.1) / 1.25); 1 - d * q / eye",
+     "alpha": "smoothstep(0, 0.25, t) * smoothstep(0.02, 0.3, left)"
+    },
+    {
+     "by": "all",
+     "spin": "q = 1 - snap((t - 0.1) / 1.25); 74 * q + 3 * sin(t * 0.9) * (1 - q)",
+     "flip": "q = 1 - snap((t - 0.1) / 1.25); 0 - 26 * q"
+    }
+   ]
+  }
+ },
+ {
+  "key": "dominoes",
+  "name": "Dominoes",
+  "group": "moving",
+  "secs": 4,
+  "best": 0.35,
+  "say": "The letters tip over one after the other and are set up again.",
+  "words": {
+   "text": "One by one",
+   "face": {
+    "weight": 880,
+    "width": 104,
+    "size": 0.24,
+    "space": 0.02
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "tone": "#8fd0c6"
+   },
+   "spot": {
+    "wide": 0.92
+   },
+   "steps": [
+    {
+     "end": true,
+     "secs": 0.2,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "letter",
+     "around": "bottom",
+     "turn": "a = t - 0.75 - i * 0.07; up = out((t - 0.02 - i * 0.03) / 0.35); f = into(clamp(a / 0.26)); s = snap(clamp((t - 1.75 - (n - 1 - i) * 0.05) / 0.45)); 62 * f * (1 - s) + 5 * f * sin(clamp(a - 0.26, 0, 1) * 22) * exp(0 - clamp(a - 0.26, 0, 1) * 9) * (1 - s)",
+     "tall": "out((t - 0.02 - i * 0.03) / 0.35)",
+     "y": "0"
+    }
+   ]
+  }
+ },
+ {
+  "key": "kicked",
+  "name": "Kicked out of line",
+  "group": "moving",
+  "secs": 4,
+  "best": 0.35,
+  "say": "One letter is hit, flies off, and the others are pushed by it.",
+  "words": {
+   "text": "Break *it*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "size": 0.29,
+    "space": -0.02
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "accent": {
+    "tones": [
+     "#f3eee4"
+    ]
+   },
+   "behind": {
+    "tone": "#234a63"
+   },
+   "spot": {
+    "wide": 0.92
+   },
+   "from": {
+    "alpha": 0,
+    "y": 0.4
+   },
+   "steps": [
+    {
+     "secs": 0.35,
+     "spread": 0.15,
+     "ease": "snap"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "letter",
+     "x": "a = t - 1; q = max(a - k * 0.12, 0); hit = step(i, 0.5); if(hit, 0, 0.34 * (1 - k * 0.7) * exp(0 - q * 3.4) * sin(q * 17))",
+     "turn": "a = t - 1; q = max(a - k * 0.12, 0); hit = step(i, 0.5); if(hit, 0 - 360 * snap(clamp(a / 0.95)) - 12 * step(0, a) * exp(0 - max(a, 0) * 3) * sin(a * 14), (r - 0.4) * 46 * exp(0 - q * 3.2) * sin(q * 15))",
+     "y": "a = t - 1; q = max(a - k * 0.12, 0); hit = step(i, 0.5); if(hit, 0 - 4 * 1.05 * clamp(a / 0.95) * (1 - clamp(a / 0.95)), 0 - 0.16 * (1 - k * 0.6) * exp(0 - q * 4) * abs(sin(q * 12)))"
+    }
+   ]
+  }
+ },
+ {
+  "key": "dealt",
+  "name": "Dealt cards",
+  "group": "moving",
+  "secs": 4,
+  "best": 0.2,
+  "say": "Every letter lies on a card, the cards are dealt from a corner.",
+  "words": {
+   "text": "Your turn",
+   "face": {
+    "weight": 880,
+    "width": 100,
+    "size": 0.2,
+    "space": 0.46,
+    "leap": 1.68
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "tone": "#1f5a46"
+   },
+   "spot": {
+    "wide": 0.92
+   },
+   "steps": [],
+   "play": [
+    {
+     "by": "letter",
+     "x": "e = snap((t - 0.05 - i * 0.075) / 0.5); g = snap((0.55 - left + 0.12 - i * 0.02) / 0.45); (pic_w * 0.6 - x) * (1 - e) - (pic_w * 0.6 + x) * g",
+     "y": "e = snap((t - 0.05 - i * 0.075) / 0.5); g = snap((0.55 - left + 0.12 - i * 0.02) / 0.45); (pic_h * 0.62) * (1 - e) - pic_h * 0.6 * g + (r - 0.5) * 0.14",
+     "turn": "e = snap((t - 0.05 - i * 0.075) / 0.5); (1 - e) * 210 + (r - 0.5) * 11"
+    }
+   ],
+   "marks": [
+    {
+     "by": "letter",
+     "tones": [
+      "#fdfaf2",
+      "#e8432e"
+     ],
+     "tone": "mod(word, 2)",
+     "wide": "1.16",
+     "high": "1.52",
+     "round": "0.15",
+     "shadow": 0.7,
+     "alpha": "1"
+    }
+   ]
+  }
+ },
+ {
+  "key": "acts-out",
+  "name": "Words do what they say",
+  "group": "moving",
+  "secs": 5,
+  "best": 0.5,
+  "say": "Grow, shrink, jump, fall, shake, turn, fast, slow: each of these words does what it says.",
+  "words": {
+   "text": "Grow fast\njump then *fall*",
+   "face": {
+    "weight": 800,
+    "width": 108,
+    "size": 0.22,
+    "leap": 1.3,
+    "space": -0.02
+   },
+   "accent": {
+    "weight": 800,
+    "width": 108
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "tone": "#f7c59f"
+   },
+   "spot": {
+    "wide": 0.92
+   },
+   "from": {
+    "alpha": 0
+   },
+   "steps": [
+    {
+     "secs": 0.3,
+     "spread": 0.5,
+     "by": "word",
+     "ease": "out"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "word",
+     "who": [
+      "grow",
+      "bigger",
+      "more",
+      "rise",
+      "big"
+     ],
+     "around": "bottom",
+     "size": "0.55 + 0.72 * spring((t - 0.7 - i * 0.12) / 0.6)",
+     "room": "0.6 + 0.67 * spring((t - 0.7 - i * 0.12) / 0.6)"
+    },
+    {
+     "by": "word",
+     "who": [
+      "small",
+      "smaller",
+      "less",
+      "shrink",
+      "tiny"
+     ],
+     "size": "1.1 - 0.5 * snap((t - 0.8) / 0.6)",
+     "room": "1.05 - 0.4 * snap((t - 0.8) / 0.6)"
+    },
+    {
+     "by": "word",
+     "who": [
+      "jump",
+      "up",
+      "fly",
+      "lift"
+     ],
+     "y": "a = fract(max(t - 1.2, 0) / 0.95); on = step(1.2, t) * step(t, 3.1); 0 - on * 2.1 * a * (1 - a) * 0.9",
+     "tall": "a = fract(max(t - 1.2, 0) / 0.95); on = step(1.2, t) * step(t, 3.1); 1 + on * (0.12 * sin(a * pi) - 0.2 * pulse(a, 0, 0.1) - 0.2 * pulse(a, 1, 0.1))",
+     "around": "bottom"
+    },
+    {
+     "by": "letter",
+     "who": [
+      "fall",
+      "down",
+      "drop",
+      "falling"
+     ],
+     "y": "a = max(t - 1.7 - j * 0.1, 0); min(a * a * 5, 0.95 + 0.12 * j) ",
+     "turn": "a = max(t - 1.7 - j * 0.1, 0); (r - 0.5) * 60 * min(a * a * 5, 1)"
+    },
+    {
+     "by": "letter",
+     "who": [
+      "shake",
+      "now",
+      "loud",
+      "alarm",
+      "stop"
+     ],
+     "x": "(rand(floor(t * 22), i) - 0.5) * 0.09 * step(0.8, t) * step(t, 2.4)",
+     "turn": "(rand(i, floor(t * 22)) - 0.5) * 7 * step(0.8, t) * step(t, 2.4)"
+    },
+    {
+     "by": "word",
+     "who": [
+      "fast",
+      "quick",
+      "quickly",
+      "speed",
+      "faster"
+     ],
+     "x": "a = clamp((t - 0.5) / 0.4); 2.4 * (1 - out(a))",
+     "slant": "10 * (1 - snap((t - 0.9) / 0.5)) + 6",
+     "wide": "1 + 0.5 * (1 - out((t - 0.5) / 0.45))"
+    },
+    {
+     "by": "letter",
+     "who": [
+      "slow",
+      "slowly",
+      "calm",
+      "later"
+     ],
+     "y": "0.09 * sin(t * 1.5 - i * 0.5)"
+    },
+    {
+     "by": "word",
+     "who": [
+      "turn",
+      "spin",
+      "again",
+      "round"
+     ],
+     "turn": "360 * snap((t - 0.9) / 0.9)"
+    },
+    {
+     "by": "letter",
+     "who": [
+      "wave",
+      "sound",
+      "music",
+      "sea",
+      "water"
+     ],
+     "y": "0.16 * sin(t * 4 - j * 0.8)"
+    },
+    {
+     "by": "word",
+     "who": [
+      "open",
+      "wide",
+      "space",
+      "room"
+     ],
+     "apart": "0.14 * spring((t - 0.8) / 0.7)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "swells-through",
+  "name": "A swell runs through",
+  "group": "moving",
+  "secs": 4.5,
+  "best": 0.35,
+  "say": "A bulge travels along the line, letters grow as it passes and make room for it.",
+  "words": {
+   "text": "Everything moves",
+   "face": {
+    "weight": 420,
+    "width": 88,
+    "size": 0.19,
+    "space": 0
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "tone": "#20415c"
+   },
+   "spot": {
+    "wide": 0.96
+   },
+   "from": {
+    "alpha": 0,
+    "y": 0.5
+   },
+   "steps": [
+    {
+     "secs": 0.4,
+     "spread": 0.35,
+     "ease": "snap"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "letter",
+     "around": "bottom",
+     "size": "a = fract((t - 0.4) * 0.42) * 1.6 - 0.3; 1 + 0.85 * exp(0 - pow((k - a) * 5.5, 2)) * step(0.4, t)",
+     "room": "a = fract((t - 0.4) * 0.42) * 1.6 - 0.3; 1 + 0.62 * exp(0 - pow((k - a) * 5.5, 2)) * step(0.4, t)",
+     "weight": "a = fract((t - 0.4) * 0.42) * 1.6 - 0.3; 500 * exp(0 - pow((k - a) * 5.5, 2)) * step(0.4, t)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "full-speed",
+  "name": "Full speed",
+  "group": "moving",
+  "secs": 3.5,
+  "best": 0.1,
+  "say": "The words shoot in leaning forward, brake hard and spring upright.",
+  "words": {
+   "text": "No *waiting*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "size": 0.25,
+    "space": -0.03
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "accent": {
+    "tones": [
+     "#17130f"
+    ]
+   },
+   "behind": {
+    "tone": "#f0b429"
+   },
+   "spot": {
+    "wide": 0.94
+   },
+   "trail": 0.7,
+   "steps": [],
+   "play": [
+    {
+     "by": "word",
+     "around": "bottom",
+     "x": "a = (t - 0.04 - i * 0.1) / 0.42; o = (0.36 - left - (n - 1 - i) * 0.05) / 0.3; 0 - (pic_w * 1.1) * (1 - out(a)) + pic_w * 1.15 * into(o)",
+     "slant": "a = t - 0.04 - i * 0.1; 10 * (1 - smoothstep(0.2, 0.42, a)) - 10 * exp(0 - max(a - 0.36, 0) * 7) * sin(max(a - 0.36, 0) * 16) + 10 * smoothstep(0.42, 0.3, left)",
+     "wide": "a = (t - 0.04 - i * 0.1) / 0.42; 1 + 0.45 * (1 - out(a))"
+    }
+   ]
+  }
+ },
+ {
+  "key": "flowing",
+  "name": "One word flows into the next",
+  "group": "moving",
+  "secs": 4.5,
+  "best": 0.39,
+  "say": "The letters melt like liquid and come together again as the next word.",
+  "words": {
+   "text": "Idea Draft Film",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "size": 0.4,
+    "round": 1,
+    "space": 0
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0,
+    "finish": [
+     {
+      "look": "liquid",
+      "much": 0.85,
+      "when": "turns"
+     },
+     {
+      "look": "liquid",
+      "much": 0.8,
+      "when": "ends"
+     }
+    ]
+   },
+   "behind": {
+    "tone": "#f2a08a"
+   },
+   "spot": {
+    "wide": 0.9
+   },
+   "show": "word",
+   "from": {
+    "size": 0.45,
+    "y": 0.12
+   },
+   "steps": [
+    {
+     "secs": 0.42,
+     "spread": 0.1,
+     "order": "middle",
+     "ease": "snap"
+    },
+    {
+     "end": true,
+     "secs": 0.32,
+     "spread": 0.08,
+     "order": "edges",
+     "ease": "in",
+     "to": {
+      "size": 0.45,
+      "y": 0.12
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "letter",
+     "alpha": "step(0.03, t) * step(0.03, left)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "stamped",
+  "name": "Stamped",
+  "group": "moving",
+  "secs": 3.5,
+  "best": 0.5,
+  "say": "A stamp comes down hard and leaves its mark, a little crooked and not quite even.",
+  "words": {
+   "text": "Approved",
+   "face": {
+    "weight": 900,
+    "width": 92,
+    "size": 0.2,
+    "space": 0.03,
+    "case": "upper"
+   },
+   "ink": {
+    "tones": [
+     "#b3261e"
+    ],
+    "shadow": 0,
+    "stuff": {
+     "look": "rough-ink"
+    }
+   },
+   "spot": {
+    "wide": 0.8,
+    "turn": -8
+   },
+   "behind": {
+    "tone": "#f1e9da"
+   },
+   "from": {
+    "alpha": 0,
+    "size": 1.9,
+    "blur": 0.3
+   },
+   "steps": [
+    {
+     "at": 0.18,
+     "secs": 0.13,
+     "spread": 0,
+     "by": "all",
+     "ease": "in"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "all",
+     "x": "a = t - 0.31; step(0, a) * 0.05 * sin(a * 80) * exp(0 - a * 16)",
+     "y": "a = t - 0.31; step(0, a) * 0.05 * sin(a * 95) * exp(0 - a * 16)"
+    }
+   ],
+   "marks": [
+    {
+     "tones": [
+      "#b3261e"
+     ],
+     "wide": "w + 0.75",
+     "high": "h + 0.74",
+     "rim": "0.075",
+     "round": "0.2"
+    },
+    {
+     "tones": [
+      "#b3261e"
+     ],
+     "wide": "w + 0.52",
+     "high": "h + 0.51",
+     "rim": "0.025",
+     "round": "0.12"
+    }
+   ]
+  }
+ },
+ {
+  "key": "dragged",
+  "name": "Dragged in by the pointer",
+  "group": "screen",
+  "secs": 4,
+  "best": 0.2,
+  "say": "The pointer drags the words into the picture, lets go and leaves.",
+  "words": {
+   "text": "Drop it *here*",
+   "face": {
+    "weight": 800,
+    "width": 110,
+    "size": 0.21,
+    "space": -0.02
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "dark": 0.55,
+    "soft": 0.35
+   },
+   "spot": {
+    "wide": 0.92
+   },
+   "steps": [
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "all",
+     "x": "e = ease((t - 0.05) / 0.95); (pic_w * 0.85) * (1 - e)",
+     "y": "e = ease((t - 0.05) / 0.95); (pic_h * 0.5) * (1 - e) - 0.5 * sin(e * pi)",
+     "turn": "v = pulse(t, 0.5, 0.5); 0 - 7 * v",
+     "size": "1 + 0.05 * smoothstep(1.05, 0.85, t) - 0.03 * pulse(t, 1.12, 0.12)"
+    }
+   ],
+   "marks": [
+    {
+     "tones": [
+      "#8fb8ff"
+     ],
+     "wide": "w + 0.45",
+     "high": "h + 0.3",
+     "round": "0.12",
+     "rim": "0.02",
+     "alpha": "0.9 * smoothstep(1.2, 1, t)"
+    },
+    {
+     "shape": "hand",
+     "tones": [
+      "#17130f",
+      "#ffffff"
+     ],
+     "front": true,
+     "x": "w * 0.32 + 2.6 * into((t - 1.25) / 0.75)",
+     "y": "0.3 + 2.8 * into((t - 1.25) / 0.75)",
+     "high": "0.7 + 0.1 * smoothstep(1, 1.12, t)",
+     "alpha": "smoothstep(2.1, 1.85, t)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "points-at-it",
+  "name": "Points at the pointer",
+  "group": "screen",
+  "secs": 5,
+  "best": 0.48,
+  "say": "A line runs from the words to the pointer and follows it wherever it goes.",
+  "words": {
+   "text": "Right here",
+   "face": {
+    "weight": 700,
+    "width": 106,
+    "size": 0.09,
+    "space": -0.01
+   },
+   "ink": {
+    "tones": [
+     "#fff8ee"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "at": [
+     0.76,
+     0.2
+    ],
+    "wide": 0.37
+   },
+   "from": {
+    "alpha": 0
+   },
+   "steps": [
+    {
+     "at": 0.15,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "out"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "all",
+     "size": "0.85 + 0.15 * spring((t - 0.1) / 0.45)"
+    }
+   ],
+   "marks": [
+    {
+     "shape": "line",
+     "tones": [
+      "#e8432e"
+     ],
+     "x": "mx / 2",
+     "y": "my / 2",
+     "wide": "max(length(mx, my) - 0.62, 0)",
+     "turn": "atan(my, mx) * 180 / pi",
+     "rim": "0.065",
+     "part": "snap((t - 0.35) / 0.45)",
+     "alpha": "smoothstep(0, 0.3, left) * smoothstep(1.2, 2.2, length(mx, my))"
+    },
+    {
+     "shape": "ring",
+     "tones": [
+      "#e8432e"
+     ],
+     "x": "mx",
+     "y": "my",
+     "wide": "1.24 * spring((t - 0.6) / 0.45)",
+     "high": "1.24 * spring((t - 0.6) / 0.45)",
+     "rim": "0.065",
+     "alpha": "step(0.6, t) * smoothstep(0, 0.3, left)"
+    },
+    {
+     "tones": [
+      "#e8432e"
+     ],
+     "wide": "w + 0.9",
+     "high": "h + 0.84",
+     "round": "0.3",
+     "shadow": 0.7
+    }
+   ]
+  }
+ },
+ {
+  "key": "magnet",
+  "name": "Pushed by the pointer",
+  "group": "screen",
+  "secs": 5,
+  "best": 0.3,
+  "say": "The letters shy away from the pointer and come back when it has passed.",
+  "words": {
+   "text": "Do not touch",
+   "face": {
+    "weight": 860,
+    "width": 110,
+    "size": 0.2,
+    "space": -0.01
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "dark": 0.62,
+    "soft": 0.35
+   },
+   "spot": {
+    "wide": 0.92
+   },
+   "from": {
+    "alpha": 0,
+    "size": 0.6
+   },
+   "steps": [
+    {
+     "secs": 0.4,
+     "spread": 0.25,
+     "order": "middle",
+     "ease": "over"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "play": [
+    {
+     "by": "letter",
+     "x": "d = length(mx, my); 0 - mx / max(d, 0.2) * 0.42 * exp(0 - d * d * 0.2)",
+     "y": "d = length(mx, my); 0 - my / max(d, 0.35) * 0.85 * exp(0 - d * d * 0.24)",
+     "turn": "d = length(mx, my); 0 - clamp(mx * 2, 0 - 1, 1) * 20 * exp(0 - d * d * 0.24)",
+     "size": "d = length(mx, my); 1 - 0.18 * exp(0 - d * d * 0.24)"
+    }
+   ]
+  }
+ },
+ {
+  "key": "rubber",
+  "name": "Pulled like rubber",
+  "group": "screen",
+  "secs": 5,
+  "best": 0.12,
+  "say": "The pointer grabs the letters and stretches them towards it.",
+  "words": {
+   "text": "Stretch",
+   "face": {
+    "weight": 900,
+    "width": 116,
+    "size": 0.34,
+    "round": 0.8,
+    "space": -0.01
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "behind": {
+    "tone": "#f3a29a"
+   },
+   "spot": {
+    "wide": 0.92
+   },
+   "from": {
+    "alpha": 0,
+    "tall": 0
+   },
+   "steps": [
+    {
+     "secs": 0.45,
+     "spread": 0.2,
+     "ease": "over",
+     "around": "bottom"
+    },
+    {
+     "end": true,
+     "secs": 0.3,
+     "spread": 0,
+     "by": "all",
+     "ease": "in",
+     "to": {
+      "alpha": 0
+     }
+    }
+   ],
+   "warp": {
+    "x": "dx = x - mx; dy = y - my; d = length(dx, dy); far = smoothstep(2.6, 0.5, length(mx, my) - 1.2); 0.72 * far * dx * exp(0 - d * d * 1.1)",
+    "y": "dx = x - mx; dy = y - my; d = length(dx, dy); far = smoothstep(2.6, 0.5, length(mx, my) - 1.2); 0.72 * far * dy * exp(0 - d * d * 1.1)"
+   }
+  }
+ }
+]

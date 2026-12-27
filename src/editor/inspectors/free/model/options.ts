@@ -9,6 +9,7 @@ import type {
   Over,
   Path,
   Plate,
+  Shape,
   Show,
   Side,
   WaveShape,
@@ -77,6 +78,7 @@ export const WHENS = list<When>({
   leaving: "While it leaves",
   ends: "At both ends",
   bursts: "Now and then",
+  turns: "While one gives way to the next",
 });
 
 export const BYS = list<By>({ letter: "Letter", word: "Word", line: "Line", all: "All" });
@@ -130,6 +132,19 @@ export const WHATS = list<What>({
   weight: "Letter weight",
   width: "Letter width",
   apart: "Apart",
+  room: "Room it takes",
+});
+export const MARKS = list<Shape>({
+  box: "Box",
+  ring: "Ring",
+  line: "Line",
+  corners: "Corners of a frame",
+  arrow: "Arrow",
+  tick: "Tick",
+  cross: "Cross",
+  wave: "Wavy line",
+  scribble: "Loop by hand",
+  hand: "Mouse pointer",
 });
 
 type Group = Extract<Who, string>;
@@ -142,10 +157,11 @@ const GROUPS = list<Group>({
 });
 const OWN = "own";
 
-// Words can be named by their number too. Such a choice is kept and shown, but only the AI can make it.
+// Words can be named by their number or by what they say too. Such a choice is kept and shown, but only the AI can make it.
 export function whoOptions(who: Who): { value: string; options: Option<string>[] } {
   if (typeof who === "string") return { value: who, options: GROUPS };
-  const label = who.length === 1 ? `Word ${who[0] + 1}` : `Words ${who.map((n) => n + 1).join(", ")}`;
+  const names = who.map((n) => (typeof n === "number" ? n + 1 : `"${n}"`));
+  const label = `${who.length === 1 ? "Word" : "Words"} ${names.join(", ")}`;
   return { value: OWN, options: [{ value: OWN, label }, ...GROUPS] };
 }
 export const whoOf = (value: string, now: Who): Who => (value === OWN ? now : (value as Group));

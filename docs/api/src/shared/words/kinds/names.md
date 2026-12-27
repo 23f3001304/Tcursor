@@ -73,7 +73,7 @@ export type Ease = "smooth" | "even" | "in" | "out" | "snap" | "over" | "spring"
 ## Who
 
 ```ts
-export type Who = "all" | "accent" | "rest" | "odd" | "even" | number[];
+export type Who = "all" | "accent" | "rest" | "odd" | "even" | number[] | string[];
 ```
 
 A group, or the numbers of the words, counted from 0.
@@ -95,7 +95,7 @@ export type WaveShape = "sway" | "beat" | "hop" | "shake" | "drift" | "round";
 ## When
 
 ```ts
-export type When = "always" | "coming" | "leaving" | "ends" | "bursts";
+export type When = "always" | "coming" | "leaving" | "ends" | "bursts" | "turns";
 ```
 
 ## Kind
@@ -118,6 +118,24 @@ export type Kind =
 
 The finishes.
 
+## Shape
+
+```ts
+export type Shape =
+  | "box"
+  | "ring"
+  | "line"
+  | "corners"
+  | "cross"
+  | "tick"
+  | "arrow"
+  | "wave"
+  | "scribble"
+  | "hand";
+```
+
+What can be drawn with the words.
+
 ## What
 
 ```ts
@@ -137,7 +155,8 @@ export type What =
   | "bold"
   | "weight"
   | "width"
-  | "apart";
+  | "apart"
+  | "room";
 ```
 
 What a loop or a formula can move.

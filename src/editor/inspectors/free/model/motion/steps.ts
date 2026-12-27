@@ -76,6 +76,7 @@ const WHAT_SAID: Record<Wave["what"], string> = {
   weight: "in weight",
   width: "in width",
   apart: "apart and together",
+  room: "in the room it takes",
 };
 const ROUND_SAID: Partial<Record<Wave["what"], string>> = {
   turn: "Keeps turning",

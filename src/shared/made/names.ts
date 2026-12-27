@@ -46,6 +46,9 @@ const PICTURE: NameGroup = {
     ["aw", "how wide your box is"],
     ["ah", "how high your box is"],
     ["em", "how high a letter of the words is"],
+    ["win_x", "the middle of the window, across"],
+    ["win_y", "the middle of the window, down"],
+    ["text_light", "how bright the text is set, 1 as usual"],
   ],
 };
 const SEEN: NameGroup = {
@@ -90,6 +93,7 @@ const ON_SHEET: NameGroup = {
     ["y", "where the point is, down"],
     ["z", "where the point is, towards you"],
     ["face", "1 on its front, -1 on its back"],
+    ["win_edge", "how far from the edge of the window"],
   ],
 };
 
@@ -119,4 +123,8 @@ export const LOOKING: readonly string[] = [
   "lum(x, y)",
   "word(x, y)",
   "next(x, y)",
+  "ink_edge(x, y, far)",
+  "ink_soft(x, y, wide)",
+  "ink_most(x, y, ax, ay)",
+  "ink_mean(x, y, ax, ay)",
 ];

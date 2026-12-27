@@ -4,7 +4,7 @@ use crate::export::looks::core::formula::{help, known};
 use crate::export::looks::ink::free::draw::tint::tones;
 use crate::export::looks::ink::pen::paint::Rgb;
 
-const PLACE: &str = "m.x, m.y, m.u, m.v, m.t, m.left, m.len, m.p";
+const PLACE: &str = "m.x, m.y, m.u, m.v, m.t, m.left, m.len, m.p, m.mx, m.my, m.cx, m.cy, m.click";
 
 fn colour(c: Rgb) -> String {
     format!("vec3f({:?}, {:?}, {:?})", c[0], c[1], c[2])

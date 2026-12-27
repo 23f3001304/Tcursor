@@ -1,6 +1,7 @@
 pub mod commands;
 pub mod finish;
 pub mod ink;
+pub mod marks;
 pub mod motion;
 pub mod own;
 pub(super) mod patch;
@@ -13,6 +14,7 @@ pub(crate) use patch::{lay, unknown};
 
 use finish::Finish;
 use ink::{Accent, Back, Face, Ink};
+use marks::Mark;
 use motion::{Pose, Step, Wave};
 use own::{Air, Echo, Play, Warp};
 use place::{Behind, Show, Spot};
@@ -25,7 +27,8 @@ pub const MAX_CHARS: usize = 300;
 pub const MAX_STEPS: usize = 12;
 pub const MAX_WAVES: usize = 6;
 pub const MAX_FINISHES: usize = 4;
-pub const MAX_PLAYS: usize = 4;
+pub const MAX_PLAYS: usize = 12;
+pub const MAX_MARKS: usize = 8;
 pub const MAX_ECHOES: u32 = 8;
 
 pub(crate) fn usual<T: Default + PartialEq>(v: &T) -> bool {
@@ -60,6 +63,9 @@ pub struct Words {
     // Movement, bending and what is in the air, all written as formulas.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub play: Vec<Play>,
+    // What is drawn with the words: bubbles, carets, frames.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub marks: Vec<Mark>,
     #[serde(skip_serializing_if = "usual")]
     pub warp: Warp,
     #[serde(skip_serializing_if = "usual")]

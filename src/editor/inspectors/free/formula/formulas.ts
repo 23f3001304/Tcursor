@@ -1,6 +1,22 @@
-import { OF_AIR, OF_PLAY, OF_STUFF, OF_WARP, type Said } from "../../../../shared/words/kinds/formula";
-import type { Air, Play, PlayPart, Stuff, WholeWords, WordsChange } from "../../../../shared/words/types";
-import { PLAY } from "../../../../shared/words/words";
+import {
+  OF_AIR,
+  OF_MARK,
+  OF_PLAY,
+  OF_STUFF,
+  OF_WARP,
+  type Said,
+} from "../../../../shared/words/kinds/formula";
+import type {
+  Air,
+  Mark,
+  MarkPart,
+  Play,
+  PlayPart,
+  Stuff,
+  WholeWords,
+  WordsChange,
+} from "../../../../shared/words/types";
+import { MARK, PLAY } from "../../../../shared/words/words";
 
 // One place in a text that takes a formula of the person's own.
 export interface Slot {
@@ -86,9 +102,36 @@ const PLAY_PARTS: readonly [PlayPart, string, string][] = [
   ["apart", "Apart", "In letter heights for every letter."],
   ["dust", "Dust", "0 is whole, 1 is gone in grains."],
   ["wrong", "Wrong letters", "0 is right, 1 is wrong."],
+  ["room", "Room it takes", "1 is its own place, 0 closes the line up around it."],
 ];
 export const playSlots = (at: number): Slot[] =>
   PLAY_PARTS.map(([part, label, says]) => playSlot(at, part, label, says));
+
+const MARK_PARTS: readonly [MarkPart, string, string][] = [
+  ["x", "Across", "From the middle of its part, in letter heights."],
+  ["y", "Down", "From the middle of its part, in letter heights."],
+  ["wide", "Width", "In letter heights. Empty: as wide as its part."],
+  ["high", "Height", "In letter heights. Empty: as high as its part."],
+  ["turn", "Turned", "In degrees, like a wheel."],
+  ["round", "Round corners", "In letter heights."],
+  ["rim", "Line", "How thick its line is, in letter heights. A box or a ring without one is filled."],
+  ["part", "How much is drawn", "0 is nothing yet, 1 the whole line."],
+  ["alpha", "Visible", "1 is there, 0 is gone. Empty: as much as its letters."],
+  ["tone", "Colour", "Where in its colours it lies: 0 is the first, 1 the last."],
+];
+const markSlot = (at: number, part: MarkPart, label: string, says: string): Slot => ({
+  key: `mark-${part}`,
+  label,
+  says,
+  names: OF_MARK,
+  now: (w) => w.marks[at]?.[part] ?? "",
+  put: (w, formula) => {
+    const all: Mark[] = w.marks.length ? w.marks : [MARK];
+    return { marks: all.map((m, i) => (i === at ? { ...m, [part]: formula } : m)) };
+  },
+});
+export const markSlots = (at: number): Slot[] =>
+  MARK_PARTS.map(([part, label, says]) => markSlot(at, part, label, says));
 
 const REASON = /makes no sense:\s*/;
 

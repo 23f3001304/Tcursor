@@ -7,6 +7,7 @@ import { Btn, Item } from "../../../controls/Controls";
 import type { Stills } from "../../../panels/effects/gallery/stills";
 import { addStep, addWave, canAdd, partsOf, type Part } from "../model/motion/steps";
 import { STRENGTHS, strengthOf, withStrength } from "../model/motion/strength";
+import { MarksFold } from "../motion/marks/MarksFold";
 import { PlayFold } from "../motion/PlayFold";
 import { StepCard } from "../motion/StepCard";
 import { WaveCard } from "../motion/WaveCard";
@@ -24,6 +25,7 @@ const NOTHING: WordsChange = {
   steps: null,
   waves: null,
   play: null,
+  marks: null,
   warp: null,
   air: null,
   finish: null,
@@ -149,6 +151,7 @@ export function MotionTab({
             {more("leave", "Add a step")}
           </Item>
           <Item>
+            <MarksFold {...p} />
             <PlayFold {...p} />
           </Item>
         </>

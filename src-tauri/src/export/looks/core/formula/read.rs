@@ -68,7 +68,7 @@ impl Reader {
     fn call(&mut self, f: Fun, all: Vec<Node>) -> Made {
         // Chance that is smooth takes far more work than a sum.
         self.parts += match f {
-            Fun::Fbm => 12,
+            Fun::Fbm | Fun::InkEdge | Fun::InkSoft | Fun::InkMost | Fun::InkMean => 12,
             Fun::Cells | Fun::Cell => 9,
             Fun::Noise => 3,
             _ => 1,

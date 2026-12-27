@@ -136,6 +136,11 @@ fn the_effects_are_told_by_group_with_every_setting() {
     assert!(depth.contains("lift: ") && depth.contains("needs box"));
     assert!(depth.contains("  shine: a number from 0 to 1"));
     assert!(!depth.contains("confetti"));
+    assert!(all.contains("interface: messages, prompt"));
+    assert!(all.contains("material: as made thermal"));
+    let screen = ask(&mut w, "list_looks", json!({"group": "screen"})).text;
+    assert!(screen.contains("\"words\": {\"like\": key}") && screen.contains("dragged: "));
+    assert!(screen.contains("\"made\": {\"like\": key}") && screen.contains("scanned: "));
     let wrong = ask(&mut w, "list_looks", json!({"group": "point"}));
     assert!(wrong.error && wrong.text.contains("point-out"));
 }

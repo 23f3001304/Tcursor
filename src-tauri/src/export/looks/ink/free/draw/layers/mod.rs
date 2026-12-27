@@ -68,14 +68,12 @@ impl<'a> Brush<'a> {
             on[1] = on[1].min(b.mid[1] - b.size * TALL);
             on[3] = on[3].max(b.mid[1] + b.size * TALL);
         }
-        let from = it.score.come * 0.25;
-        let long = (it.score.go - from).clamp(0.05, 1.9);
         Brush {
             it,
             tones: own,
             accent,
             words,
-            count: 1.0 - (1.0 - ((it.t - from) / long).clamp(0.0, 1.0)).powi(3),
+            count: it.counted(),
         }
     }
 

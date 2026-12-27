@@ -1,0 +1,1329 @@
+[
+ {
+  "key": "lantern",
+  "name": "Words as a lamp",
+  "group": "lit",
+  "secs": 4.5,
+  "best": 0.45,
+  "say": "The picture goes dark and the words themselves light it up.",
+  "words": {
+   "text": "Lights *on*",
+   "face": {
+    "weight": 700,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.26
+   },
+   "ink": {
+    "tones": [
+     "#fff1d6"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 0.8,
+   "go": 0.5,
+   "ease": "even",
+   "knobs": [
+    {
+     "key": "dark",
+     "name": "How dark",
+     "from": 0,
+     "to": 1,
+     "at": 0.86
+    },
+    {
+     "key": "reach",
+     "name": "How far the light goes",
+     "from": 0.5,
+     "to": 4,
+     "at": 2
+    },
+    {
+     "key": "bright1",
+     "name": "Light",
+     "from": 0,
+     "to": 2,
+     "at": 1
+    },
+    {
+     "key": "flick",
+     "name": "Flickers on",
+     "from": 0,
+     "to": 1,
+     "at": 0.7
+    }
+   ],
+   "tones": [
+    "#ffcf8a",
+    "#ffe9c4"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "with": "fl = step(0.999, p) + (1 - step(0.999, p)) * p * mix(1, step(0.35, rand(floor(t * 16), 3)), flick * step(p, 0.92)); l1 = ink_soft(x, y, em * reach * 1.5) * 1.6 + ink_soft(x, y, em * reach * 0.6) * 0.9 + ink_soft(x, y, em * 0.3) * 0.35; g1 = l1 * bright1 * fl * 1.25; d1 = 1 - dark * smoothstep(0, 0.5, p)",
+      "red": "red * (d1 + g1 * 1.15)",
+      "green": "green * (d1 + g1 * 0.9)",
+      "blue": "blue * (d1 * 1.08 + g1 * 0.62)",
+      "tone": "0",
+      "glow": "g1 * 0.16",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "with": "fl = step(0.999, p) + (1 - step(0.999, p)) * p * mix(1, step(0.35, rand(floor(t * 16), 3)), flick * step(p, 0.92))",
+      "tone": "1",
+      "gain": "1",
+      "show": "word(x, y) * mix(0.12, 1, fl) * smoothstep(0, 0.1, p)"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "passing-light",
+  "name": "Passing light",
+  "group": "lit",
+  "secs": 4.5,
+  "best": 0.35,
+  "say": "A light drives past behind the words and throws their long shadows across the wall.",
+  "words": {
+   "text": "Late *shift*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.27
+   },
+   "ink": {
+    "tones": [
+     "#14110f"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 0.8,
+   "go": 0.7,
+   "ease": "smooth",
+   "knobs": [
+    {
+     "key": "speed",
+     "name": "Speed",
+     "from": 0.1,
+     "to": 1,
+     "at": 0.36
+    },
+    {
+     "key": "long1",
+     "name": "Length of the shadows",
+     "from": 0.2,
+     "to": 2,
+     "at": 1
+    },
+    {
+     "key": "soft1",
+     "name": "Haze",
+     "from": 0,
+     "to": 1,
+     "at": 0.5
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#1b1512",
+    "#e79a54",
+    "#ffe3b3"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "with": "lx1 = ax + mix(-1.15, 1.15, fract(k * (0.6 + speed) + 0.12)) * w * 0.7; ly1 = ay - em * 0.5 + sin(t * 0.7) * em * 0.2; d1 = length((x - lx1) * 0.8, y - ly1) / em; far = 1 - long1 * 0.62; sh = ink_mean(x, y, mix(lx1, x, clamp(far) * 0.6), mix(ly1, y, clamp(far) * 0.6)); sh2 = ink_most(x, y, x + (lx1 - x) * 0.16 * long1, y + (ly1 - y) * 0.16 * long1); lit1 = exp(-d1 * 0.62) * 1.25 + exp(-d1 * 3.2) * 0.6 * soft1; open1 = (1 - clamp(sh * 3.4) * 0.7) * (1 - sh2 * 0.3); g1 = clamp((lit1 + 0.22) * open1 * p + 0.03)",
+      "tone": "clamp(g1 * 1.05)",
+      "paint": "max(ground, clamp(g1 * 1.4)) * smoothstep(0, 0.3, p)",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "with": "lx1 = ax + mix(-1.15, 1.15, fract(k * (0.6 + speed) + 0.12)) * w * 0.7; ly1 = ay - em * 0.5 + sin(t * 0.7) * em * 0.2; dx1 = lx1 - x; dy1 = ly1 - y; dd = max(length(dx1, dy1), 0.001); st = em * 0.022; rim1 = clamp(word(x, y) - word(x + dx1 / dd * st, y + dy1 / dd * st)) * exp(-dd / em * 0.6)",
+      "tone": "1",
+      "paint": "clamp(rim1 * 1.5) * p",
+      "show": "word(x, y) * smoothstep(0, 0.3, p)"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "only-shadow",
+  "name": "Only their shadow",
+  "group": "lit",
+  "secs": 4,
+  "best": 0.45,
+  "say": "White letters on white: only the light from the side shows them.",
+  "words": {
+   "text": "Pure\n*calm*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.3
+   },
+   "ink": {
+    "tones": [
+     "#efeae1"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 1,
+   "go": 0.6,
+   "ease": "smooth",
+   "knobs": [
+    {
+     "key": "angle",
+     "name": "Light from",
+     "from": -180,
+     "to": 180,
+     "at": -140
+    },
+    {
+     "key": "long1",
+     "name": "Length of the shadow",
+     "from": 0.05,
+     "to": 1.2,
+     "at": 0.42
+    },
+    {
+     "key": "dark",
+     "name": "How dark",
+     "from": 0,
+     "to": 1,
+     "at": 0.62
+    },
+    {
+     "key": "turn1",
+     "name": "Light wanders",
+     "from": 0,
+     "to": 1,
+     "at": 0.35
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#efeae1",
+    "#a89c8c",
+    "#ffffff"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "0",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "with": "g = (angle + turn1 * 50 * (k - 0.5) + (1 - p) * 60) * pi / 180; ll = long1 * em * p; cx1 = cos(g) * ll; cy1 = sin(g) * ll; m1 = ink_most(x, y, x + cx1, y + cy1); m2 = ink_mean(x, y, x + cx1 * 1.4, y + cy1 * 1.4); n1 = ink_soft(x + cx1 * 0.1, y + cy1 * 0.1, em * 0.07); s1 = clamp(m1 * 0.35 + m2 * 0.75 + n1 * 0.3) * dark * p",
+      "tone": "0.5",
+      "paint": "s1",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "tone": "rim1 + (1 - rim1) * low1 * 0.12",
+      "with": "g = (angle + turn1 * 50 * (k - 0.5) + (1 - p) * 60) * pi / 180; st = em * 0.014; rim1 = clamp(word(x, y) - word(x + cos(g) * st, y + sin(g) * st)); low1 = clamp(word(x, y) - word(x - cos(g) * st, y - sin(g) * st))",
+      "paint": "1",
+      "show": "word(x, y) * smoothstep(0, 0.35, p)"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "signboard",
+  "name": "Sign starts up",
+  "group": "lit",
+  "secs": 4,
+  "best": 0.45,
+  "say": "Glass tubes flicker, hum and then burn steadily.",
+  "words": {
+   "text": "Open *late*",
+   "face": {
+    "weight": 500,
+    "width": 100,
+    "space": 0.02,
+    "leap": 0.9,
+    "size": 0.27,
+    "round": 1
+   },
+   "ink": {
+    "tones": [
+     "#ff7a4d"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   },
+   "accent": {
+    "tones": [
+     "#ffd36b"
+    ],
+    "weight": 500,
+    "width": 100
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 1.1,
+   "go": 0.4,
+   "ease": "even",
+   "knobs": [
+    {
+     "key": "tube",
+     "name": "Thickness",
+     "from": 0.02,
+     "to": 0.09,
+     "at": 0.044
+    },
+    {
+     "key": "glow1",
+     "name": "Glow",
+     "from": 0,
+     "to": 1.5,
+     "at": 0.8
+    },
+    {
+     "key": "flick",
+     "name": "Flicker",
+     "from": 0,
+     "to": 1,
+     "at": 0.8
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#14100f",
+    "#241a17",
+    "#fff4e2"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "with": "b1 = fract(y / em * 3.2); b2 = fract(x / em * 1.5 + 0.5 * mod(floor(y / em * 3.2), 2)); wall1 = smoothstep(0, 0.05, b1) * smoothstep(1, 0.95, b1) * smoothstep(0, 0.025, b2) * smoothstep(1, 0.975, b2)",
+      "tone": "wall1 * 0.45 * (0.6 + 0.6 * noise(floor(x / em * 1.5 + 0.5 * mod(floor(y / em * 3.2), 2)) * 3.1, floor(y / em * 3.2) * 2.3))",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "with": "zone = (x - ax) / em; at1 = noise(zone * 0.9, 3) * 0.7; q = (p - at1) / (1 - at1); on = step(0.999, p) + (1 - step(0.999, p)) * smoothstep(0, 0.12, q) * mix(1, smoothstep(0.62 - q * 0.6, 0.7 - q * 0.6, noise(zone * 0.8, floor(t * 18) * 3.7)), flick); d = ink_edge(x, y, em * 0.16) / em; line1 = smoothstep(tube * 0.5 + 0.006, tube * 0.5 - 0.006, abs(d + 0.012)); core = smoothstep(tube * 0.32, 0, abs(d + 0.012)); hum = 0.94 + 0.06 * sin(t * 40 + zone)",
+      "red": "mix(0.3, red, on)",
+      "green": "mix(0.27, green, on)",
+      "blue": "mix(0.26, blue, on)",
+      "tone": "1",
+      "paint": "core * on * 0.75",
+      "gain": "mix(0.8, 1, on) * hum",
+      "show": "line1 * smoothstep(0.03, 0.26, t) * smoothstep(0, 0.22, left)"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "with": "zone = (x - ax) / em; at1 = noise(zone * 0.9, 3) * 0.7; q = (p - at1) / (1 - at1); on = step(0.999, p) + (1 - step(0.999, p)) * smoothstep(0, 0.12, q) * mix(1, smoothstep(0.62 - q * 0.6, 0.7 - q * 0.6, noise(zone * 0.8, floor(t * 18) * 3.7)), flick); h1 = ink_soft(x, y, em * 0.12) * 0.42 + ink_soft(x, y, em * 0.5) * 0.6 + ink_soft(x, y, em * 1.3) * 0.5",
+      "red": "1",
+      "green": "0.42 + 0.25 * smoothstep(ax, ax + aw * 0.4, x)",
+      "blue": "0.24",
+      "show": "clamp(h1 * glow1 * on * 0.62) * step(0.002, p)"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "cooling",
+  "name": "Glowing and cooling",
+  "group": "lit",
+  "secs": 4,
+  "best": 0.14,
+  "say": "The words come out white hot and cool down to a dark ember.",
+  "words": {
+   "text": "Just *made*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.3
+   },
+   "ink": {
+    "tones": [
+     "#ffffff"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 0.3,
+   "go": 0.6,
+   "ease": "even",
+   "knobs": [
+    {
+     "key": "cool",
+     "name": "Cools down in",
+     "from": 0.4,
+     "to": 3,
+     "at": 1.5
+    },
+    {
+     "key": "rest",
+     "name": "Stays warm",
+     "from": 0,
+     "to": 1,
+     "at": 0.42
+    },
+    {
+     "key": "glow1",
+     "name": "Glow",
+     "from": 0,
+     "to": 1.5,
+     "at": 0.8
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#120d0c",
+    "#3a1410",
+    "#b52a12",
+    "#ff7a1f",
+    "#ffd98a",
+    "#fffaf0"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "0",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "with": "q1 = x / em; q2 = y / em; n1 = fbm(q1 * 1.6 + 5, q2 * 1.6 - t * 0.1); d = ink_edge(x, y, em * 0.16) / em; age = max(t - 0.15 - (x - ax + aw / 2) / aw * 0.5, 0); hot = exp(-age / cool * 1.6); in1 = smoothstep(0.01, -0.08, d); heat = mix(rest * (0.45 + 0.75 * n1 * in1) + 0.12 * in1, 1.05, hot) * p",
+      "tone": "0.12 + 0.88 * clamp(heat)",
+      "paint": "1",
+      "show": "word(x, y) * smoothstep(0, 0.2, p) * smoothstep(0, 0.12, t - 0.06 - (x - ax + aw / 2) / aw * 0.5)"
+     }
+    },
+    {
+     "pixels": {
+      "with": "age = max(t - 0.15 - (x - ax + aw / 2) / aw * 0.5, 0); hot = exp(-age / cool * 1.6) * smoothstep(0, 0.3, t + 0.12 - (x - ax + aw / 2) / aw * 0.5); g1 = ink_soft(x, y, em * 0.28) * 0.6 + ink_soft(x, y, em * 0.9) * 0.8",
+      "tone": "0.6",
+      "glow": "g1 * glow1 * (hot + rest * 0.22) * p",
+      "show": "1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "light-drawn",
+  "name": "Drawn with light",
+  "group": "lit",
+  "secs": 4.5,
+  "best": 0.15,
+  "say": "A point of light runs through the dark and leaves the outline of the words glowing.",
+  "words": {
+   "text": "Night *drive*",
+   "face": {
+    "weight": 700,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.3,
+    "round": 1
+   },
+   "ink": {
+    "tones": [
+     "#ffffff"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 1.5,
+   "go": 0.6,
+   "ease": "smooth",
+   "knobs": [
+    {
+     "key": "thick",
+     "name": "Thickness",
+     "from": 0.005,
+     "to": 0.05,
+     "at": 0.016
+    },
+    {
+     "key": "trail1",
+     "name": "Afterglow",
+     "from": 0.1,
+     "to": 2,
+     "at": 0.7
+    },
+    {
+     "key": "rough",
+     "name": "Shaky hand",
+     "from": 0,
+     "to": 1,
+     "at": 0.22
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#0b1318",
+    "#1b5f78",
+    "#7fe0ea",
+    "#ffffff"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "0",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "with": "o1 = (noise(x / em * 3, y / em * 3 + 7) - 0.5) * 0.09 * rough * em; o2 = (noise(x / em * 3 + 11, y / em * 3) - 0.5) * 0.09 * rough * em; d = abs(ink_edge(x + o1, y + o2, em * 0.3)) / em; pos = (x - ax) / (aw + em) + 0.5 + 0.09 * sin(y / em * 5); go1 = p * 1.25 - 0.1; since = go1 - pos; on = smoothstep(0, 0.02, since); fresh = exp(-max(since, 0) / trail1 * 5) * (1 - smoothstep(0.985, 1, p)); line1 = smoothstep(thick, thick * 0.4, d); halo = exp(-d * 16) * 0.42 + exp(-d * 60) * 0.35; head = exp(-abs(since) * 60) * exp(-d * 22) * step(p, 0.99) * 1.2; v1 = on * (line1 * (0.72 + 0.4 * fresh) + halo * (0.34 + fresh * 0.8)) + head",
+      "tone": "0.12 + clamp(v1 * 0.95)",
+      "paint": "1",
+      "show": "clamp(v1 * 1.5) * step(0.002, p)"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "developing",
+  "name": "Developing photo",
+  "group": "lit",
+  "secs": 4.5,
+  "best": 0.17,
+  "say": "The words appear out of the grain like a picture in the darkroom.",
+  "words": {
+   "text": "Seen\n*first*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.3
+   },
+   "ink": {
+    "tones": [
+     "#201a17"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 1.4,
+   "go": 0.7,
+   "ease": "smooth",
+   "knobs": [
+    {
+     "key": "grain1",
+     "name": "Grain",
+     "from": 0,
+     "to": 1,
+     "at": 0.6
+    },
+    {
+     "key": "spots",
+     "name": "Uneven",
+     "from": 0,
+     "to": 1,
+     "at": 0.6
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#ece2d2",
+    "#b98f6a",
+    "#2a1f1b"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "with": "n1 = fbm(x * 3 + 2, y * 3); e1 = smoothstep(0.5, 0, min(min(u, 1 - u) * w, min(v, 1 - v)) * 5) * 0.12",
+      "tone": "clamp((n1 - 0.42) * 0.22 * spots + e1 * spots + (rand(floor(x * 720), floor(y * 720) + floor(t * 12) * 9) - 0.5) * 0.09 * grain1)",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "with": "n1 = fbm(x / em * 1.2, y / em * 1.2 + 4); g1 = rand(floor(x * 720), floor(y * 720) + floor(t * 12) * 7); s1 = ink_soft(x, y, em * 0.1 * (1 - p) + 0.0008); lev = s1 * smoothstep(0, 1, p * 1.5 - (n1 - 0.4) * 1.6 * spots) + (g1 - 0.5) * 0.7 * grain1 * (1.05 - p * 0.8); on = smoothstep(0.38, 0.62, lev)",
+      "tone": "0.5 + 0.5 * smoothstep(0.2, 1, p) * (0.9 + 0.1 * g1)",
+      "paint": "1",
+      "show": "on * smoothstep(0, 0.2, p) * step(0.05, s1)"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "petals",
+  "name": "Blown to petals",
+  "group": "apart",
+  "secs": 4,
+  "best": 0.13,
+  "say": "The words come apart into hundreds of petals that the wind carries off.",
+  "words": {
+   "text": "Let it *go*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.29,
+    "round": 0.6
+   },
+   "ink": {
+    "tones": [
+     "#d9405a"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   },
+   "accent": {
+    "tones": [
+     "#f08a6c"
+    ]
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 1.2,
+   "go": 0.9,
+   "ease": "even",
+   "knobs": [
+    {
+     "key": "far",
+     "name": "How far",
+     "from": 0.2,
+     "to": 3,
+     "at": 1.2
+    },
+    {
+     "key": "angle",
+     "name": "Wind from",
+     "from": -180,
+     "to": 180,
+     "at": 18
+    },
+    {
+     "key": "curl",
+     "name": "Turning",
+     "from": 0,
+     "to": 2,
+     "at": 1
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#f6ebe2"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "0",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "sheets": {
+      "of": "words",
+      "under": "picture",
+      "many": 400,
+      "cells": [
+       2,
+       2
+      ],
+      "wide": "(aw + em * 0.3) / 40 * 1.05",
+      "high": "(ah + em * 0.7) / 10 * 1.05",
+      "corner": "min((aw + em * 0.3) / 40, (ah + em * 0.7) / 10) * 0.5 * clamp((1 - p) * 4)",
+      "with": "bw = aw + em * 0.3; bh = ah + em * 0.7; ci = mod(i, 40); cj = floor(i / 40); g = angle * pi / 180; along = 0.5 + (ci / 39 - 0.5) * cos(g) + (cj / 9 - 0.5) * sin(g); e = clamp((p * 1.75 - along * 0.55 - r * 0.2)); q = 1 - out(e); r2 = rand(i, 5); r3 = rand(i, 9); d1 = q * far * (0.5 + r); bx = ax + ((ci + 0.5) / 40 - 0.5) * bw; by = ay + ((cj + 0.5) / 10 - 0.5) * bh; a1 = q * curl * (3 + r2 * 5); a2 = q * curl * (2 + r3 * 4); px1 = fx * (1 - q * 0.3); py1 = fy * (1 - q * 0.3); x1 = px1 * cos(a1) - py1 * sin(a1); y1 = px1 * sin(a1) + py1 * cos(a1); z1 = y1 * sin(a2) * q",
+      "pu": "(ax + ((ci + 0.5 + (u - 0.5) * 1.05) / 40 - 0.5) * bw) / w + 0.5",
+      "pv": "ay + ((cj + 0.5 + (v - 0.5) * 1.05) / 10 - 0.5) * bh + 0.5",
+      "x": "bx + x1 * mix(1, cos(a2), q) + cos(g) * d1 * 0.9 + sin(q * 5 + r * 6) * 0.05 * q",
+      "y": "by + y1 * mix(1, cos(a2 * 0.8), q) + sin(g) * d1 + (r2 - 0.62) * d1 * 0.55 + sin(q * 4 + r2 * 6) * 0.05 * q",
+      "z": "z1 - (r3 - 0.5) * q * 0.7",
+      "gain": "1 + 0.28 * q * sin(a2 * 1.3)",
+      "show": "smoothstep(0, 0.12, e)"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "sucked-in",
+  "name": "Into the pointer",
+  "group": "apart",
+  "secs": 4,
+  "best": 0.13,
+  "say": "The words pour out of the pointer and are drawn into it again at the end.",
+  "words": {
+   "text": "Right *here*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.28
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 0.9,
+   "go": 0.7,
+   "ease": "smooth",
+   "knobs": [
+    {
+     "key": "turn1",
+     "name": "Swirl",
+     "from": -2,
+     "to": 2,
+     "at": 0.7
+    },
+    {
+     "key": "thin",
+     "name": "How thin",
+     "from": 0,
+     "to": 1,
+     "at": 0.5
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#d6e264"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "0",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "with": "dx1 = x - px; dy1 = y - py; d1 = length(dx1, dy1); far = length(abs(ax - px) + aw / 2, abs(ay - py) + ah / 2) + em * 0.2; q = 1 - p; hole = far * q * 1.04; d2 = sqrt(d1 * d1 + hole * hole); a1 = turn1 * q * 3.2 * exp(-d1 / em * 0.7); ds = d2 / max(d1, 0.0005); lim = min(ds, 60); sx = px + rot_x(dx1, dy1, a1) * lim; sy = py + rot_y(dx1, dy1, a1) * lim",
+      "x": "sx",
+      "y": "sy",
+      "beyond": "nothing",
+      "show": "word(sx, sy, mix(0, 0.004, q)) * step(0.004, p)"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "fuse",
+  "name": "Dots that flow together",
+  "group": "apart",
+  "secs": 4,
+  "best": 0.13,
+  "say": "Round drops grow, touch and flow together into letters.",
+  "words": {
+   "text": "Better\n*together*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.32,
+    "round": 1
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 1.1,
+   "go": 0.7,
+   "ease": "even",
+   "knobs": [
+    {
+     "key": "size",
+     "name": "Size of the drops",
+     "from": 0.04,
+     "to": 0.2,
+     "at": 0.1
+    },
+    {
+     "key": "wild",
+     "name": "Out of line",
+     "from": 0,
+     "to": 1,
+     "at": 0.55
+    },
+    {
+     "key": "rest",
+     "name": "Stays soft",
+     "from": 0,
+     "to": 1,
+     "at": 0.25
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#24433e",
+    "#f4c06a"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "0",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "with": "c1 = em * size; g = 0.5; gx = rot_x(x, y, g) / c1; gy = rot_y(x, y, g) / c1; q = 1 - p; f1 = 0; m1 = 0; ci = floor(gx); cj = floor(gy); hx = rot_x((ci + 0.5) * c1, (cj + 0.5) * c1, 0 - g); hy = rot_y((ci + 0.5) * c1, (cj + 0.5) * c1, 0 - g); h1 = ink_soft(hx, hy, c1 * 0.7); r1 = rand(ci, cj); o1 = (r1 - 0.5) * wild * 0.5; o2 = (rand(cj, ci + 7) - 0.5) * wild * 0.5; grow1 = out(p * 2 - r1 * 0.7); ball = smoothstep(0.02, 0.98, 1 - length(gx - ci - 0.5 - o1 * q, gy - cj - 0.5 - o2 * q) / (0.12 + 0.78 * sqrt(h1) * grow1)) * step(0.08, h1); body = ink_soft(x, y, em * (0.05 + 0.02 * rest)); k1 = smoothstep(0.3, 1, p); v1 = mix(ball * 1.25, body, k1) + ball * body * (1 - k1) * k1 * 2.4; on = smoothstep(0.46, 0.54, v1); last1 = smoothstep(0.93, 1, p) * (1 - rest)",
+      "tone": "1",
+      "paint": "1",
+      "show": "mix(on, word(x, y), last1) * step(0.002, p)"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "poured-in",
+  "name": "Poured in",
+  "group": "apart",
+  "secs": 4,
+  "best": 0.21,
+  "say": "The letters fall into place in thin streams, like sand.",
+  "words": {
+   "text": "Settle *in*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.33
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 1.1,
+   "go": 0.6,
+   "ease": "even",
+   "knobs": [
+    {
+     "key": "fine",
+     "name": "Streams",
+     "from": 20,
+     "to": 160,
+     "at": 80
+    },
+    {
+     "key": "lag",
+     "name": "Uneven",
+     "from": 0,
+     "to": 1,
+     "at": 0.7
+    },
+    {
+     "key": "long1",
+     "name": "From how far",
+     "from": 0.3,
+     "to": 2,
+     "at": 1
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#e9b44c"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "0",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "with": "c1 = em / fine * 3; ci = floor(x / c1); r1 = noise(ci * 0.09, 3) * 0.6 + rand(ci, 1) * 0.4; e = (p * (1 + lag) - r1 * lag); q = 1 - clamp(e); fall1 = q * q * (long1 + 0.2) + q * 0.02; st = 1 + q * 2.5; low = ay + ah / 2; sy = low - (low - (y + fall1)) / st; g1 = rand(ci, floor(y / c1 + t * 40)); thin1 = step(q * 0.75, g1)",
+      "y": "sy",
+      "beyond": "nothing",
+      "show": "word(x, sy) * thin1 * step(0.002, p)"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "up-in-smoke",
+  "name": "Up in smoke",
+  "group": "apart",
+  "secs": 4,
+  "best": 0.2,
+  "say": "The words lift off and dissolve into drifting smoke.",
+  "words": {
+   "text": "Gone *again*",
+   "face": {
+    "weight": 800,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.29
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 1.2,
+   "go": 1,
+   "ease": "smooth",
+   "knobs": [
+    {
+     "key": "high",
+     "name": "How high it drifts",
+     "from": 0.2,
+     "to": 3,
+     "at": 1.2
+    },
+    {
+     "key": "wild",
+     "name": "Curls",
+     "from": 0,
+     "to": 2,
+     "at": 1
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#1c2a30"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "0",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "with": "q1 = x / em; q2 = y / em; q = 1 - p; e = clamp(q * 1.6 - (q2 - ay / em + ah / em / 2) / (ah / em) * 0.35 - 0.05 + (noise(q1 * 1.1, 4) - 0.5) * 0.4) * smoothstep(0, 0.1, q); n1 = fbm(q1 * 1.3, q2 * 1.3 + q * 2.4); n2 = fbm(q1 * 1.3 + 9, q2 * 1.3 + 5 + q * 2.4); n3 = noise(q1 * 4.5 + n1 * 4, q2 * 4.5 + q * 6 + n2 * 4); o1 = ((n1 - 0.5) * 2.6 + (n3 - 0.5) * 0.35) * e * wild * em; o2 = (e * high * 0.8 + (n2 - 0.5) * 2 * e * wild) * em; sx = x + o1; sy = y + o2",
+      "x": "sx",
+      "y": "sy",
+      "blur": "e * em * 0.14",
+      "beyond": "nothing",
+      "show": "word(sx, sy, e * em * 0.1) * pow(1 - e, 1.4) * (1 - e * 0.5 * n3) * step(0.002, p)"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "slices",
+  "name": "Turning in slices",
+  "group": "apart",
+  "secs": 4,
+  "best": 0.41,
+  "say": "The word turns around itself, every slice a moment after the one above it.",
+  "words": {
+   "text": "Twist",
+   "face": {
+    "weight": 900,
+    "width": 100,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.42
+   },
+   "ink": {
+    "tones": [
+     "#17130f"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 0.7,
+   "go": 0.5,
+   "ease": "snap",
+   "knobs": [
+    {
+     "key": "lag",
+     "name": "One after the other",
+     "from": 0,
+     "to": 2,
+     "at": 0.8
+    },
+    {
+     "key": "speed",
+     "name": "Turns",
+     "from": 0,
+     "to": 2,
+     "at": 0.9
+    },
+    {
+     "key": "rest",
+     "name": "Rests between",
+     "from": 0,
+     "to": 1,
+     "at": 0.5
+    },
+    {
+     "key": "many1",
+     "name": "Slices",
+     "from": 4,
+     "to": 120,
+     "at": 60
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#f3a29a"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "0",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "with": "s1 = floor((y - ay) / em * many1) / many1; c1 = t * speed * 0.62 - (s1 + 0.6) * lag * 0.16 - 0.35; turn1 = floor(c1) + snap((fract(c1) - rest * 0.45) / (1 - rest * 0.45)); a1 = max(turn1, -1) * tau - (1 - p) * pi * 0.5; cs = cos(a1); sn = sin(a1); d1 = x - ax; per = 1.8; den = cs * per - d1 * sn; src = d1 * per / if(abs(den) < 0.0001, 0.0001, den); sx = ax + src; edge1 = step(abs(src), aw * 0.6)",
+      "x": "sx",
+      "beyond": "nothing",
+      "gain": "0.55 + 0.45 * abs(cs)",
+      "show": "word(sx, y) * edge1 * smoothstep(0, 0.15, abs(cs)) * smoothstep(0.03, 0.26, t) * smoothstep(0, 0.22, left)"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "whirl",
+  "name": "Whirlpool",
+  "group": "apart",
+  "secs": 4,
+  "best": 0.13,
+  "say": "The words spin up out of the middle and straighten.",
+  "words": {
+   "text": "Round we *go*",
+   "face": {
+    "weight": 900,
+    "width": 112,
+    "space": -0.03,
+    "leap": 0.9,
+    "size": 0.29
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 0.95,
+   "go": 0.6,
+   "ease": "out",
+   "knobs": [
+    {
+     "key": "turns",
+     "name": "How often",
+     "from": 0.2,
+     "to": 3,
+     "at": 1.1
+    },
+    {
+     "key": "small",
+     "name": "Small at first",
+     "from": 0,
+     "to": 1,
+     "at": 0.8
+    },
+    {
+     "key": "ground",
+     "name": "Colour behind",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#123c4f"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "tone": "0",
+      "paint": "ground * smoothstep(0, 0.3, t) * smoothstep(0, 0.3, left)",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "with": "dx1 = x - ax; dy1 = y - ay; d1 = length(dx1, dy1) / max(aw, ah) * 2; q = 1 - p; a1 = q * turns * tau * exp(-d1 * 0.9) * 1.4; s1 = 1 + q * q * small * 9; sx = ax + rot_x(dx1, dy1, a1) * s1; sy = ay + rot_y(dx1, dy1, a1) * s1",
+      "x": "sx",
+      "y": "sy",
+      "beyond": "nothing",
+      "show": "word(sx, sy) * smoothstep(0, 0.25, p)"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "key": "seen-through",
+  "name": "Seen through the word",
+  "group": "apart",
+  "secs": 4,
+  "best": 0.45,
+  "say": "The recording is seen through the letters, then they open until it fills the picture.",
+  "words": {
+   "text": "Enter",
+   "face": {
+    "weight": 1000,
+    "width": 112,
+    "space": 0.01,
+    "leap": 0.9,
+    "size": 0.44
+   },
+   "ink": {
+    "tones": [
+     "#f3eee4"
+    ],
+    "shadow": 0
+   },
+   "spot": {
+    "wide": 0.86
+   }
+  },
+  "made": {
+   "on": "picture",
+   "come": 0.8,
+   "go": 1.1,
+   "ease": "even",
+   "knobs": [
+    {
+     "key": "zoom1",
+     "name": "How close",
+     "from": 1,
+     "to": 30,
+     "at": 14
+    },
+    {
+     "key": "push",
+     "name": "Slow push",
+     "from": 0,
+     "to": 1,
+     "at": 0.4
+    },
+    {
+     "key": "ground",
+     "name": "The wall",
+     "from": 0,
+     "to": 1,
+     "at": 1
+    }
+   ],
+   "tones": [
+    "#17130f"
+   ],
+   "parts": [
+    {
+     "pixels": {
+      "with": "q = 1 - p; out1 = step(0.5, k); e = q * out1; g1 = into(e); s1 = 1 + push * 0.12 * k + (pow(zoom1, g1) - 1); lift1 = (1 - out1) * (1 - snap(p)) * (ah + em * 0.5); sx = ax + (x - ax) / s1; sy = ay + (y - ay) / s1; grow1 = smoothstep(0.35, 0.9, e); d = ink_edge(sx, sy, em * 0.5) / em; room1 = step(abs(sy - ay), ah * 0.5 + em * 0.3); hole = max(word(sx, sy - lift1) * room1, smoothstep(0.004, -0.004, d - grow1 * 0.5) * out1); here1 = if(out1 > 0.5, 1 - step(0.97, e), smoothstep(0, 0.35, p))",
+      "tone": "0",
+      "gain": "1 + (text_light - 1) * hole * (1 - smoothstep(0, 0.9, e))",
+      "paint": "(1 - hole) * here1 * ground",
+      "show": "1"
+     }
+    },
+    {
+     "pixels": {
+      "words": true,
+      "show": "word(x, y) * (1 - ground) * p"
+     }
+    }
+   ]
+  }
+ }
+]

@@ -23,6 +23,8 @@ pub struct Drawn {
     pub of: Of,
     // It shows the words of the text it is on.
     pub words: bool,
+    // It only asks where they are.
+    pub asks: bool,
     // Sheets that lie over each other in their order, so that one is seen through another.
     pub glass: bool,
     // What has to be worked out once for a frame, in the order of `Sheets::frame`.
@@ -82,6 +84,7 @@ fn one(m: &Made, nth: usize) -> Option<Drawn> {
         sheets,
         of,
         words,
+        asks: m.parts[nth].asks_for_words(),
         glass,
         frame: read_frame(m, nth),
     })

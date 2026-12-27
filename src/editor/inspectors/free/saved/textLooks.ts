@@ -10,7 +10,7 @@ export const KEEPS: { value: Keep; label: string; title: string }[] = [
 ];
 
 const LOOK_PARTS = ["face", "ink", "accent", "back", "behind", "air", "trail", "echo"] as const;
-const MOTION_PARTS = ["show", "from", "steps", "waves", "play", "warp", "finish"] as const;
+const MOTION_PARTS = ["show", "from", "steps", "waves", "play", "marks", "warp", "finish"] as const;
 
 // Everything of the part is written down, also what is as usual, so it takes the place of whatever the
 // text has when it is used. How large the letters are stays with the text.

@@ -1,89 +1,20 @@
-import type { Finish, Play, Pose, Step, Stuff, Wave, WholeWords, Words } from "./types";
+import type { Finish, Stuff, WholeWords, Words } from "./types";
+import { MARK, PLAY, REST, STEP, WAVE } from "./usual/move";
+
+export { MARK, PLAY, REST, STEP, WAVE };
 
 export const FREE_TEXT = "free-text";
 export const MAX_CHARS = 300;
 export const MAX_STEPS = 12;
 export const MAX_WAVES = 6;
 export const MAX_FINISHES = 4;
-export const MAX_PLAYS = 4;
+export const MAX_PLAYS = 12;
+export const MAX_MARKS = 8;
 export const MAX_ECHOES = 8;
 export const MAX_TONES = 4;
 export const MAX_FORMULA = 600;
 
-export const REST: Pose = {
-  x: 0,
-  y: 0,
-  z: 0,
-  turn: 0,
-  flip: 0,
-  spin: 0,
-  size: 1,
-  wide: 1,
-  tall: 1,
-  slant: 0,
-  alpha: 1,
-  blur: 0,
-  bold: 0,
-  weight: 0,
-  width: 0,
-  apart: 0,
-  dust: 0,
-  wrong: 0,
-  tone: null,
-  chance: 0,
-  slot: false,
-};
-
-export const STEP: Step = {
-  at: 0,
-  end: false,
-  secs: 0.6,
-  spread: 0.3,
-  to: {},
-  by: "letter",
-  order: "first",
-  ease: "smooth",
-  who: "all",
-  around: "middle",
-};
-
-export const WAVE: Wave = {
-  what: "y",
-  much: 0.12,
-  secs: 2,
-  lag: 0.08,
-  shape: "sway",
-  by: "letter",
-  who: "all",
-  around: "middle",
-};
-
 export const FINISH: Finish = { look: "glow", much: 0.5, when: "always" };
-
-export const PLAY: Play = {
-  by: "letter",
-  who: "all",
-  around: "middle",
-  slot: false,
-  x: "",
-  y: "",
-  z: "",
-  turn: "",
-  flip: "",
-  spin: "",
-  slant: "",
-  apart: "",
-  size: "",
-  wide: "",
-  tall: "",
-  alpha: "",
-  blur: "",
-  bold: "",
-  weight: "",
-  width: "",
-  dust: "",
-  wrong: "",
-};
 
 export const STUFF: Stuff = {
   look: "",
@@ -155,6 +86,7 @@ export const PLAIN: WholeWords = {
   steps: [],
   waves: [],
   play: [],
+  marks: [],
   warp: { x: "", y: "" },
   air: { tones: [], tone: "", much: "", light: false, front: false },
   finish: [],
@@ -181,6 +113,7 @@ export function whole(w: Words | undefined): WholeWords {
     steps: (w.steps ?? []).map((s) => ({ ...STEP, ...s })),
     waves: (w.waves ?? []).map((v) => ({ ...WAVE, ...v })),
     play: (w.play ?? []).map((v) => ({ ...PLAY, ...v })),
+    marks: (w.marks ?? []).map((v) => ({ ...MARK, ...v })),
     warp: { ...PLAIN.warp, ...w.warp },
     air: { ...PLAIN.air, ...w.air },
     finish: finishes(w.finish),

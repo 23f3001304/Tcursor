@@ -32,7 +32,7 @@ The heading of a shelf.
 export function partsOf(key: ShelfKey, things: readonly Thing[]): { name: string; things: Thing[] }[]
 ```
 
-The small headings inside a shelf. Studio has the groups of the ready-made effects; Words has the groups of the ready texts and then "More word effects"; every other shelf is one part.
+The small headings inside a shelf. Studio has the groups of the ready-made effects. Words has the groups of the ready texts, where the effects that draw their letters stand too, and then "More word effects". A group without anything is left out, and every other shelf is one part.
 
 ## shelfOf
 
@@ -40,4 +40,4 @@ The small headings inside a shelf. Studio has the groups of the ready-made effec
 export function shelfOf(t: Thing): ShelfKey
 ```
 
-Where a thing stands. Ready-made ones are under Studio, kept ones under Yours, and the four older effects under Point out.
+Where a thing stands. Ready-made ones are under Studio, those that work on words under Words, kept ones under Yours, and the four older effects under Point out.

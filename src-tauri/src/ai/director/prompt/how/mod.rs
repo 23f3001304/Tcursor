@@ -1,10 +1,13 @@
 // What the director looks up only when it writes something of its own, so that nobody pays for it otherwise.
-pub const TOPICS: [&str; 5] = ["text", "movement", "texture", "effects", "formulas"];
+pub const TOPICS: [&str; 6] = [
+    "text", "movement", "marks", "texture", "effects", "formulas",
+];
 
 pub fn part(about: &str) -> Option<&'static str> {
     Some(match about {
         "text" => include_str!("text.md"),
         "movement" => include_str!("movement.md"),
+        "marks" => include_str!("marks.md"),
         "texture" => include_str!("texture.md"),
         "effects" => include_str!("effects.md"),
         "formulas" => include_str!("formulas.md"),

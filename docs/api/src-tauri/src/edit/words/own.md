@@ -32,12 +32,12 @@ A movement written as formulas, on top of the steps and waves.
 
 ## PLAY
 
-Names for `Play`: `t` since the text began, `left` until it ends, `len` both; `i` of `n` the part's number, `k` the same 0 to 1, `r` its chance; `x`, `y` where it rests, in letter heights from the middle; `word`, `line`; `mx`, `my` the pointer and `cx`, `cy` the last click, seen from the part; `click` seconds since it.
+Names for `Play`: `t` since the text began, `left` until it ends, `len` both; `i` of `n` the part's number, `k` the same 0 to 1, `r` its chance; `x`, `y` where it rests, in letter heights from the middle; `word`, `line`; `mx`, `my` the pointer and `cx`, `cy` the last click, seen from the part; `click` seconds since it; `pw` how wide the part is; `j` of `jn` the number of a letter in its word, or of a word in its line; `aw`, `ah` how large the whole text is; `pic_w`, `pic_h` the picture; `win_x`, `win_y`, `win_w`, `win_h` the middle and the size of the window, seen from the middle of the text; `eye` how far away the viewer is.
 
 ## Play::formulas
 
 ```rust
-pub fn formulas(&self) -> [(&'static str, &str); 18]
+pub fn formulas(&self) -> [(&'static str, &str); 19]
 ```
 
 INVARIANT: in the order of the numbers in `export/looks/ink/free/act/at.rs`.
@@ -60,7 +60,7 @@ Something drawn over the whole picture: per point, `tone` says where in `tones` 
 
 ## WARP
 
-Names for `Warp`: `x`, `y` in letter heights from the middle of the text, `u`, `v` across the picture, `t`, `left`, `len`, `p`.
+Names for `Warp`: `x`, `y` in letter heights from the middle of the text, `u`, `v` across the picture, `t`, `left`, `len`, `p`, and the pointer and the last click seen from the point: `mx`, `my`, `cx`, `cy`, `click`.
 
 ## AIR
 

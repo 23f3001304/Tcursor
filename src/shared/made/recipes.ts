@@ -5,7 +5,11 @@ import print from "../../../src-tauri/src/edit/made/recipes/print.json";
 import space from "../../../src-tauri/src/edit/made/recipes/space.json";
 import stage from "../../../src-tauri/src/edit/made/recipes/stage.json";
 import type from "../../../src-tauri/src/edit/made/recipes/type.json";
+import light from "../../../src-tauri/src/edit/made/recipes/words/light.json";
+import material from "../../../src-tauri/src/edit/made/recipes/words/material.json";
+import around from "../../../src-tauri/src/edit/made/recipes/words/space.json";
 import type { Look } from "../looks/types";
+import { TEXT_GROUPS, type Group } from "../words/recipes";
 import type { WordsChange } from "../words/types";
 import { isMade, onOf, onWords, wholeMade } from "./made";
 import type { Made, MadeChange } from "./types";
@@ -22,8 +26,22 @@ export interface Ready {
   made: MadeChange;
 }
 
-export const READY_GROUPS: readonly { key: string; name: string }[] = groups;
-export const READY = [cuts, stage, print, glass, space, type].flat() as unknown as readonly Ready[];
+export const READY = [
+  cuts,
+  stage,
+  print,
+  glass,
+  space,
+  type,
+  material,
+  light,
+  around,
+].flat() as unknown as readonly Ready[];
+// Those that work on words share their headings with the ready texts.
+export const READY_GROUPS: readonly Group[] = [
+  ...groups,
+  ...TEXT_GROUPS.filter((g) => READY.some((r) => r.group === g.key)),
+];
 
 export const readyOf = (key: string | undefined): Ready | undefined => READY.find((r) => r.key === key);
 

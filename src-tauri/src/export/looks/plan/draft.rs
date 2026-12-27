@@ -129,7 +129,7 @@ impl Draft {
                 },
             };
             self.add(draw, u, own);
-            if d.words {
+            if d.words || d.asks {
                 self.write(t, made::in_middle(t, d, &eye).as_ref());
             }
             let step = self.steps.last_mut().expect("just added");

@@ -5,7 +5,7 @@ The shader code for how a text bends (`warp`) and what is in the air around it (
 ## PLACE
 
 ```rust
-const PLACE: &str = "m.x, m.y, m.u, m.v, m.t, m.left, m.len, m.p";
+const PLACE: &str = "m.x, m.y, m.u, m.v, m.t, m.left, m.len, m.p, m.mx, m.my, m.cx, m.cy, m.click";
 ```
 
 The arguments every warp and air formula gets.

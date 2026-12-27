@@ -1,5 +1,5 @@
 import type { Hex } from "../tone";
-import type { Around, By, Ease, Formula, Order, WaveShape, What, Who } from "./names";
+import type { Around, By, Ease, Formula, Order, Shape, WaveShape, What, Who } from "./names";
 
 export interface Pose {
   x: number;
@@ -20,6 +20,7 @@ export interface Pose {
   apart: number;
   dust: number;
   wrong: number;
+  room: number;
   tone: Hex | null;
   chance: number;
   slot: boolean;
@@ -56,6 +57,19 @@ export type Play = Record<PlayPart, Formula> & {
   who: Who;
   around: Around;
   slot: boolean;
+};
+
+export type MarkPart = "x" | "y" | "wide" | "high" | "turn" | "round" | "rim" | "part" | "alpha" | "tone";
+
+// A shape that belongs to a part of the text, such as a bubble, a caret or a tick.
+export type Mark = Record<MarkPart, Formula> & {
+  shape: Shape;
+  by: By;
+  who: Who;
+  tones: Hex[];
+  front: boolean;
+  holds: boolean;
+  shadow: number;
 };
 
 export interface Warp {

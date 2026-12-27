@@ -3,7 +3,9 @@ use super::ink::{Accent, Back, Face, Ink, WHITE};
 use super::motion::{Pose, Step, Wave, What};
 use super::own::Stuff;
 use super::place::{Behind, Spot};
-use super::{Words, MAX_CHARS, MAX_ECHOES, MAX_FINISHES, MAX_PLAYS, MAX_STEPS, MAX_WAVES};
+use super::{
+    Words, MAX_CHARS, MAX_ECHOES, MAX_FINISHES, MAX_MARKS, MAX_PLAYS, MAX_STEPS, MAX_WAVES,
+};
 use crate::export::looks::core::opts::rgb;
 use crate::export::looks::ink::letters::fonts::cut::{SLANT, WIDTH};
 
@@ -110,7 +112,7 @@ fn pose(p: &mut Pose) {
     for v in [&mut p.turn, &mut p.flip, &mut p.spin] {
         within(v, -3600.0, 3600.0);
     }
-    for v in [&mut p.size, &mut p.wide, &mut p.tall] {
+    for v in [&mut p.size, &mut p.wide, &mut p.tall, &mut p.room] {
         within(v, 0.0, 30.0);
     }
     within(&mut p.slant, -70.0, 70.0);
@@ -136,7 +138,7 @@ fn wave(w: &mut Wave) {
         What::X | What::Y | What::Z => FAR,
         What::Turn | What::Flip | What::Spin => 3600.0,
         What::Slant => 70.0,
-        What::Size | What::Wide | What::Tall | What::Blur => 4.0,
+        What::Size | What::Wide | What::Tall | What::Room | What::Blur => 4.0,
         What::Alpha | What::Bold => 1.0,
         What::Apart => 4.0,
         What::Weight => 1000.0,
@@ -170,6 +172,11 @@ pub fn tidy(mut w: Words) -> Words {
     w.waves.truncate(MAX_WAVES);
     w.waves.iter_mut().for_each(wave);
     w.play.truncate(MAX_PLAYS);
+    w.marks.truncate(MAX_MARKS);
+    for m in &mut w.marks {
+        tones(&mut m.tones);
+        share(&mut m.shadow);
+    }
     tones(&mut w.air.tones);
     finishes(&mut w.finish);
     share(&mut w.trail);

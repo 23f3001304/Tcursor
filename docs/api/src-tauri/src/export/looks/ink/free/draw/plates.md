@@ -21,7 +21,7 @@ Letters that share one plate, and whether it follows their word, line or the who
 ## Item::same
 
 ```rust
-fn same(&self, differs: impl Fn(usize, usize) -> bool) -> Vec<Range<usize>>
+pub(super) fn same(&self, differs: impl Fn(usize, usize) -> bool) -> Vec<Range<usize>>
 ```
 
 Splits the letters into stretches where neighbours do not differ.

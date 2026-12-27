@@ -36,7 +36,7 @@ Those of the free text and a few more for coming and going.
 export const LOOKING: readonly string[]
 ```
 
-Functions that look at another point of the picture.
+Functions that look at another point of the picture, or at the letters around a point.
 
 ### Behaviours
 

@@ -17,6 +17,7 @@ export interface Words {
   steps?: Partial<Step>[];
   waves?: Partial<Wave>[];
   play?: Partial<Play>[];
+  marks?: Partial<Mark>[];
   warp?: Partial<Warp>;
   air?: Partial<Air>;
   finish?: Partial<Finish>[];
@@ -45,6 +46,7 @@ export interface WholeWords {
   steps: Step[];
   waves: Wave[];
   play: Play[];
+  marks: Mark[];
   warp: Warp;
   air: Air;
   finish: Finish[];

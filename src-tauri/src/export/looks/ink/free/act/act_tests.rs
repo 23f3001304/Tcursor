@@ -133,3 +133,33 @@ fn chance_spreads_a_distance_to_both_sides() {
     assert!(all.iter().all(|x| x.abs() <= 4.0));
     assert_eq!(At::of(&p, Around::Middle, 3, 0).0[SIZE], 0.5);
 }
+
+#[test]
+fn words_are_named_by_what_they_say() {
+    let who = json!(["grow", "FALL!"]);
+    let w =
+        words(json!({"text": "Grow then fall", "play": [{"by": "word", "who": who, "y": "1"}]}));
+    let set = set(&w);
+    let s = Score::of(&w, &set, 4.0, 0);
+    for (i, b) in set.bits.iter().enumerate() {
+        let wanted = if b.word == 1 { 0.0 } else { 1.0 };
+        assert_eq!(s.at(i, 1.0)[WORD].0[Y], wanted, "{}", b.word);
+    }
+}
+
+#[test]
+fn a_letter_knows_its_word_and_a_word_its_line() {
+    let of = |by: &str, x: &str| -> Vec<f32> {
+        let w = words(json!({"text": "ab cde\nfg", "play": [{"by": by, "x": x}]}));
+        let set = set(&w);
+        let s = Score::of(&w, &set, 4.0, 0);
+        let kind = if by == "word" { WORD } else { LETTER };
+        (0..set.bits.len())
+            .map(|i| s.at(i, 1.0)[kind].0[X])
+            .collect()
+    };
+    assert_eq!(of("letter", "j"), [0.0, 1.0, 0.0, 1.0, 2.0, 0.0, 1.0]);
+    assert_eq!(of("letter", "jn"), [2.0, 2.0, 3.0, 3.0, 3.0, 2.0, 2.0]);
+    assert_eq!(of("word", "j"), [0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0]);
+    assert_eq!(of("word", "jn"), [2.0, 2.0, 2.0, 2.0, 2.0, 1.0, 1.0]);
+}

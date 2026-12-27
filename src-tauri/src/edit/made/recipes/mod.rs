@@ -1,14 +1,9 @@
 use super::{patched, Made};
+use crate::edit::words::recipes::{recipes, Group};
 use crate::edit::words::{self, Words};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::sync::OnceLock;
-
-#[derive(Deserialize, Serialize, Debug)]
-pub struct Group {
-    pub key: String,
-    pub name: String,
-}
 
 #[derive(Deserialize)]
 struct Written {
@@ -47,13 +42,16 @@ pub struct AllReady {
 }
 
 const BEST: f32 = 0.45;
-const FILES: [&str; 6] = [
+const FILES: [&str; 9] = [
     include_str!("cuts.json"),
     include_str!("stage.json"),
     include_str!("print.json"),
     include_str!("glass.json"),
     include_str!("space.json"),
     include_str!("type.json"),
+    include_str!("words/material.json"),
+    include_str!("words/light.json"),
+    include_str!("words/space.json"),
 ];
 
 fn read(text: &str) -> Vec<Result<Ready, String>> {
@@ -84,9 +82,18 @@ fn read(text: &str) -> Vec<Result<Ready, String>> {
 
 pub fn ready() -> &'static AllReady {
     static R: OnceLock<AllReady> = OnceLock::new();
-    R.get_or_init(|| AllReady {
-        groups: serde_json::from_str(include_str!("groups.json")).unwrap_or_default(),
-        all: FILES.iter().flat_map(|f| read(f)).flatten().collect(),
+    R.get_or_init(|| {
+        let all: Vec<Ready> = FILES.iter().flat_map(|f| read(f)).flatten().collect();
+        let mut groups: Vec<Group> =
+            serde_json::from_str(include_str!("groups.json")).unwrap_or_default();
+        // Those that work on words stand under the same headings as the ready texts.
+        let shared = recipes().groups.iter();
+        groups.extend(
+            shared
+                .filter(|g| all.iter().any(|r| r.group == g.key))
+                .cloned(),
+        );
+        AllReady { groups, all }
     })
 }
 

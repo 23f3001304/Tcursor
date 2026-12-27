@@ -12,7 +12,7 @@ import { naturalMs } from "../../../shared/looks/look";
 import { lookOf, onWords, wholeMade } from "../../../shared/made/made";
 import { madeOf, madeStill, READY, READY_GROUPS, readyOf, type Ready } from "../../../shared/made/recipes";
 import type { MadeChange } from "../../../shared/made/types";
-import { FIRST_TEXT, MOTION_GROUPS, TEXTS, type MotionRecipe } from "../../../shared/words/recipes";
+import { FIRST_TEXT, TEXT_GROUPS, TEXTS, type MotionRecipe } from "../../../shared/words/recipes";
 import { FREE_TEXT } from "../../../shared/words/words";
 import type { Thing } from "./things";
 
@@ -40,7 +40,7 @@ const FREE = entryOf(FREE_TEXT)!;
 export const textThing = (r: MotionRecipe): Thing => ({
   ...lookThing(FREE),
   name: r.name,
-  hint: MOTION_GROUPS.find((g) => g.key === r.group)?.name ?? FREE.name,
+  hint: TEXT_GROUPS.find((g) => g.key === r.group)?.name ?? FREE.name,
   words: `${r.say} text`,
   len: Math.round(r.secs * 1000),
   like: r.key,

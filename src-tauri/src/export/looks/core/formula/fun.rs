@@ -56,6 +56,10 @@ pub enum Fun {
     Lum,
     Word,
     Next,
+    InkEdge,
+    InkSoft,
+    InkMost,
+    InkMean,
 }
 
 use Fun::*;
@@ -119,14 +123,20 @@ pub const FUNS: [(&str, Fun, usize, usize); 44] = [
 ];
 
 // Red, green, blue, brightness, how much of the words there is, and the brightness of the next clip. The
-// third value is how far around the place is looked.
-pub const PICTURE: [(&str, Fun, usize, usize); 6] = [
+// third value is how far around the place is looked. `ink_edge` is how far the place is from the edge of the words,
+// as far as the third value, and negative inside of them; `ink_soft` how much of them lies around it. The last two
+// go along a line from one place to another: the most there is on the way, and as much as there is on the whole.
+pub const PICTURE: [(&str, Fun, usize, usize); 10] = [
     ("red", Red, 2, 3),
     ("green", Green, 2, 3),
     ("blue", Blue, 2, 3),
     ("lum", Lum, 2, 3),
     ("word", Word, 2, 3),
     ("next", Next, 2, 3),
+    ("ink_edge", InkEdge, 3, 3),
+    ("ink_soft", InkSoft, 3, 3),
+    ("ink_most", InkMost, 4, 4),
+    ("ink_mean", InkMean, 4, 4),
 ];
 
 impl Fun {

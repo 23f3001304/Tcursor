@@ -1,6 +1,6 @@
 # src-tauri/src/export/looks/ink/free/draw/rest.rs
 
-The frames at rest of words, lines and the whole text, around which their poses turn.
+The frames at rest of words, lines and the whole text, around which their poses turn. A letter counts with the room it takes in its line, so the box of a line closes up with it.
 
 ## Rest
 

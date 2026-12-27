@@ -56,7 +56,7 @@ What is the same for all letters of an item: colours, word boxes and how far cou
 pub fn of(it: &'a Item<'a>, pen: &mut Pen) -> Brush<'a>
 ```
 
-Prepares the brush and puts every sign that will ever be shown into the atlas, in every frame, so the atlas is made once. Only letters whose weight or width move are new each time.
+Prepares the brush and puts every sign that will ever be shown into the atlas, in every frame, so the atlas is made once. Only letters whose weight or width move are new each time. Numbers count by `Item::counted`.
 
 ## Brush::hollow
 

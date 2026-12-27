@@ -45,4 +45,4 @@ Refuses a step name that is already a name, `pi`, `tau` or a function.
 pub fn read(text: &str, names: &[&str], picture: bool) -> Result<Formula, String>
 ```
 
-Reads the steps (`name = value;`) and the result. Enforces `MAX_LONG`, `MAX_OWN`, `MAX_DEEP` and `MAX_PARTS`, and reports the first fault as a sentence.
+Reads the steps (`name = value;`) and the result. Enforces `MAX_LONG`, `MAX_OWN`, `MAX_DEEP` and `MAX_PARTS`, and reports the first fault as a sentence. A function that looks at the letters around a place counts as 12 parts, as it reads their picture many times.

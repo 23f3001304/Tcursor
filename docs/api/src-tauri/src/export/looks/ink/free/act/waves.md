@@ -24,4 +24,4 @@ The value of a wave shape, one period per unit of `phase`. `Beat` is two knocks 
 pub fn sway(at: &mut At, w: &Wave, i: usize, run: f32)
 ```
 
-Adds wave `w` to the pose of part number `i`, delayed by `lag` for each part. A hop goes up. Size factors multiply and alpha is dimmed.
+Adds wave `w` to the pose of part number `i`, delayed by `lag` for each part. A hop goes up. Size factors and room multiply and alpha is dimmed.

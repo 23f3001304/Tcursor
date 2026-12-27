@@ -22,7 +22,7 @@ export const lookThing = (e: LookEntry, rect?: Rect4): Thing
 export const textThing = (r: MotionRecipe): Thing
 ```
 
-A free text that begins as a ready text, for as long as that was made for. Its `hint` is its group and its sentence is searched.
+A free text that begins as a ready text, for as long as that was made for. Its `hint` is its group (`TEXT_GROUPS`) and its sentence is searched.
 
 ## readyThing
 

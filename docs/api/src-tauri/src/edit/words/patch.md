@@ -24,4 +24,4 @@ Objects merge key by key, `null` removes the key, everything else, lists too, re
 pub fn patched(words: &Words, with: &Value) -> Result<Words, String>
 ```
 
-The text with the change applied, its formulas checked and its numbers bounded. In order: unknown keys are refused; `like` resets to a ready-made text; `style` and `motion` take the place of the earlier ones (see `mod.md`); the rest of the change is laid over that, so it wins over what a recipe brings. An unknown recipe key gives an error that lists the keys there are.
+The text with the change applied, its formulas checked and its numbers bounded. In order: unknown keys are refused; `like` resets to a ready-made text; `style` and `motion` take the place of the earlier ones (see `mod.md`), a motion with its shapes (`marks`) too; the rest of the change is laid over that, so it wins over what a recipe brings. An unknown recipe key gives an error that lists the keys there are.

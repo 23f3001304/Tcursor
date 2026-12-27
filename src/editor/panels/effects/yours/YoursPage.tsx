@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { IconDots } from "@tabler/icons-react";
 import type { OwnEffect, Settings } from "../../../../hud/settings/settings";
-import { Btn, Item } from "../../../controls/Controls";
+import { Btn } from "../../../controls/Controls";
 import { below, useMenu } from "../../../menu/MenuHost";
 import type { ShellProps } from "../../../shell/shellProps";
 import type { Carry } from "../../../timeline/add/useCarry";
@@ -66,27 +66,24 @@ export function YoursPage({
   return (
     <>
       <MakeOwn p={p} />
-      <Item>
-        <h3>Kept effects</h3>
-        {!own.length && <p>Keep an effect on its page, and it is here for every video.</p>}
-        {own.map((o) =>
-          naming === o.id ? (
-            <LookName
-              key={o.id}
-              what="effect"
-              initial={o.name}
-              check={(n) => nameError(n, own, o.id)}
-              onCancel={() => setNaming(null)}
-              onCommit={(n) => {
-                write((s) => renameOwn(s, o.id, n));
-                setNaming(null);
-              }}
-            />
-          ) : (
-            row(o)
-          ),
-        )}
-      </Item>
+      {!own.length && <p>Keep an effect on its page, and it is here for every video.</p>}
+      {own.map((o) =>
+        naming === o.id ? (
+          <LookName
+            key={o.id}
+            what="effect"
+            initial={o.name}
+            check={(n) => nameError(n, own, o.id)}
+            onCancel={() => setNaming(null)}
+            onCommit={(n) => {
+              write((s) => renameOwn(s, o.id, n));
+              setNaming(null);
+            }}
+          />
+        ) : (
+          row(o)
+        ),
+      )}
     </>
   );
 }

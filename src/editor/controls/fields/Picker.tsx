@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { IconChevronDown } from "@tabler/icons-react";
 import { placeStacked, portalHost, type Placement } from "../surfaces/popoverPlace";
 
-const MENU_MAX_H = 216;
+const MENU_MAX_H = 396;
 
 export function pickerNextIndex(key: string, activeIndex: number, length: number): number | null {
   if (length === 0) return null;
@@ -88,7 +88,7 @@ export function Picker<T extends string>({
   const closeMenu = () => {
     setOpen(false);
     setActiveIndex(-1);
-    buttonRef.current?.focus();
+    buttonRef.current?.focus({ preventScroll: true });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {

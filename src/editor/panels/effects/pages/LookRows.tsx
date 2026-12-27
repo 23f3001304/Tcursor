@@ -3,7 +3,7 @@ import { entryOf, lookName } from "../../../../shared/looks/catalog";
 import { wholeIn, wholeOf } from "../../../../shared/looks/look";
 import { SwitchRow } from "../../../controls/Controls";
 import type { ShellProps } from "../../../shell/shellProps";
-import { openTab } from "../tabs";
+import { beginAt } from "../shelves/useShelves";
 
 const WAVES = "living-waves";
 
@@ -16,7 +16,7 @@ export function ClickLookRow({ p }: { p: ShellProps }) {
       className="e-picker-btn"
       title="Water, glass, ink and more, on every click"
       onClick={() => {
-        openTab("clicks");
+        beginAt("clicks");
         p.picks.openSection("effects");
       }}
     >

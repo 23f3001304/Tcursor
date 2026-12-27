@@ -41,12 +41,6 @@ const write = (field: string, text: string) =>
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, text);
     el.dispatchEvent(new Event("input", { bubbles: true }));
   });
-const goTo = (tab: string) =>
-  act(() =>
-    all('[aria-label="Kinds of effects"] button')
-      .find((b) => b.textContent === tab)!
-      .click(),
-  );
 
 beforeEach(async () => {
   (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -77,8 +71,10 @@ afterEach(() => {
 });
 
 describe("the studio", () => {
-  it("is what the page opens on, with every ready-made effect in its group", async () => {
-    expect(all("h3").map((h) => h.textContent)).toEqual(READY_GROUPS.map((g) => g.name));
+  it("holds every ready-made effect, by group", async () => {
+    expect(all('[data-shelf="studio"] h4').map((h) => h.textContent)).toEqual(
+      READY_GROUPS.map((g) => g.name),
+    );
     for (const g of READY_GROUPS)
       expect(names(g.name)).toEqual(READY.filter((r) => r.group === g.key).map((r) => r.name));
     await press("Dive");
@@ -91,14 +87,12 @@ describe("the studio", () => {
 
   it("does not show the plain effects that one of your own begins with", () => {
     const plain = LOOKS.filter((e) => e.group === "own").map((e) => e.name);
-    const shown = GROUPS.flatMap((g) => (g.key === "own" ? [] : (goTo(g.name), names(g.name))));
+    const shown = GROUPS.flatMap((g) => (g.key === "own" ? [] : names(g.name)));
     expect(plain.filter((name) => shown.includes(name))).toEqual([]);
   });
 });
 
 describe("yours", () => {
-  beforeEach(() => goTo("Yours"));
-
   it("asks the AI for an effect in plain words", async () => {
     expect(button("Ask for it").hasAttribute("disabled")).toBe(true);
     await write("Describe a new effect", "Letters that drip");

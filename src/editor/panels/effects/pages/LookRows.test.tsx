@@ -6,13 +6,15 @@ import type { EditOp, Look } from "../../../../shared/edit";
 import { look } from "../../../../shared/looks/look.fixture";
 import { DOC, editsFor, NO_PICKS, shellProps } from "../../../shell/shellFixture";
 import { AddBox } from "../../../timeline/add/AddBox";
-import { readTab } from "../tabs";
+import { beginAt } from "../shelves/useShelves";
 import { ClickLookRow, WavesRow } from "./LookRows";
 
 vi.mock("../../../../shared/ipc", async (real) => ({
   ...(await real<typeof import("../../../../shared/ipc")>()),
   lookStills: async () => [],
 }));
+
+vi.mock("../shelves/useShelves", () => ({ beginAt: vi.fn() }));
 
 let root: Root, at: HTMLDivElement;
 let ops: EditOp[];
@@ -54,7 +56,7 @@ it("says which click effect is on, and leads to all of them", async () => {
   await show(<ClickLookRow p={props(both)} />);
   expect(at.textContent).toBe("Click effect: Ink and 2 more");
   await click(button("Ink"));
-  expect(readTab()).toBe("clicks");
+  expect(beginAt).toHaveBeenCalledWith("clicks");
   expect(openSection).toHaveBeenCalledWith("effects");
 });
 

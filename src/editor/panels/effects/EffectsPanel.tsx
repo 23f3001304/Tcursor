@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import type { EditDoc } from "../../../shared/edit";
 import { entryOf } from "../../../shared/looks/catalog";
 import { textOf } from "../../../shared/words/recipes";
-import { Item, Segmented, SwitchRow } from "../../controls/Controls";
+import { Item, Picker, SwitchRow } from "../../controls/Controls";
 import { useAppSettings } from "../../hooks/doc/useAppSettings";
 import type { ShellProps } from "../../shell/shellProps";
 import { findThings } from "../../timeline/add/findThings";
@@ -16,8 +16,10 @@ import { ThingArt, useStills } from "./gallery/ThingArt";
 import { LookFields } from "./LookFields";
 import { Find } from "./pages/Find";
 import { WholeList } from "./pages/WholeList";
+import { Shelf } from "./shelves/Shelf";
+import { partsOf, shelfName, shelfOf, SHELVES, type ShelfKey } from "./shelves/shelves";
+import { useShelves } from "./shelves/useShelves";
 import { YoursPage } from "./yours/YoursPage";
-import { sectionsOf, SPOTLIGHT, tabName, tabOf, TABS, useTab, type EffectTab } from "./tabs";
 
 const QUIET: Thing = {
   ...PIECES[1],
@@ -26,16 +28,20 @@ const QUIET: Thing = {
   words: "quiet pauses",
 };
 const ALL: readonly Thing[] = [...THINGS, ...PIECES, QUIET, ...EVERY_LOOK];
-const inTab = (tab: EffectTab) => ALL.filter((t) => tabOf(t) === tab);
+const SPOTLIGHT = "Spotlight all the time";
+const on = (key: ShelfKey) => ALL.filter((t) => shelfOf(t) === key);
+const PLACES = SHELVES.map((s) => ({
+  ...s,
+  badge: on(s.value).length ? `${on(s.value).length}` : undefined,
+}));
 
 const saysOf = (t: Thing): string =>
   t.made?.say ?? ((t.id === "look" && (t.like ? textOf(t.like) : entryOf(t.look!))?.say) || t.hint);
 
-const isTime = (t: Thing): boolean => t.kind === "speed" || t.kind === "cut";
-
 export function EffectsPanel({ p, picture }: { p: ShellProps; picture: string }) {
   const { settings, looks } = p.doc;
-  const [tab, setTab] = useTab();
+  const page = useRef<HTMLDivElement>(null);
+  const { here, goTo } = useShelves(page);
   const [query, setQuery] = useState("");
   const pics = useStills(p);
   const { app, write } = useAppSettings();
@@ -68,25 +74,49 @@ export function EffectsPanel({ p, picture }: { p: ShellProps; picture: string })
     }),
   });
   const found = query.trim()
-    ? findThings([...ALL, ...own.map(keptThing)], query).map((t) => ({ ...card(t), sub: tabName(tabOf(t)) }))
+    ? findThings([...ALL, ...own.map(keptThing)], query).map((t) => ({
+        ...card(t),
+        sub: shelfName(shelfOf(t)),
+      }))
     : null;
-  return (
-    <>
-      <Item>
-        <Find value={query} onChange={setQuery} />
-        {!found && (
-          <Segmented
-            value={tab}
-            options={TABS}
-            onChange={setTab}
-            ariaLabel="Kinds of effects"
-            columns={3}
-            lead
+  const gallery = (part: { name: string; things: readonly Thing[] }, small = false) => (
+    <Gallery key={part.name} small={small} label={part.name} cards={part.things.map(card)} carry={carry} />
+  );
+  const inside = (key: ShelfKey) => {
+    if (key === "yours")
+      return <YoursPage p={p} own={own} write={write} pics={pics} carry={carry} onAdd={(t) => void add(t)} />;
+    if (key === "colour")
+      return <LookFields grade={settings.grade} picture={picture} onChange={(grade) => save({ grade })} />;
+    const parts = partsOf(key, on(key));
+    if (parts.length > 1)
+      return parts.map((part) => (
+        <Fragment key={part.name}>
+          <h4>{part.name}</h4>
+          {gallery(part)}
+        </Fragment>
+      ));
+    return (
+      <>
+        {key === "basics" && <p>Click, or drag onto the timeline.</p>}
+        {gallery(parts[0], key === "basics")}
+        {key === "point-out" && (
+          <SwitchRow
+            label={SPOTLIGHT}
+            hint="Follows the cursor from start to end"
+            on={settings.clickfx.spotlight}
+            onChange={spotlight}
           />
         )}
-      </Item>
-      {!found && <WholeList p={p} spotlightOff={() => spotlight(false)} />}
-      {found && (
+      </>
+    );
+  };
+  return (
+    <div ref={page} className="e-effects">
+      <div className={`e-bar${found ? " wide" : ""}`}>
+        <Find value={query} onChange={setQuery} among={ALL.length + own.length} />
+        {!found && <Picker value={here} options={PLACES} onChange={goTo} ariaLabel="Go to" />}
+      </div>
+      {found ? (
         <Item>
           {found.length ? (
             <Gallery label="Found" cards={found} carry={carry} />
@@ -94,50 +124,17 @@ export function EffectsPanel({ p, picture }: { p: ShellProps; picture: string })
             <p>No effect by that name.</p>
           )}
         </Item>
-      )}
-      {!found && tab === "yours" && (
-        <YoursPage p={p} own={own} write={write} pics={pics} carry={carry} onAdd={(t) => void add(t)} />
-      )}
-      {!found &&
-        tab !== "basics" &&
-        tab !== "yours" &&
-        sectionsOf(tab, inTab(tab)).map((part, _, all) => (
-          <Item key={part.name}>
-            {all.length > 1 && <h3>{part.name}</h3>}
-            <Gallery label={part.name} cards={part.things.map(card)} carry={carry} />
-          </Item>
-        ))}
-      {!found && tab === "point-out" && (
-        <Item>
-          <SwitchRow
-            label={SPOTLIGHT}
-            hint="Follows the cursor from start to end"
-            on={settings.clickfx.spotlight}
-            onChange={spotlight}
-          />
-        </Item>
-      )}
-      {!found && tab === "basics" && (
+      ) : (
         <>
-          <Item>
-            <p>Click, or drag onto the timeline.</p>
-            <Gallery
-              small
-              label="Basics"
-              cards={inTab("basics")
-                .filter((t) => !isTime(t))
-                .map(card)}
-              carry={carry}
-            />
-          </Item>
-          <Item>
-            <h3>Time</h3>
-            <Gallery small label="Time" cards={inTab("basics").filter(isTime).map(card)} carry={carry} />
-          </Item>
-          <LookFields grade={settings.grade} picture={picture} onChange={(grade) => save({ grade })} />
+          <WholeList p={p} spotlightOff={() => spotlight(false)} />
+          {SHELVES.map(({ value }) => (
+            <Shelf key={value} of={value} count={on(value).length || undefined}>
+              {inside(value)}
+            </Shelf>
+          ))}
         </>
       )}
       <Pulled carry={carry} art={(t) => <ThingArt of={t} pics={pics} />} />
-    </>
+    </div>
   );
 }

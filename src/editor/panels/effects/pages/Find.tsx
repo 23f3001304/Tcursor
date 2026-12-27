@@ -1,12 +1,20 @@
 import { IconSearch, IconX } from "@tabler/icons-react";
 
-export const Find = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
+export const Find = ({
+  value,
+  onChange,
+  among,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  among: number;
+}) => (
   <div className="e-find">
     <IconSearch size={15} stroke={2} aria-hidden />
     <input
       className="e-input"
       aria-label="Find an effect"
-      placeholder="Find an effect"
+      placeholder={`Find in ${among}`}
       value={value}
       autoComplete="off"
       spellCheck={false}

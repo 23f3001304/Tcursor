@@ -105,7 +105,7 @@ textarea.e-input { height: auto; padding: 8px 11px; line-height: 20px; resize: n
 .e-picker-opt:hover { background: var(--e-fill-2); }
 .e-picker-opt.on { background: var(--e-solid); color: var(--e-on-fill); }
 .e-picker-badge { flex: none; margin: 0 auto 0 6px; padding: 0 6px; border-radius: var(--e-r-xs); background: var(--e-fill-2); color: var(--e-mut); font-size: 12px; line-height: 18px; }
-.e-picker-opt .e-picker-badge { margin-right: 0; }
+.e-picker-opt .e-picker-badge { margin: 0 0 0 auto; }
 .e-picker-opt.on .e-picker-badge { background: rgb(255 255 255 / .22); color: var(--e-on-fill); }
 
 .e-numfield { display: flex; align-items: center; width: 100%; height: 36px; padding: 0 4px; border: 0; border-radius: var(--e-r); background: var(--e-well); box-shadow: var(--e-well-edge); }

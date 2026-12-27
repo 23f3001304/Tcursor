@@ -1,6 +1,6 @@
 # src/editor/panels/effects/yours/YoursPage.tsx
 
-The tab Yours of the Effects page.
+The shelf Yours of the Effects page.
 
 ## YoursPage
 

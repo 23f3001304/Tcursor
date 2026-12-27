@@ -8,7 +8,7 @@ Effects that are also reached from another page.
 export function ClickLookRow({ p }: { p: ShellProps }): JSX.Element
 ```
 
-On the Cursor page: the first click effect that is on and how many more there are, and the way to the Clicks tab.
+On the Cursor page: the first click effect that is on and how many more there are, and the way to the shelf Clicks.
 
 ## WavesRow
 

@@ -19,12 +19,51 @@
   </header>
 
   <main class="stage">
-    <section class="screen is-on" id="s-welcome">
-      <h1>Record your screen.<br />It comes out finished.</h1>
-      <button class="btn" id="install">Install</button>
+    <section class="screen" id="s-first">
+      <div class="words">
+        <h1 id="first-title"></h1>
+        <p class="line" id="first-line"></p>
+        <p class="line" data-open hidden>TCursor is open. It closes first and saves what it is recording.</p>
+      </div>
+      <div class="row">
+        <button class="btn quiet" id="ask">Uninstall</button>
+        <button class="btn" id="main"></button>
+      </div>
     </section>
 
-    <section class="screen" id="s-installing">
+    <section class="screen" id="s-ask">
+      <div class="words">
+        <h1>Uninstall<br />TCursor?</h1>
+        <p class="line">Your recordings stay in Videos\TCursor.</p>
+        <p class="line" data-open hidden>TCursor is open. It closes first and saves what it is recording.</p>
+        <label class="switch">
+          <input type="checkbox" id="settings" role="switch" />
+          <span class="knob" aria-hidden="true"></span>
+          Also delete my settings and speech models
+        </label>
+      </div>
+      <div class="row">
+        <button class="btn quiet" id="keep">Keep it</button>
+        <button class="btn" id="remove">Uninstall</button>
+      </div>
+    </section>
+
+    <section class="screen" id="s-removing">
+      <div class="words">
+        <h1>Uninstalling</h1>
+        <p class="line" id="removing" aria-live="polite">Preparing</p>
+      </div>
+    </section>
+
+    <section class="screen" id="s-gone">
+      <div class="words">
+        <h1 id="gone-title"></h1>
+        <p class="line" id="gone-line"></p>
+      </div>
+      <button class="btn" data-close>Close</button>
+    </section>
+
+    <section class="screen" id="s-working">
       <p class="numeral" id="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Installing">
         <span id="percent">0</span><span class="unit">%</span>
       </p>
@@ -32,13 +71,14 @@
     </section>
 
     <section class="screen" id="s-done">
-      <h1>TCursor is ready.</h1>
+      <h1 id="done-title"></h1>
       <button class="btn" id="open">Open TCursor</button>
     </section>
 
     <section class="screen" id="s-error">
       <div class="words">
-        <h1>The install stopped.</h1>
+        <h1 id="error-title"></h1>
+        <p class="line" id="error-line"></p>
         <p class="message" id="message"></p>
       </div>
       <div class="row">
@@ -55,7 +95,7 @@
   </footer>
 
   <div class="confirm" id="confirm" hidden>
-    <span>Installing. Close anyway?</span>
+    <span>Not finished yet. Close anyway?</span>
     <button class="mini" id="confirm-yes">Yes</button>
     <button class="mini" id="confirm-no">No</button>
   </div>
@@ -69,6 +109,7 @@
 </div>
 
 <script src="./sunrise.js"></script>
+<script src="./words.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>

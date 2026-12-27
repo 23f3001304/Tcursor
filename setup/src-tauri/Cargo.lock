@@ -3155,10 +3155,12 @@ dependencies = [
 name = "tcursor-setup"
 version = "0.2.0"
 dependencies = [
+ "semver",
  "serde",
  "serde_json",
  "tauri",
  "tauri-build",
+ "windows",
 ]
 
 [[package]]

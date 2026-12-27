@@ -1,21 +1,11 @@
-//! Measuring the install instead of miming it: where NSIS writes, how much it will write, and
-//! the one pure mapping from what we observe to what the window shows.
+//! Measuring the work instead of miming it: how much NSIS will write, and the pure mappings from
+//! what we observe to what the window shows.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 // `pub const EXPECTED_BYTES: u64` - the uncompressed install size, taken at build time from the
 // bundler's own `ESTIMATEDSIZE`. 0 means this build could not know it (see build.rs).
 include!(concat!(env!("OUT_DIR"), "/expected_bytes.rs"));
-
-/// The binary NSIS installs, from `MAINBINARYNAME` in the generated `installer.nsi`.
-pub const MAIN_BINARY: &str = "tcursor-scaffold.exe";
-
-/// Where NSIS puts the app. `src-tauri/tauri.conf.json` sets `bundle.windows.nsis.installMode`
-/// to `currentUser`, so the generated script hands MultiUser.nsh `MULTIUSER_INSTALLMODE_INSTDIR
-/// = <productName>` and `$INSTDIR` resolves to `%LOCALAPPDATA%\TCursor`.
-pub fn destination() -> PathBuf {
-    PathBuf::from(std::env::var("LOCALAPPDATA").unwrap_or_default()).join("TCursor")
-}
 
 /// Total size of every file under `root`, or 0 if it does not exist yet. Called once per poll,
 /// against a folder holding a few dozen files.
@@ -45,6 +35,7 @@ pub enum Phase {
     /// Every expected byte is written and the child is still doing registry and shortcut work.
     Registering,
     Installed,
+    Removing,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
@@ -52,6 +43,19 @@ pub struct Step {
     pub percent: u32,
     pub phase: Phase,
     pub status: String,
+}
+
+impl Step {
+    /// Something that has no measure yet.
+    pub fn note(status: impl Into<String>) -> Self {
+        Step { percent: 0, phase: Phase::Preparing, status: status.into() }
+    }
+}
+
+/// An uninstall is done when nothing of what was there `before` is left.
+pub fn left(bytes: u64, before: u64) -> Step {
+    let gone = before.saturating_sub(bytes) * 100 / before.max(1);
+    Step { percent: gone as u32, phase: Phase::Removing, status: "Removing files".into() }
 }
 
 const PACE_FROM: u32 = 3;
@@ -172,6 +176,15 @@ mod tests {
     #[test]
     fn the_timed_fallback_ignores_bytes_it_cannot_scale() {
         assert_eq!(step(0, 0, true, 440), step(99 * MB, 0, true, 440));
+    }
+
+    #[test]
+    fn an_uninstall_counts_what_is_gone() {
+        assert_eq!(left(300, 300).percent, 0);
+        assert_eq!(left(75, 300).percent, 75);
+        assert_eq!(left(0, 300).percent, 100);
+        assert_eq!(left(0, 0).percent, 0);
+        assert_eq!(left(400, 300).percent, 0);
     }
 
     #[test]

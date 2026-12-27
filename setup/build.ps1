@@ -1,24 +1,44 @@
 # Build the branded "TCursor Setup" installer end to end.
-#   1) Build the app + NSIS installer (main project).
-#   2) Stage that NSIS .exe so the Setup app can embed it.
-#   3) Build the Setup app (plain cargo build - embeds the NSIS payload, bundles the static UI).
+#   1) Build the Setup app without a payload: that is the uninstaller, and hooks.nsh packs it into
+#      the NSIS installer of step 2.
+#   2) Build the app + NSIS installer (main project).
+#   3) Stage that NSIS .exe so the Setup app can embed it.
+#   4) Build the Setup app (plain cargo build - embeds the NSIS payload, bundles the static UI).
 # Output: setup\dist\TCursorSetup.exe  (a single offline installer)
 $ErrorActionPreference = "Stop"
 $setup = $PSScriptRoot
 $root  = Split-Path -Parent $setup
 
-Write-Host "[1/3] Building app + NSIS installer..." -ForegroundColor Cyan
-Push-Location $root
-try { npm run tauri build } finally { Pop-Location }
+function Build-Setup {
+  Push-Location "$setup\src-tauri"
+  try {
+    cargo build --release
+    if ($LASTEXITCODE -ne 0) { throw "The Setup app did not build." }
+  } finally { Pop-Location }
+}
 
-Write-Host "[2/3] Staging NSIS payload..." -ForegroundColor Cyan
+$built  = "$setup\src-tauri\target\release\tcursor-setup.exe"
+
+Write-Host "[1/4] Building the uninstaller..." -ForegroundColor Cyan
+$env:TCURSOR_SETUP_PAYLOAD = "none"
+try { Build-Setup } finally { Remove-Item Env:TCURSOR_SETUP_PAYLOAD }
+Copy-Item $built "$root\src-tauri\installer\uninstall.exe" -Force
+
+Write-Host "[2/4] Building app + NSIS installer..." -ForegroundColor Cyan
+Push-Location $root
+try {
+  npm run tauri build
+  if ($LASTEXITCODE -ne 0) { throw "The app did not build." }
+} finally { Pop-Location }
+
+Write-Host "[3/4] Staging NSIS payload..." -ForegroundColor Cyan
 # The main crate's target dir is not the default: src-tauri\.cargo\config.toml moves it to a short
 # path so whisper.cpp's Vulkan shader build stays under the Windows path limit. Ask cargo.
 Push-Location "$root\src-tauri"
 try { $target = (cargo metadata --format-version 1 --no-deps | ConvertFrom-Json).target_directory } finally { Pop-Location }
 $nsis = Get-ChildItem "$target\release\bundle\nsis\TCursor_*_x64-setup.exe" -ErrorAction SilentlyContinue |
   Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $nsis) { throw "NSIS installer not found - did step 1 succeed?" }
+if (-not $nsis) { throw "NSIS installer not found - did step 2 succeed?" }
 New-Item -ItemType Directory -Force -Path "$setup\src-tauri\assets" | Out-Null
 Copy-Item $nsis.FullName "$setup\src-tauri\assets\nsis-setup.exe" -Force
 Write-Host ("    payload: {0} ({1:N1} MB)" -f $nsis.Name, ($nsis.Length / 1MB))
@@ -35,12 +55,8 @@ if (Test-Path $nsi) {
   Write-Warning "installer.nsi not found; the Setup progress bar will fall back to timed pacing."
 }
 
-Write-Host "[3/3] Building TCursor Setup (embeds the payload)..." -ForegroundColor Cyan
-Push-Location "$setup\src-tauri"
-try { cargo build --release } finally { Pop-Location }
-
-$out = "$setup\src-tauri\target\release\tcursor-setup.exe"
-if (-not (Test-Path $out)) { throw "Setup exe not produced at $out" }
+Write-Host "[4/4] Building TCursor Setup (embeds the payload)..." -ForegroundColor Cyan
+Build-Setup
 New-Item -ItemType Directory -Force -Path "$setup\dist" | Out-Null
-Copy-Item $out "$setup\dist\TCursorSetup.exe" -Force
+Copy-Item $built "$setup\dist\TCursorSetup.exe" -Force
 Write-Host ("Done -> setup\dist\TCursorSetup.exe ({0:N1} MB)" -f ((Get-Item "$setup\dist\TCursorSetup.exe").Length / 1MB)) -ForegroundColor Green

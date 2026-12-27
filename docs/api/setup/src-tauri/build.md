@@ -17,14 +17,15 @@ In order: stage the payload, write `expected_bytes.rs`, write `eula.txt`, then `
 
 **The payload.** `setup/build.ps1` copies the main app's NSIS installer to
 `setup/src-tauri/assets/nsis-setup.exe` (gitignored, ~58MB). If it is there and larger than 1KB it
-is copied into `OUT_DIR`; otherwise an empty placeholder is written and a `cargo:warning` is
-printed. The placeholder keeps `cargo build`, `cargo check` and `cargo test` usable during
-development without a 58MB file in the tree, and `install::stage` refuses to run anything that
-small, so a dev build cannot silently launch nothing.
+is copied into `OUT_DIR`; otherwise an empty file takes its place and a `cargo:warning` says so. That keeps
+`cargo build`, `cargo check` and `cargo test` usable without a 58MB file in the tree, and `payload::stage`
+refuses to run anything that small.
 
-**The two `cargo:rerun-if` lines at the end** are what make a re-staged payload or a changed
-`TCURSOR_INSTALL_BYTES` re-run this script; `expected_bytes` adds a third for the NSIS script it
-reads.
+`TCURSOR_SETUP_PAYLOAD` names another file (the trial does that), or is `none`: a build without a payload on
+purpose, which is the uninstaller that goes beside TCursor.
+
+**The `cargo:rerun-if` lines at the end** make a new payload, another name from `product.rs` or a changed
+`TCURSOR_INSTALL_BYTES` run this script again; `expected_bytes` adds one for the NSIS script it reads.
 
 ## expected_bytes
 

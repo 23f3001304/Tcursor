@@ -1,4 +1,5 @@
 mod faulty;
+mod solid;
 
 use crate::edit::art::num::NAMES;
 use crate::edit::art::part::kinds::{Fill, Kind};
@@ -10,10 +11,10 @@ use crate::edit::art::row::Row;
 use crate::edit::art::shape::read::read;
 use crate::edit::art::{Art, MAX_ALL, MAX_DEEP, MAX_LISTS};
 use crate::export::looks::core::formula::Formula;
-use crate::shelf::asset;
 use std::collections::HashSet;
 
 pub use faulty::faulty;
+use solid::{figure, paper};
 
 const FONTS: [&str; 4] = ["rounded", "classic", "typewriter", "poster"];
 
@@ -92,6 +93,14 @@ impl Sheet<'_> {
         for (key, n, ..) in p.clone().numbers() {
             n.check().map_err(at(key))?;
         }
+        // What lies in anything else would never be seen.
+        if !p.parts.is_empty() && !matches!(p.kind, Kind::Group | Kind::Stage) {
+            let kind = format!("{:?}", p.kind).to_lowercase();
+            return Err(format!(
+                "\"{}\" is a {kind} and cannot hold parts. Only a group or a stage can",
+                p.id
+            ));
+        }
         self.colour(&p.line).map_err(at("line"))?;
         match &p.fill {
             Some(Fill::One(c)) => self.colour(c).map_err(at("fill"))?,
@@ -142,10 +151,9 @@ impl Sheet<'_> {
                 ));
             }
             Kind::Stage => {
-                if let Some(flat) = p.parts.iter().find_map(paper) {
+                if let Some(flat) = p.parts.iter().find_map(|q| paper(q, 0)) {
                     return Err(format!(
-                        "\"{}\" cannot stand in a stage. Build it from boxes, solids and words, with many and data for a chart, or lay it on the sheet over the stage",
-                        flat.id
+                        "\"{flat}\" cannot stand in a stage. Build it from boxes, solids and words, with many and data for a chart, or lay it on the sheet over the stage"
                     ));
                 }
             }
@@ -162,47 +170,6 @@ impl Sheet<'_> {
             _ => {}
         }
         Ok(())
-    }
-}
-
-// A part in a stage that is only there on paper.
-fn paper(p: &Part) -> Option<&Part> {
-    match p.kind {
-        Kind::Chart | Kind::Link | Kind::Stage => Some(p),
-        _ => p.parts.iter().find_map(paper),
-    }
-}
-
-// Whether a model has the movement and the parts that are asked of it.
-fn figure(p: &Part) -> Result<(), String> {
-    let s = &p.solid;
-    if s.act.is_empty() && s.joints.is_empty() {
-        return Ok(());
-    }
-    let Some(a) = asset(&p.asset) else {
-        return Ok(());
-    };
-    let has = |all: &[String], name: &str| {
-        let name = name.to_lowercase();
-        all.iter().any(|n| n.to_lowercase().contains(&name))
-    };
-    let none = |key: &str, name: &str, all: &[String]| {
-        let all = match all.is_empty() {
-            true => "It has none".to_string(),
-            false => format!("There are {}", all.join(", ")),
-        };
-        Err(format!(
-            "\"{}.{key}\": there is no \"{name}\" in it. {all}",
-            p.id
-        ))
-    };
-    if !s.act.is_empty() && !has(&a.moves, &s.act) {
-        return none("act", &s.act, &a.moves);
-    }
-    let exact = |name: &str| a.parts.iter().any(|n| n.eq_ignore_ascii_case(name));
-    match s.joints.keys().find(|k| !exact(k)) {
-        Some(k) => none("joints", k, &a.parts),
-        None => Ok(()),
     }
 }
 

@@ -139,3 +139,47 @@ fn add_the_listed_files() {
         println!("{}", add(&root, std::path::Path::new(file)).unwrap().id);
     }
 }
+
+#[test]
+fn a_model_is_kept_with_what_lies_beside_it_whatever_the_names() {
+    let dir = room("model");
+    let own = dir.join("one");
+    let root = own.join("assets");
+    also(&own);
+    let file = dir.join("model.obj");
+    let body =
+        "mtllib model.mtl\nv 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 1\nusemtl red\nf 1 2 3\nf 1 3 4\n";
+    std::fs::write(&file, body).unwrap();
+    let paint =
+        |tone: &str| std::fs::write(dir.join("model.mtl"), format!("newmtl red\nKd {tone}\n"));
+    paint("1 0 0").unwrap();
+    let red = add(&root, &file).unwrap();
+    assert_eq!(red.kind, Kind::Model);
+    assert!(model(&red.id).is_some());
+    assert_eq!(add(&root, &file).unwrap(), red);
+    // Only the paint beside it is new, and still it is another one.
+    paint("0 0 1").unwrap();
+    let blue = add(&root, &file).unwrap();
+    assert_ne!(blue.id, red.id);
+    assert!(model(&blue.id).is_some());
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_drawing_with_a_chart_cannot_stand_in_a_stage() {
+    let dir = room("paper");
+    let root = dir.join("assets");
+    also(&dir);
+    let chart = json!({"data": {"t": [["May", 3]]}, "parts": [{"id": "sales", "kind": "chart", "chart": {"kind": "bars"}}]});
+    let chart = patched(&Art::default(), &chart).unwrap();
+    let kept = keep(&root, &chart, "Sales").unwrap();
+    let on = |outer: &str| {
+        let inner = json!([{"id": "logo", "kind": "picture", "asset": kept.id}]);
+        let all = json!({"parts": [{"kind": outer, "parts": inner}]});
+        patched(&Art::default(), &all)
+    };
+    let why = on("stage").unwrap_err();
+    assert!(why.contains("\"logo\" with its \"sales\""), "{why}");
+    assert!(on("group").is_ok());
+    std::fs::remove_dir_all(dir).unwrap();
+}

@@ -3,7 +3,7 @@ pub mod race;
 pub mod stacked;
 pub mod up;
 
-use super::kit::{step, Label, Sheet};
+use super::kit::{rungs, step, Label, Sheet};
 use crate::edit::art::part::chart::Chart;
 use crate::edit::words::ink::Side;
 use crate::export::looks::ink::art::draw::mark;
@@ -48,10 +48,8 @@ pub fn across(pen: &mut Pen, s: &Sheet) {
     let on = |v: f32| from + long * (v - low) / (most - low);
     if s.plot.grid {
         let by = step(most - low, 4.0);
-        let mut v = (low / by).ceil() * by;
-        while v <= most * 1.001 {
+        for v in rungs(low, most, by) {
             s.hairline(pen, [on(v), y], [on(v), y + h]);
-            v += by;
         }
     }
     let dots = s.plot.kind == Chart::Lollipop;

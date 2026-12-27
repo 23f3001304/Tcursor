@@ -150,3 +150,26 @@ fn a_wide_lens_and_huge_numbers_break_nothing() {
         drawn(&art(own), 1.0);
     }
 }
+
+#[test]
+fn a_piece_of_an_oval_is_a_piece_in_the_room_too() {
+    let oval = |more: Value| {
+        let mut c = json!({"kind": "oval", "x": 700, "y": 350, "w": 300, "h": 300, "deep": 30});
+        let more = more.as_object().unwrap().clone();
+        c.as_object_mut().unwrap().extend(more);
+        art(json!([{"kind": "stage", "parts": [c]}]))
+    };
+    let (whole, _) = seen(&oval(json!({"part": 0.999})), 1.0);
+    let (half, at) = seen(&oval(json!({"part": 0.5})), 1.0);
+    let (_, mid) = seen(&oval(json!({})), 1.0);
+    assert!((half / whole - 0.5).abs() < 0.12, "{half} of {whole}");
+    assert!(at[0] > mid[0] + 10.0, "{at:?} {mid:?}");
+    let ring = |part: f32| {
+        seen(
+            &oval(json!({"line": "ink", "thick": 20, "part": part})),
+            1.0,
+        )
+        .0
+    };
+    assert!((ring(0.5) / ring(0.999) - 0.5).abs() < 0.15);
+}

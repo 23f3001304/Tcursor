@@ -63,6 +63,21 @@ pub fn step(far: f32, about: f32) -> f32 {
     own.unwrap_or(10.0) * ten
 }
 
+// The most lines that a scale ever has.
+const RUNGS: usize = 24;
+
+// The numbers of a scale: all multiples of `by` from `lo` to `hi`.
+pub fn rungs(lo: f32, hi: f32, by: f32) -> impl Iterator<Item = f32> {
+    let first = (lo / by).ceil();
+    let all = (0..RUNGS).map(move |i| (first + i as f32) * by);
+    all.take_while(move |v| *v <= hi + by * 0.01)
+}
+
+// The upper end of a scale, always so far above the lower one that a number can lie between them.
+pub fn above(lo: f32, hi: f32) -> f32 {
+    hi.max(lo + (lo.abs() * 1e-4).max(1e-6))
+}
+
 impl<'a> Sheet<'a> {
     pub fn of(p: &'a Part, plot: &'a Plot, l: &'a Live<'a>, at: Frame) -> Sheet<'a> {
         let mut rows: Vec<&Row> = l.art.table(&plot.data).iter().collect();

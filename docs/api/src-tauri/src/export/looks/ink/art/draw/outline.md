@@ -14,6 +14,14 @@ fn mixed(a: &[Vec<P2>], b: &[Vec<P2>], much: f32) -> Vec<Vec<P2>>
 
 One outline on its way to another: each contour is cut into the same number of points, and the points move to their partners. A contour without a partner grows out of a point of the other outline.
 
+## piece
+
+```rust
+pub fn piece([x, y, w, h]: Frame, part: f32, fine: f32) -> Vec<Vec<P2>>
+```
+
+A piece of a pie in this box, from the top on clockwise, pressed as flat as the box. With `part` at 1 it is the whole oval.
+
 ## outline
 
 ```rust

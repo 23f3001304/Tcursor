@@ -4,6 +4,8 @@ What is refused after a change, each with a message that names the place and say
 
 Refused: more than `MAX_ALL` parts, groups deeper than `MAX_DEEP`, more than `MAX_LISTS` tables, an unknown style, two parts with one id, an unknown colour, icon, table, part id or font, a formula that cannot be read, a path that cannot be read, a line with fewer than two points, a picture without an asset, a turned body with fewer than two points, a chart or a link in a stage, a movement or joint that a model does not have, and a chart without `chart`, table or focused row.
 
+Parts inside of anything but a group or a stage are refused too: they would never be seen.
+
 Whether an asset exists is not checked here (`ai/director/ops/build/drawn.md` does that).
 
 ## faulty
@@ -41,18 +43,6 @@ fn part(&self, p: &Part) -> Result<(), String>
 ```
 
 Everything about one part.
-
-## paper
-
-The first part that cannot stand in a stage: a chart, a link or another stage. Only the parts of the stage are looked at, not what a drawing from the shelf holds.
-
-## figure
-
-```rust
-fn figure(p: &Part) -> Result<(), String>
-```
-
-For a picture with `act` or `joints`: its asset must have a movement whose name holds `act`, and a part of each joint's name. An asset that does not exist passes.
 
 ## formulas
 

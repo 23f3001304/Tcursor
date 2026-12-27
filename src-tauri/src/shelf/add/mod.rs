@@ -7,7 +7,7 @@ use super::{Asset, Kind, ABOUT, DRAWING};
 use crate::edit::art::{svg, Art};
 use files::{moving, still};
 pub use own::{list, remove, rename};
-use solid::solid;
+use solid::{solid, Whole};
 use std::path::{Path, PathBuf};
 
 pub const STILL: [&str; 5] = ["png", "jpg", "jpeg", "webp", "bmp"];
@@ -134,7 +134,13 @@ pub fn add(root: &Path, src: &Path) -> Result<Asset, String> {
         }
         e if STILL.contains(&e) => put(root, a, |dir, a| still(dir, src, a)),
         e if MOVING.contains(&e) => put(root, a, |dir, a| moving(dir, src, e, a)),
-        e if SOLID.contains(&e) => put(root, a, |dir, a| solid(dir, src, &bytes, a)),
+        e if SOLID.contains(&e) => {
+            let whole = Whole::read(src, &bytes)?;
+            let id = format!("{}-{:08x}", slug(&name), whole.number(number(&bytes)));
+            put(root, Asset { id, ..a }, |dir, a| {
+                solid(dir, src, &bytes, whole, a)
+            })
+        }
         "fbx" | "blend" | "usdz" | "stl" | "dae" => Err(format!(
             "A .{ext} file cannot be read. Open it in the program it was made with, export it as .glb and add that."
         )),

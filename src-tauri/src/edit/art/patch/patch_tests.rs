@@ -170,3 +170,15 @@ fn a_stage_holds_bodies_and_no_paper() {
     let faulty = stage(json!({"kind": "box", "z": "wobble(3)"}));
     assert!(faulty.unwrap_err().contains(".z\""));
 }
+
+#[test]
+fn parts_lie_only_in_what_can_hold_them() {
+    let two = json!({"parts": [{"id": "title", "kind": "words", "text": "Hi"}, {"id": "card", "kind": "box"}]});
+    let art = made(two).unwrap();
+    let old = patched(&art, &json!({"parts": {"title": {"in": "card"}}})).unwrap_err();
+    assert!(old.contains("\"card\"") && old.contains("group"), "{old}");
+    let new = json!({"parts": {"more": {"kind": "oval", "in": "card"}}});
+    assert!(patched(&art, &new).unwrap_err().contains("group"));
+    let inner = json!({"parts": [{"id": "card", "kind": "box", "parts": [{"kind": "oval"}]}]});
+    assert!(made(inner).unwrap_err().contains("group"));
+}

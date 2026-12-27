@@ -2,7 +2,7 @@ pub mod figure;
 mod letters;
 mod lines;
 
-use super::super::draw::outline;
+use super::super::draw::{outline, piece};
 use super::super::live::Live;
 use super::super::places::{frame, Places};
 use crate::edit::art::part::kinds::Kind;
@@ -24,6 +24,7 @@ const THICK: f32 = 14.0;
 fn usual(p: &Part, l: &Live, [w, h]: [f32; 2]) -> f32 {
     let side = w.min(h);
     match p.kind {
+        Kind::Oval if p.part.is_some() => side * 0.2,
         Kind::Box | Kind::Oval | Kind::Solid => side,
         Kind::Words => super::super::places::size(p, l) * 0.22,
         Kind::Picture => (side * 0.03).max(2.0),
@@ -57,11 +58,21 @@ pub fn bodies(
     let round = p.round.as_ref().map(|r| l.num(r) * k);
     let one = |m: Arc<Mesh>| vec![(m, Place::STILL)];
     let draw = l.or(&p.draw, 1.0) * drawn;
-    let edges = || outline(p, l, places, (w.max(h) / k * 0.002).clamp(0.05, 2.0));
+    let fine = (w.max(h) / k * 0.002).clamp(0.05, 2.0);
+    let edges = || outline(p, l, places, fine);
+    let part = l.or(&p.part, 1.0).clamp(0.0, 1.0);
     match p.kind {
         Kind::Box if !hollow(p) => {
             let least = w.min(h).min(deep);
             one(cube([w, h, deep], round.unwrap_or(least * 0.06)))
+        }
+        // A piece of a pie is a flat body, and so is the whole pie that it grows into.
+        Kind::Oval if !hollow(p) && p.part.is_some() => {
+            if part <= 0.0 {
+                return Vec::new();
+            }
+            let edge = round.unwrap_or(deep * 0.08);
+            pulled(&piece(frame(p, l), part, fine), mid, k, deep, edge)
         }
         Kind::Oval if !hollow(p) => vec![(ball(0.5), Place::sized([w, h, deep]))],
         Kind::Path if !hollow(p) => {
@@ -71,6 +82,11 @@ pub fn bodies(
         Kind::Line | Kind::Path | Kind::Box | Kind::Oval => {
             let thick = l.or(&p.thick, THICK) * k;
             let closed = p.kind != Kind::Line;
+            let draw = if p.kind == Kind::Oval {
+                draw * part
+            } else {
+                draw
+            };
             tubes(&edges(), mid, k, thick, draw, closed, p.tips)
         }
         Kind::Icon => lines::part(p, l, [w, h], deep, draw),

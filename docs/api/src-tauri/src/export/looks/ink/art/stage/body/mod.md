@@ -32,7 +32,7 @@ The width of a tube when `thick` is not set.
 
 ## usual
 
-How deep a part is without `deep`: boxes, ovals and solids as their shorter side, words 0.22 of the letter size, pictures 3% of the shorter side and at least 2, the rest a fifth.
+How deep a part is without `deep`: boxes, ovals and solids as their shorter side, words 0.22 of the letter size, pictures 3% of the shorter side and at least 2, the rest a fifth. An oval with `part` is a flat pie and also a fifth.
 
 ## hollow
 
@@ -48,7 +48,7 @@ A part of which only the line is there: an icon that is not filled, or a box, ov
 pub fn bodies(p: &Part, l: &Live, places: &Places, deep: Option<f32>, drawn: f32, k: f32) -> Bodies
 ```
 
-`k` is one unit of the stage in the scene, so meshes are made at their size there. `deep` is the thickness of flat things in a drawing from the shelf. `drawn` cuts tubes short.
+`k` is one unit of the stage in the scene, so meshes are made at their size there. `deep` is the thickness of flat things in a drawing from the shelf. `drawn` cuts tubes short. An oval is a ball, but with `part` it is a pie and stays one when it is whole, so that nothing jumps at the end of its movement.
 
 ## solid
 

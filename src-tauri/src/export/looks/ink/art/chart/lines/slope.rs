@@ -1,4 +1,4 @@
-use super::super::kit::{Label, Sheet};
+use super::super::kit::{above, Label, Sheet};
 use super::apart;
 use crate::edit::words::ink::Side;
 use crate::export::looks::core::space::P2;
@@ -17,11 +17,7 @@ pub fn slope(pen: &mut Pen, s: &Sheet) {
         .collect();
     let all = || two.iter().flatten().copied();
     let lo = s.plot.least.unwrap_or(all().fold(f32::MAX, f32::min));
-    let hi = s
-        .plot
-        .most
-        .unwrap_or(all().fold(f32::MIN, f32::max))
-        .max(lo + 1e-6);
+    let hi = above(lo, s.plot.most.unwrap_or(all().fold(f32::MIN, f32::max)));
     let head = if s.plot.columns.len() > 1 {
         s.size * 1.8
     } else {

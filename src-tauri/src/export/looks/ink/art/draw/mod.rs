@@ -7,13 +7,11 @@ use super::places::{frame, path, Frame, Places};
 use crate::edit::art::part::kinds::{Fill, Kind};
 use crate::edit::art::part::Part;
 use crate::edit::art::ready::icons::{filled, icon};
-use crate::edit::art::shape::read::wedge;
 use crate::export::looks::core::space::P2;
 use crate::export::looks::ink::pen::paint::{Paint, NIGHT};
 use crate::export::looks::ink::pen::{Edge, Pen, FILL};
 use line::{strokes, Stroke};
-pub use outline::{outline, riding};
-use std::f32::consts::TAU;
+pub use outline::{outline, piece, riding};
 
 const FINE: f32 = 0.12;
 
@@ -144,12 +142,7 @@ pub fn shape(pen: &mut Pen, p: &Part, l: &Live, places: &Places, drawn: f32) {
         Kind::Oval if part < 1.0 => {
             let round = (w - h).abs() < 1e-3;
             if let Some(c) = fill.filter(|_| part > 0.0) {
-                let mut lines = wedge(mid, [w / 2.0, 0.0], 0.0, part * TAU).flat(fine);
-                let flat = h / w.max(1e-3);
-                lines
-                    .iter_mut()
-                    .flatten()
-                    .for_each(|p| p[1] = mid[1] + (p[1] - mid[1]) * flat);
+                let lines = piece(at, part, fine);
                 soft_under(pen, p, &lines, fill, at);
                 pen.shape(&lines, FILL, c);
             }

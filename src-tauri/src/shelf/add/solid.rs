@@ -1,5 +1,6 @@
+use super::number;
 use crate::shelf::solid::{figure, portrait, save};
-use crate::shelf::{Asset, Kind, MODEL, PICTURE, THUMB};
+use crate::shelf::{Asset, Figure, Kind, MODEL, PICTURE, THUMB};
 use std::cell::RefCell;
 use std::path::Path;
 
@@ -7,19 +8,48 @@ const LARGE: usize = 900;
 const SMALL: usize = 320;
 const MOST_NAMES: usize = 400;
 
-// A 3D file with everything it needs beside it. What it names is copied, so it stays whole when the user moves
-// their own files. INVARIANT: only names that the reader let through get here, and none of them leads out of the
-// folder.
-pub fn solid(dir: &Path, src: &Path, bytes: &[u8], a: &mut Asset) -> Result<(), String> {
+// A 3D file as it was read, with everything it needs beside it.
+pub struct Whole {
+    figure: Figure,
+    beside: Vec<(String, Vec<u8>)>,
+}
+
+impl Whole {
+    pub fn read(src: &Path, bytes: &[u8]) -> Result<Whole, String> {
+        let folder = src.parent().unwrap_or(Path::new("."));
+        let name = src.file_name().unwrap_or_default().to_string_lossy();
+        let taken: RefCell<Vec<(String, Vec<u8>)>> = RefCell::default();
+        let more = |name: &str| {
+            let bytes = std::fs::read(folder.join(name)).ok()?;
+            taken.borrow_mut().push((name.to_string(), bytes.clone()));
+            Some(bytes)
+        };
+        let figure = figure(bytes, &name, &more)?;
+        Ok(Whole {
+            figure,
+            beside: taken.into_inner(),
+        })
+    }
+
+    // The number of all files together, so that the same body in a new colour is another asset.
+    pub fn number(&self, own: u32) -> u32 {
+        self.beside.iter().fold(own, |n, (_, bytes)| {
+            number(&[n.to_le_bytes(), number(bytes).to_le_bytes()].concat())
+        })
+    }
+}
+
+// Puts it in its folder. What it names is copied, so it stays whole when the user moves their own files.
+// INVARIANT: only names that the reader let through get here, and none of them leads out of the folder.
+pub fn solid(
+    dir: &Path,
+    src: &Path,
+    bytes: &[u8],
+    whole: Whole,
+    a: &mut Asset,
+) -> Result<(), String> {
     let to = dir.join(MODEL);
-    let beside = src.parent().unwrap_or(Path::new("."));
-    let taken: RefCell<Vec<(String, Vec<u8>)>> = RefCell::default();
-    let more = |name: &str| {
-        let bytes = std::fs::read(beside.join(name)).ok()?;
-        taken.borrow_mut().push((name.to_string(), bytes.clone()));
-        Some(bytes)
-    };
-    let f = figure(bytes, &a.from, &more)?;
+    let f = whole.figure;
     let ext = src.extension().map(|e| e.to_string_lossy().to_lowercase());
     let main = to.join(format!("{MODEL}.{}", ext.unwrap_or("glb".into())));
     let write = |to: &Path, bytes: &[u8]| {
@@ -28,7 +58,7 @@ pub fn solid(dir: &Path, src: &Path, bytes: &[u8], a: &mut Asset) -> Result<(), 
             .map_err(|e| e.to_string())
     };
     write(&main, bytes)?;
-    for (name, bytes) in taken.into_inner() {
+    for (name, bytes) in whole.beside {
         write(&to.join(name), &bytes)?;
     }
     a.kind = Kind::Model;

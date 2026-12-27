@@ -1,4 +1,4 @@
-use super::super::kit::{step, Label, Sheet};
+use super::super::kit::{rungs, step, Label, Sheet};
 use crate::edit::words::ink::Side;
 use crate::export::looks::ink::art::draw::mark;
 use crate::export::looks::ink::pen::Pen;
@@ -33,10 +33,8 @@ pub fn up(pen: &mut Pen, s: &Sheet) {
     let on = |v: f32| ground - high * (v - low) / (most - low);
     if s.plot.grid {
         let by = step(most - low, 4.0);
-        let mut v = (low / by).ceil() * by;
-        while v <= most * 1.001 {
+        for v in rungs(low, most, by) {
             s.hairline(pen, [x, on(v)], [x + w, on(v)]);
-            v += by;
         }
     }
     let thick = (slot * s.plot.thick.unwrap_or(0.58).clamp(0.05, 1.0)).min(s.size * 5.0);

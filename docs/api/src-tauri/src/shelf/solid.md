@@ -48,7 +48,7 @@ That list.
 
 ## opened
 
-Reads the model of an id from its `model` folder: the file there whose name without ending is `model`.
+Reads the model of an id from its `model` folder: the file there called `model` with one of the endings of `SOLID`. What lies beside it may have the same name, as in `model.obj` and `model.mtl`.
 
 ## model
 

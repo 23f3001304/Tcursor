@@ -5,7 +5,11 @@ use crate::export::looks::ink::pen::{Ink, Page, Pen};
 use serde_json::{json, Value};
 
 fn drawn(parts: Value, t: f32) -> Ink {
-    let art = patched(&Art::default(), &json!({ "parts": parts })).unwrap();
+    whole(json!({ "parts": parts }), t)
+}
+
+fn whole(art: Value, t: f32) -> Ink {
+    let art = patched(&Art::default(), &art).unwrap();
     let mut pen = Pen::new(Page::of(
         [1600.0, 900.0],
         [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
@@ -44,4 +48,35 @@ fn a_piece_of_a_flat_oval_is_as_flat_as_the_oval() {
         glyph.0.iter().flatten().copied().collect::<Vec<f32>>()
     };
     assert_ne!(high(200.0), high(60.0));
+}
+
+#[test]
+fn a_scale_has_a_few_lines_however_far_it_goes() {
+    let few = |rows: &Value, chart: Value| {
+        let name = format!("{chart} {rows}");
+        let chart = json!([{"kind": "chart", "w": 900, "h": 500, "chart": chart}]);
+        let ink = whole(json!({"data": {"t": rows}, "parts": chart}), 3.0);
+        assert!(ink.quads.len() < 600, "{name}: {}", ink.quads.len());
+        let fine = |v: &f32| v.is_finite();
+        let all = ink.quads.iter().flat_map(|q| q.0.iter().flatten());
+        assert!(all.clone().all(fine), "{name}");
+    };
+    let (two, three) = (
+        json!([["a", 1, 2], ["b", 2, 3]]),
+        json!([["a", 1, 2, 4], ["b", 2, 3, 1]]),
+    );
+    for kind in [
+        "dots", "lines", "area", "bars", "columns", "lollipop", "slope", "heat", "stacked", "race",
+        "gauge",
+    ] {
+        let data = if kind == "dots" { &two } else { &three };
+        for (least, most) in [(0.0, 1e6), (0.0, 1e9), (-1e9, 1e9), (1e9, 0.0)] {
+            few(
+                data,
+                json!({"kind": kind, "grid": true, "least": least, "most": most}),
+            );
+        }
+        let far = json!([["a", 1e9, 1e9], ["b", 1e9, 1e9]]);
+        few(&far, json!({"kind": kind, "grid": true}));
+    }
 }

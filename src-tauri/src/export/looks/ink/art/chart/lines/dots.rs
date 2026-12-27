@@ -1,4 +1,4 @@
-use super::super::kit::{step, Label, Sheet, GAP};
+use super::super::kit::{above, rungs, step, Label, Sheet, GAP};
 use crate::edit::words::ink::Side;
 use crate::export::looks::core::space::P2;
 use crate::export::looks::ink::pen::paint::Paint;
@@ -16,7 +16,7 @@ fn ends(all: impl Iterator<Item = f32> + Clone) -> [f32; 3] {
     } else {
         lo
     };
-    let by = step((hi - lo).max(1e-6), 4.0);
+    let by = step(above(lo, hi) - lo, 4.0);
     let lo = (lo / by).floor() * by;
     [lo, ((hi / by).ceil() * by).max(lo + by), by]
 }
@@ -29,7 +29,11 @@ pub fn dots(pen: &mut Pen, s: &Sheet) {
     let [ly, hy, by] = ends(s.rows.iter().map(|r| r.at(1)));
     // What the plot says about its scale is about the one that goes up.
     let ly = s.plot.least.unwrap_or(ly);
-    let hy = s.plot.most.unwrap_or(hy).max(ly + 1e-3);
+    let hy = above(ly, s.plot.most.unwrap_or(hy));
+    let by = match (s.plot.least, s.plot.most) {
+        (None, None) => by,
+        _ => step(hy - ly, 4.0),
+    };
     let titles = |i: usize| {
         s.plot
             .columns
@@ -60,8 +64,7 @@ pub fn dots(pen: &mut Pen, s: &Sheet) {
             ..s.label(text, at, side)
         }
     }
-    let mut v = ly;
-    while v <= hy + by * 0.01 {
+    for v in rungs(ly, hy, by) {
         let at = on(lx, v);
         if s.plot.grid {
             s.hairline(pen, at, [from + wide, at[1]]);
@@ -70,15 +73,12 @@ pub fn dots(pen: &mut Pen, s: &Sheet) {
             pen,
             quiet(s, s.say(v), [from - size * 0.6, at[1]], Side::Right),
         );
-        v += by;
     }
-    let mut v = lx;
-    while v <= hx + bx * 0.01 {
+    for v in rungs(lx, hx, bx) {
         s.put(
             pen,
             quiet(s, s.say(v), [on(v, ly)[0], top + high + size], Side::Middle),
         );
-        v += bx;
     }
     s.put(pen, quiet(s, titles(1), [x, y + size * 0.6], Side::Left));
     s.put(

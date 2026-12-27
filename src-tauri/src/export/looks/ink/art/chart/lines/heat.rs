@@ -1,4 +1,4 @@
-use super::super::kit::{Label, Sheet, GAP};
+use super::super::kit::{above, Label, Sheet, GAP};
 use crate::edit::words::ink::Side;
 use crate::export::looks::core::space::mix;
 use crate::export::looks::ink::pen::Pen;
@@ -24,11 +24,7 @@ pub fn heat(pen: &mut Pen, s: &Sheet) {
     let (cw, ch) = ((w - left) / columns as f32, (h - head) / n as f32);
     let all = || s.rows.iter().flat_map(|r| (0..columns).map(|c| r.at(c)));
     let lo = s.plot.least.unwrap_or(all().fold(f32::MAX, f32::min));
-    let hi = s
-        .plot
-        .most
-        .unwrap_or(all().fold(f32::MIN, f32::max))
-        .max(lo + 1e-6);
+    let hi = above(lo, s.plot.most.unwrap_or(all().fold(f32::MIN, f32::max)));
     let (from, to) = (s.l.ink("card"), s.l.ink("accent"));
     let seen = (s.l.grown * 4.0).min(1.0);
     let small = s.size.min(cw * 0.4);

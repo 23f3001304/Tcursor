@@ -1,4 +1,4 @@
-use super::kit::{step, Label, Sheet};
+use super::kit::{above, rungs, step, Label, Sheet};
 use crate::edit::art::part::chart::Chart;
 use crate::edit::words::ink::Side;
 use crate::export::looks::core::space::P2;
@@ -24,7 +24,7 @@ pub fn ends(s: &Sheet, columns: usize) -> [f32; 2] {
     };
     let hi = (hi / by).ceil() * by;
     let (lo, hi) = (s.plot.least.unwrap_or(lo), s.plot.most.unwrap_or(hi));
-    [lo, hi.max(lo + 1e-6)]
+    [lo, above(lo, hi)]
 }
 
 // Heights as near to the wanted ones as they can be with this much room between them.
@@ -61,9 +61,8 @@ impl Field {
 pub fn scale(pen: &mut Pen, s: &Sheet, f: &Field) {
     let ([x, y, w, h], [lo, hi]) = (f.on, f.ends);
     let by = step(hi - lo, 4.0);
-    let mut v = (lo / by).ceil() * by;
     let seen = (s.l.grown * 4.0).min(1.0);
-    while v <= hi + by * 0.01 {
+    for v in rungs(lo, hi, by) {
         let at = f.at(0, v)[1];
         let ground = (v - lo).abs() < by * 0.01;
         if s.plot.grid || ground {
@@ -78,7 +77,6 @@ pub fn scale(pen: &mut Pen, s: &Sheet, f: &Field) {
             };
             s.put(pen, own);
         }
-        v += by;
     }
     // As many names of the periods as fit side by side, with the last one always among them.
     let names = &s.plot.columns;

@@ -1,3 +1,4 @@
+use super::add::SOLID;
 use super::look::{asset, dir};
 use super::{Image, Kind, MODEL};
 use crate::export::looks::solid::model::{read, Model};
@@ -112,9 +113,12 @@ fn opened(id: &str) -> Option<Figure> {
     asset(id).filter(|a| a.kind == Kind::Model)?;
     let dir = dir(id)?.join(MODEL);
     let all = std::fs::read_dir(&dir).ok()?.flatten();
-    let main = all
-        .map(|f| f.path())
-        .find(|f| f.file_stem().is_some_and(|n| n == MODEL))?;
+    // What lies beside it may have the same name, as in model.obj and model.mtl.
+    let main = all.map(|f| f.path()).find(|f| {
+        let ext = f.extension().map(|e| e.to_string_lossy().to_lowercase());
+        f.file_stem().is_some_and(|n| n == MODEL)
+            && ext.is_some_and(|e| SOLID.contains(&e.as_str()))
+    })?;
     let bytes = std::fs::read(&main).ok()?;
     let name = main.file_name()?.to_string_lossy().into_owned();
     let more = |name: &str| std::fs::read(dir.join(name)).ok();

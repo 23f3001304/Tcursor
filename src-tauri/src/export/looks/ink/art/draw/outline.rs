@@ -1,10 +1,11 @@
 use super::line::{link, point, rounded};
 use crate::edit::art::part::kinds::Kind;
 use crate::edit::art::part::Part;
-use crate::edit::art::shape::read::oval;
+use crate::edit::art::shape::read::{oval, wedge};
 use crate::export::looks::core::space::P2;
 use crate::export::looks::ink::art::live::Live;
-use crate::export::looks::ink::art::places::{frame, path, Places};
+use crate::export::looks::ink::art::places::{frame, path, Frame, Places};
+use std::f32::consts::TAU;
 
 const LINK_ROOM: f32 = 10.0;
 
@@ -32,6 +33,20 @@ fn mixed(a: &[Vec<P2>], b: &[Vec<P2>], much: f32) -> Vec<Vec<P2>> {
             p.iter().zip(&q).map(one).collect()
         })
         .collect()
+}
+
+// A piece of a pie in this box, from the top on clockwise. All of it is an oval.
+pub fn piece([x, y, w, h]: Frame, part: f32, fine: f32) -> Vec<Vec<P2>> {
+    let mid = [x + w / 2.0, y + h / 2.0];
+    if part >= 1.0 {
+        return oval(mid, [w / 2.0, h / 2.0]).flat(fine);
+    }
+    let mut lines = wedge(mid, [w / 2.0, 0.0], 0.0, part * TAU).flat(fine);
+    let flat = h / w.max(1e-3);
+    for p in lines.iter_mut().flatten() {
+        p[1] = mid[1] + (p[1] - mid[1]) * flat;
+    }
+    lines
 }
 
 // The lines a part is made of, in the units around it, and whether they enclose something.

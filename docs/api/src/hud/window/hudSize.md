@@ -26,13 +26,13 @@ export const PILL_H: number   // 62
 
 The height of the take pill.
 
-## METER
+## meterSize
 
 ```ts
-export const METER: { w: number; h: number }
+export function meterSize(parts: { cam: boolean; warn: boolean }): { w: number; h: number }
 ```
 
-The level slot of the pill, 150 by 40.
+The level slot of the pill: what the other parts leave free, 40 high.
 
 ## SHEET_H
 
@@ -50,14 +50,6 @@ export const SHEET_LIST_H: number   // 304
 
 The Sources sheet with a list in it. Longer lists scroll.
 
-## PillParts
-
-```ts
-export interface PillParts { cam: boolean; meter: boolean; warn: boolean }
-```
-
-Which optional parts the pill shows.
-
 ## SheetSize
 
 ```ts
@@ -74,29 +66,15 @@ export type HudMode = "idle" | "take"
 
 The card or the pill.
 
-## FULL_PILL
-
-```ts
-export const FULL_PILL: PillParts
-```
-
-Camera and level, no warning.
-
-## takeWidth
-
-```ts
-export function takeWidth(parts: PillParts): number
-```
-
-The pill's width for what it shows, 473 with camera and level.
-
 ## hudSize
 
 ```ts
-export function hudSize(mode: HudMode, pill?: PillParts, sheet?: SheetSize): { width: number; height: number }
+export function hudSize(mode: HudMode, sheet?: SheetSize): { width: number; height: number }
 ```
 
-The window's size. The sheet adds height and never width.
+The window's size. Every state is as wide as the card, so a change of size only ever moves the lower edge.
+*Why:* Windows draws a new window size and the page in it at different moments. At a side edge that is seen as a
+shake; at a lower edge that is transparent at that moment there is nothing to see.
 
 ## SIZE_VARS
 

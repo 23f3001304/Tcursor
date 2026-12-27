@@ -8,22 +8,26 @@
    inside it, and any of those would move them. */
 html, body, #root { width: 100%; height: 100%; margin: 0; background: transparent; }
 body { overflow: hidden; }
-/* `clip`, not `hidden`: while the window glides it is smaller than its content, and a focused control
+/* `clip`, not `hidden`: the window can be smaller than its content for a moment, and a focused control
    must not be able to scroll the card out of it. */
 #root { display: flex; justify-content: center; align-items: flex-start; overflow: clip; }
 
 .hud {
   --wave-a: var(--e-zoom); --wave-b: var(--e-sound);
-  position: relative; flex: none; overflow: clip; border-radius: var(--e-r-xl); background: var(--e-bg); color: var(--e-fg);
+  --h-red-edge: 0 1px 0 rgb(255 255 255 / .34) inset, 0 0 0 1px rgb(255 255 255 / .08) inset, 0 8px 18px -6px rgb(178 42 34 / .7);
+  position: relative; flex: none; width: var(--h-w); overflow: clip; border-radius: var(--e-r-xl); background: var(--e-bg); color: var(--e-fg);
   font: var(--e-text-body-weight) 13px/20px "Google Sans Flex Variable", "Segoe UI Variable Text", system-ui, sans-serif;
   font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none;
-  transition: width 220ms cubic-bezier(.33, 1, .68, 1), height 220ms cubic-bezier(.33, 1, .68, 1), border-radius 220ms; }
+  transition: border-radius 360ms cubic-bezier(.32, .72, 0, 1); }
 .hud::after { content: ""; position: absolute; inset: 0; z-index: 200; border-radius: inherit; pointer-events: none;
   box-shadow: 0 1px 0 rgb(255 255 255 / .16) inset, 0 0 0 1px var(--e-line-strong) inset; }
 .hud *, .hud *::before, .hud *::after { box-sizing: border-box; }
 .hud button, .hud input { font-family: inherit; }
 .hud :focus-visible { outline: 2px solid var(--e-primary); outline-offset: 2px; }
-.swap { position: relative; }
+/* The light behind the glass keeps the size of the card, so a change of height only uncovers more or
+   less of it and its blur is drawn once. */
+.hud > .e-light { inset: 0 0 auto; height: var(--h-h); }
+.swap { position: absolute; inset: 0 0 auto; }
 
 .h-card { position: relative; display: flex; flex-direction: column; width: var(--h-w); height: var(--h-h); }
 /* The pages behind the first screen are mostly small text, so they get the denser glass. */
@@ -66,12 +70,18 @@ button.h-main:focus-visible { outline-offset: -3px; }
 
 .h-record { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: var(--h-record); border: 0;
   border-radius: var(--e-r-lg); overflow: hidden; background: var(--e-red); color: var(--e-on-fill); font: inherit; font-size: 15px; line-height: 20px; font-weight: 620;
-  box-shadow: 0 1px 0 rgb(255 255 255 / .34) inset, 0 0 0 1px rgb(255 255 255 / .08) inset, 0 8px 18px -6px rgb(178 42 34 / .7); transition: filter 120ms; }
+  box-shadow: var(--h-red-edge); transition: filter 120ms; }
 .h-record:hover:not(:disabled) { filter: brightness(1.08); }
 .h-record i { width: 12px; height: 12px; border-radius: 6px; background: var(--e-on-fill); box-shadow: 0 0 0 4px rgb(255 255 255 / .24); }
 .h-record > span { position: relative; }
 .h-record.busy { background: var(--e-well); box-shadow: var(--e-well-edge); color: var(--e-fg); }
 .h-record > .h-done { position: absolute; left: 0; top: 0; bottom: 0; background: color-mix(in srgb, var(--e-primary) 46%, transparent); transition: width 200ms; }
+/* The red button on its way from Record to Stop, or back. The two real ones wait for it unseen. */
+.h-red { position: absolute; z-index: 5; display: flex; align-items: center; justify-content: center; overflow: hidden; pointer-events: none;
+  background: var(--e-red); color: var(--e-on-fill); box-shadow: var(--h-red-edge); font-size: 15px; line-height: 20px; font-weight: 620; }
+.h-red i { flex: none; background: var(--e-on-fill); }
+.h-red span { white-space: nowrap; }
+.hud.red-glides :is(.h-record, .take-btn.stop) { visibility: hidden; }
 .h-stop { position: absolute; right: 6px; top: 6px; bottom: 6px; padding: 0 14px; border: 0; border-radius: var(--e-r); background: var(--e-glass); box-shadow: var(--e-edge);
   color: inherit; font: inherit; font-size: 13px; line-height: 20px; font-weight: 560; }
 .h-stop:hover { filter: brightness(1.12); }

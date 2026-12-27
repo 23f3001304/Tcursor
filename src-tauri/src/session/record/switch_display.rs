@@ -10,7 +10,7 @@ use crate::session::record::recorder::Recorder;
 use crate::session::record::segments::{log_sizes, recording_ms};
 use crate::session::sync::DisplaySwitch;
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn switch_display(
     target_id: String,
     recorder: State<'_, Recorder>,

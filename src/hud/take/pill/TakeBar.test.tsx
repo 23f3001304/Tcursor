@@ -13,6 +13,7 @@ vi.stubGlobal("matchMedia", () => ({
 }));
 
 const base: Parameters<typeof TakeBar>[0] = {
+  starting: false,
   paused: false,
   saving: false,
   savePct: 0,
@@ -83,6 +84,16 @@ describe("TakeBar", () => {
     expect(host.querySelector(".take-slot")?.textContent).toBe("Paused");
     expect(button("Resume")).not.toBeNull();
     expect(button("Pause")).toBeNull();
+  });
+
+  it("starting: the pill is already there, but nothing in it runs or can be pressed yet", () => {
+    render({ starting: true, elapsed: 0 });
+    expect(host.querySelector(".take")?.classList.contains("starting")).toBe(true);
+    expect(host.querySelector(".take-timer")?.textContent).toBe("0:00");
+    expect([...host.querySelectorAll("button")].map((b) => b.disabled)).toEqual([true, true, true]);
+    render({});
+    expect(host.querySelector(".take")?.classList.contains("starting")).toBe(false);
+    expect([...host.querySelectorAll("button")].map((b) => b.disabled)).toEqual([false, false, false]);
   });
 
   it("a source that is off is not in the pill at all", () => {

@@ -1,44 +1,32 @@
 import { useEffect, useRef } from "react";
-import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
-import { hudSize, type HudMode, type PillParts, type SheetSize } from "./hudSize";
-import { keepHidden, morphWindow } from "./morph";
+import { useMotionValue, type MotionValue } from "motion/react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { morph, resizeWindow } from "./morph";
 
-const GLIDE_MS = 220;
-
-export function useHudWindow(mode: HudMode, pill: PillParts, sheet: SheetSize) {
+// Keeps the window around the glass, and says how high the glass is at this moment.
+export function useHudWindow(height: number): MotionValue<number> {
   const win = getCurrentWindow();
-  const wanted = hudSize(mode, pill, sheet);
-  const want = useRef(wanted);
-  const shown = useRef<typeof wanted | null>(null);
-  want.current = wanted;
+  const glass = useMotionValue(height);
+  const shown = useRef<number | null>(null);
 
   useEffect(() => {
-    const from = shown.current;
-    const { width, height } = want.current;
-    shown.current = { width, height };
-    if (from) {
-      if (from.width !== width || from.height !== height) void morphWindow(width, height, GLIDE_MS);
-      return;
-    }
-    void (async () => {
-      await win.setSize(new LogicalSize(width, height));
-      await win.center();
-      await keepHidden();
-    })();
-  }, [wanted.width, wanted.height]); // eslint-disable-line react-hooks/exhaustive-deps
+    const first = shown.current === null;
+    shown.current = height;
+    if (first) void resizeWindow(height).then(() => win.center());
+    else void morph(glass, height);
+  }, [height]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let stop: (() => void) | undefined;
     let gone = false;
     void win
-      .onScaleChanged(() => {
-        const { width, height } = want.current;
-        void win.setSize(new LogicalSize(width, height)).then(keepHidden);
-      })
+      .onScaleChanged(() => void resizeWindow(Math.max(glass.get(), shown.current ?? 0)))
       .then((un) => (gone ? un() : (stop = un)));
     return () => {
       gone = true;
       stop?.();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return glass;
 }

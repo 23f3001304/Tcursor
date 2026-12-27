@@ -35,7 +35,7 @@ pub async fn stop_recording(app: tauri::AppHandle) -> Result<RecordingResult, St
 fn stop_blocking(app: &tauri::AppHandle) -> Result<RecordingResult, String> {
     let recorder = app.state::<Recorder>();
     stop_take(&recorder, &|| {
-        crate::shell::brand_icon::set_recording(app, false)
+        crate::shell::brand_icon::set_recording(false)
     })
 }
 

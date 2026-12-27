@@ -11,8 +11,9 @@ export function ScreensPage({ targets, value, onRefresh, onPick }: {
 ```
 
 - `onRefresh` runs once when the page opens, so a window opened a moment ago is there.
-- Each picture is asked for once (`usePicture` with `live` false), one after the other. Until it arrives, and when a
-  window gives none, `BlankScreen` stands in.
+- The pictures come one after the other (`usePicture`). Those of screens are taken again every second. Those of windows
+  are taken once, because every program has to draw its window for that. Until a picture arrives, and when a window
+  gives none, `BlankScreen` stands in.
 - A window with an unusual shape is shown whole, not cropped.
 
 ### Used by

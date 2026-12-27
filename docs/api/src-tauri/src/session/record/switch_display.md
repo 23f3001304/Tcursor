@@ -14,7 +14,7 @@ The switch is also RECORDED, not just performed: each entry carries the new capt
 ## switch_display
 
 ```rust
-#[tauri::command]
+#[tauri::command(async)]
 pub fn switch_display(target_id: String, recorder: State<'_, Recorder>, platform: State<'_, Arc<Platform>>, app: AppHandle) -> Result<(), String>
 ```
 

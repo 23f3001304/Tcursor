@@ -2,6 +2,14 @@
 
 Owns the record -> stop -> preprocess -> edit lifecycle, split out of `Hud.tsx` so that component only wires UI to it. Stop drops the recording UI immediately (screen finalize + webcam flush run in parallel), then runs the FULL editor-preview preprocessing pass (`preprocess_project`: proxy/thumbs/waveforms/preview-audio/edit.json) and reports its progress as `savePct`, so the editor opens onto already-built artifacts instead of opening while that work is still racing along on a detached background thread (the old `thumbs::prewarm` behavior) - THAT race was why the preview could still take a while to load right after Stop.
 
+## Phase
+
+```ts
+export type Phase = "idle" | "starting" | "recording" | "saving"
+```
+
+Where a take is. `starting` begins at the click on Record and lasts until the capture runs.
+
 ## StopOutcome
 
 ```ts
@@ -51,7 +59,7 @@ Pure decision function: given the two `Promise.allSettled` results from stopping
 
 ```ts
 export function useRecordingFlow(deps: RecordingFlowDeps): {
-  recording: boolean; paused: boolean; saving: boolean; savePct: number; err: string | null;
+  phase: Phase; recording: boolean; paused: boolean; saving: boolean; savePct: number; err: string | null;
   clearErr: () => void;
   toggle: () => Promise<void>; togglePause: () => Promise<void>; stopForClose: () => Promise<void>;
 }
@@ -68,6 +76,7 @@ export function useRecordingFlow(deps: RecordingFlowDeps): {
 
 ### Returns
 
+- `phase` - see `Phase`. The recorder shows the pill in every phase but `idle`.
 - `recording` / `paused` - the two recording phases.
 - `saving` - true from the moment Stop (or a graceful close) is triggered until the take is either fully handed to the editor or fully abandoned (finalize + webcam flush, plus the full `preprocess_project` pass for `finish`; finalize + webcam flush only for `stopForClose`).
 - `savePct` - 0..100, mirrors the latest `preprocess-progress` event; reset to 0 at the start of each stop.
@@ -84,11 +93,11 @@ export function useRecordingFlow(deps: RecordingFlowDeps): {
 - `record-warning` sets `err` and nothing else - the take is degraded (typically no narration, because an audio input would not open) but still running, and the whole point is that the user learns now rather than when the editor opens.
 - `record-ended-early` sets `err` and `ended`. An effect on `ended`, `recording` and `saving` then runs the same `finish()` a user Stop runs, as soon as the take is running, so an end that arrives while `toggle()` is still starting the take is not lost. *Why run the full stop:* the OS already ended the capture (recorded window closed, display unplugged), so the video stopped there whatever the HUD does; the only wrong outcome is a HUD that keeps counting while the mic records narration over footage that no longer exists. Finalizing normally means the take is saved and opens in the editor like any other.
 
-**`finishing` / `starting` refs.** `finishing` is an in-flight latch shared by `finish` AND `stopForClose`: only one of Stop, a backend-initiated end, or a window-close can ever own the actual `stop_recording` call for a given take - running the finalize twice would double-invoke it (the second returning "not recording"). `starting` is the analogous re-entrancy guard for `startRecording` (task-6 (f) / finding M2): it stays slow (settings snapshot, spawning every tracker/thread, building the encoder) with `recording` still `false` for a second or two, so without this a fast double-click fired a second `start_recording` that Rust rejected with "already recording" - painting a permanent-looking failure banner over a take that was actually running fine.
+**`finishing` / `busy` refs.** `finishing` is an in-flight latch shared by `finish` AND `stopForClose`: only one of Stop, a backend-initiated end, or a window-close can ever own the actual `stop_recording` call for a given take - running the finalize twice would double-invoke it (the second returning "not recording"). `busy` is the analogous re-entrancy guard for `startRecording` (task-6 (f) / finding M2): it stays slow (settings snapshot, spawning every tracker/thread, building the encoder) with `recording` still `false` for a second or two, so without this a fast double-click fired a second `start_recording` that Rust rejected with "already recording" - painting a permanent-looking failure banner over a take that was actually running fine.
 
 **`stopCore()` - the shared stop primitive.** Awaits `Promise.allSettled([stopRecording(), webcam.stop()])`, then feeds both results through `settleStop` (above) to get one `StopOutcome`. `"err" in outcome` sets `err` and returns `null` - both `finish` and `stopForClose` treat that as "nothing to hand off", since a `stop_recording` error no longer implies a lost take (the Rust side writes the project folder before reporting a video-finalize failure - see `recorder_stop.md`), but neither the editor nor a close should proceed as if it fully succeeded. Otherwise, `outcome.camWarn` (if present) is routed through the same `setErr` the rest of this hook uses - a webcam-side rejection (e.g. a `MediaRecorder` `InvalidStateError` from a device that died mid-take - see `useWebcamRecorder.md`) is now VISIBLE, not just logged; the take is still fully there without its PiP tail. Writes `outcome.folder` into `lastFolderRef.current` and returns it.
 
-**`toggle()` - Record (`!recording`).** Bails immediately if `starting.current` is already set. Clears `err`. Calls `startRecording(\`rec-${Date.now()}\`, micOn ? micId : null, displayId, sysOn, gameMode)`. On success, starts the webcam recorder (`webcam.start(camStream(), folder)`) if `camOn`, then sets `recording = true` - both inside the SAME `try` as the `startRecording` call, so a `webcam.start` throw (task-6 (e) / finding M1) is caught too: the `catch` sets `err` and, since `folder` was already assigned (proving Rust IS actively recording with nothing on screen to show for it), calls `stopRecording()` to clean up the orphaned backend session rather than leaving it running forever with an idle HUD and no way back in except Close (which used to be Critical finding C1).
+**`toggle()` - Record (`!recording`).** Bails immediately if `busy.current` is already set. Sets `starting`, clears `err`. Calls `startRecording(\`rec-${Date.now()}\`, micOn ? micId : null, displayId, sysOn, gameMode)`. On success, starts the webcam recorder (`webcam.start(camStream(), folder)`) if `camOn`, then sets `recording = true` - both inside the SAME `try` as the `startRecording` call, so a `webcam.start` throw (task-6 (e) / finding M1) is caught too: the `catch` sets `err` and, since `folder` was already assigned (proving Rust IS actively recording with nothing on screen to show for it), calls `stopRecording()` to clean up the orphaned backend session rather than leaving it running forever with an idle HUD and no way back in except Close (which used to be Critical finding C1).
 
 **`finish()` - the Stop path** (called by `toggle()` when recording, and by the `record-ended-early` listener). Returns immediately if `finishing` is already set. Otherwise sets `recording = false`, `paused = false`, `saving = true`, `savePct = 0` (so the UI reacts before any awaiting happens), then:
 1. Calls `stopCore()`. Returns early (leaving `err` as `stopCore` set it, and the local `resetSaving` at its default `true`) if it returned `null`.

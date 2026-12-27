@@ -5,7 +5,7 @@ import type { CameraInfo } from "../devices/useDevices";
 import { SourceRow } from "../parts/SourceRow";
 import { DEFAULT_APPEARANCE } from "../preferences/appearanceFields";
 import { Frame } from "../preview/Frame";
-import { usePicture } from "../preview/pictures/usePicture";
+import { useLive } from "../preview/pictures/useLive";
 import type { ModeAppearance } from "../settings/settings";
 import { RecordButton } from "./RecordButton";
 import { SOURCE_ICONS, deviceMenu, deviceNote, targetWords } from "./sources";
@@ -43,7 +43,7 @@ export function HomePage({
   onScreens: () => void;
   onRecord: () => void;
 }) {
-  const picture = usePicture(screenId, PICTURE_W, true);
+  const live = useLive(screenId, PICTURE_W);
   const target = targetWords(targets, screenId);
   const camNote =
     choices.camOn && cam.failed && cameras?.length
@@ -55,7 +55,7 @@ export function HomePage({
         mode="screen"
         ma={look ?? DEFAULT_APPEARANCE.screen}
         paper={paper}
-        picture={picture}
+        live={live}
         cam={cam.on && <video ref={cam.ref} autoPlay muted playsInline />}
       />
       <div className="h-list">

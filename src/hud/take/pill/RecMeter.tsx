@@ -1,6 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
 import { VoiceWave } from "../../../shared/wave/ui/VoiceWave";
-import { METER } from "../../window/hudSize";
 
 const PULSE = { duration: 1.6, repeat: Infinity, ease: "easeInOut" as const };
 
@@ -12,10 +11,12 @@ const ARRIVE = {
 };
 
 export function RecMeter({
+  size,
   live,
   read,
   paused,
 }: {
+  size: { w: number; h: number };
   live: boolean;
   read: () => { mic: number; sys: number };
   paused: boolean;
@@ -37,7 +38,7 @@ export function RecMeter({
               Paused
             </motion.span>
           ) : (
-            <VoiceWave w={METER.w} h={METER.h} read={read} live={live} />
+            <VoiceWave {...size} read={read} live={live} />
           )}
         </motion.span>
       </AnimatePresence>

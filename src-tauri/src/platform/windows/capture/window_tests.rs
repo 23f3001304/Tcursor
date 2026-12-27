@@ -11,13 +11,13 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WS_EX_NOACTIVATE, WS_OVERLAPPEDWINDOW, WS_VISIBLE,
 };
 
-struct TestWindow(HWND);
+pub(super) struct TestWindow(HWND);
 
 // Far left of every screen, so running the tests shows nothing.
 const AWAY: i32 = -9000;
 
 impl TestWindow {
-    fn open(w: i32, h: i32) -> Self {
+    pub(super) fn open(w: i32, h: i32) -> Self {
         let made = unsafe {
             CreateWindowExW(
                 WS_EX_NOACTIVATE,
@@ -37,7 +37,7 @@ impl TestWindow {
         Self(made.expect("a window"))
     }
 
-    fn target(&self) -> TargetId {
+    pub(super) fn target(&self) -> TargetId {
         TargetId::Window(self.0 .0 as usize as u64)
     }
 
@@ -46,8 +46,17 @@ impl TestWindow {
         unsafe { SetWindowPos(self.0, HWND::default(), x, 200, w, h, keep) }.unwrap();
     }
 
+    // Answers what other threads ask of the window, such as to draw itself.
+    pub(super) fn listen(&self) {
+        let mut msg = MSG::default();
+        while unsafe { PeekMessageW(&mut msg, self.0, 0, 0, PM_REMOVE) }.as_bool() {
+            unsafe { DispatchMessageW(&msg) };
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+
     // The capture reads the new size off one picture and shows it from the next one on.
-    fn repaint(&self) {
+    pub(super) fn repaint(&self) {
         for text in [w!("one"), w!("two"), w!("three"), w!("four")] {
             std::thread::sleep(Duration::from_millis(60));
             unsafe {
@@ -124,11 +133,7 @@ fn a_minimised_window_is_brought_back_before_it_is_recorded() {
     let id = window.target().to_string();
     let back = std::thread::spawn(move || target::unminimise(Some(&id)));
     while !back.is_finished() {
-        let mut msg = MSG::default();
-        while unsafe { PeekMessageW(&mut msg, window.0, 0, 0, PM_REMOVE) }.as_bool() {
-            unsafe { DispatchMessageW(&msg) };
-        }
-        std::thread::sleep(Duration::from_millis(5));
+        window.listen();
     }
     assert!(!unsafe { IsIconic(window.0) }.as_bool());
     assert_eq!(Win32Capture.bounds(&window.target()), open);

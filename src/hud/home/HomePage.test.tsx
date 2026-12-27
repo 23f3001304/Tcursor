@@ -7,7 +7,7 @@ import { HomePage } from "./HomePage";
 
 const cancelExport = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 vi.mock("../../shared/ipc", () => ({ cancelExport }));
-vi.mock("../preview/pictures/usePicture", () => ({ usePicture: () => null }));
+vi.mock("../preview/pictures/useLive", () => ({ useLive: () => ({ ref: { current: null }, aspect: null }) }));
 
 const base: Parameters<typeof HomePage>[0] = {
   targets: [

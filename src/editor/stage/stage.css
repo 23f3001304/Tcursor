@@ -15,12 +15,7 @@
 
 .e-stage-empty, .e-media-err { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center;
   padding: 16px; color: var(--e-mut); text-align: center; }
-.e-stage-empty { gap: 12px; }
-.e-stage-empty i { position: relative; width: 132px; height: 4px; border-radius: 2px; overflow: hidden; background: var(--e-fill-2); }
-.e-stage-empty i::after { content: ""; position: absolute; inset: 0; width: 44px; border-radius: inherit; background: var(--e-mut);
-  animation: e-wait 1.5s cubic-bezier(.5, 0, .5, 1) infinite alternate; }
-@keyframes e-wait { to { translate: 88px; } }
-@media (prefers-reduced-motion: reduce) { .e-stage-empty i::after { width: 100%; opacity: .5; animation: none; } }
+.e-stage-empty { gap: 24px; }
 .e-media-err { gap: 4px; }
 .e-media-err svg { margin-bottom: 4px; color: var(--e-err-fg); }
 .e-media-err p { margin: 0; font-size: 12px; line-height: 16px; }

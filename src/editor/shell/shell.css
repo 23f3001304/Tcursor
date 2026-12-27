@@ -19,6 +19,7 @@
 .e-exp circle + circle { stroke: var(--e-on-fill); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
 .e-exp-sheet { display: grid; gap: 8px; width: 288px; padding: 16px; font-weight: var(--e-text-body-weight); }
 .e-exp-sheet h2 { margin: 0 0 4px; font-size: 17px; line-height: 22px; font-weight: 600; }
+.e-exp-sun { display: grid; place-items: center; padding: 8px 0 16px; }
 .e-exp-sheet p { margin: 0; color: var(--e-mut); overflow-wrap: anywhere; user-select: text; }
 .e-exp-sheet .e-btn.solid { height: 36px; border-radius: var(--e-r); }
 .e-exp-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }

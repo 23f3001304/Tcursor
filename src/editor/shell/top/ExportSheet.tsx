@@ -3,6 +3,7 @@ import { IconFolderOpen } from "@tabler/icons-react";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import type { ExportSettings } from "../../../shared/ipc";
 import { Btn, Disclosure, Segmented, Slider } from "../../controls/Controls";
+import { SunriseMark } from "../../../shared/brand/SunriseMark";
 import { clock } from "../../util/clock";
 import { estimateEtaMs } from "../dialogs/exportEta";
 import { crfOf, FORMATS, qualityOf, RATES, SIZES } from "./exportChoice";
@@ -76,6 +77,9 @@ export function ExportRunning({
   const left = startedAt === null ? null : estimateEtaMs(now - startedAt, pct);
   return (
     <>
+      <div className="e-exp-sun">
+        <SunriseMark size={96} scene="progress" done={pct / 100} />
+      </div>
       <h2>Exporting, {pct}%</h2>
       <p>
         {left === null ? "Working out how long this takes." : `About ${clock(left, 0)} left.`} You can keep
@@ -91,6 +95,9 @@ export function ExportRunning({
 export function ExportDone({ path, onAgain }: { path: string; onAgain: () => void }) {
   return (
     <>
+      <div className="e-exp-sun">
+        <SunriseMark size={96} hops />
+      </div>
       <h2>Your video is ready</h2>
       {path && <p>{path.split(/[\\/]/).pop()}</p>}
       <div className="e-exp-row">

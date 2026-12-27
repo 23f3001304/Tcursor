@@ -16,7 +16,7 @@ Format and size, with frame rate and quality under Fine-tune. GIF has no quality
 export function ExportRunning({ pct, startedAt, onCancel }): JSX.Element
 ```
 
-The percentage, the time left (updated every second) and Cancel.
+The sun that rises with the export, the percentage, the time left (updated every second) and Cancel.
 
 ## ExportDone
 
@@ -24,7 +24,7 @@ The percentage, the time left (updated every second) and Cancel.
 export function ExportDone({ path, onAgain }): JSX.Element
 ```
 
-The file name, "Show file" and "Export again".
+The sun at full day, which hops once, the file name, "Show file" and "Export again".
 
 ## ExportFailed
 

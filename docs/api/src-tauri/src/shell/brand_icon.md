@@ -16,7 +16,7 @@ The existing 512x512 RGBA8 app icon, embedded at compile time - unchanged, reuse
 const ICON_REC: &[u8] = include_bytes!("../../icons/icon-rec.png");
 ```
 
-A same-size, same-style icon variant, embedded at compile time, generated from `icons/source.svg` with the REC dot enlarged (r=7 -> 11) and given a soft glow - keeping the tile/wave/shadow layers pixel-identical to `ICON_NORMAL` so only the dot itself reads as "lit".
+A same-size, same-style icon variant, embedded at compile time, rendered by `tools/brand/build.mjs` from the logo at night with a glowing sun, so a running recording is told from the daylight icon at a glance.
 
 ## set_recording
 

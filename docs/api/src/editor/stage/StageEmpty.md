@@ -6,7 +6,7 @@
 export function StageEmpty(): JSX.Element
 ```
 
-The stage until the preview file exists: one quiet bar that runs back and forth, and "Preparing the preview". No brand mark, because the editor carries none anywhere. With reduced motion the bar stands still.
+The stage until the preview file exists: the dot leaps out of the recorder and becomes the sunrise, and "Preparing the preview". The editor shows no logo once the recording is there.
 
 ### Used by
 

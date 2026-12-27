@@ -19,7 +19,7 @@ The editor tree has no `MotionConfig`; only the HUD's does. A component that rea
 
 ### Used by
 
-- `src/shared/brand/TcursorMark.tsx` - gates the mark's flow and dot pulse. This hook was lifted out of that file when the wave motif grew past the brand mark; a second copy would have been a second chance to get it wrong.
+- `src/shared/brand/SunriseMark.tsx` - draws the logo as still pictures.
 - `src/shared/wave/ui/VoiceWave.tsx` - selects `voiceFrame`'s phase-frozen variant, and skips the redraw entirely while the level is still.
 - `src/shared/wave/ui/SweepWave.tsx` - draws one still frame instead of running the sweep loop.
 - `src/shared/wave/ui/QuietWaves.tsx` - stops the drift and the breathing dot.

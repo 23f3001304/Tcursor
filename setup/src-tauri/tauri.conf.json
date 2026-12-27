@@ -12,8 +12,8 @@
       {
         "label": "main",
         "title": "TCursor Setup",
-        "width": 480,
-        "height": 440,
+        "width": 960,
+        "height": 600,
         "resizable": false,
         "maximizable": false,
         "decorations": false,

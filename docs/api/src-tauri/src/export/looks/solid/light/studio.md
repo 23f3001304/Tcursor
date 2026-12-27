@@ -80,10 +80,14 @@ pub fn mirrored(&self, r: P3, rough: f32) -> [P3; 2]
 
 What is mirrored in way `r`: the lamp, and everything else.
 
+## FAINT
+
+A little shadow of the room alone counts for less than its share.
+
 ## missing
 
 ```rust
 pub fn missing(s: &Studio, sight: &Sight, up: P3) -> f32
 ```
 
-How much of the light that a floor would get does not reach it.
+How much of the light that a floor would get does not reach it. The lamp counts in full. The room counts mostly from above, and faintly where only little of it is hidden.

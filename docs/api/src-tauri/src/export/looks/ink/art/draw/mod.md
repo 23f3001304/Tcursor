@@ -36,13 +36,17 @@ The shadow and the glow of an outline, drawn under it.
 
 A box with its shadow, glow and soft edge.
 
+## soft_oval
+
+An oval with a soft edge: a soft round one, pressed to the height of the box.
+
 ## shape
 
 ```rust
 pub fn shape(pen: &mut Pen, p: &Part, l: &Live, places: &Places, drawn: f32)
 ```
 
-Boxes, ovals, lines, paths and links. `drawn` is the share of the line that the way in and out leave. While a line is still being drawn, its filling waits and comes in over the last 40%. An oval with `part` below 1 is a slice of a circle with half its width as radius. Lines and links are filled only when `fill` is set.
+Boxes, ovals, lines, paths and links. `drawn` is the share of the line that the way in and out leave. While a line is still being drawn, its filling waits and comes in over the last 40%. An oval with `part` below 1 is a slice of the oval, clockwise from the top. `soft` softens the filling of a whole oval too. Lines and links are filled only when `fill` is set.
 
 ## sign
 

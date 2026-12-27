@@ -24,7 +24,7 @@ The numbers of a list parted by commas or space.
 pub fn colour(s: &str) -> Option<(String, f32)>
 ```
 
-A colour as `#rrggbb` or `#rgb` with its opacity. `none` and `transparent` give an empty colour with 0, and `currentColor` gives the tone `ink`. `#rrggbbaa` keeps its alpha, `#rgba` is taken as opaque. `rgb()` and `rgba()` are read, and colour names.
+A colour as `#rrggbb` or `#rgb` with its opacity. `none` and `transparent` give an empty colour with 0, and `currentColor` gives the tone `ink`. `#rgba` and `#rrggbbaa` keep their alpha. `rgb()` and `rgba()` are read, where each value may be a number or a percentage, and colour names.
 
 ## moves
 

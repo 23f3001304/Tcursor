@@ -14,6 +14,10 @@ The kinds of parts, fills, line ends and copies. See `kinds.md`.
 
 How a part comes and goes. See `moves.md`.
 
+## stage
+
+What counts for stages and solid things. See `stage.md`.
+
 ## none
 
 Whether an optional field is empty, so that it is not written.
@@ -57,6 +61,7 @@ Words, signs, pictures and charts:
 - `icon`: the name of a sign. `row` takes the one of the copy's row.
 - `asset`: the id of something on the shelf. `play`: the second of its movement. Without it, it plays from when the part comes.
 - `chart`: what a chart shows.
+- `solid`: the keys of stages and solid things (`stage.md`), flat in the part.
 
 Copies, coming and going, groups:
 

@@ -2,7 +2,7 @@
 
 Turns the elements of an SVG into parts. A group becomes a group, a box or oval that is not turned or skewed stays one, and everything else becomes a `path`. The `id` or `label` of an element becomes the id of its part, at most 60 characters, numbered when two are alike.
 
-A small drawing is made larger until its longer side is 800 units, so that its numbers stay easy to change.
+A small drawing is made larger until its longer side is 800 units, so that its numbers stay easy to change. A huge one is made smaller until it is 8000, the largest side of a sheet.
 
 ## MAX_USES
 

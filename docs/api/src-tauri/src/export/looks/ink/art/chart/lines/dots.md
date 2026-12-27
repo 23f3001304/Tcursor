@@ -18,4 +18,4 @@ The low end, high end and step of an axis. Numbers near zero start at zero.
 pub fn dots(pen: &mut Pen, s: &Sheet)
 ```
 
-One dot for each row: the first number across, the second up, the third its area. Without a third number all dots are alike. `columns` name the two axes. Large dots are drawn first and focused ones last.
+One dot for each row: the first number across, the second up, the third its area. Without a third number all dots are alike. `columns` name the two axes. `least` and `most` set the ends of the upward axis, and `grid` draws its lines. Large dots are drawn first and focused ones last.

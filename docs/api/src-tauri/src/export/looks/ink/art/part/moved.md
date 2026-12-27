@@ -53,3 +53,11 @@ pub fn leaned(tip: f32, flip: f32, eye: f32) -> Turn
 ```
 
 A lean over the top and around the side, in degrees, with perspective.
+
+## Moved::body
+
+```rust
+pub fn body(&self, at: Frame) -> (Place, f32)
+```
+
+The same ways for a body in a room: where it stands around its own middle, with y up, and how much of it is there. `spin` turns around the upright axis, and `wipe` only fades.

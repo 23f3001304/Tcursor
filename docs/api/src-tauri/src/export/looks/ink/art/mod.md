@@ -36,6 +36,10 @@ Things from the shelf. See `picture.md`.
 
 Where parts stand. See `places.md`.
 
+## stage
+
+Solid things in a room. See `stage/mod.md`.
+
 ## ROOM
 
 ```rust

@@ -14,7 +14,7 @@ Messages for a drawing that cannot be read. See `faulty.md`.
 
 ## FONTS
 
-The four fonts a part may name.
+The six fonts a part may name.
 
 ## deep
 
@@ -24,6 +24,10 @@ How many levels of parts there are.
 
 The message for an unknown icon, with up to 8 names near to it.
 
+## font
+
+Refuses a font that is not one of them.
+
 ## Sheet
 
 The drawing and its ids, which the checks look things up in.
@@ -31,6 +35,10 @@ The drawing and its ids, which the checks look things up in.
 ## Sheet::colour
 
 Accepts an empty colour, `row` (the colour of the copy's row) and whatever `Art::tone` understands.
+
+## Sheet::fill
+
+One colour, or a run of 1 to 4.
 
 ## Sheet::table
 

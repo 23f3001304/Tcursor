@@ -38,7 +38,7 @@ pub fn frame(p: &Part, l: &Live) -> Frame
 
 The box of a part where it rests, in the units around it, without its turning, scale and coming. The usual sizes:
 
-- stage: the size of the sheet.
+- stage and paper: the size of the sheet.
 - box and oval 100 by 100, chart 800 by 480, icon 64.
 - picture and solid: the longer side of the asset is 400, and with only `w` or only `h` the other side follows its proportions.
 - words with `w`: `w` wide from `x`. With `h` the box begins at `y`, without it it is 1.15 times the letter size for each line high and centred on `y`.

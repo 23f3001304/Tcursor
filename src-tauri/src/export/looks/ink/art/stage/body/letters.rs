@@ -1,10 +1,11 @@
-use super::super::super::draw::words::{font, said, spaced};
+use super::super::super::draw::words::{cut, said};
 use super::super::super::live::Live;
 use super::super::super::places::size;
 use super::Bodies;
 use crate::edit::art::part::Part;
 use crate::edit::words::ink::Side;
 use crate::export::looks::ink::atlas::draw::outline::outline;
+use crate::export::looks::ink::free::set::style;
 use crate::export::looks::ink::letters::block::{Align, Block};
 use crate::export::looks::ink::letters::fonts::Glyph;
 use crate::export::looks::ink::letters::text::Text;
@@ -17,7 +18,10 @@ const FINE: f32 = 30.0;
 // Words as bodies, set as they are on a sheet. A letter is made once for a depth and then stands wherever it is
 // needed. INVARIANT: letters that hang together are one body.
 pub fn words(p: &Part, l: &Live, mid: [f32; 2], k: f32, deep: f32, round: Option<f32>) -> Bodies {
-    let text = said(&p.text, l);
+    let mut text = said(&p.text, l);
+    if p.letters.star.is_some() {
+        text = text.replace('*', "");
+    }
     let most = p.w.as_ref().map(|n| l.num(n));
     let side = p.side.unwrap_or(match most {
         Some(_) => Side::Left,
@@ -38,7 +42,11 @@ pub fn words(p: &Part, l: &Live, mid: [f32; 2], k: f32, deep: f32, round: Option
     let own = size(p, l);
     // The deeper letters are, the more of the next one they hide.
     let wide = 0.012 + (deep / (own * k).max(1e-6)).clamp(0.0, 0.5) * 0.1;
-    let style = spaced(font(l, &p.font), p.weight.unwrap_or(650), wide);
+    let mut face = cut(p, l);
+    if p.letters.space.is_none() && face.font != "typewriter" {
+        face.space = wide;
+    }
+    let style = style(&face);
     let lines = text.lines().filter(|t| !t.trim().is_empty());
     let blocks: Vec<Block> = lines
         .map(|t| Block::at(Text::new(style, t), own, most.unwrap_or(f32::MAX), align))

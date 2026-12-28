@@ -16,7 +16,7 @@ How deep drawings lie in drawings at most, so that the look into them ends.
 pub fn paper(p: &Part, deep: u8) -> Option<String>
 ```
 
-The first part that cannot stand in a stage: a chart, a link or another stage. It looks into drawings from the shelf too, and then names both: the picture and the part in it. A stage in such a drawing is fine, its things stand in the outer one. `deep` is 0 for the parts of the stage itself.
+The first part that cannot stand in a stage: a chart, a link, patterned paper or another stage. It looks into drawings from the shelf too, and then names both: the picture and the part in it. A stage in such a drawing is fine, its things stand in the outer one. `deep` is 0 for the parts of the stage itself.
 
 ## figure
 

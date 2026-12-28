@@ -1,0 +1,35 @@
+# src-tauri/src/edit/art/part/letters.rs
+
+What only counts for the words of a part. All of it lies in the part itself when it is written.
+
+## Star
+
+```rust
+pub struct Star { pub font: String, pub weight: Option<u16>, pub stretch: Option<f32>, pub size: f32, pub fill: Option<Fill>, pub mark: String, pub at: f32, pub secs: f32 }
+```
+
+What is different about words in *stars*. `mark` is the colour of a felt pen that runs over them: it sets off `at` seconds after the words did and takes `secs`. What is missing stays as in the rest.
+
+## Letters
+
+```rust
+pub struct Letters { pub stretch: Option<f32>, pub slant: Option<f32>, pub space: Option<f32>, pub leap: Option<f32>, pub star: Option<Star>, pub caret: Option<Num> }
+```
+
+`stretch` is how wide the rounded letters are cut, in percent, and `slant` how far they lean, in degrees. `space` is added after a letter and `leap` is the height of a line, in ems. `caret` is how much is seen of the line where the next letter would be typed.
+
+## Letters::numbers
+
+```rust
+pub fn numbers(&mut self) -> Vec<Bound<'_>>
+```
+
+The values that can move, with their bounds.
+
+## Letters::tidy
+
+```rust
+pub fn tidy(&mut self)
+```
+
+Brings everything into its bounds.

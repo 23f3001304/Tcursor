@@ -10,6 +10,10 @@ What a chart part shows. See `chart.md`.
 
 The kinds of parts, fills, line ends and copies. See `kinds.md`.
 
+## letters
+
+What only counts for words. See `letters.md`.
+
 ## moves
 
 How a part comes and goes. See `moves.md`.
@@ -25,7 +29,58 @@ Whether an optional field is empty, so that it is not written.
 ## Part
 
 ```rust
-pub struct Part { pub id: String, pub kind: Kind, .. }
+pub struct Part {
+    pub id: String,
+    pub kind: Kind,
+    pub x: Option<Num>,
+    pub y: Option<Num>,
+    pub w: Option<Num>,
+    pub h: Option<Num>,
+    pub turn: Option<Num>,
+    pub tip: Option<Num>,
+    pub flip: Option<Num>,
+    pub scale: Option<Num>,
+    pub alpha: Option<Num>,
+    pub about: Option<[f32; 2]>,
+    pub along: String,
+    pub way: Option<Num>,
+    pub fill: Option<Fill>,
+    pub line: String,
+    pub thick: Option<Num>,
+    pub dash: Option<[f32; 2]>,
+    pub round: Option<Num>,
+    pub shade: f32,
+    pub glow: f32,
+    pub soft: Option<Num>,
+    pub draw: Option<Num>,
+    pub part: Option<Num>,
+    pub points: Vec<[f32; 2]>,
+    pub d: String,
+    pub into: String,
+    pub morph: Option<Num>,
+    pub tips: [Tip; 2],
+    pub from: String,
+    pub to: String,
+    pub bend: Way,
+    pub paper: Paper,
+    pub text: String,
+    pub size: Option<Num>,
+    pub font: String,
+    pub weight: Option<u16>,
+    pub side: Option<Side>,
+    pub letters: Letters,
+    pub icon: String,
+    pub asset: String,
+    pub play: Option<Num>,
+    pub chart: Option<Plot>,
+    pub shown: Shown,
+    pub solid: Solid,
+    pub many: Option<Many>,
+    pub come: Option<Move>,
+    pub go: Option<Move>,
+    pub clip: bool,
+    pub parts: Vec<Part>,
+}
 ```
 
 Place and pose:
@@ -56,8 +111,9 @@ Shape:
 
 Words, signs, pictures and charts:
 
-- `text`: at most 400 characters. Braces are filled for every frame (`export/looks/ink/art/draw/words.md`).
+- `text`: at most 400 characters. Braces are filled for every frame (`export/looks/ink/art/draw/words/said.md`).
 - `size`: the height of letters. `font`, `weight`, `side`: the letters and where `x` lies in a line.
+- `letters`: how wide they are cut, how far they lean, words in stars and the caret (`letters.md`), flat in the part.
 - `icon`: the name of a sign. `row` takes the one of the copy's row.
 - `asset`: the id of something on the shelf. `play`: the second of its movement. Without it, it plays from when the part comes.
 - `chart`: what a chart shows.

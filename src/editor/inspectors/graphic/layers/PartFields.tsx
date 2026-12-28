@@ -14,13 +14,14 @@ import { ByHand } from "./ByHand";
 import { SolidFields } from "./depth/SolidFields";
 import { StageFields } from "./depth/StageFields";
 
-const LINES = ["line", "link"];
+const LINES = ["line", "link", "paper"];
 const COLOURED = ["box", "oval", "path", "words", "icon", "solid"];
 const LETTERED = ["words", "icon"];
 const LETTERS = 64;
+const GAP = 40;
 const HALF_TURN = 180;
 const OF_ROW = "row";
-const NO_SHADOW = ["group", "chart", "stage"];
+const NO_SHADOW = ["group", "chart", "stage", "paper"];
 
 const turned = (v: number) => `${v}°`;
 const lineOnly = (p: Part) => LINES.includes(p.kind) || (p.kind === "path" && !p.fill && !!p.line);
@@ -98,8 +99,20 @@ export function PartFields({ art, send, placed }: GraphicProps & { placed: Place
           art={art}
           label="Colour"
           tone={part.line ?? null}
-          usual="ink"
+          usual={part.kind === "paper" ? "line" : "ink"}
           onChange={(line) => put({ line })}
+        />
+      )}
+      {part.kind === "paper" && (
+        <ByHand
+          label="Gap"
+          value={part.size}
+          usual={GAP}
+          n={n}
+          min={10}
+          max={200}
+          show={(v) => `${Math.round(v)}`}
+          onChange={(size) => void put({ size })}
         />
       )}
       {part.kind === "stage" && <StageFields part={part} put={put} />}

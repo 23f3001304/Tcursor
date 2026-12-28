@@ -37,6 +37,25 @@ impl Moved {
         of(self.come) * of(self.go)
     }
 
+    // How much of a text is typed. What is deleted goes from its end.
+    pub fn typed(&self) -> f32 {
+        let of = |(how, p, _): (How, f32, f32)| if how == How::Type { p } else { 1.0 };
+        of(self.come).min(of(self.go))
+    }
+
+    // How blurred it still is, from 1 to 0, and whether it ever is.
+    pub fn blur(&self) -> f32 {
+        let of = |(how, p, _): (How, f32, f32)| match how {
+            How::Soft => 1.0 - p.clamp(0.0, 1.0),
+            _ => 0.0,
+        };
+        of(self.come).max(of(self.go))
+    }
+
+    pub fn blurs(&self) -> bool {
+        [self.come.0, self.go.0].contains(&How::Soft)
+    }
+
     // The same for what grows by itself: all of it is there soon, however long the growing takes.
     pub fn opened(&self) -> f32 {
         let of = |(how, _, _): (How, f32, f32), k: f32| match how {
@@ -60,7 +79,7 @@ impl Moved {
             };
             let size = |k: f32| [k, 0.0, 0.0, k, 0.0, 0.0, 0.0, 0.0];
             match how {
-                How::None | How::Draw => {}
+                How::None | How::Draw | How::Type => {}
                 How::Fade => pen.alpha *= p.clamp(0.0, 1.0),
                 How::Soft => pen.alpha *= p.clamp(0.0, 1.0).powi(2),
                 How::Up => pen.shift(0.0, far * q * side),
@@ -102,7 +121,14 @@ impl Moved {
             }
             if !matches!(
                 how,
-                How::None | How::Draw | How::Fade | How::Soft | How::Wipe | How::Rise | How::Pop
+                How::None
+                    | How::Draw
+                    | How::Type
+                    | How::Fade
+                    | How::Soft
+                    | How::Wipe
+                    | How::Rise
+                    | How::Pop
             ) {
                 pen.alpha *= clear;
             }
@@ -124,6 +150,10 @@ impl Moved {
             let size = |k: f32| Place::sized([k.max(1e-3); 3]);
             let on = match how {
                 How::None | How::Draw => continue,
+                How::Type => {
+                    seen *= if p > 0.0 { 1.0 } else { 0.0 };
+                    continue;
+                }
                 How::Fade | How::Soft | How::Wipe => {
                     seen *= p.clamp(0.0, 1.0);
                     continue;

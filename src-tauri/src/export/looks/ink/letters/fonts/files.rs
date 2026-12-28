@@ -33,11 +33,13 @@ pub const OWN: usize = 7;
 pub const EMOJI: usize = 17;
 pub const FLEX: usize = 26;
 pub const FLEX_MORE: usize = 27;
+pub const ITALIC: usize = 28;
+pub const HAND: usize = 30;
 
 // INVARIANT: the first seven are the faces of `Font`, after them comes who helps out when a letter is
-// missing, in this order. The last two are the variable font. A file is only opened when a letter in its
-// range is asked for.
-pub static FILES: [File; 28] = [
+// missing, in this order. Then the variable font, and faces that never help out. A file is only opened when a
+// letter in its range is asked for.
+pub static FILES: [File; 32] = [
     kit(include_bytes!(
         "../../../../../../assets/fonts/GoogleSansFlex-Bold.ttf"
     )),
@@ -74,6 +76,10 @@ pub static FILES: [File; 28] = [
     kit(include_bytes!(
         "../../../../../../assets/fonts/GoogleSansFlex-VariableExt.ttf"
     )),
+    windows("palai.ttf", 0, 0, 0xFFFF),
+    windows("palabi.ttf", 0, 0, 0xFFFF),
+    windows("segoepr.ttf", 0, 0, 0xFFFF),
+    windows("segoeprb.ttf", 0, 0, 0xFFFF),
 ];
 
 fn folder() -> PathBuf {

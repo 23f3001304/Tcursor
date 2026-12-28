@@ -5,10 +5,37 @@ The small types of a part. All are written in lower case in JSON.
 ## Kind
 
 ```rust
-pub enum Kind { Group, Box, Oval, Line, Path, Link, Words, Icon, Picture, Chart, Stage, Solid }
+pub enum Kind {
+    Group,
+    Box,
+    Oval,
+    Line,
+    Path,
+    Link,
+    Words,
+    Icon,
+    Picture,
+    Chart,
+    Stage,
+    Solid,
+    Paper,
+}
 ```
 
-`Group` is the default. `Line` is straight pieces through `points`, `Path` any SVG outline, and `Link` a line from one part to another that follows both. `Stage` is a room with things in it that are seen by a camera, its parts are bodies (`stage.md`). `Solid` is a body that no flat part stands for, by its `shape`.
+`Group` is the default. `Line` is straight pieces through `points`, `Path` any SVG outline, and `Link` a line from one part to another that follows both. `Stage` is a room with things in it that are seen by a camera, its parts are bodies (`stage.md`). `Solid` is a body that no flat part stands for, by its `shape`. `Paper` is a ground of dots or lines without an end.
+
+## Paper
+
+```rust
+pub enum Paper {
+    Dots,
+    Grid,
+    Lines,
+    Crosses,
+}
+```
+
+What repeats on patterned paper, once in every `size` units. `Dots` is the default. The numbers of the variants are those `ink.wgsl` counts by.
 
 ## Fill
 

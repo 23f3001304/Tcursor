@@ -35,6 +35,7 @@ fn tidy_part(p: &mut Part, taken: &mut HashSet<String>) {
         };
     }
     p.shown.tidy();
+    p.letters.tidy();
     for m in [&mut p.come, &mut p.go].into_iter().flatten() {
         m.tidy();
     }

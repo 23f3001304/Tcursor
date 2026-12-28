@@ -1,9 +1,9 @@
 pub mod due;
-mod moved;
+pub mod moved;
 
 use super::cam::Cam;
 use super::chart;
-use super::draw::{paint, riding, shape, sign, words};
+use super::draw::{paint, paper, riding, shape, sign, words};
 use super::live::Live;
 use super::picture::picture;
 use super::places::{frame, Frame, Places};
@@ -132,6 +132,9 @@ impl<'a> Sheet<'a> {
                     _ => (own.moved.drawn() * 1.8).clamp(0.0, 1.0),
                 };
             }
+            if p.kind != Kind::Words && own.moved.typed() <= 0.0 {
+                return;
+            }
             if pen.alpha <= 0.002 {
                 return;
             }
@@ -145,7 +148,7 @@ impl<'a> Sheet<'a> {
                 pen.scale(scale, scale);
                 pen.shift(-mid[0], -mid[1]);
             }
-            self.inside(pen, p, l, at, own.moved.drawn(), own.inner);
+            self.inside(pen, p, l, at, (&own.moved, own.inner));
         });
     }
 
@@ -155,9 +158,9 @@ impl<'a> Sheet<'a> {
         p: &'a Part,
         l: &Live<'a>,
         at: Frame,
-        drawn: f32,
-        inner: Over<'a>,
+        (moved, inner): (&Moved, Over<'a>),
     ) {
+        let drawn = moved.drawn();
         match p.kind {
             Kind::Group => {
                 if p.clip {
@@ -171,13 +174,14 @@ impl<'a> Sheet<'a> {
                 let usual = Fill::One("ink".into());
                 let fill = p.fill.as_ref().unwrap_or(&usual);
                 if let Some(c) = paint(l, fill, at) {
-                    words::part(pen, p, l, c, p.shade);
+                    words::part(pen, p, l, c, (moved, inner));
                 }
             }
             Kind::Icon => sign(pen, p, l, drawn),
             Kind::Chart => chart::draw(pen, p, l, at),
             Kind::Picture => picture(pen, p, l, at, l.t - inner.since),
             Kind::Stage => stage(pen, p, l, at, inner, &self.places),
+            Kind::Paper => paper(pen, p, l),
             Kind::Solid => {}
             _ => shape(pen, p, l, &self.places, drawn),
         }

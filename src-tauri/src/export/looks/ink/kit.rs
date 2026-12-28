@@ -19,6 +19,7 @@ pub fn style(o: &Opts) -> Style {
         Font::Classic => (700, -0.02, 1.1),
         Font::Typewriter => (700, 0.0, 1.12),
         Font::Poster => (400, 0.01, 1.16),
+        Font::Italic | Font::Hand => (400, 0.0, 1.16),
     };
     Style {
         font,

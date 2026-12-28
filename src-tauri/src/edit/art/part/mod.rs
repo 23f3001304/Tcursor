@@ -1,6 +1,7 @@
 pub mod chart;
 pub mod film;
 pub mod kinds;
+pub mod letters;
 pub mod moves;
 pub mod stage;
 
@@ -9,7 +10,8 @@ use super::usual;
 use crate::edit::words::ink::Side;
 use chart::Plot;
 use film::Shown;
-use kinds::{Fill, Kind, Many, Tip, Way};
+use kinds::{Fill, Kind, Many, Paper, Tip, Way};
+use letters::Letters;
 use moves::Move;
 use serde::{Deserialize, Serialize};
 use stage::Solid;
@@ -96,6 +98,8 @@ pub struct Part {
     pub to: String,
     #[serde(skip_serializing_if = "usual")]
     pub bend: Way,
+    #[serde(skip_serializing_if = "usual")]
+    pub paper: Paper,
 
     // {0>128} counts up, {v} is the number of its row, {name} its name, and {any formula:digits} works too.
     #[serde(skip_serializing_if = "usual")]
@@ -108,6 +112,8 @@ pub struct Part {
     pub weight: Option<u16>,
     #[serde(skip_serializing_if = "none")]
     pub side: Option<Side>,
+    #[serde(flatten)]
+    pub letters: Letters,
 
     #[serde(skip_serializing_if = "usual")]
     pub icon: String,
@@ -161,7 +167,7 @@ impl Part {
             ("play", &mut self.play, 0.0, 100_000.0),
         ];
         let own = self.shown.numbers().into_iter().chain(self.solid.numbers());
-        let there = all.into_iter().chain(own);
+        let there = all.into_iter().chain(own).chain(self.letters.numbers());
         there
             .filter_map(|(key, n, lo, hi)| n.as_mut().map(|n| (key, n, lo, hi)))
             .collect()

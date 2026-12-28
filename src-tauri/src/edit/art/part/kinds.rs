@@ -22,6 +22,19 @@ pub enum Kind {
     Stage,
     // A body that no flat part stands for, by its `shape`.
     Solid,
+    // Dots or lines that repeat for as far as anybody can see, or within its box.
+    Paper,
+}
+
+// What repeats on it, once in every `size` units.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Paper {
+    #[default]
+    Dots,
+    Grid,
+    Lines,
+    Crosses,
 }
 
 // A colour, or up to four along `turn` degrees: 0 leads to the right, 90 down.

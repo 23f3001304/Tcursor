@@ -46,7 +46,31 @@ An oval with a soft edge: a soft round one, pressed to the height of the box.
 pub fn shape(pen: &mut Pen, p: &Part, l: &Live, places: &Places, drawn: f32)
 ```
 
-Boxes, ovals, lines, paths and links. `drawn` is the share of the line that the way in and out leave. While a line is still being drawn, its filling waits and comes in over the last 40%. An oval with `part` below 1 is a slice of the oval, clockwise from the top. `soft` softens the filling of a whole oval too. Lines and links are filled only when `fill` is set.
+Boxes, ovals, lines, paths and links. `drawn` is the share of the line that the way in and out leave. While a line is still being drawn, its filling waits and comes in over the last 40%. An oval with `part` below 1 is a slice of the oval, clockwise from the top. `soft` blurs the edge of every filled shape; a whole oval is drawn as a soft round shape. Lines and links are filled only when `fill` is set.
+
+## ON
+
+```rust
+const ON: f32 = 8.0;
+```
+
+Paper without a size goes on for this many sheets to each side.
+
+## GAP
+
+```rust
+const GAP: f32 = 40.0;
+```
+
+The usual room between two dots or lines, in units of the sheet.
+
+## paper
+
+```rust
+pub fn paper(pen: &mut Pen, p: &Part, l: &Live)
+```
+
+A `paper` part: `fill` as the ground, if it has one, and dots or lines in the colour `line` (usually the tone `line`) with `size` as the gap and `thick` as their width, usually 4 for dots and 1.5 for lines. Without `w` or `h` it goes on in that direction. It is cut between two dots, so that nothing shifts when it ends somewhere else.
 
 ## sign
 

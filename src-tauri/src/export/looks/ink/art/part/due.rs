@@ -106,15 +106,23 @@ pub struct Due<'a> {
 }
 
 pub fn due<'a>(p: &'a Part, l: &Live<'a>, over: Over<'a>) -> Due<'a> {
-    // A group whose parts follow one another hands its way in on to them.
-    let holds = matches!(p.kind, Kind::Group | Kind::Stage) && p.many.is_none();
-    let hands = |m: &Option<Move>| holds && m.as_ref().is_some_and(|m| m.each > 0.0);
+    // A group whose parts follow one another hands its way in on to them, and a text does so to its words.
+    let steps = |m: &Move| match p.kind {
+        Kind::Group | Kind::Stage => true,
+        Kind::Words => !matches!(m.how, How::Draw | How::Type | How::None),
+        _ => false,
+    };
+    let hands = |m: &Option<Move>| {
+        let m = m.as_ref().filter(|_| p.many.is_none());
+        m.is_some_and(|m| m.each > 0.0 && steps(m))
+    };
     let (gives, takes) = (hands(&p.come), hands(&p.go));
     let come = p.come.as_ref().or(over.come).filter(|_| !gives);
     let go = p.go.as_ref().or(over.go).filter(|_| !takes);
     // What it says itself counts from its own time, late or not.
     let moved = Moved::of(come, go, l, over.late, over.soon);
-    let since = come.map_or(over.since, |m| m.at + over.late);
+    let said = p.come.as_ref().or(over.come);
+    let since = said.map_or(over.since, |m| m.at + over.late);
     let live = Live {
         p: moved.p,
         grown: match come.is_some_and(|m| m.how == How::Draw) {

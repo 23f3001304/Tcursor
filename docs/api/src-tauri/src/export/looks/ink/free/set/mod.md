@@ -101,3 +101,19 @@ pub fn of(lines: &[Vec<Run>], w: &Words, [wide, high]: [f32; 2]) -> Set
 ```
 
 Sets the lines into a room of `wide` by `high` units. A word longer than a line makes the letters smaller, and is only split when they would become too small to read (`READABLE`), and if all lines together are too high everything is scaled down.
+
+## Set::kept
+
+```rust
+pub fn kept(lines: &[Vec<Run>], w: &Words, room: [f32; 2]) -> Set
+```
+
+The same in as many lines as they need to keep their size.
+
+## Set::with
+
+```rust
+fn with(lines: &[Vec<Run>], w: &Words, room: [f32; 2], fit: impl FnOnce(&[Typed]) -> Vec<Fit>) -> Set
+```
+
+What both share: `fit` says how large the letters are and where the lines break.

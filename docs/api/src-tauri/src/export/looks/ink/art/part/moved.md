@@ -34,6 +34,30 @@ The state of a part's ways at this moment, with its delays.
 
 How much of its lines a `draw` way leaves drawn, 1 without one.
 
+## Moved::typed
+
+```rust
+pub fn typed(&self) -> f32
+```
+
+How much of a text is typed, 1 without a `type` way.
+
+## Moved::blur
+
+```rust
+pub fn blur(&self) -> f32
+```
+
+How blurred a text still is by a `soft` way, from 1 to 0.
+
+## Moved::blurs
+
+```rust
+pub fn blurs(&self) -> bool
+```
+
+Whether it ever is blurred.
+
 ## Moved::opened
 
 ```rust

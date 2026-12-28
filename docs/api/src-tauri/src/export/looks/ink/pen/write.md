@@ -82,6 +82,14 @@ pub fn adopt(&mut self, block: Block) -> Block
 
 Takes over a block that was set without a pen, as a story does.
 
+## know
+
+```rust
+pub fn know(&mut self, block: &Block)
+```
+
+Keeps the letters of a block at hand without taking it.
+
 ## stock_text
 
 ```rust

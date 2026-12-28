@@ -2,7 +2,7 @@
 
 Draws the parts of a drawing in order: copies, coming and going, opacity and pose, then the part itself. The delays and copies are worked out in `due.md`.
 
-**Following one another.** A way in or out with `each` above 0 is not applied to the group or drawing that has it. It is handed to its parts, which set off `each` seconds apart: in order for coming, in reverse order for going. A part's own `come` or `go` wins over the handed one. Copies follow each other the same way.
+**Following one another.** A way in or out with `each` above 0 is not applied to the group or drawing that has it. It is handed to its parts, which set off `each` seconds apart: in the same order for coming and for going. A part's own `come` or `go` wins over the handed one. Copies follow each other the same way.
 
 ## due
 

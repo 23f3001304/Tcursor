@@ -12,6 +12,7 @@ const CORNER: f32 = 5.0;
 pub(super) const PICTURE: f32 = 6.0;
 pub(super) const FILM: f32 = 7.0;
 pub(super) const PRINT: f32 = 8.0;
+const PAPER: f32 = 9.0;
 
 // x, y, width and height as the four edges of a box.
 pub fn sized(x: f32, y: f32, w: f32, h: f32) -> [f32; 4] {
@@ -37,6 +38,12 @@ impl Pen {
 
     pub fn frame(&mut self, at: [f32; 4], round: f32, wide: f32, p: impl Into<Paint>) {
         self.boxed(at, round, Edge::line(wide), p.into());
+    }
+
+    // A box full of dots or lines, `form` as `ink.wgsl` counts them: one in every `gap` units, the first one half a
+    // gap from its corner.
+    pub fn paper(&mut self, at: [f32; 4], form: f32, [gap, wide]: [f32; 2], p: Paint) {
+        self.quad(PAPER, at, [form, gap, wide, 0.0], 0.0, FILL, p);
     }
 
     // What a shadow is still worth while its card fades: it goes first, or it would show through the card.

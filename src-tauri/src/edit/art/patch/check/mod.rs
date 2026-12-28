@@ -16,7 +16,14 @@ use std::collections::HashSet;
 pub use faulty::faulty;
 use solid::{figure, paper};
 
-const FONTS: [&str; 4] = ["rounded", "classic", "typewriter", "poster"];
+const FONTS: [&str; 6] = [
+    "rounded",
+    "classic",
+    "typewriter",
+    "poster",
+    "italic",
+    "hand",
+];
 
 fn deep(parts: &[Part]) -> usize {
     parts.iter().map(|p| 1 + deep(&p.parts)).max().unwrap_or(0)
@@ -31,6 +38,13 @@ fn no_icon(name: &str) -> String {
         false => format!("Near it there are {}", near.join(", ")),
     };
     format!("there is no icon \"{name}\". {more}")
+}
+
+fn font(name: &str) -> Result<(), String> {
+    match name.is_empty() || FONTS.contains(&name) {
+        true => Ok(()),
+        false => Err(format!("it is one of {}", FONTS.join(", "))),
+    }
 }
 
 struct Sheet<'a> {
@@ -57,6 +71,17 @@ impl Sheet<'_> {
             "\"{said}\" is no colour. Write #rrggbb or one of {}",
             all.join(", ")
         ))
+    }
+
+    fn fill(&self, f: &Option<Fill>) -> Result<(), String> {
+        match f {
+            Some(Fill::One(c)) => self.colour(c),
+            Some(Fill::Many(s)) if !(1..=4).contains(&s.tones.len()) => {
+                Err("it takes 1 to 4 \"tones\"".into())
+            }
+            Some(Fill::Many(s)) => s.tones.iter().try_for_each(|c| self.colour(c)),
+            None => Ok(()),
+        }
     }
 
     fn table(&self, name: &str) -> Result<(), String> {
@@ -102,20 +127,12 @@ impl Sheet<'_> {
             ));
         }
         self.colour(&p.line).map_err(at("line"))?;
-        match &p.fill {
-            Some(Fill::One(c)) => self.colour(c).map_err(at("fill"))?,
-            Some(Fill::Many(s)) => {
-                if !(1..=4).contains(&s.tones.len()) {
-                    return Err(at("fill")("it takes 1 to 4 \"tones\"".into()));
-                }
-                for c in &s.tones {
-                    self.colour(c).map_err(at("fill"))?;
-                }
-            }
-            None => {}
-        }
-        if !p.font.is_empty() && !FONTS.contains(&p.font.as_str()) {
-            return Err(at("font")(format!("it is one of {}", FONTS.join(", "))));
+        self.fill(&p.fill).map_err(at("fill"))?;
+        font(&p.font).map_err(at("font"))?;
+        if let Some(s) = &p.letters.star {
+            font(&s.font).map_err(at("star.font"))?;
+            self.fill(&s.fill).map_err(at("star.fill"))?;
+            self.colour(&s.mark).map_err(at("star.mark"))?;
         }
         for formula in formulas(&p.text) {
             Formula::read(formula, NAMES).map_err(at("text"))?;

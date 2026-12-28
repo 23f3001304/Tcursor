@@ -139,3 +139,11 @@ pub fn fitted(all: &[Typed], f: &Face, wide: f32, ring: bool) -> Vec<Fit>
 ```
 
 One size for all typed lines, chosen so the longest line fits; if it would become much smaller than wanted it wraps instead (a ring never wraps). With `fill` each line gets its own size to fill the width.
+
+## kept
+
+```rust
+pub fn kept(all: &[Typed], f: &Face, wide: f32) -> Vec<Fit>
+```
+
+Another line comes before smaller letters. They only get smaller when a word is wider than the room.

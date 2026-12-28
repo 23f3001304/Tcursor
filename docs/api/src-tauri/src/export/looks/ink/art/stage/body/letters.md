@@ -14,4 +14,4 @@ The units of an em while its outline is made of straight pieces.
 pub fn words(p: &Part, l: &Live, mid: [f32; 2], k: f32, deep: f32, round: Option<f32>) -> Bodies
 ```
 
-Words as letters with depth, placed as on a sheet. The deeper they are, the further apart they stand. They break at `w`, but they do not shrink to fit `h`. INVARIANT: letters that hang together are one body.
+Words as letters with depth, placed as on a sheet. The deeper they are, the further apart they stand. They break at `w`, but they do not shrink to fit `h`. Stars around words are left out. INVARIANT: letters that hang together are one body.

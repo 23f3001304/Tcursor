@@ -8,7 +8,7 @@ pub mod pictured;
 
 use cut::Cut;
 pub use files::{file, has, place, EMOJI, FLEX, FLEX_MORE};
-use files::{BOLD, FILES, MEDIUM, OWN};
+use files::{BOLD, FILES, HAND, ITALIC, MEDIUM, OWN};
 use letter::glyph;
 pub use letter::{kern, upm, Glyph};
 use std::collections::HashMap;
@@ -22,6 +22,8 @@ pub enum Font {
     Classic,
     Typewriter,
     Poster,
+    Italic,
+    Hand,
     Flex(Cut),
 }
 
@@ -36,6 +38,8 @@ fn first(font: Font, heavy: bool) -> usize {
         (Font::Typewriter, true) => 4,
         (Font::Typewriter, false) => 5,
         (Font::Poster, _) => 6,
+        (Font::Italic, heavy) => ITALIC + heavy as usize,
+        (Font::Hand, heavy) => HAND + heavy as usize,
         (Font::Flex(_), _) => FLEX,
     }
 }
@@ -90,13 +94,15 @@ impl Face {
 }
 
 pub fn face(font: Font, weight: u16) -> &'static Face {
-    static FACES: [OnceLock<Face>; 8] = [const { OnceLock::new() }; 8];
+    static FACES: [OnceLock<Face>; 12] = [const { OnceLock::new() }; 12];
     let heavy = weight >= 600;
     let nth = match font {
         Font::Rounded => 0,
         Font::Classic => 1,
         Font::Typewriter => 2,
         Font::Poster => 3,
+        Font::Italic => 4,
+        Font::Hand => 5,
         Font::Flex(cut) => return flex(cut),
     };
     FACES[nth * 2 + heavy as usize].get_or_init(|| Face::new(font, heavy))

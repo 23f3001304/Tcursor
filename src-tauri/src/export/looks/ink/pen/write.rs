@@ -73,8 +73,12 @@ impl Pen {
 
     // A block that was set without a pen.
     pub fn adopt(&mut self, block: Block) -> Block {
-        self.stock_text(&block.text, block.size);
+        self.know(&block);
         block
+    }
+
+    pub fn know(&mut self, block: &Block) {
+        self.stock_text(&block.text, block.size);
     }
 
     fn stock_text(&mut self, text: &Text, size: f32) {

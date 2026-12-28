@@ -31,6 +31,8 @@ export const FONTS = list({
   classic: "Classic",
   typewriter: "Typewriter",
   poster: "Poster",
+  italic: "Italic",
+  hand: "By hand",
 });
 export const CASES: Option<Case>[] = [
   { value: "typed", label: "Aa", title: "As you typed it" },

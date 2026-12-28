@@ -5,10 +5,26 @@ How a part, or a whole drawing, comes in or leaves.
 ## How
 
 ```rust
-pub enum How { None, Fade, Up, Down, Left, Right, Grow, Pop, Draw, Wipe, Rise, Spin, Flip, Soft }
+pub enum How {
+    None,
+    Fade,
+    Up,
+    Down,
+    Left,
+    Right,
+    Grow,
+    Pop,
+    Draw,
+    Wipe,
+    Rise,
+    Spin,
+    Flip,
+    Soft,
+    Type,
+}
 ```
 
-Written in lower case, `fade` by default. `up`, `down`, `left`, `right` name the direction it moves on its way in. `draw` draws its lines, raises its bars and counts its numbers. `wipe` uncovers it from the left to the right. `rise` brings it out of its lower edge.
+Written in lower case, `fade` by default. `up`, `down`, `left`, `right` name the direction it moves on its way in. `draw` draws its lines, raises its bars and counts its numbers. `wipe` uncovers it from the left to the right. `rise` brings it out of its lower edge. `soft` lets words come out of a blur. `type` types a text letter after letter and deletes it from the end when it leaves; anything else is there from its first moment on.
 
 `draw` hides nothing by itself. Lines, icons, chart marks and counting numbers follow it, but a filled shape without a line, words and pictures are seen from the start.
 
@@ -21,7 +37,7 @@ pub struct Move { pub how: How, pub at: f32, pub secs: f32, pub ease: Option<Eas
 - `at`: when it sets off, in seconds: after the start for `come`, before the end for `go`.
 - `secs`: how long it takes, 0.5 by default.
 - `ease`: the curve. Without it, one that fits `how` (`export/looks/ink/art/live.md`).
-- `each`: with a value above 0 the parts of a group, or the copies of a part, follow one another by so many seconds. On the whole drawing its parts follow one another.
+- `each`: with a value above 0 the parts of a group, the words of a text or the copies of a part, follow one another by so many seconds. On the whole drawing its parts follow one another.
 - `far`: how far it travels, in units, 60 by default.
 
 ## Move::tidy

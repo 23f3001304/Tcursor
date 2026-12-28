@@ -167,9 +167,9 @@ impl Chain {
         enc: &mut CommandEncoder,
         from: &TextureView,
         to: &TextureView,
-        format: wgpu::TextureFormat,
+        (fs, format): (&'static str, wgpu::TextureFormat),
     ) {
-        let Some(pipe) = self.pipes.copy("fs", format) else {
+        let Some(pipe) = self.pipes.copy(fs, format) else {
             return;
         };
         let r = vec![
@@ -185,7 +185,7 @@ impl Chain {
 
     // The picture a pass leaves, in the frame's own format.
     pub fn finish(&mut self, enc: &mut CommandEncoder, last: Reg, to: &TextureView) {
-        self.copy(enc, &last.one[0], to, FORMAT);
+        self.copy(enc, &last.one[0], to, ("fs_last", FORMAT));
         self.rooms.give(last);
     }
 
@@ -204,7 +204,7 @@ impl Chain {
         camera: &mut dyn FnMut(&mut CommandEncoder, &TextureView),
     ) -> Reg {
         let mut last = self.rooms.take(&self.pipes, &self.sampler);
-        self.copy(enc, from.flat, &last.one[0], HDR);
+        self.copy(enc, from.flat, &last.one[0], ("fs", HDR));
         last.shrink(enc, &mut self.pipes);
         // What a scene was drawn over, for the join that follows it, and the picture of a shape that
         // will stand inside another one.

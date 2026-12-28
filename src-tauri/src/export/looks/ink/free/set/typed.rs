@@ -186,6 +186,17 @@ pub struct Fit {
     pub lines: Broken,
 }
 
+// Another line comes before smaller letters.
+pub fn kept(all: &[Typed], f: &Face, wide: f32) -> Vec<Fit> {
+    let longest = all.iter().map(Typed::widest).fold(0.05, f32::max) - f.space;
+    let size = (f.size * 1080.0).min(wide / longest);
+    let fit = |t: &Typed| Fit {
+        size,
+        lines: t.even(wide / size + f.space),
+    };
+    all.iter().map(fit).collect()
+}
+
 // How large the letters are and where the lines break. With `fill` every line gets a size of its own.
 pub fn fitted(all: &[Typed], f: &Face, wide: f32, ring: bool) -> Vec<Fit> {
     let size = f.size * 1080.0;

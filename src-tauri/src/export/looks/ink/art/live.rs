@@ -150,7 +150,7 @@ impl<'a> Live<'a> {
 
 fn usual(how: How) -> Ease {
     match how {
-        How::Fade | How::None => Ease::Even,
+        How::Fade | How::None | How::Type => Ease::Even,
         How::Draw | How::Wipe | How::Soft => Ease::Smooth,
         How::Pop => Ease::Over,
         _ => Ease::Out,

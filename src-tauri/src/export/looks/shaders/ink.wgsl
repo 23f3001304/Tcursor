@@ -30,7 +30,7 @@ struct I {
   @location(10) @interpolate(flat) own: vec4f,
   @location(11) @interpolate(flat) own2: vec4f,
 };
-const BOX = 0; const LETTER = 1; const ARC = 2; const LINE = 3; const UNDER = 4; const CORNER = 5; const PICTURE = 6; const FILM = 7; const PRINT = 8;
+const BOX = 0; const LETTER = 1; const ARC = 2; const LINE = 3; const UNDER = 4; const CORNER = 5; const PICTURE = 6; const FILM = 7; const PRINT = 8; const PAPER = 9;
 
 @vertex fn vs_ink(@builtin(vertex_index) v: u32, i: Q) -> I {
   let k = min(u.size.x, u.size.y) / 1080.0; let kind = i32(i.to.z + 0.5); let s = i.shape;
@@ -169,6 +169,27 @@ fn in_box(p: vec2f, half: vec2f, r: f32, dx: vec2f, dy: vec2f, grow: f32) -> f32
   return clamp(0.5 - box(p, h, round) / w, 0.0, 1.0);
 }
 
+// How much of the pixel lies on the pattern: `more` says which one, how far it is from one to the next and how wide its
+// lines are. Where one gap is hardly a pixel, only its mean is left.
+fn stripes(v: f32, gap: f32, wide: f32, w: f32) -> f32 {
+  let far = abs(v - gap * round(v / gap)); let fine = clamp((wide * 0.5 - far) / w + 0.5, 0.0, 1.0) * min(wide / w, 1.0);
+  return mix(fine, wide / gap, smoothstep(0.28, 0.6, w / gap));
+}
+fn paper(i: I, dx: vec2f, dy: vec2f) -> f32 {
+  let gap = max(i.more.y, 0.5); let wide = i.more.z; let v = i.p - i.shape.xy - gap * 0.5; let near = v - gap * round(v / gap);
+  let w = max(vec2f(length(vec2f(dx.x, dy.x)), length(vec2f(dx.y, dy.y))), vec2f(1e-5)); let form = i32(i.more.x + 0.5);
+  if (form == 0) {
+    let r = wide * 0.5; let n = near / max(length(near), 1e-5); let one = max(length(n * w), 1e-5); let least = max(r, one * 0.5);
+    let c = clamp((least - length(near)) / one + 0.5, 0.0, 1.0) * min(r * r / (least * least), 1.0);
+    return mix(c, 0.7854 * wide * wide / (gap * gap), smoothstep(0.28, 0.6, one / gap));
+  }
+  let across = vec2f(stripes(v.x, gap, wide, w.x), stripes(v.y, gap, wide, w.y));
+  if (form == 2) { return across.y; }
+  let both = across.x + across.y - across.x * across.y; if (form == 1) { return both; }
+  let arm = gap * 0.16; let cut = clamp((arm - abs(near)) / w + 0.5, vec2f(0.0), vec2f(1.0));
+  return mix(both * cut.x * cut.y, 0.64 * wide / gap, smoothstep(0.1, 0.3, max(w.x, w.y) / gap));
+}
+
 @fragment fn fs_ink(i: I) -> @location(0) vec4f {
   let dx = dpdx(i.p); let dy = dpdy(i.p); let q = i.q.xy / i.q.z; let qx = dpdx(q); let qy = dpdy(q); let kind = i32(i.kind.x + 0.5); let e = i.edge;
   let px = max(sqrt(abs(dx.x * dy.y - dx.y * dy.x)), 1e-5); var d = 1e6; var c = 0.0; var w = px; var left = 1.0;
@@ -176,6 +197,7 @@ fn in_box(p: vec2f, half: vec2f, r: f32, dx: vec2f, dy: vec2f, grow: f32) -> f32
   // A letter that is squeezed has wider pixels in one direction than in the other.
   let slope = vec2f(dpdx(d), dpdy(d)); let sx = length(vec2f(dx.x, dy.x)); let sy = length(vec2f(dx.y, dy.y));
   if (kind == FILM || kind == PRINT) { return print(i, dx, dy) * paint(i).a * in_box(q, i.half, i.along.w, qx, qy, 0.0); }
+  if (kind == PAPER) { return paint(i) * paper(i, dx, dy) * in_box(i.p - (i.shape.xy + i.shape.zw) * 0.5, (i.shape.zw - i.shape.xy) * 0.5, 0.0, dx, dy, 0.0) * in_box(q, i.half, i.along.w, qx, qy, 0.0); }
   if (kind == PICTURE) { return picture(i, dx, dy) * grains(i) * paint(i).a * in_box(q, i.half, i.along.w, qx, qy, 0.0); }
   if (kind == LETTER) {
     if (max(sx, sy) > 1.04 * min(sx, sy)) { w = clamp(length(slope), min(sx, sy), max(sx, sy)); }

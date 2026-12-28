@@ -4,7 +4,8 @@ pub mod words;
 
 use super::live::Live;
 use super::places::{frame, path, Frame, Places};
-use crate::edit::art::part::kinds::{Fill, Kind};
+use crate::edit::art::num::Num;
+use crate::edit::art::part::kinds::{Fill, Kind, Paper};
 use crate::edit::art::part::Part;
 use crate::edit::art::ready::icons::{filled, icon};
 use crate::export::looks::core::space::P2;
@@ -188,7 +189,7 @@ pub fn shape(pen: &mut Pen, p: &Part, l: &Live, places: &Places, drawn: f32) {
             };
             match l.or(&p.soft, 0.0) {
                 soft if soft > 0.0 && p.kind == Kind::Oval => soft_oval(pen, at, soft, c),
-                _ => pen.shape(&lines, FILL, c),
+                soft => pen.shape(&lines, Edge::soft(soft), c),
             }
         }
     }
@@ -202,6 +203,39 @@ pub fn shape(pen: &mut Pen, p: &Part, l: &Live, places: &Places, drawn: f32) {
         };
         strokes(pen, &lines, &s);
     }
+}
+
+// Paper without a size goes on for this many sheets to each side.
+const ON: f32 = 8.0;
+const GAP: f32 = 40.0;
+
+pub fn paper(pen: &mut Pen, p: &Part, l: &Live) {
+    let (x, y) = (l.or(&p.x, 0.0), l.or(&p.y, 0.0));
+    let gap = l.or(&p.size, GAP).max(1.0);
+    let most = l.art.size[0].max(l.art.size[1]) * ON;
+    // It is cut between two dots, so that nothing shifts when it ends somewhere else.
+    let far = (most / gap).ceil() * gap;
+    let side = |from: f32, own: &Option<Num>| match own {
+        Some(n) => [from, from + l.num(n)],
+        None => [from - far, from + far],
+    };
+    let ([x0, x1], [y0, y1]) = (side(x, &p.w), side(y, &p.h));
+    let on = [x0, y0, x1, y1];
+    if let Some(c) = p.fill.as_ref().and_then(|f| paint(l, f, frame(p, l))) {
+        pen.fill(on, 0.0, c);
+    }
+    let said = if p.line.is_empty() { "line" } else { &p.line };
+    let Some((tone, alpha)) = l.tone(said) else {
+        return;
+    };
+    let usual = if p.paper == Paper::Dots { 4.0 } else { 1.5 };
+    let wide = l.or(&p.thick, usual);
+    pen.paper(
+        on,
+        p.paper as u8 as f32,
+        [gap, wide],
+        Paint::from(tone).thin(alpha),
+    );
 }
 
 // An icon is drawn with lines, or filled when its name says so.

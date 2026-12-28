@@ -1,8 +1,8 @@
 mod way;
 
-use super::draw::words::{face, font, said, wide};
+use super::draw::words::long;
 use super::live::Live;
-use super::places::{size, Frame, Places};
+use super::places::{Frame, Places};
 use crate::edit::art::part::kinds::Kind;
 use crate::edit::art::part::Part;
 use crate::edit::art::view::Stop;
@@ -32,9 +32,7 @@ fn measured(p: &Part, l: &Live, at: Frame) -> Frame {
     if p.kind != Kind::Words || p.w.is_some() {
         return at;
     }
-    let size = size(p, l);
-    let style = face(font(l, &p.font), p.weight.unwrap_or(650), size);
-    let w = wide(&said(&p.text, l), style, size);
+    let w = long(p, l);
     let x = match p.side.unwrap_or(Side::Middle) {
         Side::Left => at[0],
         Side::Middle => at[0] + at[2] / 2.0 - w / 2.0,

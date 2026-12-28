@@ -7,6 +7,12 @@
 @fragment fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
   return textureLoad(src, vec2i(pos.xy), 0);
 }
+// Into eight bits: less than half a step of noise that stands still, or a soft light would show its steps as rings.
+// What came from eight bits stays exactly as it was.
+@fragment fn fs_last(@builtin(position) pos: vec4f) -> @location(0) vec4f {
+  let n = fract(52.9829189 * fract(dot(pos.xy, vec2f(0.06711056, 0.00583715)))) - 0.5;
+  let c = textureLoad(src, vec2i(pos.xy), 0); return vec4f(c.rgb + n * 0.98 / 255.0, c.a);
+}
 // Half the size: a read in the middle of four texels is their mean.
 @fragment fn fs_half(@builtin(position) pos: vec4f) -> @location(0) vec4f {
   return textureSampleLevel(src, samp, pos.xy * 2.0 / vec2f(textureDimensions(src)), 0.0);

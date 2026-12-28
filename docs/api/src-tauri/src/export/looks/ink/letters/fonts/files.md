@@ -2,7 +2,7 @@
 
 The list of font files. Bundled fonts are built in; Windows fonts are read from the Windows fonts folder the first time a letter in their range is asked for, and then kept. A font that is missing is skipped.
 
-The first seven are the faces of `Font`. After them come the helpers for missing letters, in order, and the last two are the variable font and its extension.
+The first seven are the faces of `Font`. After them come the helpers for missing letters, in order, then the variable font and its extension. The last four are an italic and a hand, each light and heavy, which never help out.
 
 ## From
 
@@ -90,10 +90,26 @@ pub const FLEX_MORE: usize = 27;
 
 The extension of the variable font with more letters.
 
+## ITALIC
+
+```rust
+pub const ITALIC: usize = 28;
+```
+
+Palatino's italic, and its bold one after it.
+
+## HAND
+
+```rust
+pub const HAND: usize = 30;
+```
+
+Segoe Print, and its bold one after it.
+
 ## FILES
 
 ```rust
-pub static FILES: [File; 28] = ..;
+pub static FILES: [File; 32] = ..;
 ```
 
 The list. Numbers into it are part of every `Glyph`.

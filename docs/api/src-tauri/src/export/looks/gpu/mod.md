@@ -56,7 +56,7 @@ Draws the moving seas, which take the place of the wallpaper, one over the other
 pub fn finish(&mut self, enc: &mut CommandEncoder, last: Reg, to: &TextureView)
 ```
 
-Copies the last picture into the frame's own format and takes the `Reg` back.
+Copies the last picture into the frame's own format and takes the `Reg` back. The steps work with 16 bits and the frame has 8, so a fine noise of less than half a step is added here (`fs_last`): a large soft light would show rings without it. The noise is the same in every frame, and a picture that came in with 8 bits leaves as it was.
 
 ## Chain::keep
 

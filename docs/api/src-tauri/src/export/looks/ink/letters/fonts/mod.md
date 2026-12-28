@@ -22,11 +22,13 @@ pub enum Font {
     Classic,
     Typewriter,
     Poster,
+    Italic,
+    Hand,
     Flex(Cut),
 }
 ```
 
-The four fonts a user can choose in a look, and the variable font in one cut.
+The four fonts a user can choose in a look, an italic and a hand for drawings and free text, and the variable font in one cut.
 
 ## FONTS
 

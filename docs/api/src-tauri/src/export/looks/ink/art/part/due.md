@@ -28,7 +28,7 @@ The `each` of a way, 0 without a way.
 pub fn queue<'a>(parts: &'a [Part], over: Over<'a>) -> impl Iterator<Item = (&'a Part, Over<'a>)>
 ```
 
-The parts of a list, each with its delays: the first comes first, and the last leaves first.
+The parts of a list, each with its delays: the first comes first and leaves first.
 
 ## laid
 
@@ -68,4 +68,4 @@ How far a part has come, what its values know of that, and what its own parts ta
 pub fn due<'a>(p: &'a Part, l: &Live<'a>, over: Over<'a>) -> Due<'a>
 ```
 
-A group or stage without `many` hands a way with `each` on to its parts and does not move by it itself.
+A group or stage without `many` hands a way with `each` on to its parts and does not move by it itself. A text hands it on to its words in the same way, but not `draw` or `type`, which are one movement.

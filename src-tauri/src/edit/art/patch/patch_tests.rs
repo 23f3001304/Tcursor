@@ -158,6 +158,8 @@ fn a_stage_holds_bodies_and_no_paper() {
     );
     let chart = stage(json!({"kind": "chart", "chart": {"kind": "bars"}}));
     assert!(chart.unwrap_err().contains("cannot stand in a stage"));
+    let endless = stage(json!({"kind": "paper"}));
+    assert!(endless.unwrap_err().contains("cannot stand in a stage"));
     let bent = stage(json!({"kind": "box", "joints": {"arm": {"bend": 3}}}));
     assert!(bent.unwrap_err().contains("bend"));
     let slow =

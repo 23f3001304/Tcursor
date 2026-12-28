@@ -19,7 +19,8 @@ export type PartKind =
   | "picture"
   | "chart"
   | "stage"
-  | "solid";
+  | "solid"
+  | "paper";
 
 export interface Move {
   how: string;
@@ -54,6 +55,18 @@ export interface Eye {
   z?: Num;
 }
 
+// Words in *stars* and the felt pen that runs over them.
+export interface Star {
+  font?: string;
+  weight?: number;
+  stretch?: number;
+  size?: number;
+  fill?: Fill;
+  mark?: string;
+  at?: number;
+  secs?: number;
+}
+
 export interface Part {
   id?: string;
   kind: PartKind;
@@ -75,6 +88,13 @@ export interface Part {
   font?: string;
   weight?: number;
   side?: "left" | "middle" | "right";
+  // How wide and how leaned the rounded letters are cut, the room between letters and lines, and the caret.
+  stretch?: number;
+  slant?: number;
+  space?: number;
+  leap?: number;
+  caret?: Num;
+  star?: Star;
   icon?: string;
   asset?: string;
   play?: Num;

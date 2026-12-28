@@ -21,7 +21,9 @@ pub enum How {
     Rise,
     Spin,
     Flip,
+    // Out of a blur, and letter after letter.
     Soft,
+    Type,
 }
 
 // How a part comes in or leaves. `at` is when it sets off: seconds after the start, or before the end for

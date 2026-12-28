@@ -9,7 +9,7 @@ const DEEP: u8 = 4;
 // A part in a stage that is only there on paper, also in the drawings from the shelf that stand in it.
 pub fn paper(p: &Part, deep: u8) -> Option<String> {
     match p.kind {
-        Kind::Chart | Kind::Link => Some(p.id.clone()),
+        Kind::Chart | Kind::Link | Kind::Paper => Some(p.id.clone()),
         Kind::Stage if deep == 0 => Some(p.id.clone()),
         Kind::Picture if deep < DEEP => {
             let art = drawing(&p.asset)?;

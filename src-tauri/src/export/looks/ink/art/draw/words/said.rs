@@ -1,0 +1,66 @@
+use crate::edit::art::row::Row;
+use crate::export::looks::ink::art::live::Live;
+
+// 12345.678 as "12,345.7": with a comma for every thousand and so many digits after the point.
+pub fn number(v: f32, digits: usize) -> String {
+    let text = format!("{:.*}", digits, v.abs());
+    let (whole, rest) = text.split_once('.').unwrap_or((&text, ""));
+    let mut out = String::new();
+    if v < 0.0 && text.bytes().any(|b| (b'1'..=b'9').contains(&b)) {
+        out.push('-');
+    }
+    for (i, c) in whole.chars().enumerate() {
+        if i > 0 && (whole.len() - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    if !rest.is_empty() {
+        out.push('.');
+        out += rest;
+    }
+    out
+}
+
+fn digits(said: &str) -> usize {
+    said.trim()
+        .split_once('.')
+        .map_or(0, |(_, d)| d.len().min(4))
+}
+
+// A text with its braces filled in for this moment: {0>128}, {name}, {note}, {v} and any formula.
+pub fn said(text: &str, l: &Live) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some((plain, after)) = rest.split_once('{') {
+        out += plain;
+        let Some((inside, more)) = after.split_once('}') else {
+            rest = after;
+            break;
+        };
+        rest = more;
+        let row = |f: fn(&Row) -> &str| l.row.map_or("", f).to_string();
+        out += &match inside.trim() {
+            "name" => row(|r| &r.name),
+            "note" => row(|r| &r.note),
+            own if own.contains('>') => {
+                let (a, b) = own.split_once('>').unwrap_or_default();
+                let read = |s: &str| s.trim().replace(',', "").parse::<f32>().unwrap_or(0.0);
+                let v = read(a) + (read(b) - read(a)) * counted(l);
+                number(v, digits(a).max(digits(b)))
+            }
+            own => {
+                let (formula, n) = own.rsplit_once(':').unwrap_or((own, ""));
+                let v = l.say(formula);
+                let whole = (v - v.round()).abs() < 1e-3;
+                let usual = if whole { 0 } else { 1 };
+                number(v, n.trim().parse().unwrap_or(usual).min(6))
+            }
+        };
+    }
+    out + rest
+}
+
+fn counted(l: &Live) -> f32 {
+    1.0 - (1.0 - l.grown.clamp(0.0, 1.0)).powi(3)
+}

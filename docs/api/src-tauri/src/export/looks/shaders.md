@@ -112,7 +112,7 @@ The shader file `sea.wgsl`, built into the program.
 pub const COPY: &str = include_str!("shaders/copy.wgsl");
 ```
 
-The shader file `copy.wgsl`, built into the program.
+The shader file `copy.wgsl`, built into the program. `fs` copies, `fs_last` copies into 8 bits with a fine noise, and `fs_half` makes a picture half its size.
 
 ## DOWN
 

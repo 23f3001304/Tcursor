@@ -40,7 +40,7 @@ pub fn frame(p: &Part, l: &Live) -> Frame {
     match p.kind {
         Kind::Box | Kind::Oval => or(100.0, 100.0),
         Kind::Chart => or(800.0, 480.0),
-        Kind::Stage => or(l.art.size[0], l.art.size[1]),
+        Kind::Stage | Kind::Paper => or(l.art.size[0], l.art.size[1]),
         Kind::Picture | Kind::Solid => {
             // With one side given, the other follows from its proportions.
             let own = match film(&p.asset) {
@@ -77,7 +77,8 @@ pub fn frame(p: &Part, l: &Live) -> Frame {
                 (Some(_), _) => or(0.0, 0.0),
                 (None, side) => {
                     use crate::edit::words::ink::Side::*;
-                    let w = long as f32 * size * 0.52;
+                    let wide = p.letters.stretch.unwrap_or(100.0) / 100.0;
+                    let w = long as f32 * size * 0.52 * wide;
                     let left = match side {
                         Left => x,
                         Middle => x - w / 2.0,

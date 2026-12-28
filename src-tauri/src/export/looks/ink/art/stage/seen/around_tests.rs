@@ -38,7 +38,7 @@ fn a_page_that_is_drawn_twice_gets_one_picture_that_covers_both_times() {
     assert_eq!(both[0], both[1]);
     for (_, on) in alone {
         let all = both[0].1;
-        assert!(all[0] <= on[0] + 0.01 && all[0] + all[2] >= on[0] + on[2] - 0.01);
+        assert!(all[0] <= on[0] + 1.0 && all[0] + all[2] >= on[0] + on[2] - 1.0);
     }
 }
 

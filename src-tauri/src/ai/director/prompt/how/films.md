@@ -22,6 +22,7 @@ How one thing becomes the next. At the join both stand at the same place in the 
 - An outline turns into another one with `into` and `morph`.
 - One word stays, the words around it change. Or the last line grows past the camera while the next is already there.
 - The thing drops out below and the words arrive where it was.
+- A hard cut on the beat: one thing stays where it is in the same size, and all around it is new, the ground, the material, the light. `art` with `come` and `go` {"how": "none"} cuts from one frame to the next.
 
 So put what belongs together into ONE graphic that is as long as several beats, and not a new one for each. Between two graphics let the last picture of one be the first of the other, or use a change-over; "cuts" has those out of grids, blocks and letters. There is never an empty picture.
 

@@ -16,7 +16,7 @@ For all: `fill` a colour, or {"tones": ["#fff", "accent"], "turn": 90} for a run
 
 `many`: the part again and again. {"data": "steps", "lay": "across", "gap": 40} once for each row; or {"n": 26}. `gap` is 24 when you do not say it. `lay` across, down, grid with `across`, ring with `far`, still (all in one place, for formulas). The colour "row" is the row's tone and the icon "row" its icon.
 
-`come` and `go`: `how` fade, up, down, left, right, grow, pop, draw, wipe, rise, spin, flip, soft, type, none; `at` seconds after the start, or for `go` before the end; `secs`; `ease`; `far`; `each` seconds between copies the parts of a group or the words of a text.
+`come` and `go`: `how` fade, up, down, left, right, grow, pop, draw, wipe, rise, spin, flip, soft, type, none (a hard cut: all there or gone from one frame to the next, with the ground); `at` seconds after the start, or for `go` before the end; `secs`; `ease`; `far`; `each` seconds between copies the parts of a group or the words of a text.
 
 A number may be 40, or keys [[0, 0], [0.6, 40, "out"], [-0.5, 40], [0, 90, "in"]] with [second, value, ease], where a time below zero counts from the end, or a formula: "20 * sin(t * 3)". Names: `t` seconds, `left` until the end, `len`, `p` how far it has come, `grow` how far its numbers have counted, `i` and `n` which copy and of how many, `j` the copy around it, `r` a chance number of the copy, `v`, `v2`, `v3` the row's values, `most` and `sum` over the table. The functions are in "formulas".
 

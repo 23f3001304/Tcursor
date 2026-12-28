@@ -1,4 +1,4 @@
-use super::super::draw::words::{face, font, said, wide};
+use super::super::draw::words::{cut, said, wide};
 use super::super::live::Live;
 use super::super::places::{frame, size, Frame};
 use super::super::stage::{free, Held};
@@ -8,6 +8,7 @@ use crate::edit::art::part::stage::Pin;
 use crate::edit::art::part::Part;
 use crate::edit::words::ink::Side;
 use crate::export::looks::core::space::smooth;
+use crate::export::looks::ink::free::set::style;
 use crate::export::looks::ink::pen::paint::Paint;
 use crate::export::looks::ink::pen::turn::{after, put, undo};
 use crate::export::looks::ink::pen::Pen;
@@ -30,7 +31,7 @@ fn covers(p: &Part, pin: &Pin, l: &Live) -> Frame {
     }
     let high = size(p, l);
     if p.w.is_none() {
-        let style = face(font(l, &p.font), p.weight.unwrap_or(650), high);
+        let style = style(&cut(p, l));
         let own = wide(&said(&p.text, l), style, high);
         x += match p.side.unwrap_or(Side::Middle) {
             Side::Left => 0.0,

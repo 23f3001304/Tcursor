@@ -1,7 +1,9 @@
 use super::look::{asset, dir};
-use super::{Kind, FRAMES, PICTURE};
-use std::path::Path;
+use super::{Kind, CLEAR, FRAMES, FULL, PICTURE};
+use std::io::Cursor;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use zune_core::{colorspace::ColorSpace, options::DecoderOptions};
 
 // RGBA with the opacity in the colours.
 #[derive(Debug, PartialEq)]
@@ -22,7 +24,37 @@ struct Kept {
 const MOST: usize = 256 << 20;
 static KEPT: Mutex<Option<Kept>> = Mutex::new(None);
 
+fn jpeg(file: &Path) -> Option<zune_jpeg::JpegDecoder<Cursor<Vec<u8>>>> {
+    let how = DecoderOptions::default().jpeg_set_out_colorspace(ColorSpace::RGBA);
+    let bytes = Cursor::new(std::fs::read(file).ok()?);
+    Some(zune_jpeg::JpegDecoder::new_with_options(bytes, how))
+}
+
+fn is_full(file: &Path) -> bool {
+    file.extension().is_some_and(|e| e == FULL)
+}
+
+// How large it is, without reading all of it.
+pub(super) fn size(file: &Path) -> Option<[usize; 2]> {
+    if is_full(file) {
+        let mut d = jpeg(file)?;
+        d.decode_headers().ok()?;
+        let (w, h) = d.dimensions()?;
+        return Some([w, h]);
+    }
+    let mut head = [0u8; 32];
+    std::io::Read::read_exact(&mut std::fs::File::open(file).ok()?, &mut head).ok()?;
+    let (w, h) = crate::export::pipeline::ffio::png_dims(&head)?;
+    Some([w as usize, h as usize])
+}
+
 pub(super) fn read(file: &Path) -> Option<Image> {
+    if is_full(file) {
+        let mut d = jpeg(file)?;
+        let data = d.decode().ok()?;
+        let (w, h) = d.dimensions()?;
+        return Some(Image { size: [w, h], data });
+    }
     let mut decoder = png::Decoder::new(std::io::BufReader::new(std::fs::File::open(file).ok()?));
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     let mut reader = decoder.read_info().ok()?;
@@ -77,6 +109,13 @@ fn kept(key: Key, make: impl FnOnce() -> Option<Image>) -> Option<Arc<Image>> {
     Some(image)
 }
 
+fn frame(dir: &Path, nth: u32) -> PathBuf {
+    let one = |kept: &str| dir.join(FRAMES).join(format!("{:04}.{kept}", nth + 1));
+    Some(one(FULL))
+        .filter(|f| f.is_file())
+        .unwrap_or(one(CLEAR))
+}
+
 // A picture, or the one of a moving picture that is shown `at` seconds after it began. It begins again at its end.
 pub fn image(id: &str, at: f32) -> Option<(u32, Arc<Image>)> {
     let a = asset(id)?;
@@ -89,7 +128,7 @@ pub fn image(id: &str, at: f32) -> Option<(u32, Arc<Image>)> {
     let own = kept((id.to_string(), nth, false), || {
         let dir = dir(id)?;
         read(&match a.kind {
-            Kind::Moving => dir.join(FRAMES).join(format!("{:04}.png", nth + 1)),
+            Kind::Moving => frame(&dir, nth),
             _ => dir.join(PICTURE),
         })
     });

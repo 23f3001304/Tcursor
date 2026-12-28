@@ -12,7 +12,15 @@ The longer side of a moving picture, at most.
 
 ## MOST_SECS
 
-The most seconds of a moving picture that are kept.
+The most seconds of a moving picture with see-through parts that are kept.
+
+## LARGE_FILM
+
+The longer side of a film without see-through parts, at most: full HD.
+
+## MOST_FILM_SECS
+
+The most seconds of such a film that are kept. Its frames are JPEG files, a tenth as large as PNG.
 
 ## MOST_FPS
 
@@ -26,13 +34,21 @@ One run of ffmpeg into PNG, with alpha. True when it succeeded.
 
 The filter that shrinks to a side length and never enlarges.
 
-## png_size
+## size
 
-The size of a PNG from its head.
+The size of a picture file from its head, see `image::size`.
 
 ## thumb
 
 The 320 pixel picture of an asset.
+
+## told
+
+What `ffprobe` says about one property of the picture.
+
+## covered
+
+Whether no point of a file can be see-through: an MP4 or MOV without an opacity in its format. A GIF or a WebM may have holes that only show in a later frame, so they count as see-through.
 
 ## rate
 

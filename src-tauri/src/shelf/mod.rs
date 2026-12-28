@@ -52,6 +52,9 @@ pub(crate) const ABOUT: &str = "asset.json";
 pub(crate) const PICTURE: &str = "picture.png";
 pub(crate) const THUMB: &str = "thumb.png";
 pub(crate) const FRAMES: &str = "frames";
+// A frame of a moving picture: with see-through parts, or without them and much smaller.
+pub(crate) const CLEAR: &str = "png";
+pub(crate) const FULL: &str = "jpg";
 pub(crate) const DRAWING: &str = "drawing.json";
 pub(crate) const MODEL: &str = "model";
 

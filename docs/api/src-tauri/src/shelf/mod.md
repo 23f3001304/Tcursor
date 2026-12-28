@@ -73,6 +73,22 @@ pub struct Asset { pub id: String, pub name: String, pub kind: Kind, pub size: [
 
 `frames`.
 
+## CLEAR
+
+```rust
+pub(crate) const CLEAR: &str = "png";
+```
+
+The ending of a frame with see-through parts.
+
+## FULL
+
+```rust
+pub(crate) const FULL: &str = "jpg";
+```
+
+The ending of a frame without them: film, which would take ten times the room as PNG.
+
 ## DRAWING
 
 `drawing.json`.

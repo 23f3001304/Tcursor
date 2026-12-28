@@ -26,17 +26,37 @@ const MOST: usize = 256 << 20;
 
 The most bytes kept. The least recently used go first.
 
+## jpeg
+
+A reader for a JPEG that gives RGBA.
+
+## is_full
+
+Whether a file is a frame without see-through parts (`FULL`).
+
+## size
+
+```rust
+pub(super) fn size(file: &Path) -> Option<[usize; 2]>
+```
+
+How large a picture is, from its head.
+
 ## read
 
 ```rust
 pub(super) fn read(file: &Path) -> Option<Image>
 ```
 
-A PNG of any colour type as `Image`.
+A PNG of any colour type, or a JPEG, as `Image`.
 
 ## kept
 
 A picture from the cache, or made now.
+
+## frame
+
+The file of one frame: `.jpg` when it is there, else `.png`.
 
 ## image
 

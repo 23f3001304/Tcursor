@@ -90,6 +90,34 @@ fn a_moving_picture_keeps_its_frames_and_their_pace() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+// Footage is far too large as PNG: half a minute of it would take gigabytes.
+#[test]
+fn film_without_holes_is_kept_large_and_long_as_jpeg() {
+    let dir = room("film");
+    let (root, mp4) = (dir.join("shelf"), dir.join("street.mp4"));
+    let made = crate::process::proc::ffcmd("ffmpeg")
+        .args(["-v", "error", "-y", "-f", "lavfi", "-i"])
+        .arg("color=c=0x20c040:s=1920x1080:r=5:d=14")
+        .args(["-pix_fmt", "yuv420p"])
+        .arg(&mp4)
+        .status();
+    assert!(made.unwrap().success());
+    let a = add(&root, &mp4).unwrap();
+    assert_eq!(
+        (a.kind, a.size, a.frames),
+        (Kind::Moving, [1920.0, 1080.0], 70)
+    );
+    let first = root.join(&a.id).join(FRAMES).join("0001.jpg");
+    let seen = super::image::read(&first).unwrap();
+    assert_eq!(seen.size, [1920, 1080]);
+    let [r, g, b, clear] = seen.data[..4].try_into().unwrap();
+    assert!(
+        clear == 255 && r < 60 && g > 170 && (40..90).contains(&b),
+        "{r} {g} {b}"
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 #[test]
 fn an_svg_becomes_a_drawing_and_a_project_takes_its_own_copy_along() {
     let dir = room("drawing");

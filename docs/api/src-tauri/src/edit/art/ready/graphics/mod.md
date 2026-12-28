@@ -1,6 +1,6 @@
 # src-tauri/src/edit/art/ready/graphics/mod.rs
 
-The ready-made drawings. A change with `like` and one of their keys begins from it. They are data in nine files beside this one:
+The ready-made drawings. A change with `like` and one of their keys begins from it. They are data in ten files beside this one:
 
 - `editorial.json`: infographics in which one picture of the data turns into the next. Their tables are all one has to change.
 - `numbers.json`: big numbers, counters, progress and countdown.
@@ -11,6 +11,7 @@ The ready-made drawings. A change with `like` and one of their keys begins from 
 - `interface.json`: things people do on a screen, without a recording: a request that is typed and answered, things picked up by a pointer, a switch, a button that calls, a word pulled larger, settings, notices, a page that builds itself, a search, a calendar, a wall of apps, a conversation, a board with several people, lines of code, dictation.
 - `film.json`: moments of a film: tiles one after the other with a flying camera, cards on a wheel, forms that circle around a name in depth, a promise on a cloud of colour, a round shape that stays while the world around it changes, a day over a town, rows of one word, dots that gather into a disc.
 - `essay.json`: what a filmed essay needs: the questions, a chapter, a year, the meaning of a word, an article under a felt pen, a photo with a note, a road from station to station, headlines, then and now, a drive, letters in columns.
+- `forms.json`: thirty of the forms of the design library (`ai/director/library/mod.md`), each a whole page with one main mark. The library reads them from here.
 
 `retired.json` holds the keys that are no longer offered to anybody. Films that use them still work.
 
@@ -39,7 +40,7 @@ pub struct Graphic {
 pub fn graphics() -> &'static [Graphic]
 ```
 
-All of them, editorial, numbers, charts, diagrams, figures, interface, film, essay, solids. It panics if a bundled file cannot be read.
+All of them, editorial, numbers, charts, diagrams, figures, interface, film, essay, solids, forms. It panics if a bundled file cannot be read.
 
 ## offered
 

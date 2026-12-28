@@ -16,7 +16,7 @@ What to take, by what it says:
 - an explainer told in space: device-open, three-stations, chart-town, slab-stack. Read "world".
 - a person: name-card. What somebody said: quote. A shortcut: keyboard. One spot on the screen: hand-arrow, ring-around. A seal: badge. The seconds until something: countdown.
 
-Begin with a ready-made one through `like` and change its `data`, `tones` and the parts whose words are yours. Draw freely when none of them says it: read "drawing", "charts" or "space". Several on one page, layouts: "mixing". Before the first one of a film read "craft": light, depth, one set of assets, round movement.
+Begin with a ready-made one through `like` and change its `data`, `tones` and the parts whose words are yours. More forms, layouts and movements: ask `find_design` with the question the picture answers, see "mixing". Draw freely when none says it: "drawing", "charts", "space". Before the first one of a film read "craft".
 
 How it looks right:
 

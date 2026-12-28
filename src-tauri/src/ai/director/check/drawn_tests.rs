@@ -1,8 +1,9 @@
 use super::*;
 use crate::ai::director::check::check;
 use crate::ai::director::fixture::workspace;
+use crate::ai::director::library::library;
 use crate::ai::director::tools::{run, tool};
-use crate::edit::art::ready::graphics::graphics;
+use crate::edit::art::ready::graphics::{graphics, Graphic};
 use crate::edit::art::{patched, GRAPHIC};
 use serde_json::{json, Value};
 
@@ -59,28 +60,37 @@ fn letters_nobody_can_read_are_named_by_their_part() {
     );
 }
 
+fn faults(name: &str, art: &Value, secs: f32) -> Vec<String> {
+    let art = patched(&Art::default(), art).unwrap_or_else(|m| panic!("{name}: {m}"));
+    let mut doc = EditDoc::default();
+    let mut k = crate::export::looks::plan::given::Given::look(GRAPHIC, 0, (secs * 1000.0) as u32);
+    k.art = Some(Box::new(art));
+    doc.looks.push(k);
+    let clock = Clock::of(&doc, 600_000);
+    let all = [
+        too_short(&doc, &clock),
+        too_long(&doc, &clock),
+        too_small(&doc),
+    ]
+    .concat();
+    all.into_iter()
+        .map(|l| format!("{name} for {secs} s: {l}"))
+        .collect()
+}
+
 #[test]
 fn every_ready_made_graphic_has_the_time_it_says_and_letters_that_can_be_read() {
-    let mut found = Vec::new();
-    for g in graphics() {
-        let art = patched(&Art::default(), &json!({"like": g.key})).unwrap();
-        let mut doc = EditDoc::default();
-        let mut k =
-            crate::export::looks::plan::given::Given::look(GRAPHIC, 0, (g.secs * 1000.0) as u32);
-        k.art = Some(Box::new(art));
-        doc.looks.push(k);
-        let clock = Clock::of(&doc, 600_000);
-        let all = [
-            too_short(&doc, &clock),
-            too_long(&doc, &clock),
-            too_small(&doc),
-        ]
-        .concat();
-        found.extend(
-            all.into_iter()
-                .map(|l| format!("{} for {} s: {l}", g.key, g.secs)),
-        );
-    }
+    let of = |g: &Graphic| faults(&g.key, &json!({"like": g.key}), g.secs);
+    let found: Vec<String> = graphics().iter().flat_map(of).collect();
+    assert!(found.is_empty(), "{found:#?}");
+}
+
+#[test]
+fn every_drawing_of_the_library_has_the_time_it_says_and_letters_that_can_be_read() {
+    let whole = library().iter().filter(|e| e.is_whole());
+    let found: Vec<String> = whole
+        .flat_map(|e| faults(&e.key, e.art(), e.secs))
+        .collect();
     assert!(found.is_empty(), "{found:#?}");
 }
 

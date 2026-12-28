@@ -30,6 +30,7 @@ pub fn graphics() -> &'static [Graphic] {
         all.extend(read(include_str!("film.json")));
         all.extend(read(include_str!("essay.json")));
         all.extend(read(include_str!("solids.json")));
+        all.extend(read(include_str!("forms.json")));
         all
     })
 }

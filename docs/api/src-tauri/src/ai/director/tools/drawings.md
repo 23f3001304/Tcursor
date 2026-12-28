@@ -40,4 +40,4 @@ One ready-made graphic: what it is, when to use it, how long it should be on, an
 
 ## list
 
-Every ready-made graphic and every style, for the group `graphics`.
+Every ready-made graphic and every style, for the group `graphics`. The thirty forms of the design library are only named, because `find_design` tells what they are for.

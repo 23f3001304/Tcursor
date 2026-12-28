@@ -8,6 +8,7 @@ use serde_json::Value;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 mod assets;
+mod designs;
 mod drawings;
 mod edit;
 mod facts;
@@ -58,7 +59,7 @@ pub struct Tool {
     run: Run,
 }
 
-pub static TOOLS: [Tool; 22] = [
+pub static TOOLS: [Tool; 23] = [
     facts::LOOK_AT_RECORDING,
     screen::LOOK_AT_SCREEN,
     sketch::STORYBOARD,
@@ -68,6 +69,7 @@ pub static TOOLS: [Tool; 22] = [
     objects::LIST_OBJECTS,
     looks::LIST_LOOKS,
     drawings::FIND_ICONS,
+    designs::FIND_DESIGN,
     assets::LIST_ASSETS,
     making::MAKE_PICTURE,
     making::MAKE_MODEL,

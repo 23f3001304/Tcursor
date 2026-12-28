@@ -1,0 +1,312 @@
+[
+  {"key": "towers", "name": "Towers edge to edge", "group": "forms", "secs": 6.5, "say": "Columns that touch, each with its number standing in it, the last one in the accent.", "when": "a few amounts are compared and one of them wins",
+   "art": {"say": "Towers edge to edge", "style": "riso", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [["Cars", 2], ["Buses", 9], ["Bicycles", 14], ["Trams", 22], ["Trains", 30]]},
+     "beats": {"up": "high > wide * 0.74", "go": [[0.2, 0], [2, 1, "even"]], "x0": 70, "num": "min(170, wide / rows * 0.48)", "tall": "high - 40"},
+     "parts": [
+      {"id": "tower", "kind": "box", "x": "if(i < 1, 0, x0 + i * (wide - x0) / n)", "y": "high - tall * v / most * late(go, i / n)", "w": "(wide - x0) / n + 1 + if(i < 1, x0, 0)", "h": "high", "many": {"data": "rows", "lay": "still"}, "fill": {"tones": ["accent/0.24", "accent"], "at": "rank(i) < 1"}},
+      {"id": "top", "kind": "group", "x": "x0 + i * (wide - x0) / n", "y": "high - tall * v / most * late(go, i / n) + if(v / most * tall < num * 1.6, -num * 1.4, 14)", "w": 9, "h": 9, "many": {"data": "rows", "lay": "still"}, "parts": [{"id": "much", "kind": "words", "x": 20, "y": 0, "text": "{v * late(go, i / n):0}", "size": "num", "side": "left", "level": "top", "even": true, "weight": 720, "space": -0.05}, {"id": "who", "kind": "words", "x": 24, "y": "num * 1.04", "text": "{name}", "size": "min(32, wide / 30)", "side": "left", "level": "top", "weight": 600}]},
+      {"id": "head", "kind": "words", "x": 90, "y": 76, "w": "mix(780, 480, up)", "text": "One track moves as many people as fifteen lanes of cars", "size": "mix(84, 70, up)", "side": "left", "level": "top", "leap": 1, "space": -0.02, "come": {"how": "rise", "secs": 0.7}},
+      {"id": "note", "kind": "words", "x": 92, "y": "mix(404, 460, up)", "text": "People an hour, in thousands", "size": 26, "side": "left", "level": "top", "fill": "quiet", "come": {"how": "fade", "at": 0.6}}]}},
+
+  {"key": "one-for-many", "name": "One for so many", "group": "forms", "secs": 7, "say": "One thing alone on the left, everything it has to answer for as a field of marks on the right.", "when": "one person or thing stands against very many",
+   "art": {"say": "One for so many", "style": "paper", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"many": [["children", 340]]},
+     "beats": {"up": "high > wide * 0.74", "go": [[0.8, 0], [3, 1, "even"]], "across": "ceil(sqrt(val(0) * (wide - x0 - 60) / (high - top - 170)))", "g": "(wide - 72 - x0) / across", "x0": "mix(640, 90, up)", "top": "mix(74, 430, up)"},
+     "parts": [
+      {"id": "one", "kind": "oval", "x": "mix(90, wide - 290, up)", "y": "mix(high - 380, 70, up)", "w": "mix(290, 200, up)", "h": "mix(290, 200, up)", "fill": "accent", "come": {"how": "grow", "at": 0.2, "secs": 0.7}},
+      {"id": "many", "kind": "box", "x": "x0 + mod(i, across) * g", "y": "top + floor(i / across) * g", "w": "g * 0.62", "h": "g * 0.62", "many": {"units": 1, "data": "many", "lay": "still"}, "fill": "ink", "scale": "late(go, i / n, 3)"},
+      {"id": "head", "kind": "words", "x": 90, "y": 76, "w": 480, "text": "One nurse looks after 340 children", "size": "mix(88, 80, up)", "side": "left", "level": "top", "leap": 0.98, "space": -0.02, "come": {"how": "rise", "secs": 0.7}},
+      {"id": "name", "kind": "words", "x": "mix(235, wide - 190, up)", "y": "mix(high - 235, 170, up)", "text": "1 nurse", "size": "mix(42, 34, up)", "weight": 640, "fill": "ground", "come": {"how": "fade", "at": 0.6}},
+      {"id": "note", "kind": "words", "x": "x0", "y": "high - 60", "text": "{v * go:0} children", "size": 34, "side": "left", "even": true, "many": {"data": "many", "lay": "still"}, "weight": 600}]}},
+
+  {"key": "stripes-of-years", "name": "Stripes of years", "group": "forms", "secs": 5.5, "say": "One stripe for each year from edge to edge, coloured by its value, with one sentence across.", "when": "a long run of years has a direction and single numbers do not matter",
+   "art": {"say": "Stripes of years", "style": "keynote", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"t": [["warmth", 0.07, 0.17, 0.26, 0.32, 0.14, 0.31, 0.16, 0.12, 0.18, 0.33, 0.4, 0.28, 0.45, 0.41, 0.22, 0.24, 0.31, 0.45, 0.35, 0.46, 0.63, 0.4, 0.42, 0.54, 0.63, 0.62, 0.53, 0.67, 0.63, 0.66, 0.54, 0.65, 0.72, 0.61, 0.65, 0.68, 0.75, 0.9, 1.02, 0.92, 0.85, 0.98, 1.01, 0.85, 0.89, 1.17, 1.28, 1.15]]},
+     "beats": {"go": [[0.1, 0], [1.6, 1, "even"]]},
+     "parts": [
+      {"id": "stripe", "kind": "box", "x": "i * wide / cols", "y": "high * (1 - late(go, i / cols, 2))", "w": "wide / cols + 1", "h": "high", "many": {"n": 48, "lay": "still"}, "fill": {"tones": ["#0f4c81", "#a9cbe0", "#f0a27a", "#8c1410"], "at": "(val(0, i) - lowest) / (highest - lowest)"}},
+      {"id": "dusk", "kind": "box", "x": 0, "y": "high - 460", "w": "wide", "h": 460, "fill": {"tones": ["#0a1a2a/0", "#0a1a2a/0.62"], "turn": 90}, "come": {"how": "fade", "at": 1.2, "secs": 0.8}},
+      {"id": "head", "kind": "words", "x": 84, "y": "high - 100", "w": "wide - 160", "text": "Every stripe is a year", "size": 150, "side": "left", "level": "bottom", "weight": 760, "fill": "#ffffff", "leap": 0.9, "space": -0.04, "come": {"how": "rise", "at": 1.4, "secs": 0.8}},
+      {"id": "from", "kind": "words", "x": 90, "y": "high - 60", "text": "1978", "size": 32, "side": "left", "weight": 600, "fill": "#ffffff", "come": {"how": "fade", "at": 1.8}},
+      {"id": "to", "kind": "words", "x": "wide - 90", "y": "high - 60", "text": "2025", "size": 32, "side": "right", "weight": 600, "fill": "#ffffff", "come": {"how": "fade", "at": 2.2}}]}},
+
+  {"key": "fan-from-100", "name": "All from one point", "group": "forms", "secs": 7.5, "say": "Lines that all begin in one point and part, the accent far above the others.", "when": "growth is compared that began at different sizes",
+   "art": {"say": "All from one point", "style": "graphite", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [{"name": "Heat pumps", "value": 100, "more": [118, 150, 190, 280, 360], "tone": "accent"}, {"name": "Pellets", "value": 100, "more": [104, 110, 121, 135, 128], "tone": "quiet"}, {"name": "Gas", "value": 100, "more": [102, 98, 104, 90, 72], "tone": "quiet"}, {"name": "Oil", "value": 100, "more": [92, 80, 71, 55, 40], "tone": "quiet"}]},
+     "beats": {"up": "high > wide * 0.74", "go": [[0.6, 0], [3.2, 1]], "k": "(y0 - mix(170, 360, up)) / (highest - 100)", "y0": "high * 0.58"},
+     "parts": [
+      {"id": "lit", "kind": "box", "x": 0, "y": "y0", "w": "wide * clamp(t)", "h": "1.5", "fill": "rest"},
+      {"id": "way", "kind": "line", "curve": ["90 + u * (wide - 400) * go", "y0 - (flow(i, u * go * (cols - 1)) - 100) * k"], "many": {"data": "rows", "lay": "still"}, "line": "row", "thick": "mix(3, 16, i < 1)"},
+      {"id": "name", "kind": "words", "x": "112 + (wide - 400) * go", "y": "y0 - (flow(i, go * (cols - 1)) - 100) * k + (i - 2) * (i > 0) * max(0, 38 - 32 * k)", "text": "{name}", "size": "mix(30, 44, i < 1)", "side": "left", "many": {"data": "rows", "lay": "still"}, "weight": "500 + 200 * (i < 1)", "fill": "row"},
+      {"id": "much", "kind": "words", "x": 80, "y": "high - 24", "text": "{flow(0, go * (cols - 1)) / 100:1}x", "size": "mix(290, 250, up)", "side": "left", "level": "bottom", "even": true, "weight": 720, "space": -0.06, "fill": "accent"},
+      {"id": "head", "kind": "words", "x": 90, "y": 76, "w": "mix(860, 720, up)", "text": "Heat pumps left every other heater behind", "size": "mix(92, 76, up)", "side": "left", "level": "top", "leap": 1, "space": -0.02, "come": {"how": "rise", "secs": 0.7}},
+      {"id": "note", "kind": "words", "x": 92, "y": "high - 44", "text": "Sold in a year, 2018 = 1", "size": 26, "side": "left", "fill": "quiet", "come": {"how": "fade", "at": 0.6}}]}},
+
+  {"key": "fields-of-a-whole", "name": "The whole in fields", "group": "forms", "secs": 6.4, "say": "The page cut into fields as large as the parts, with large percentages.", "when": "parts of a whole, and one takes nearly half",
+   "art": {"say": "The whole in fields", "style": "swiss", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [{"name": "Rent", "value": 46, "tone": "accent"}, {"name": "Food", "value": 24, "tone": "ink"}, {"name": "Travel", "value": 12, "tone": "second"}, {"name": "Insurance", "value": 10, "tone": "quiet"}, {"name": "Rest", "value": 8, "tone": "rest"}]},
+     "beats": {"up": "high > wide * 0.74", "rest": "upto(rows) - upto(2)", "a": "wide * max(0.46, val(0) / upto(rows))", "b": "high * val(1) / (upto(rows) - val(0))"},
+     "parts": [
+      {"id": "field", "kind": "group", "x": "if(i < 1, 0, a + if(i < 2, 0, (wide - a) * (upto(i) - upto(2)) / rest)) + 4", "y": "if(i < 2, 0, b) + 4", "w": 9, "h": 9, "many": {"data": "rows", "lay": "still"}, "parts": [{"id": "area", "kind": "box", "x": 0, "y": 0, "w": "if(i < 1, a, (wide - a) * if(i < 2, 1, v / rest)) - 8", "h": "if(i < 1, high, if(i < 2, b, high - b)) - 8", "fill": "row", "come": {"how": "grow", "at": 0.1, "secs": 0.7, "each": 0.12}}, {"id": "much", "kind": "words", "x": "mix(28, 18, up)", "y": 8, "text": "{v:0}%", "size": "if(i < 1, min(360, a * 0.46), min(84, wide * mix(0.07, 0.056, up)))", "side": "left", "level": "top", "even": true, "weight": 740, "space": -0.06, "fill": "ground", "come": {"how": "fade", "at": 0.6, "secs": 0.4, "each": 0.12}}, {"id": "name", "kind": "words", "x": "mix(34, 20, up)", "y": "if(i < 1, a * 0.56, 108)", "text": "{name}", "size": "if(i < 1, 60, mix(28, 25, up))", "side": "left", "level": "top", "weight": 600, "fill": "ground", "come": {"how": "fade", "at": 0.7, "secs": 0.4, "each": 0.12}}]},
+      {"id": "head", "kind": "words", "x": 38, "y": "high - 34", "w": "a - 70", "text": "Half the money is gone on the first of the month", "size": 56, "side": "left", "level": "bottom", "fill": "ground", "come": {"how": "rise", "at": 1.2, "secs": 0.7}, "leap": 1, "space": -0.02}]}},
+
+  {"key": "where-it-goes", "name": "Where it all goes", "group": "forms", "secs": 7, "say": "One stream that splits into bands as thick as the amounts, the smallest in the accent.", "when": "money, energy or people are split and one share is a surprise",
+   "art": {"say": "Where it all goes", "style": "clay", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [["shop and staff", 41], ["roaster", 22], ["tax", 19], ["ship and store", 9], ["farmer", 9]]},
+     "beats": {"up": "high > wide * 0.74", "go": [[0.5, 0], [2.6, 1, "even"]], "x0": "mix(620, 330, up)", "gap": "mix(52, 46, up)", "k": "(high - top - mix(70, 92, up) - gap * (rows - 1)) / upto(rows)", "top": "mix(40, 230 + high * 0.1, up)"},
+     "parts": [
+      {"id": "stream", "kind": "line", "curve": ["x0 + u * (wide - x0 - 300) * late(go, i / n, 0.6)", "top + upto(i) * k + i * gap * smoothstep(0.05, 0.95, u)", "top + (upto(i) + v) * k + i * gap * smoothstep(0.05, 0.95, u)"], "many": {"data": "rows", "lay": "still"}, "fill": {"tones": ["ink/0.26", "accent"], "at": "i > n - 2"}},
+      {"id": "much", "kind": "words", "x": "wide - 274", "y": "top + (upto(i) + v / 2) * k + i * gap - 10 + 12 * (i > n - 2)", "text": "{v * go:0} ct", "size": "mix(mix(48, 36, up), mix(88, 72, up), i > n - 2)", "side": "left", "even": true, "many": {"data": "rows", "lay": "still"}, "weight": 720, "space": -0.03, "alpha": "late(go, i / n)", "fill": {"tones": ["ink", "accent"], "at": "i > n - 2"}},
+      {"id": "name", "kind": "words", "x": "wide - 272", "y": "top + (upto(i) + v / 2) * k + i * gap + mix(mix(28, 24, up), mix(60, 50, up), i > n - 2)", "text": "{name}", "size": "mix(28, 24, up)", "side": "left", "many": {"data": "rows", "lay": "still"}, "fill": "quiet", "alpha": "late(go, i / n)"},
+      {"id": "one", "kind": "words", "x": 76, "y": "high + 10", "text": "1€", "size": "mix(400, 200, up)", "side": "left", "level": "bottom", "weight": 760, "space": -0.08, "come": {"how": "rise", "secs": 0.6}},
+      {"id": "head", "kind": "words", "x": 90, "y": 70, "w": "mix(430, 720, up)", "text": "Of each euro for coffee, the farmer sees nine cents", "size": "mix(76, 72, up)", "side": "left", "level": "top", "leap": 1, "space": -0.02, "come": {"how": "rise", "secs": 0.7}}]}},
+
+  {"key": "then-now-split", "name": "Then and now, one picture", "group": "forms", "secs": 6, "say": "The same place twice, cut down the middle, with two years across the seam.", "when": "a place or a product is shown before and after",
+   "art": {"say": "Then and now, one picture", "style": "keynote", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74", "edge": [[0.4, 0.02], [2.4, 0.66], [4, 0.5]]},
+     "parts": [
+      {"id": "then", "kind": "picture", "x": 0, "y": 0, "w": "wide", "h": "high", "asset": "@photo-old-quay", "clip": true},
+      {"id": "new", "kind": "group", "x": 0, "y": 0, "w": "wide * edge", "h": "high", "clip": true, "parts": [{"id": "now", "kind": "picture", "x": 0, "y": 0, "w": "wide", "h": "high", "asset": "@photo-new-quay", "clip": true}]},
+      {"id": "rule", "kind": "box", "x": "wide * edge - 2", "y": 0, "w": 4, "h": "high", "fill": "#ffffff"},
+      {"id": "is", "kind": "words", "x": "wide * edge - 34", "y": "high + 6", "text": "2025", "size": "mix(230, 120, up)", "side": "right", "level": "bottom", "weight": 760, "space": -0.05, "fill": "#ffffff"},
+      {"id": "was", "kind": "words", "x": "wide * edge + 28", "y": "high + 6", "text": "1931", "size": "mix(230, 120, up)", "side": "left", "level": "bottom", "weight": 760, "space": -0.05, "fill": "#ffffff"}]}},
+
+  {"key": "said-by", "name": "A voice and a face", "group": "forms", "secs": 6.5, "say": "A sentence in large letters and the face of the one who said it.", "when": "somebody is quoted and there is a photo",
+   "art": {"say": "A voice and a face", "style": "paper", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74"},
+     "parts": [
+      {"id": "face", "kind": "picture", "x": "mix(980, 0, up)", "y": 0, "w": "wide - mix(980, 0, up)", "h": "mix(900, high * 0.5, up)", "asset": "@photo-mara", "clip": true, "see": {"zoom": [[0, 1.12], [8, 1, "out"]]}, "come": {"how": "wipe", "secs": 0.9}},
+      {"id": "head", "kind": "words", "x": 90, "y": "mix(70, high * 0.5 + 40, up)", "w": "mix(850, 720, up)", "text": "I stopped *counting the hours* when the kiln went quiet.", "size": "mix(130, 40 + high * 0.035, up)", "side": "left", "level": "top", "font": "classic", "weight": 420, "leap": 1.02, "space": -0.03, "star": {"font": "italic", "fill": "accent"}, "come": {"how": "soft", "at": 0.4, "secs": 0.5, "each": 0.12}},
+      {"id": "rule", "kind": "line", "points": [[90, "high - 118"], ["mix(890, 810, up)", "high - 118"]], "line": "ink", "thick": 1.5, "come": {"how": "draw", "at": 1.4, "secs": 0.8}},
+      {"id": "who", "kind": "words", "x": 90, "y": "high - 76", "text": "Mara Lind", "size": 36, "side": "left", "font": "rounded", "weight": 640, "come": {"how": "fade", "at": 1.8}},
+      {"id": "does", "kind": "words", "x": "mix(890, 810, up)", "y": "high - 76", "text": "potter for forty years", "size": 28, "side": "right", "font": "rounded", "fill": "quiet", "come": {"how": "fade", "at": 1.9}}]}},
+
+  {"key": "cut-number", "name": "A number too large for the picture", "group": "forms", "secs": 5, "say": "One number so large that the page cuts it, and one small sentence.", "when": "a single number is the whole message",
+   "art": {"say": "A number too large for the picture", "style": "swiss", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74"},
+     "parts": [
+      {"id": "number", "kind": "words", "x": "mix(-90, -10, up)", "y": "high + mix(330, 90, up)", "text": "{0>70}", "size": "mix(1180, min(740, high * 0.66), up)", "side": "left", "level": "bottom", "even": true, "weight": 820, "space": -0.07, "fill": "accent", "come": {"how": "up", "secs": 0.9, "far": 300.0}},
+      {"id": "unit", "kind": "words", "x": "wide - 60", "y": 40, "text": "%", "size": "mix(300, 240, up)", "side": "right", "level": "top", "weight": 820, "come": {"how": "fade", "at": 0.7}},
+      {"id": "head", "kind": "words", "x": "mix(wide - 316, 60, up)", "y": "mix(high - 40, 350, up)", "w": "mix(280, 520, up)", "text": "of all birds on Earth, by weight, are chickens and geese we keep", "size": "mix(40, 58, up)", "side": "left", "level": "bottom", "weight": 620, "come": {"how": "rise", "at": 1, "secs": 0.7}, "leap": 1, "space": -0.02}]}},
+
+  {"key": "counted-squares", "name": "Counted squares", "group": "forms", "secs": 7, "say": "Two amounts as fields of small squares that fill one after the other.", "when": "two amounts should be felt and not only read",
+   "art": {"say": "Counted squares", "style": "atlas", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [["cars, Tuesday at eight", 212], ["bicycles, the same hour", 636]]},
+     "beats": {"up": "high > wide * 0.74", "go": [[0.5, 0], [3, 1, "even"]], "across": "mix(34, 24, up)", "wb": "(wide - 240) / 2", "g": "wb / across"},
+     "parts": [
+      {"id": "one", "kind": "box", "x": "q = row_at(i); 90 + q * (wb + 60) + mod(i - upto(q), across) * g", "y": "q = row_at(i); high - 90 - (floor((i - upto(q)) / across) + 1) * g", "w": "g * 0.8", "h": "g * 0.8", "many": {"units": 1, "data": "rows", "lay": "still"}, "fill": {"tones": ["ink", "accent"], "at": "row_at(i)"}, "scale": "late(go, (i - upto(row_at(i))) / highest, 3)"},
+      {"id": "much", "kind": "words", "x": "84 + i * (wb + 60)", "y": "high - 104 - ceil(v / across) * g", "text": "{v * go:0}", "size": "min(mix(130, 250, i), wb * 0.4)", "side": "left", "level": "bottom", "even": true, "many": {"data": "rows", "lay": "still"}, "weight": 740, "space": -0.05, "fill": {"tones": ["ink", "accent"], "at": "i"}},
+      {"id": "name", "kind": "words", "x": "90 + i * (wb + 60)", "y": "high - 44", "text": "{name}", "size": 32, "side": "left", "many": {"data": "rows", "lay": "still"}, "weight": 600},
+      {"id": "head", "kind": "words", "x": 90, "y": 76, "w": "mix(640, 720, up)", "text": "Three bicycles for every car on the bridge", "size": "mix(80, 68, up)", "side": "left", "level": "top", "leap": 1, "space": -0.02, "come": {"how": "rise", "secs": 0.7}}]}},
+
+  {"key": "cut-ball", "name": "A ball cut open", "group": "forms", "secs": 8, "say": "A round body opened like a fruit, with a name for each layer.", "when": "something round has layers inside",
+   "art": {"say": "A ball cut open", "style": "night", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74"},
+     "parts": [
+      {"id": "room", "kind": "stage", "x": 0, "y": 0, "w": "wide", "h": "high", "eye": {"turn": [[0, -60], [3, -34], [-0.01, -26, "even"]], "tip": 14, "zoom": "mix(1.22, 0.95, up)"}, "parts": [{"id": "ball", "kind": "group", "x": "wide * mix(0.6, 0.5, up) - 310", "y": "high * 0.5 - 310 + up * 110", "w": 620, "h": 620, "cut": {"x": [[0.5, 330], [2.4, 0]], "z": 0}, "parts": [{"id": "rock", "kind": "oval", "x": 0, "y": 0, "w": 620, "h": 620, "deep": 620, "fill": "#4f7f97"}, {"id": "mantle", "kind": "oval", "x": 20, "y": 20, "w": 580, "h": 580, "deep": 580, "fill": "#c8481c"}, {"id": "outer", "kind": "oval", "x": 130, "y": 130, "w": 360, "h": 360, "deep": 360, "fill": "#ff9d2e"}, {"id": "core", "kind": "oval", "x": 220, "y": 220, "w": 180, "h": 180, "deep": 180, "fill": "#fff0b8"}]}]},
+      {"id": "head", "kind": "words", "x": 90, "y": 76, "w": "mix(500, 760, up)", "text": "Five thousand degrees, right under your feet", "size": "mix(92, 72, up)", "side": "left", "level": "top", "leap": 0.98, "space": -0.02, "come": {"how": "rise", "secs": 0.7}},
+      {"id": "a", "kind": "words", "x": "mix(170, 60, up)", "y": "mix(-120, 330, up)", "text": "Mantle", "size": 36, "side": "left", "weight": 620, "pin": {"to": "mantle", "x": 230, "y": -60, "z": 3, "line": "ink"}, "come": {"how": "fade", "at": 2.5}},
+      {"id": "b", "kind": "words", "x": "mix(250, -130, up)", "y": "mix(10, 280, up)", "text": "Outer core", "size": 36, "side": "left", "weight": 620, "pin": {"to": "outer", "x": 130, "y": 10, "z": 3, "line": "ink"}, "come": {"how": "fade", "at": 2.8}},
+      {"id": "d", "kind": "words", "x": "mix(310, -340, up)", "y": "mix(130, 240, up)", "text": "Inner core", "size": 36, "side": "left", "weight": 620, "pin": {"to": "core", "x": 40, "y": 50, "z": 3, "line": "ink"}, "come": {"how": "fade", "at": 3.1}}]}},
+
+  {"key": "giant-and-dot", "name": "The giant and the dot", "group": "forms", "secs": 7, "say": "A disc so large that only its edge is seen, and a dot at the same scale.", "when": "one thing is many times larger than another",
+   "art": {"say": "The giant and the dot", "style": "night", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"two": [["Sun", 109], ["Earth", 1]]},
+     "beats": {"up": "high > wide * 0.74", "k": 22, "d": "val(0) * k", "y0": "mix(600, 480 + (high - 900) * 0.9, up)"},
+     "parts": [
+      {"id": "giant", "kind": "oval", "x": "wide - d * mix(0.34, 0.12, up)", "y": "high / 2 - d * 0.42", "w": "d", "h": "d", "fill": {"tones": ["#fff1c4", "accent", "#c2410c"], "turn": 60}, "come": {"how": "right", "secs": 1.2, "far": 900.0}},
+      {"id": "dot", "kind": "oval", "x": "mix(560, 330, up) - val(1) * k / 2", "y": "y0 - val(1) * k / 2", "w": "val(1) * k", "h": "val(1) * k", "fill": "second", "come": {"how": "grow", "at": 1.4, "secs": 0.6}},
+      {"id": "lead", "kind": "line", "points": [["mix(560, 330, up)", "y0 - 30"], ["mix(560, 330, up)", "y0 - 100"]], "line": "quiet", "thick": 1.5, "come": {"how": "draw", "at": 1.8, "secs": 0.4}},
+      {"id": "small", "kind": "words", "x": "mix(560, 330, up)", "y": "y0 - 130", "text": "The Earth, at the same scale", "size": 34, "weight": 600, "come": {"how": "fade", "at": 2}},
+      {"id": "large", "kind": "words", "x": "wide - 60", "y": "mix(high - 60, high / 2 + 192, up)", "text": "The Sun", "size": 34, "side": "right", "weight": 640, "fill": "#5a1a04", "come": {"how": "fade", "at": 1}},
+      {"id": "much", "kind": "words", "x": 80, "y": "high - 50", "text": "{0>109}x", "size": "mix(200, 170, up)", "side": "left", "level": "bottom", "even": true, "weight": 720, "space": -0.05, "come": {"how": "fade", "at": 1.6}},
+      {"id": "head", "kind": "words", "x": 90, "y": 84, "w": "mix(720, 500, up)", "text": "One hundred and nine Earths side by side", "size": "mix(84, 62, up)", "side": "left", "level": "top", "leap": 0.98, "space": -0.02, "come": {"how": "rise", "secs": 0.7}}]}},
+
+  {"key": "shrinking-list", "name": "A list that shrinks", "group": "forms", "secs": 6.0, "say": "A ranking whose names get smaller with each place.", "when": "the first places of a list matter most",
+   "art": {"say": "A list that shrinks", "style": "pine", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [["Lisbon", 4.2], ["Porto", 3.1], ["Faro", 2.4], ["Braga", 1.9], ["Evora", 1.2], ["Tavira", 0.8]]},
+     "beats": {"up": "high > wide * 0.74", "s0": "mix(205, 132, up)", "y0": "mix(212, 190 + (high - 900) * 0.2, up)", "gap": "mix(1, 1.15 + (high - 900) * 0.0018, up)"},
+     "parts": [
+      {"id": "name", "kind": "words", "x": "mix(250, 170, up)", "y": "y0 + s0 * gap * (1 - 0.78 ^ i) / 0.22", "text": "{name}", "size": "s0 * 0.78 ^ i", "side": "left", "level": "bottom", "many": {"data": "rows", "lay": "still"}, "weight": "780 - i * 60", "space": -0.04, "leap": 1, "fill": {"tones": ["accent", "ink"], "at": "i > 0"}, "come": {"how": "rise", "at": 0.2, "secs": 0.6, "each": 0.12, "far": 70.0}},
+      {"id": "place", "kind": "words", "x": "mix(170, 130, up)", "y": "y0 + s0 * gap * (1 - 0.78 ^ i) / 0.22 - s0 * 0.78 ^ i * 0.21", "text": "{i + 1:0}", "size": "max(24, s0 * 0.4 * 0.78 ^ i)", "side": "right", "level": "bottom", "even": true, "many": {"data": "rows", "lay": "still"}, "fill": "quiet", "come": {"how": "fade", "at": 0.2, "secs": 0.4, "each": 0.12}},
+      {"id": "much", "kind": "words", "x": "wide - 90", "y": "y0 + s0 * gap * (1 - 0.78 ^ i) / 0.22 - s0 * 0.78 ^ i * 0.21", "text": "{v:1} m", "size": "max(26, s0 * 0.26 * 0.78 ^ i)", "side": "right", "level": "bottom", "even": true, "many": {"data": "rows", "lay": "still"}, "weight": 600, "come": {"how": "fade", "at": 0.5, "secs": 0.4, "each": 0.12}}]}},
+
+  {"key": "one-line-one-day", "name": "One line and its day", "group": "forms", "secs": 7, "say": "One curve across the page, one day on it marked with its number.", "when": "a run of days has one moment that counts",
+   "art": {"say": "One line and its day", "style": "oxblood", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"t": [["heat", 19, 22, 21, 25, 24, 28, 27, 31, 35, 38, 41, 40, 36, 30, 31, 27, 24, 26]]},
+     "beats": {"up": "high > wide * 0.74", "go": [[0.3, 0], [2.4, 1]], "tall": "high * mix(0.55, 0.5, up)"},
+     "parts": [
+      {"id": "fall", "kind": "line", "curve": ["u * wide * go", "high", "high - 60 - flow(0, u * go * (cols - 1)) / highest * tall"], "fill": {"tones": ["accent/0.5", "accent/0"], "turn": 90}},
+      {"id": "way", "kind": "line", "curve": ["u * wide * go", "high - 60 - flow(0, u * go * (cols - 1)) / highest * tall"], "line": "accent", "thick": 12},
+      {"id": "mark", "kind": "line", "points": [["wide * 0.6", 0], ["wide * 0.6", "high"]], "line": "ink", "thick": 2, "come": {"how": "draw", "at": 2.2, "secs": 0.5}},
+      {"id": "spot", "kind": "oval", "x": "wide * 0.6 - 20", "y": "high - 60 - flow(0, 0.6 * (cols - 1)) / highest * tall - 20", "w": 40, "h": 40, "fill": "ink", "come": {"how": "grow", "at": 2.4, "secs": 0.4}},
+      {"id": "much", "kind": "words", "x": "wide * 0.6 + 30", "y": 70, "text": "{0>41}°", "size": "mix(230, 170, up)", "side": "left", "level": "top", "even": true, "weight": 740, "space": -0.05, "come": {"how": "rise", "at": 2.4, "secs": 0.6}},
+      {"id": "day", "kind": "words", "x": "wide * 0.6 + 40", "y": 62, "text": "19 July", "size": 36, "side": "left", "weight": 640, "come": {"how": "fade", "at": 2.7}},
+      {"id": "head", "kind": "words", "x": 90, "y": 76, "w": "mix(760, 420, up)", "text": "The night the city did not cool down", "size": "mix(104, 72, up)", "side": "left", "level": "top", "leap": 1, "space": -0.02, "come": {"how": "rise", "secs": 0.7}}]}},
+
+  {"key": "what-may-come", "name": "What may come", "group": "forms", "secs": 7.5, "say": "A line up to today that opens into a fan.", "when": "a forecast is not certain",
+   "art": {"say": "What may come", "style": "keynote", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"t": [["people", 2.5, 3, 3.7, 4.4, 5.3, 6.1, 7, 8.2]]},
+     "beats": {"up": "high > wide * 0.74", "cut": "wide * 0.52", "y1": "high - 120 - high * 0.36", "go": [[0.2, 0], [1.6, 1]], "go2": [[1.8, 0], [3.2, 1, "out"]]},
+     "parts": [
+      {"id": "range", "kind": "line", "curve": ["cut + u * (wide - cut) * go2", "y1 - u * go2 * high * (0.16 + (i + 1) * 0.11)", "y1 + u * go2 * high * ((i + 1) * 0.1 - 0.1)"], "many": {"n": 3, "lay": "still"}, "fill": "accent/0.22"},
+      {"id": "past", "kind": "line", "curve": ["u * cut * go", "high - 120 - flow(0, u * go * (cols - 1)) / highest * high * 0.36"], "line": "ink", "thick": 11},
+      {"id": "mean", "kind": "line", "curve": ["cut + u * (wide - cut) * go2", "y1 - u * go2 * high * 0.2"], "line": "accent", "thick": 8, "dash": [24, 16]},
+      {"id": "today", "kind": "oval", "x": "cut - 18", "y": "y1 - 18", "w": 36, "h": 36, "fill": "ink", "come": {"how": "grow", "at": 1.6, "secs": 0.4}},
+      {"id": "now", "kind": "words", "x": "cut - 34", "y": "y1 - 44", "text": "Today", "size": 32, "side": "right", "weight": 640, "come": {"how": "fade", "at": 1.8}},
+      {"id": "best", "kind": "words", "x": "wide - 60", "y": "high - 30", "text": "{0>9.7} bn", "size": "mix(250, 160, up)", "side": "right", "level": "bottom", "even": true, "weight": 740, "space": -0.04, "fill": "accent", "come": {"how": "fade", "at": 3}},
+      {"id": "head", "kind": "words", "x": 90, "y": 76, "w": "mix(760, if(high > 1200, 720, 560), up)", "text": "By 2080 we are nine or eleven billion", "size": "mix(104, 80, up)", "side": "left", "level": "top", "leap": 1, "space": -0.02, "come": {"how": "rise", "secs": 0.7}}]}},
+
+  {"key": "each-as-large-as-all", "name": "Each as large as all before", "group": "forms", "secs": 6.5, "say": "Fields that double each time, the last as large as all before together.", "when": "something doubles again and again",
+   "art": {"say": "Each as large as all before", "style": "morning", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [["2025"], ["2023"], ["2021"], ["2019"], ["2017"], ["2015"], ["2013"]]},
+     "beats": {"up": "high > wide * 0.74"},
+     "parts": [
+      {"id": "field", "kind": "box", "x": "if(mod(i, 2) < 1, wide / 2 ^ (i / 2 + 1), 0)", "y": "if(mod(i, 2) < 1, 0, high / 2 ^ ((i + 1) / 2))", "w": "wide / 2 ^ (floor((i + 1) / 2) + (mod(i, 2) < 1)) - 6", "h": "high / 2 ^ floor((i + 1) / 2) - 6", "many": {"data": "rows", "lay": "still"}, "fill": {"tones": ["accent", "ink"], "at": "i / (n - 1)"}, "come": {"how": "grow", "at": 0.1, "secs": 0.6, "each": 0.22}},
+      {"id": "name", "kind": "words", "x": "if(mod(i, 2) < 1, wide / 2 ^ (i / 2 + 1), 0) + 26 * 0.8 ^ i", "y": "if(mod(i, 2) < 1, 0, high / 2 ^ ((i + 1) / 2)) + 14 * 0.8 ^ i", "text": "{name}", "size": "mix(150, 110, up) * 0.68 ^ i", "side": "left", "level": "top", "many": {"data": "rows", "lay": "still"}, "weight": 740, "space": -0.04, "fill": "ground", "alpha": "i < 5", "come": {"how": "fade", "at": 0.5, "secs": 0.4, "each": 0.22}},
+      {"id": "head", "kind": "words", "x": "wide / 2 + 28", "y": "high - 36", "w": "wide / 2 - 70", "text": "Half of all pictures were taken in the last two years", "size": "mix(72, 48, up)", "side": "left", "level": "bottom", "fill": "ground", "come": {"how": "rise", "at": 1.8, "secs": 0.7}, "leap": 1, "space": -0.02}]}},
+
+  {"key": "two-shares", "name": "Two shares, edge to edge", "group": "forms", "secs": 6, "say": "The page split into two flat colours by a share, with one huge percentage.", "when": "yes and no, for and against, one part and the rest",
+   "art": {"say": "Two shares, edge to edge", "style": "morning", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"t": [["open", 71]]},
+     "beats": {"up": "high > wide * 0.74", "go": [[0.2, 0], [1.8, 1, "out"]]},
+     "parts": [
+      {"id": "share", "kind": "box", "x": 0, "y": "high * (1 - val(0) / 100 * go)", "w": "wide", "h": "high", "fill": "accent"},
+      {"id": "much", "kind": "words", "x": 56, "y": "high + 10", "text": "{val(0) * go:0}%", "size": "mix(560, 400, up)", "side": "left", "level": "bottom", "even": true, "weight": 800, "space": -0.07, "fill": "ground", "come": {"how": "fade", "at": 0.2}},
+      {"id": "other", "kind": "words", "x": "wide - 60", "y": "high * (1 - val(0) / 100) - 26", "text": "{100 - val(0) * go:0}%", "size": "mix(150, 110, up)", "side": "right", "level": "bottom", "even": true, "weight": 740, "space": -0.05, "come": {"how": "fade", "at": 0.6}},
+      {"id": "head", "kind": "words", "x": "mix(1150, 90, up)", "y": "mix(high - 60, high * (1 - val(0) / 100) + 150, up)", "w": "mix(390, 700, up)", "text": "of us sleep with the window open, even in January", "size": "mix(54, 46, up)", "side": "left", "level": "bottom", "weight": 640, "fill": "ground", "come": {"how": "rise", "at": 1.2, "secs": 0.7}, "leap": 1, "space": -0.02},
+      {"id": "rest_of", "kind": "words", "x": 70, "y": "high * (1 - val(0) / 100) - 34", "text": "close it", "size": "mix(54, 46, up)", "side": "left", "level": "bottom", "weight": 640, "come": {"how": "fade", "at": 1.4}}]}},
+
+  {"key": "under-the-water", "name": "What lies under the water", "group": "forms", "secs": 6.5, "say": "An iceberg: a little above the line, most of it below.", "when": "what one sees is the smaller part",
+   "art": {"say": "What lies under the water", "style": "morning", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74", "level_y": "high * 0.3", "mx": "mix(960, if(high > 1200, 560, 572), up)"},
+     "parts": [
+      {"id": "water", "kind": "box", "x": 0, "y": "level_y", "w": "wide", "h": "high", "fill": {"tones": ["second", "second>ground/0.35"], "turn": 90}, "come": {"how": "up", "secs": 0.8, "far": 300.0}},
+      {"id": "ice", "kind": "path", "x": "mx - 330", "y": "level_y - 200", "w": 660, "h": "760", "d": "M250 40L330 0L392 78L470 118L560 260L660 330L604 520L470 640L392 760L300 700L170 600L96 430L0 320L110 262L176 120Z", "fill": {"tones": ["#ffffff", "#bfe3f5", "#3f86ad"], "turn": 100}, "come": {"how": "up", "at": 0.2, "secs": 1, "far": 200.0}},
+      {"id": "level", "kind": "line", "points": [[0, "level_y"], ["wide", "level_y"]], "line": "#ffffff", "thick": 3},
+      {"id": "tint", "kind": "box", "x": 0, "y": "level_y", "w": "wide", "h": "high", "fill": "second/0.45"},
+      {"id": "seen", "kind": "words", "x": 80, "y": "level_y - 40", "text": "{0>12}%", "size": "mix(150, 120, up)", "side": "left", "level": "bottom", "even": true, "weight": 740, "space": -0.04, "come": {"how": "fade", "at": 1}},
+      {"id": "what", "kind": "words", "x": 410, "y": "level_y - 58", "text": "The price on the tag", "size": 34, "side": "left", "level": "bottom", "weight": 600, "come": {"how": "fade", "at": 1.2}, "alpha": "1 - up"},
+      {"id": "much", "kind": "words", "x": 70, "y": "high - 40", "text": "{0>88}%", "size": "mix(330, if(high > 1200, 220, 176), up)", "side": "left", "level": "bottom", "even": true, "weight": 760, "space": -0.06, "fill": "ground", "come": {"how": "rise", "at": 1.5, "secs": 0.7}},
+      {"id": "head", "kind": "words", "x": 78, "y": "mix(level_y + 60, high - if(high > 1200, 385, 340), up)", "w": 420, "text": "Fuel, repairs, tax, sleep", "size": "mix(60, 44, up)", "side": "left", "level": "top", "fill": "ground", "come": {"how": "fade", "at": 2}, "leap": 1, "space": -0.02}]}},
+
+  {"key": "colour-in-the-crowd", "name": "Colour in the crowd", "group": "forms", "secs": 6, "say": "A photo in grey in which a share has its colours.", "when": "a share of people or things, and there is a photo of many",
+   "art": {"say": "Colour in the crowd", "style": "keynote", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74", "go": [[0.4, 0], [2.2, 0.27, "even"]]},
+     "parts": [
+      {"id": "grey", "kind": "picture", "x": 0, "y": 0, "w": "wide", "h": "high", "asset": "@photo-crowd", "clip": true, "tint": {"tones": ["#15171a", "#a9adb2"], "much": 1}},
+      {"id": "lit", "kind": "group", "x": 0, "y": 0, "w": "wide * go", "h": "high", "clip": true, "parts": [{"id": "photo", "kind": "picture", "x": 0, "y": 0, "w": "wide", "h": "high", "asset": "@photo-crowd", "clip": true}]},
+      {"id": "dusk", "kind": "box", "x": 0, "y": "high * 0.4", "w": "wide", "h": "high * 0.6", "fill": {"tones": ["#000000/0", "#000000/0.75"], "turn": 90}},
+      {"id": "cut", "kind": "line", "points": [["wide * go", 0], ["wide * go", "high"]], "line": "#ffffff", "thick": 3},
+      {"id": "much", "kind": "words", "x": 60, "y": "high - 30", "text": "{go * 100:0}%", "size": "mix(400, 260, up)", "side": "left", "level": "bottom", "even": true, "weight": 780, "space": -0.06, "fill": "#ffffff"},
+      {"id": "head", "kind": "words", "x": "mix(wide - 660, 60, up)", "y": "mix(high - 230, high - 430, up)", "w": "mix(600, 700, up)", "text": "of the people here were born somewhere else", "size": "mix(64, 60, up)", "side": "left", "level": "top", "fill": "#ffffff", "come": {"how": "rise", "at": 1.8, "secs": 0.7}, "leap": 1, "space": -0.02}]}},
+
+  {"key": "where-it-is-dense", "name": "Where it is dense", "group": "forms", "secs": 6.2, "say": "A field of hexagons that glows where most things happen.", "when": "thousands of places or clicks gather somewhere",
+   "art": {"say": "Where it is dense", "style": "night", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74", "g": "max(wide / 25, high / 13.2)"},
+     "parts": [
+      {"id": "cell", "kind": "path", "x": "(mod(i, 26) + 0.5 * mod(floor(i / 26), 2) - 0.5) * g", "y": "(floor(i / 26) - 0.5) * g * 0.87", "w": "g * 0.98", "h": "g * 1.12", "many": {"n": 416, "lay": "still"}, "d": "M50 0L100 25V75L50 100L0 75V25Z", "fill": {"tones": ["#17323a", "second", "accent"], "at": "east = mod(i, 26) * g / wide; south = floor(i / 26) * g * 0.87 / high; exp(-((east - 0.68) ^ 2 * 24 + (south - 0.42) ^ 2 * 16)) + 0.6 * exp(-((east - 0.88) ^ 2 * 70 + (south - 0.8) ^ 2 * 40)) + 0.1 * rand(i, 4)"}, "come": {"how": "grow", "at": 0.1, "secs": 0.4, "each": 0.003}},
+      {"id": "head", "kind": "words", "x": 60, "y": "high - 60", "w": "mix(760, 700, up)", "text": "Everyone taps here first", "size": "mix(170, 110, up)", "side": "left", "level": "bottom", "leap": 0.92, "space": -0.04, "come": {"how": "rise", "secs": 0.7}}]}},
+
+  {"key": "where-they-drop-out", "name": "Where they drop out", "group": "forms", "secs": 6.3, "say": "A band that gets thinner at each step, with the number left in it.", "when": "people are lost from step to step",
+   "art": {"say": "Where they drop out", "style": "clay", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [["Look", 980], ["Basket", 610], ["Address", 240], ["Pay", 195]]},
+     "beats": {"up": "high > wide * 0.74", "wd": "wide / rows", "my": "high * mix(0.56, 0.58, up)", "half": "high * mix(0.33, 0.26, up)", "go": [[0.3, 0], [1.8, 1]]},
+     "parts": [
+      {"id": "left_over", "kind": "line", "curve": ["(i + u * go) * wd + u * 1.5", "my - (val(i) + (val(min(i + 1, rows - 1)) - val(i)) * smoothstep(0.55, 1, u)) / highest * half", "my + (val(i) + (val(min(i + 1, rows - 1)) - val(i)) * smoothstep(0.55, 1, u)) / highest * half"], "many": {"data": "rows", "lay": "still"}, "fill": {"tones": ["ink", "accent"], "at": "i / (n - 1)"}},
+      {"id": "much", "kind": "words", "x": "i * wd + mix(48, 24, up)", "y": "my", "text": "{v:0}", "size": "min(130, wd * 0.28)", "side": "left", "even": true, "many": {"data": "rows", "lay": "still"}, "weight": 740, "space": -0.05, "fill": "ground", "come": {"how": "fade", "at": 0.6, "secs": 0.4, "each": 0.25}},
+      {"id": "name", "kind": "words", "x": "i * wd + mix(50, 26, up)", "y": "high - 40", "text": "{name}", "size": "mix(34, 24, up)", "side": "left", "many": {"data": "rows", "lay": "still"}, "weight": 600, "come": {"how": "fade", "at": 0.4, "secs": 0.4, "each": 0.2}},
+      {"id": "head", "kind": "words", "x": "mix(48, 40, up)", "y": 56, "w": "mix(1450, 720, up)", "text": "Most people leave at the address", "size": "mix(96, 76, up)", "side": "left", "level": "top", "leap": 1, "space": -0.02, "come": {"how": "rise", "secs": 0.7}}]}},
+
+  {"key": "giant-numerals", "name": "Giant numerals", "group": "forms", "secs": 6.6, "say": "Columns with a huge numeral each and a few words below it.", "when": "three to five steps are short and equal",
+   "art": {"say": "Giant numerals", "style": "graphite", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [{"name": "Fill", "value": 1, "note": "Cold water up to the valve"}, {"name": "Heap", "value": 1, "note": "Coffee, never pressed"}, {"name": "Wait", "value": 1, "note": "Small flame, lid open"}, {"name": "Stop", "value": 1, "note": "When it turns blond"}]},
+     "beats": {"up": "high > wide * 0.74"},
+     "parts": [
+      {"id": "field", "kind": "box", "x": "if(up, 0, i * wide / n)", "y": "if(up, i * high / n, 0)", "w": "if(up, wide, wide / n + 1)", "h": "if(up, high / n + 1, high)", "many": {"data": "rows", "lay": "still"}, "fill": {"tones": ["accent", "ground"], "at": "i / n"}, "come": {"how": "wipe", "at": 0.1, "secs": 0.6, "each": 0.3}},
+      {"id": "nr", "kind": "words", "x": "if(up, 30, i * wide / n - 16)", "y": "if(up, (i + 1) * high / n + 0.06 * high / n, high * 0.72)", "text": "{i + 1:0}", "size": "if(up, high / n * 1.1, wide / n * 1.35)", "side": "left", "level": "bottom", "even": true, "many": {"data": "rows", "lay": "still"}, "weight": 820, "space": -0.06, "fill": {"tones": ["ground", "ink"], "at": "i > 0"}, "come": {"how": "up", "at": 0.2, "secs": 0.7, "each": 0.3, "far": 200.0}},
+      {"id": "name", "kind": "words", "x": "if(up, wide * 0.42, i * wide / n + 28)", "y": "if(up, (i + 0.36) * high / n, high * 0.74)", "text": "{name}", "size": "mix(60, 50, up)", "side": "left", "level": "top", "many": {"data": "rows", "lay": "still"}, "weight": 720, "space": -0.03, "fill": {"tones": ["ground", "ink"], "at": "i > 0"}, "come": {"how": "fade", "at": 0.6, "secs": 0.4, "each": 0.3}},
+      {"id": "note", "kind": "words", "x": "if(up, wide * 0.42, i * wide / n + 30)", "y": "if(up, (i + 0.36) * high / n + 66, high * 0.74 + 78)", "w": "if(up, 420, wide / n - 50)", "text": "{note}", "size": "mix(32, 28, up)", "side": "left", "level": "top", "many": {"data": "rows", "lay": "still"}, "leap": 1.2, "fill": {"tones": ["ground", "ink"], "at": "i > 0"}, "come": {"how": "fade", "at": 0.8, "secs": 0.4, "each": 0.3}}]}},
+
+  {"key": "departures", "name": "Departures", "group": "forms", "secs": 5.6, "say": "A board of departures whose rows turn over, one of them lit.", "when": "a list with times, places or prices, and one row counts",
+   "art": {"say": "Departures", "style": "broadcast", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [{"name": "REYKJAVIK", "value": 12, "note": "17:05"}, {"name": "LIMA", "value": 4, "note": "17:20"}, {"name": "HANOI", "value": 31, "note": "17:45"}, {"name": "BERGEN", "value": 7, "note": "18:10"}, {"name": "TUNIS", "value": 22, "note": "18:25"}]},
+     "beats": {"up": "high > wide * 0.74", "top": "mix(160, 150, up)", "step": "(high - top) / rows"},
+     "parts": [
+      {"id": "row_of", "kind": "box", "x": 0, "y": "top + i * step", "w": "wide", "h": "step - 4", "many": {"data": "rows", "lay": "still"}, "fill": {"tones": ["card", "accent"], "at": "i < 1"}, "come": {"how": "flip", "at": 0.1, "secs": 0.5, "each": 0.14}},
+      {"id": "when", "kind": "words", "x": 50, "y": "top + (i + 0.5) * step - 2", "text": "{note}", "size": "min(step * 0.6, wide * 0.088)", "side": "left", "even": true, "many": {"data": "rows", "lay": "still"}, "weight": 700, "fill": {"tones": ["ink", "ground"], "at": "i < 1"}, "come": {"how": "none", "at": 0.4, "secs": 0.01, "each": 0.14}},
+      {"id": "where", "kind": "words", "x": "mix(430, 270, up)", "y": "top + (i + 0.5) * step - 2", "text": "{name}", "size": "min(step * 0.6, wide * 0.088)", "side": "left", "many": {"data": "rows", "lay": "still"}, "weight": 700, "fill": {"tones": ["ink", "ground"], "at": "i < 1"}, "come": {"how": "none", "at": 0.5, "secs": 0.01, "each": 0.14}},
+      {"id": "gate", "kind": "words", "x": "wide - 50", "y": "top + (i + 0.5) * step - 2", "text": "{v:0}", "size": "min(step * 0.6, wide * 0.088)", "side": "right", "even": true, "many": {"data": "rows", "lay": "still"}, "weight": 700, "fill": {"tones": ["ink", "ground"], "at": "i < 1"}, "come": {"how": "none", "at": 0.6, "secs": 0.01, "each": 0.14}},
+      {"id": "head", "kind": "words", "x": 50, "y": 30, "text": "Leaving soon", "size": "mix(88, 72, up)", "side": "left", "level": "top", "weight": 640, "leap": 1, "space": -0.02, "come": {"how": "rise", "secs": 0.7}}]}},
+
+  {"key": "the-turning-globe", "name": "The turning globe", "group": "forms", "secs": 7, "say": "A globe of dots that turns until one place is in front.", "when": "something happens at one place on Earth",
+   "art": {"say": "The turning globe", "style": "keynote", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"t": [["Tristan", -12.3, -37.1]]},
+     "beats": {"up": "high > wide * 0.74", "far": "mix(500, min(400, high / 2 - 205), up)", "mx": "mix(1130, 450, up)", "my": "mix(470, high / 2 + 64, up)", "e0": "val(0) / 57.2958", "n0": "val(0, 1) / 57.2958", "spun": [[0, -2.6], [2.8, -0.1]]},
+     "parts": [
+      {"id": "sea", "kind": "oval", "x": "mx - far", "y": "my - far", "w": "2 * far", "h": "2 * far", "fill": {"tones": ["card", "ground"], "turn": 90}, "come": {"how": "grow", "secs": 0.8}},
+      {"id": "dot", "kind": "oval", "x": "a = (i / 2400 * 2 - 1); b = i * 2.399963; mx + far * sqrt(1 - a ^ 2) * sin(b) - 4", "y": "a = (i / 2400 * 2 - 1); my + far * a - 4", "w": "8", "h": "8", "many": {"n": 2400, "lay": "still"}, "fill": "ink", "alpha": "a = (i / 2400 * 2 - 1); b = i * 2.399963; e = mod((b + spun) * 57.2958 + 180, 360) - 180; (cos(b) > 0.03) * land(e, 57.2958 * atan(-a, sqrt(1 - a ^ 2)))"},
+      {"id": "place", "kind": "oval", "x": "mx + far * cos(n0) * sin(e0 - spun) - 20", "y": "my - far * sin(n0) - 20", "w": 40, "h": 40, "fill": "accent", "come": {"how": "grow", "at": 2.6, "secs": 0.4}},
+      {"id": "lead", "kind": "line", "points": [["mx + far * cos(n0) * sin(e0 - spun)", "my - far * sin(n0)"], ["mix(600, 450, up)", "mix(620, 250, up)"]], "line": "accent", "thick": 3, "come": {"how": "draw", "at": 2.8, "secs": 0.4}, "alpha": "1 - up"},
+      {"id": "head", "kind": "words", "x": 90, "y": 76, "w": "mix(600, 720, up)", "text": "Nowhere is further from a shop", "size": "mix(96, 80, up)", "side": "left", "level": "top", "leap": 1, "space": -0.02, "come": {"how": "rise", "secs": 0.7}},
+      {"id": "name", "kind": "words", "x": 90, "y": "mix(620, high - 60, up)", "text": "Tristan da Cunha", "size": "mix(64, 56, up)", "side": "left", "weight": 740, "fill": "accent", "come": {"how": "fade", "at": 3}}]}},
+
+  {"key": "what-is-what", "name": "What is what on it", "group": "forms", "secs": 7, "say": "One object, large, with thin lines to its parts and their names.", "when": "the parts of a thing are explained",
+   "art": {"say": "What is what on it", "style": "clay", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [{"name": "Lead-in", "value": 0.7, "more": [-0.62], "note": "four seconds of nothing"}, {"name": "Groove", "value": 0.62, "more": [-0.1], "note": "half a kilometre long"}, {"name": "Label", "value": 0.2, "more": [0.12], "note": "who, when, which side"}, {"name": "Last ring", "value": 0.33, "more": [0.36], "note": "where it goes round for ever"}]},
+     "beats": {"up": "high > wide * 0.74", "far": "mix(min(400, wide * 0.27), 380 + (high - 900) * 0.14, up)", "mx": "mix(wide * 0.2875, 170 - (high - 900) * 0.15, up)", "my": "high / 2", "x1": "mix(wide * 0.69, 620, up)", "gap": "mix(190, 200 + (high - 900) * 0.12, up)"},
+     "parts": [
+      {"id": "floor", "kind": "oval", "x": "mx - far * 1.1", "y": "my - far * 1.1", "w": "far * 2.2", "h": "far * 2.2", "fill": "accent/0.16", "come": {"how": "grow", "secs": 0.8}},
+      {"id": "photo", "kind": "picture", "x": "mx - far", "y": "my - far", "w": "far * 2", "h": "far * 2", "asset": "@photo-record", "turn": "t * 14", "come": {"how": "grow", "at": 0.1, "secs": 0.8}},
+      {"id": "lead", "kind": "line", "points": [["mx + v * far", "my + v2 * far"], ["x1 - 40", "my + (i - 1.5) * gap"], ["x1 - 16", "my + (i - 1.5) * gap"]], "many": {"data": "rows", "lay": "still"}, "line": "ink", "thick": 2.5, "come": {"how": "draw", "at": 0.9, "secs": 0.5, "each": 0.25}},
+      {"id": "spot", "kind": "oval", "x": "mx + v * far - 9", "y": "my + v2 * far - 9", "w": 18, "h": 18, "many": {"data": "rows", "lay": "still"}, "fill": "ink", "come": {"how": "grow", "at": 0.8, "secs": 0.3, "each": 0.25}},
+      {"id": "name", "kind": "words", "x": "x1", "y": "my + (i - 1.5) * gap", "text": "{name}", "size": "mix(56, 40, up)", "side": "left", "many": {"data": "rows", "lay": "still"}, "weight": 720, "come": {"how": "fade", "at": 1.2, "secs": 0.4, "each": 0.25}},
+      {"id": "note", "kind": "words", "x": "x1 + 2", "y": "my + (i - 1.5) * gap + 34", "w": "wide - x1 - 30", "text": "{note}", "size": "mix(28, 24, up)", "side": "left", "level": "top", "many": {"data": "rows", "lay": "still"}, "fill": "quiet", "come": {"how": "fade", "at": 1.3, "secs": 0.4, "each": 0.25}}]}},
+
+  {"key": "lifted-apart", "name": "Lifted apart", "group": "forms", "secs": 7, "say": "Layers that lie on each other and rise apart, each with its name.", "when": "something is built of layers",
+   "art": {"say": "Lifted apart", "style": "swiss", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [{"name": "Bedrock", "value": 1, "tone": "ink"}, {"name": "Gravel", "value": 1, "tone": "quiet"}, {"name": "Pipes", "value": 1, "tone": "second"}, {"name": "Asphalt", "value": 1, "tone": "rest"}, {"name": "Red paint", "value": 1, "tone": "accent"}]},
+     "beats": {"up": "high > wide * 0.74", "mx": "mix(800, 330, up)", "w1": "mix(560, min(540, high * 0.5), up)", "gap": "mix(112, (high - 700) * 0.1 + 54, up)", "y0": "mix(40, 250 + (high - 900) * 0.15, up)", "open": [[0.7, 0], [1.9, 1]]},
+     "parts": [
+      {"id": "plate", "kind": "path", "x": "mx - w1 / 2", "y": "y0 + (n - 1 - i) * gap * open + (n - 1 - i) * 22", "w": "w1", "h": "w1 * 0.52", "many": {"data": "rows", "lay": "still"}, "d": "M50 0L100 46V54L50 100L0 54V46Z", "fill": "row", "line": "ground", "thick": 3, "come": {"how": "fade", "secs": 0.3, "each": 0.05}},
+      {"id": "lead", "kind": "line", "points": [["mx + w1 * 0.5", "y0 + (n - 1 - i) * (gap * open + 22) + w1 * 0.26"], ["mx + w1 * 0.5 + mix(120, 40, up)", "y0 + (n - 1 - i) * (gap * open + 22) + w1 * 0.26"]], "many": {"data": "rows", "lay": "still"}, "line": "ink", "thick": 2.5, "come": {"how": "draw", "at": 1.8, "secs": 0.3, "each": 0.12}},
+      {"id": "name", "kind": "words", "x": "mx + w1 * 0.5 + mix(140, 52, up)", "y": "y0 + (n - 1 - i) * (gap * open + 22) + w1 * 0.26", "text": "{name}", "size": "mix(50, 32, up)", "side": "left", "many": {"data": "rows", "lay": "still"}, "weight": 700, "come": {"how": "fade", "at": 2, "secs": 0.3, "each": 0.12}},
+      {"id": "head", "kind": "words", "x": 90, "y": 76, "w": "mix(430, 720, up)", "text": "Under every bicycle lane", "size": "mix(104, 84, up)", "side": "left", "level": "top", "leap": 1, "space": -0.02, "come": {"how": "rise", "secs": 0.7}}]}},
+
+  {"key": "so-many-fit-inside", "name": "So many fit inside", "group": "forms", "secs": 7, "say": "A large circle that fills with small ones until it is full.", "when": "one asks how many times a thing fits into another",
+   "art": {"say": "So many fit inside", "style": "night", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74", "far": "mix(500, min(420, high / 2 - 225), up)", "mx": "mix(1190, 450, up)", "my": "mix(450, high / 2 - 55, up)", "d": "far / 23", "go": [[0.6, 0], [3.4, 1, "even"]]},
+     "parts": [
+      {"id": "shell", "kind": "oval", "x": "mx - far", "y": "my - far", "w": "2 * far", "h": "2 * far", "fill": "card", "line": "ink", "thick": 5, "come": {"how": "grow", "secs": 0.8}},
+      {"id": "ball", "kind": "oval", "x": "a = i * 2.399963; mx + (far - d) * sqrt((i + 0.5) / n) * cos(a) - d / 2", "y": "a = i * 2.399963; my + (far - d) * sqrt((i + 0.5) / n) * sin(a) - d / 2 - 900 * (1 - out(clamp((go * n * 1.1 - (n - i)) / 60)))", "w": "d", "h": "d", "many": {"n": 1300, "lay": "still"}, "fill": "accent", "alpha": "go * n * 1.1 > n - i"},
+      {"id": "much", "kind": "words", "x": 60, "y": "mix(560, high - 40, up)", "text": "{1300 * clamp(go * 1.1):0}", "size": "mix(226, 220, up)", "side": "left", "level": "bottom", "weight": 780, "space": -0.07, "fill": "ink"},
+      {"id": "head", "kind": "words", "x": 66, "y": "mix(570, 60, up)", "w": "mix(560, 760, up)", "text": "Earths fit into Jupiter", "size": "mix(88, 84, up)", "side": "left", "level": "top", "leap": 1, "space": -0.02, "come": {"how": "rise", "secs": 0.7}}]}},
+
+  {"key": "same-place-four-times", "name": "The same place, four times", "group": "forms", "secs": 7, "say": "One view in strips, each at another hour.", "when": "one place or thing changes over a day or a year",
+   "art": {"say": "The same place, four times", "style": "keynote", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"hours": [["6:10"], ["12:40"], ["19:55"], ["23:30"]]},
+     "beats": {"up": "high > wide * 0.74"},
+     "parts": [
+      {"id": "photo", "kind": "picture", "x": "mix(0 * wide / 4, 0, up)", "y": "mix(0, 0 * high / 4, up)", "w": "mix(wide / 4, wide, up) + 1", "h": "mix(high, high / 4, up) + 1", "asset": "@photo-bay-dawn", "clip": true, "see": {"x": "mix(0.0, 0, up)", "y": "mix(0, 0.0, up)", "w": "mix(0.25, 1, up)", "h": "mix(1, 0.25, up)"}, "come": {"how": "wipe", "at": 0.1, "secs": 0.7}},
+      {"id": "noon", "kind": "picture", "x": "mix(1 * wide / 4, 0, up)", "y": "mix(0, 1 * high / 4, up)", "w": "mix(wide / 4, wide, up) + 1", "h": "mix(high, high / 4, up) + 1", "asset": "@photo-bay-noon", "clip": true, "see": {"x": "mix(0.25, 0, up)", "y": "mix(0, 0.25, up)", "w": "mix(0.25, 1, up)", "h": "mix(1, 0.25, up)"}, "come": {"how": "wipe", "at": 0.55, "secs": 0.7}},
+      {"id": "dusk", "kind": "picture", "x": "mix(2 * wide / 4, 0, up)", "y": "mix(0, 2 * high / 4, up)", "w": "mix(wide / 4, wide, up) + 1", "h": "mix(high, high / 4, up) + 1", "asset": "@photo-bay-dusk", "clip": true, "see": {"x": "mix(0.5, 0, up)", "y": "mix(0, 0.5, up)", "w": "mix(0.25, 1, up)", "h": "mix(1, 0.25, up)"}, "come": {"how": "wipe", "at": 1.0, "secs": 0.7}},
+      {"id": "night", "kind": "picture", "x": "mix(3 * wide / 4, 0, up)", "y": "mix(0, 3 * high / 4, up)", "w": "mix(wide / 4, wide, up) + 1", "h": "mix(high, high / 4, up) + 1", "asset": "@photo-bay-night", "clip": true, "see": {"x": "mix(0.75, 0, up)", "y": "mix(0, 0.75, up)", "w": "mix(0.25, 1, up)", "h": "mix(1, 0.25, up)"}, "come": {"how": "wipe", "at": 1.4500000000000002, "secs": 0.7}},
+      {"id": "shade", "kind": "box", "x": "mix(i * wide / 4, 0, up)", "y": "mix(high * 0.6, (i + 0.4) * high / 4, up)", "w": "mix(wide / 4, wide, up) + 1", "h": "mix(high * 0.4, high * 0.15, up)", "many": {"data": "hours", "lay": "still"}, "fill": {"tones": ["#0b0f14/0", "#0b0f14/0.7"], "turn": 90}, "come": {"how": "fade", "at": 0.4, "secs": 0.5, "each": 0.45}},
+      {"id": "hour", "kind": "words", "x": "mix(i * wide / 4 + 30, 50, up)", "y": "mix(high - 24, (i + 1) * high / 4 - 14, up)", "text": "{name}", "size": "mix(92, 80, up)", "side": "left", "level": "bottom", "many": {"data": "hours", "lay": "still"}, "weight": 720, "space": -0.05, "fill": "#ffffff", "come": {"how": "fade", "at": 0.4, "secs": 0.5, "each": 0.45}}]}},
+
+  {"key": "a-marked-passage", "name": "A marked passage", "group": "forms", "secs": 10.3, "say": "A page of text on which a felt pen marks two lines.", "when": "the exact wording of a contract, a law or an article matters",
+   "art": {"say": "A marked passage", "style": "oxblood", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"lines": [["The tenant may paint the walls"], ["in any colour, provided that on"], ["the last day of the lease they are"], ["white again. Pets are welcome."], ["The rent rises each January by"], ["as much as the landlord thinks fit,"], ["and the tenant agrees to this"], ["by reading as far as this line."]], "marks": [["a", 13, 4, 14.4], ["b", -0.2, 5, 31]]},
+     "beats": {"up": "high > wide * 0.74", "fs": "mix(62, 46, up)", "lh": "mix(94, 76 + (high - 900) * 0.06, up)", "em": "fs * 0.5", "go": [[4.4, 0], [5.8, 1]]},
+     "parts": [
+      {"id": "sheet", "kind": "box", "x": "mix(150, 40, up)", "y": "mix(-60, 60, up)", "w": "mix(1290, 820, up)", "h": "high * 1.2", "fill": "#fbfaf6", "turn": "mix(-2.2, -1.2, up)", "shade": 0.6, "come": {"how": "up", "secs": 0.8, "far": 400.0}},
+      {"id": "page", "kind": "group", "x": "mix(250, 90, up)", "y": "mix(56, 130, up)", "w": 9, "h": 9, "turn": "mix(-2.2, -1.2, up)", "parts": [{"id": "mark", "kind": "box", "x": "v * em", "y": "v2 * lh + lh * 0.1", "w": "v3 * em * late(go, i / n)", "h": "lh * 0.86", "many": {"data": "marks", "lay": "still"}, "fill": "#ffd84d"}, {"id": "line", "kind": "words", "x": 0, "y": "(i + 0.5) * lh", "text": "{name}", "size": "fs", "side": "left", "many": {"data": "lines", "lay": "still"}, "font": "classic", "weight": 460, "fill": "#1b1d21", "come": {"how": "fade", "at": 0.2, "secs": 0.3, "each": 0.02}}, {"id": "from", "kind": "words", "x": 0, "y": "8.35 * lh", "text": "Lease, page 14", "size": "mix(30, 28, up)", "side": "left", "weight": 620, "fill": "#6b665d", "come": {"how": "fade", "at": 6}}]}]}},
+
+  {"key": "each-as-wide-as-the-page", "name": "Each line as wide as the page", "group": "forms", "secs": 5, "say": "Lines of capitals, each stretched to the width of the page.", "when": "one short sentence has to be shouted",
+   "art": {"say": "Each line as wide as the page", "style": "swiss", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [["WHO TURNED", 0.221], ["OFF THE SEA", 0.241], ["LAST NIGHT?", 0.231]]},
+     "beats": {"tall": "high > wide * 1.3", "w1": "max(wide, high * tall)", "h1": "if(tall, wide, high)"},
+     "parts": [
+      {"id": "block", "kind": "group", "x": "(wide - w1) / 2", "y": "(high - h1) / 2", "w": "w1", "h": "h1", "turn": "-90 * tall", "parts": [{"id": "say", "kind": "words", "x": 24, "y": "h1 / 2 + (upto(i) + v / 2 - upto(rows) / 2) * w1 * 0.79", "text": "{name}", "size": "v * w1 * 0.965", "side": "left", "even": true, "many": {"data": "rows", "lay": "still"}, "weight": 840, "stretch": 35, "space": -0.05, "fill": {"tones": ["ink", "accent"], "at": "i > n - 1.5"}, "come": {"how": "up", "at": 0.1, "secs": 0.6, "each": 0.25, "far": 300.0}}]}]}}
+]

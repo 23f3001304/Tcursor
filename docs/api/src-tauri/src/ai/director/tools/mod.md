@@ -6,6 +6,10 @@ The tools, defined once: name, description, schema and function. The Claude driv
 
 `list_assets`. See `assets.md`.
 
+## designs
+
+`find_design`. See `designs.md`.
+
 ## drawings
 
 `find_icons`. See `drawings.md`.

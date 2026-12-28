@@ -7,7 +7,8 @@ The parts, from the inside out:
 - `draft` holds the draft edit, the steps made on it, the one clock, and the way to repeat the steps on the real edit.
 - `eyes` turns a moment of the recording or of the draft into a picture.
 - `ops` is the short list of edits the AI may ask for, with their fields, and the way from each to the app's own `EditOp`s.
-- `tools` are the eight tools, defined once for every AI.
+- `library` is the design library: forms, layouts, treatments and movements to look up and mix.
+- `tools` are the tools, defined once for every AI.
 - `check` finds what usually goes wrong in an edit.
 - `prompt` is what the director knows about directing.
 - `drive` lets an AI use the tools: Claude with the user's key, any Claude through MCP, and Claude Code for development.
@@ -38,6 +39,10 @@ See `ai/director/drive/mod.md`.
 ## eyes
 
 See `ai/director/eyes/mod.md`.
+
+## library
+
+See `ai/director/library/mod.md`.
 
 ## ops
 

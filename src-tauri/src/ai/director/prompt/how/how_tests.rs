@@ -1,4 +1,5 @@
 use super::*;
+use crate::ai::director::library::entry;
 use crate::ai::director::ops::build::{build, Facts};
 use crate::edit::art::{self, Art};
 use crate::edit::made::{self, Made};
@@ -83,11 +84,12 @@ fn every_drawing_in_the_guide_can_be_drawn() {
         }
     }
     for g in art::ready::graphics::offered() {
-        let about = match g.group.as_str() {
-            "editorial" => "infographics",
-            _ => "graphics",
+        let told = match g.group.as_str() {
+            "editorial" => part("infographics").unwrap().contains(&g.key),
+            "forms" => entry(&g.key).is_some(),
+            _ => part("graphics").unwrap().contains(&g.key),
         };
-        assert!(part(about).unwrap().contains(&g.key), "{}", g.key);
+        assert!(told, "{}", g.key);
     }
 }
 

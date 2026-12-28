@@ -1,4 +1,4 @@
-use crate::export::looks::core::space::{clamp01, mix, P2};
+use crate::export::looks::core::space::{clamp01, mix, within, P2};
 use crate::export::looks::core::state::{Card, Now, State};
 
 type Ink = Vec<[f32; 4]>;
@@ -148,8 +148,8 @@ pub fn arrow(n: &Now) -> State {
     let tip = [c[0] + u[0] * edge, c[1] + u[1] * edge];
     let long = 320.0f32.min(n.win[0] * 0.4);
     let tail = [
-        (tip[0] + u[0] * long).clamp(40.0, n.win[0] - 40.0),
-        (tip[1] + u[1] * long).clamp(40.0, n.win[1] - 40.0),
+        within(tip[0] + u[0] * long, 40.0, n.win[0] - 40.0),
+        within(tip[1] + u[1] * long, 40.0, n.win[1] - 40.0),
     ];
     let long = length(tip, tail).max(1.0);
     let e = [(tip[0] - tail[0]) / long, (tip[1] - tail[1]) / long];

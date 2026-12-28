@@ -1,4 +1,4 @@
-use crate::export::looks::core::space::{clamp01, over, put, smooth, P2};
+use crate::export::looks::core::space::{clamp01, over, put, smooth, within, P2};
 use crate::export::looks::core::state::{Now, State};
 use crate::export::looks::ink::business::parts::inside;
 use crate::export::looks::ink::kit::{plain, said};
@@ -70,8 +70,9 @@ fn draw(pen: &mut Pen, s: &Step, r: f32, tone: Rgb) {
     let e = smooth(t, 0.0, 0.45);
     // Above the click, or below it when there is no room; the words go to where there is more.
     let above = cy - 2.0 * r - 70.0 > 0.0;
-    let y = (cy + if above { -r - 46.0 } else { r + 56.0 }).clamp(r + 16.0, h - r - 16.0);
-    let x = cx.clamp(r + 24.0, w - r - 24.0);
+    let y = cy + if above { -r - 46.0 } else { r + 56.0 };
+    let y = within(y, r + 16.0, h - r - 16.0);
+    let x = within(cx, r + 24.0, w - r - 24.0);
     let right = cx < w * 0.56;
     let free = if right { w - x } else { x } - 24.0;
     let room = Room {

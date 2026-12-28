@@ -2,8 +2,10 @@ use super::draft::time::CLOCK;
 use super::draft::workspace::Workspace;
 use super::ops::kinds::{object, Field};
 use super::ops::read::{fields, Args};
+use crate::export::pipeline::run::panic_text;
 use crate::shoot::run::Watch;
 use serde_json::Value;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 
 mod assets;
 mod drawings;
@@ -119,9 +121,18 @@ pub fn tool(name: &str) -> Option<&'static Tool> {
 pub fn run(t: &Tool, w: &mut Workspace, given: &Value) -> Reply {
     let empty = Value::Object(Default::default());
     let given = if given.is_null() { &empty } else { given };
-    fields(given, t.name, t.fields, false, w.ends_ms())
-        .and_then(|a| (t.run)(w, &a))
+    let args = fields(given, t.name, t.fields, false, w.ends_ms());
+    // INVARIANT: a fault while something is drawn or worked out is an answer. The program goes on, or the draft of
+    // whoever asked is gone and they cannot know why.
+    let run = || args.and_then(|a| (t.run)(w, &a));
+    catch_unwind(AssertUnwindSafe(run))
+        .unwrap_or_else(|e| Err(fault(e)))
         .unwrap_or_else(Reply::error)
+}
+
+fn fault(e: Box<dyn std::any::Any + Send>) -> String {
+    let why = panic_text(e);
+    format!("TCursor has a fault and could not do this ({why}). The draft is still there. What was changed last is the likeliest cause: take it out or say it in another way, and go on.")
 }
 
 #[cfg(test)]

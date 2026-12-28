@@ -227,3 +227,6 @@ mod tests;
 
 #[cfg(test)]
 mod counted_tests;
+
+#[cfg(test)]
+mod wild_tests;

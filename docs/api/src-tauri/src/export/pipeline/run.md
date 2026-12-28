@@ -5,7 +5,7 @@ Thin Tauri command adapter that launches the export on a background thread and b
 ## panic_text
 
 ```rust
-fn panic_text(p: Box<dyn std::any::Any + Send>) -> String
+pub(crate) fn panic_text(p: Box<dyn std::any::Any + Send>) -> String
 ```
 
 The human-readable message out of a caught panic payload: downcasts to `&str` then `String` (the two shapes `panic!`/`unwrap`/`expect` produce), else `"unknown panic"`. *Why a helper:* it is the only thing standing between a caught unwind and a useful `export-error` string, and inlining two `downcast_ref` branches in the middle of the thread body obscured the event flow.

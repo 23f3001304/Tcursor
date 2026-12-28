@@ -144,7 +144,11 @@ fn the_effects_are_told_by_group_with_every_setting() {
     let screen = ask(&mut w, "list_looks", json!({"group": "screen"})).text;
     assert!(screen.contains("\"words\": {\"like\": key}") && screen.contains("dragged: "));
     assert!(screen.contains("\"made\": {\"like\": key}") && screen.contains("scanned: "));
+    let [one, all] =
+        ["graphic", "graphics"].map(|g| ask(&mut w, "list_looks", json!({"group": g})).text);
+    assert_eq!(one, all);
     let wrong = ask(&mut w, "list_looks", json!({"group": "point"}));
+    assert!(wrong.text.contains("The groups: ") && wrong.text.contains("graphics"));
     assert!(wrong.error && wrong.text.contains("point-out"));
 }
 
@@ -246,6 +250,22 @@ fn a_longer_scene_says_where_the_next_one_is_now() {
     assert!(r.text.contains(&says), "{}", r.text);
     let to = json!([{"do": "change", "id": ids[0], "at": 3}]);
     assert!(ask(&mut w, "apply", json!({"why": "Move", "ops": to})).error);
+}
+
+#[test]
+fn a_fault_in_a_tool_is_an_answer_and_the_draft_lives_on() {
+    let broken = Tool {
+        name: "see",
+        title: "",
+        say: "",
+        timed: false,
+        fields: &[],
+        run: |_, _| panic!("min > max"),
+    };
+    let (mut w, _) = workspace();
+    let r = run(&broken, &mut w, &json!({}));
+    assert!(r.error && r.text.contains("min > max") && r.text.contains("still there"));
+    assert!(!ask(&mut w, "read_edit", json!({})).error);
 }
 
 fn scene_ids(w: &Workspace) -> Vec<String> {

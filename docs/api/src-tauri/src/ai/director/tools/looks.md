@@ -6,6 +6,14 @@
 
 The tool. *Why in two steps:* all effects with all settings would fill the conversation. Names first, details of a group on request.
 
+## ALONE
+
+```rust
+const ALONE: [&str; 4] = ["texts", "graphics", "mixes", "style"];
+```
+
+The groups that are neither of the catalogue nor of the ready-made effects.
+
 ## first
 
 The first value of a setting.
@@ -64,4 +72,4 @@ The ready-made mixes with what is in them.
 
 ## list
 
-The answer. Without a group: the catalogue keys for the op `look`, the ready-made effects for `effect` (and `type` for `text`), the whole texts by group, the keys of the ready-made graphics, and the mixes. A group gives details; `texts`, `graphics`, `mixes` and `style` are groups too, the last one with every paper and pointer set. An unknown group is refused with the nearest names.
+The answer. Without a group: the catalogue keys for the op `look`, the ready-made effects for `effect` (and `type` for `text`), the whole texts by group, the keys of the ready-made graphics, and the mixes. A group gives details; `texts`, `graphics`, `mixes` and `style` are groups too, the last one with every paper and pointer set, and the names of the ops, `text` and `graphic`, mean the same. An unknown group is refused with the nearest names and all there are.

@@ -25,6 +25,9 @@ pub const LIST_LOOKS: Tool = Tool {
     run: list,
 };
 
+// Groups that are neither of the catalogue nor of the ready-made effects.
+const ALONE: [&str; 4] = ["texts", "graphics", "mixes", "style"];
+
 fn first(v: &LookValue) -> String {
     match v {
         LookValue::Amount(a) => format!("{a}"),
@@ -219,9 +222,9 @@ fn list(_: &mut Workspace, a: &Args) -> Result<Reply, String> {
         )));
     };
     match group.as_str() {
-        "mixes" => return Ok(Reply::text(mixes())),
-        "texts" => return Ok(Reply::text(texts())),
-        "graphics" => return Ok(Reply::text(drawings::list())),
+        "mix" | "mixes" => return Ok(Reply::text(mixes())),
+        "text" | "texts" => return Ok(Reply::text(texts())),
+        "graphic" | "graphics" => return Ok(Reply::text(drawings::list())),
         "style" => return Ok(Reply::text(style::list())),
         _ => {}
     }
@@ -246,14 +249,14 @@ fn list(_: &mut Workspace, a: &Args) -> Result<Reply, String> {
         .map(entry)
         .collect();
     if of.is_empty() {
-        let near = or_near(
-            &group,
-            c.groups
-                .iter()
-                .map(|g| g.key.as_str())
-                .chain(recipes::ready().groups.iter().map(|g| g.key.as_str())),
-        );
-        return Err(format!("There is no group \"{group}\".{near}"));
+        let own = c.groups.iter().map(|g| g.key.as_str());
+        let ready = recipes::ready().groups.iter().map(|g| g.key.as_str());
+        let all: Vec<&str> = own.chain(ready).chain(ALONE).collect();
+        let near = or_near(&group, all.iter().copied());
+        let all = all.join(", ");
+        return Err(format!(
+            "There is no group \"{group}\".{near} The groups: {all}."
+        ));
     }
     Ok(Reply::text(format!(
         "Effects can run together, also several of one place; only one change-over runs at a time.\n{}",

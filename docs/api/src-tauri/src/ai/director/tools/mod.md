@@ -112,6 +112,14 @@ A tool by its name.
 pub fn run(t: &Tool, w: &mut Workspace, given: &Value) -> Reply
 ```
 
-Checks the input, runs the tool, and turns a refusal into an answer.
+Checks the input, runs the tool, and turns a refusal into an answer. A panic in the tool is caught and becomes an answer too (see `fault`). *Why:* over MCP a panic ended the whole program, so the AI lost its draft and could not know what had caused it.
 
 Times may lie on a scene, up to `Workspace::ends_ms`.
+
+## fault
+
+```rust
+fn fault(e: Box<dyn std::any::Any + Send>) -> String
+```
+
+What the AI reads when a tool panicked: the reason, that the draft is still there, and that the last change is the likeliest cause.

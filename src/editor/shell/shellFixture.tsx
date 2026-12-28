@@ -6,6 +6,7 @@ import type { Transcribe } from "../hooks/doc/useTranscribe";
 import type { Picks } from "../hooks/input/usePicks";
 import { makeAuto } from "../hooks/edits/makeAuto";
 import { makeEdits, type EditIo } from "../hooks/edits/makeEdits";
+import { NO_OBJECTS, NO_PICKING } from "./objectsFixture";
 import type { ShellProps } from "./shellProps";
 
 const ZOOM: Zoom = {
@@ -109,6 +110,8 @@ export function shellProps(over: Partial<ShellProps>): ShellProps {
     doc: DOC,
     sel: null,
     picks: NO_PICKS,
+    objects: NO_OBJECTS,
+    picking: NO_PICKING,
     edits,
     auto: makeAuto({ edits, clicks: async () => [], zooms: () => [], quiet: () => [], say: noop }),
     line: { current: null },

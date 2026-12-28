@@ -13,6 +13,7 @@ import type {
   ZoomTarget,
 } from "./edit";
 import type { LookChange } from "./looks/types";
+import type { ObjectChange } from "./objects/types";
 
 export interface CopyAt {
   id: string;
@@ -91,6 +92,7 @@ export type EditOp =
       rect?: [number, number, number, number];
       strength?: number;
       roundness?: number;
+      object?: string | null;
     }
   | { op: "remove_effect"; id: string }
   | ({ op: "add_look"; look: string; start_ms: number; end_ms: number } & LookChange)
@@ -98,6 +100,9 @@ export type EditOp =
   | { op: "remove_look"; id: string }
   | { op: "text_to_free"; id: string; tone?: string }
   | { op: "clear_looks" }
+  | ({ op: "add_object" } & ObjectChange)
+  | ({ op: "update_object"; id: string } & ObjectChange)
+  | { op: "remove_object"; id: string }
   | { op: "add_mix"; mix: string; start_ms: number; end_ms: number }
   | {
       op: "add_camera_move";

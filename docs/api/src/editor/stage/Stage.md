@@ -60,3 +60,7 @@ One prop object, `StageProps`, declared in `stageProps.ts` and documented there 
 Two reasons, and the first is the one that matters: **the frame owns its pointer outright**. A pointerdown here means add a zoom, aim a zoom, drag the reticle, drag the PiP handle, or drag an arrange panel - never "press a control". A bloom would fire on the first frame of every one of those gestures. And the surface it would bloom over is the composited video, which is the one thing in the app that must show exactly what the export shows and nothing else.
 
 The attribute sits on `.e-stage` (the frame) rather than on `.e-stagewrap` (the well it floats in), so a click on the well around the frame still ripples like any other editor ground.
+
+### Picking an object
+
+While `picking.pick` is there and nothing plays, `ObjectLayer` lies over the picture and takes every press.

@@ -19,7 +19,10 @@ export function boxesOf(k: Look | null): Rect4[] {
 }
 
 // The handles and their maths are those of a mask, so a box is dressed as one.
-export const asMask = ({ id, start_ms, end_ms }: Look, rect: Rect4): EffectRegion => ({
+export const asMask = (
+  { id, start_ms, end_ms }: Pick<Look, "id" | "start_ms" | "end_ms">,
+  rect: Rect4,
+): EffectRegion => ({
   id,
   kind: "highlight",
   start_ms,

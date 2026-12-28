@@ -19,7 +19,9 @@ import { useMoveModeGuard } from "./hooks/input/useMoveModeGuard";
 import { useArrangeMode } from "./hooks/input/useArrangeMode";
 import { keyJobs } from "./hooks/input/keyJobs";
 import { useEditorModals } from "./hooks/input/useEditorModals";
+import { usePicking } from "./hooks/input/usePicking";
 import { usePicks } from "./hooks/input/usePicks";
+import { useObjects } from "./hooks/doc/useObjects";
 import { useEditing } from "./hooks/edits/useEditing";
 import { Timeline } from "./timeline/Timeline";
 import "./editor.css";
@@ -68,6 +70,16 @@ export function Editor({ folder, onClose }: { folder: string; onClose: () => voi
   });
   const arrange = useArrangeMode(doc, sel, { setSel, timeMsRef: time.ref, onSeek: cb.onSeek });
   const aimMode = aimOn && !moveMode && !arrange.arrangeOn && !!aimPoint;
+  const objects = useObjects(folder, doc);
+  const picking = usePicking({
+    folder,
+    doc,
+    sel,
+    now: time.get,
+    onSeek: cb.onSeek,
+    onStill: () => setPlaying(false),
+    applyOp,
+  });
   const editing = useEditing({ folder, session, picks, time, onSeek: cb.onSeek });
   const modals = useEditorModals(moveOffOpen);
   useEditorKeymap(
@@ -80,7 +92,7 @@ export function Editor({ folder, onClose }: { folder: string; onClose: () => voi
       onPlayToggle: cb.onPlayToggle,
       onOverlay: modals.toggleShortcuts,
       setAimOn,
-      escOwned: arrange.arrangeOn,
+      escOwned: arrange.arrangeOn || !!picking.pick,
     }),
     { hasSel: picks.picks.length > 0, modalOpen: modals.modalOpen, shortcutsOpen: modals.shortcutsOpen },
   );
@@ -106,6 +118,8 @@ export function Editor({ folder, onClose }: { folder: string; onClose: () => voi
     view: {
       sel,
       picks,
+      objects,
+      picking,
       muted,
       volume,
       setVolume,

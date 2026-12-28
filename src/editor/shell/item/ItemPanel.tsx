@@ -11,6 +11,7 @@ import { Glyph } from "../glyphs/Glyph";
 import { PagePane } from "../PagePane";
 import type { ShellProps } from "../shellProps";
 import { ItemPage } from "./ItemPage";
+import { OnItem } from "./OnItem";
 
 export function ItemPanel({ p, atOnce }: { p: ShellProps; atOnce: boolean }) {
   const still = useReducedMotion() || atOnce;
@@ -67,6 +68,7 @@ export function ItemPanel({ p, atOnce }: { p: ShellProps; atOnce: boolean }) {
                 </>
               }
             >
+              <OnItem p={p} picked={own} />
               <ItemPage p={p} picked={own} />
             </PagePane>
           </div>

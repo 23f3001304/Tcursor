@@ -35,6 +35,8 @@ export interface StageProps { folder, src, webcamSrc, track, layout, layoutPrese
 - `audioSrc: string` / `muted: boolean` - the mixed preview-audio URL played by a hidden `<audio>`, and the mute toggle.
 - `volume: number` - preview-audio gain as a `0..1` fraction - `Editor`'s `volume` state (shown `0..100` by `Transport`'s slider) divided by 100. Applied to the hidden `<audio>` element by `useMediaPlayback`, independently of `muted`.
 - `timeMs: number` - the playhead; while paused it seeks the videos, while playing the video's own clock drives the frame.
+- `picking: Picking` - the object that is being shown in the picture. While it is, the pointer belongs to `objects/ObjectLayer.md` and the stage draws the picture itself, without effects.
+- `found: string` - the ids of the objects whose shapes are there. The engine's pictures are asked for again when one more is found.
 - `playing: boolean` - play/pause; starts/stops the `<video>`/`<audio>` elements (via `useMediaPlayback`).
 - `moveMode: boolean` - "Move in preview" (`CameraPanel`'s toggle). When on, renders `CamDragHandle` (the `.e-grab` box over the current PiP rect) so the user can drag the webcam directly in the preview.
 - `aimPoint: [number, number] | null` - the selected zoom's stored **Region** target (0..1 screen-content), from `zoomTargetPoint`. Non-null is what makes the aim reticle exist at all: a cursor-following zoom, or no selection, is `null` and draws nothing.

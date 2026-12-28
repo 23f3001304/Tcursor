@@ -29,10 +29,10 @@ The one place, or all the parts.
 ## asMask
 
 ```ts
-export const asMask = (k: Look, rect: Rect4): EffectRegion
+export const asMask = (k: Pick<Look, "id" | "start_ms" | "end_ms">, rect: Rect4): EffectRegion
 ```
 
-Dressed as a highlight without fades, so the masks' maths can place it.
+Dressed as a highlight without fades, so the masks' maths can place it. The box of an object that is being picked uses it too.
 
 ## boxOp
 

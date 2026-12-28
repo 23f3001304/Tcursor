@@ -11,6 +11,7 @@ export interface ShellProps { folder; doc; outDoc; map; sel; picks; edits; auto;
 - `doc` is the project as saved, on the recording's clock. `outDoc` is the same after cuts, speed and clips (`map`), which is what the preview draws.
 - `picks` is what is selected and the open section. `sel` is the id when exactly one thing is picked.
 - `edits`, `auto` and `plan` are the actions on the project.
+- `objects` and `picking` are the found objects and the one that is being shown in the picture.
 - `openAi` opens the AI part of the settings.
 - The rest is media, playback state, the preview's modes and the save and error callbacks.
 

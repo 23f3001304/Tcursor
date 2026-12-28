@@ -62,6 +62,8 @@ export function ShellStage({ p }: { p: ShellProps }) {
         arrangeSeg={p.arrangeSeg}
         sel={p.sel}
         outline={p.plan.outline}
+        picking={p.picking}
+        found={p.objects.found.join(" ")}
         camDraftRef={p.camDraftRef}
         onTime={p.onTime}
         onSeek={p.onSeek}

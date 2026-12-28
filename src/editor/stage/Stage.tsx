@@ -4,6 +4,7 @@ import { useStagePointer } from "./useStagePointer";
 import { ArrangeOverlay } from "./arrange/ArrangeOverlay";
 import { CamDragHandle } from "./camera/CamDragHandle";
 import { MaskOverlay } from "./mask/MaskOverlay";
+import { ObjectLayer } from "./objects/ObjectLayer";
 import { ZoomReticle } from "./ZoomReticle";
 import { StageOutline } from "./StageOutline";
 import { StageEmpty } from "./StageEmpty";
@@ -66,7 +67,9 @@ export const Stage = memo(function Stage(p: StageProps) {
   });
 
   const held = useHeld(p.looks, mask.frame, canvasW, canvasH, tOut);
-  const placing = arranging || p.moveMode || p.aimMode || p.playing;
+  const here = { frame: mask.frame, canvas: [canvasW, canvasH] as [number, number], tOut, dirtyRef };
+  const showing = !!p.picking.pick && !p.playing;
+  const placing = arranging || p.moveMode || p.aimMode || p.playing || showing;
   const press = usePicturePress(p, {
     canvasW,
     canvasH,
@@ -142,6 +145,7 @@ export const Stage = memo(function Stage(p: StageProps) {
             n={mask.n}
           />
         )}
+        {showing && <ObjectLayer {...p} {...here} />}
         {!placing && <PickedFrame all={held} canvas={[canvasW, canvasH]} p={p} />}
         {arranging && p.arrangeSeg && arrange.panels && (
           <ArrangeOverlay

@@ -1,0 +1,8 @@
+/* The row on every effect that says what it is for. */
+
+.e-object > .e-btn { width: 36px; padding: 0; }
+.e-object { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.e-busy { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; font-size: 12px; line-height: 16px; color: var(--e-mut); font-variant-numeric: tabular-nums; }
+.e-busy > span { min-width: 0; }
+.e-busy > .e-btn { flex: none; width: auto; }
+.e-item .e-pair > .e-btn.solid { height: 36px; border-radius: var(--e-r); }

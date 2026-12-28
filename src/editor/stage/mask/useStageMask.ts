@@ -26,7 +26,7 @@ export function useStageMask(
   arranging: boolean,
 ) {
   const selMask = pickedMask(p.effects, p.sel, tOut);
-  const off = p.moveMode || arranging || p.aimMode;
+  const off = p.moveMode || arranging || p.aimMode || !!p.picking.pick;
   const look = off || selMask ? null : pickedLook(p.looks, p.sel, tOut);
   const boxes = boxesOf(look);
   const [active, setActive] = useState(0);

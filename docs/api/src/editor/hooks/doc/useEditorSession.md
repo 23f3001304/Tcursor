@@ -30,7 +30,7 @@ export function useEditorSession(folder: string, quality: number, vidDurMs: numb
 
 **`docRef`.** A ref mirroring `doc`, set on every render. A closure deferred through `enqueue` reads `docRef.current` when it runs, not the `doc` of the render that made it, because an earlier queued change may not have rendered yet. `applyOp` and `reloadDoc` also write `docRef.current` themselves before they resolve: the next queued task runs before React renders, and an undo would otherwise push the old document onto the redo stack.
 
-**`applyOp(op)`.** Queued. Records an undo step, sends one edit op with `applyEditOp`, takes the returned document and bumps `rev`, except for ops on effects and mixes (`DRAWN_ONLY`), which change nothing that is fetched, so the preview updates at once. When it fails, `notice` offers the same change again and `unrecord` takes the undo step back.
+**`applyOp(op)`.** Queued. Records an undo step, sends one edit op with `applyEditOp`, takes the returned document and bumps `rev`, except for ops on effects, mixes and objects (`DRAWN_ONLY`), which change nothing that is fetched, so the preview updates at once. When it fails, `notice` offers the same change again and `unrecord` takes the undo step back.
 
 **`reloadDoc()`.** For changes the backend writes to `edit.json` itself (transcription). Queued: reads the file, records one undo step, takes the document and bumps `rev`. A failed read changes nothing and offers a retry.
 

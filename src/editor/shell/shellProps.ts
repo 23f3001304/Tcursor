@@ -14,8 +14,10 @@ import type {
 import type { CamPose } from "../stage/camera/cameraMoves";
 import type { StageBg } from "../stage/canvas/stageBg";
 import type { Plan } from "../director/plan/usePlan";
+import type { Objects } from "../hooks/doc/useObjects";
 import type { Transcribe } from "../hooks/doc/useTranscribe";
 import type { ToastMsg } from "./dialogs/Toast";
+import type { Picking } from "../hooks/input/usePicking";
 import type { Picks } from "../hooks/input/usePicks";
 import type { Auto } from "../hooks/edits/makeAuto";
 import type { Edits } from "../hooks/edits/makeEdits";
@@ -29,6 +31,8 @@ export interface ShellProps {
   doc: EditDoc;
   sel: string | null;
   picks: Picks;
+  objects: Objects;
+  picking: Picking;
   edits: Edits;
   auto: Auto;
   line: RefObject<Engine | null>;

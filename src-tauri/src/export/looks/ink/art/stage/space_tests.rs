@@ -141,6 +141,35 @@ fn a_label_holds_on_to_a_body_and_goes_when_that_is_hidden() {
     let (a, b) = (at(300), at(500));
     let by = b - a;
     assert!((150.0..260.0).contains(&by), "{by}");
+    // The spot is on the stage but the picture shows less of it: nothing is left at its edge.
+    let gone = own(-160, json!({}));
+    assert_eq!(quads(&gone), quads(&hidden));
+}
+
+#[test]
+fn a_plate_is_as_large_as_its_words() {
+    let wide = |text: &str| {
+        let tag = json!({"kind": "words", "text": text, "x": 200, "y": -100, "size": 40,
+            "pin": {"to": "a", "plate": "#2040ff"}});
+        let a = art(json!([
+            stage(
+                json!({}),
+                json!([{"id": "a", "kind": "box", "x": 700, "y": 400}])
+            ),
+            tag
+        ]));
+        // The only box with corners as round as those of a plate.
+        let ink = drawn(&a, 1.0);
+        let plate = ink
+            .quads
+            .iter()
+            .find(|q| (q.0[4][0] - 0.42 * 40.0).abs() < 0.01);
+        let [x0, _, x1, _] = plate.expect("a plate").0[2];
+        x1 - x0
+    };
+    let (short, long) = (wide("Chip"), wide("The main processor"));
+    assert!((90.0..170.0).contains(&short), "{short}");
+    assert!(long > short * 2.5, "{long}");
 }
 
 #[test]

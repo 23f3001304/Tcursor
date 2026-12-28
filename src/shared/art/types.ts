@@ -121,7 +121,7 @@ export interface Part {
   curl?: Num;
   shutter?: Num;
   // A flat part that holds on to a spot in a stage.
-  pin?: { to: string; x?: Num; y?: Num; z?: Num; line?: string; thick?: Num };
+  pin?: { to: string; x?: Num; y?: Num; z?: Num; line?: string; thick?: Num; plate?: string };
 }
 
 export interface Behind {

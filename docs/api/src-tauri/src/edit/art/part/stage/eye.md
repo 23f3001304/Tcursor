@@ -65,7 +65,7 @@ pub struct Look {
 }
 ```
 
-One view. The eye sets off at second `at` and is there `secs` later (1.4). `on` is the id of what it looks at and `size` how much of the stage that fills (0.55). What is missing stays as it was in the view before. The first view is there from the start.
+One view. The eye sets off at second `at` and is there `secs` later (1.4). `on` is the id of what it looks at, `bar:3` for the third copy of `bar`, and `size` how much of the stage that fills (0.55). What is missing stays as it was in the view before, also when there is no such copy. The first view is there from the start.
 
 ## Look::numbers
 

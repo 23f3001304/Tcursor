@@ -13,6 +13,15 @@ fn none<T>(v: &Option<T>) -> bool {
     v.is_none()
 }
 
+// A part by its id, and which of its copies: "bar:3" is the third one of "bar".
+pub fn copy(name: &str) -> (&str, Option<usize>) {
+    let nth = |n: &str| Some(n.parse::<usize>().ok()?.max(1) - 1);
+    match name.rsplit_once(':') {
+        Some((id, n)) if nth(n).is_some() => (id, nth(n)),
+        _ => (name, None),
+    }
+}
+
 // What a thing in a stage is made of.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]

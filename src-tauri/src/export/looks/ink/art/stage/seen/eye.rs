@@ -12,8 +12,9 @@ const FILLS: f32 = 0.55;
 // On the way to something far away the eye steps back by up to this much.
 const BACK: f32 = 0.55;
 const DRIFT: f32 = 0.5;
-// How far before and behind the sharp point all is sharp too, in short sides of the picture.
-const SHARP: [f32; 2] = [0.03, 0.12];
+// How far before and behind the sharp point all is sharp too, in short sides of the picture. A thing is sharp as a
+// whole when it is not deeper than that.
+const SHARP: [f32; 2] = [0.03, 0.5];
 
 // What the eye of a stage has to know of it: how its units lie in the scene, the point it looks at when nothing is
 // said, and how wide and high it is.
@@ -22,6 +23,13 @@ pub struct Room<'a> {
     pub mid: [f32; 2],
     pub size: [f32; 2],
     pub usual: Eye,
+}
+
+// Where the eye is, and how far what it looks at reaches towards it and away from it.
+#[derive(Clone, Copy)]
+pub struct Stand {
+    pub eye: Eye,
+    deep: f32,
 }
 
 impl Room<'_> {
@@ -41,20 +49,26 @@ impl Room<'_> {
     }
 
     // How far a thing reaches to the side, up and towards the eye, seen from where `e` looks.
-    fn reach(&self, k: &Known, e: &Eye) -> P3 {
+    fn reach(&self, k: &Known, e: &Eye, cast: &Cast) -> P3 {
         let level = Place::turned([e.tip, 0.0, 0.0]).after(&Place::turned([0.0, e.turn, 0.0]));
         let mut reach = [0.0f32; 3];
+        let deep = cast.deep(k);
         for c in 0..3 {
             let way = level.put(k.place.column(c));
-            let half = k.size[c] / 2.0;
+            let half = [k.size[0], k.size[1], deep][c] / 2.0;
             reach = [0, 1, 2].map(|i| reach[i] + (way[i] * half).abs());
         }
         reach
     }
 
+    fn stand(&self, eye: Eye, on: Option<&Known>, cast: &Cast) -> Stand {
+        let deep = on.map_or(0.0, |k| self.reach(k, &eye, cast)[2]);
+        Stand { eye, deep }
+    }
+
     // How near the eye goes so that a thing fills `much` of the stage.
-    fn fits(&self, k: &Known, e: &Eye, much: f32) -> f32 {
-        let reach = self.reach(k, e);
+    fn fits(&self, k: &Known, e: &Eye, much: f32, cast: &Cast) -> f32 {
+        let reach = self.reach(k, e, cast);
         let room = self.size.map(|v| v * self.unit() / 2.0);
         let [x, y] = [0, 1].map(|i| room[i] / reach[i].max(1e-4));
         (much * x.min(y)).clamp(0.05, 50.0)
@@ -65,11 +79,11 @@ fn centre(k: &Known) -> P3 {
     k.place.column(3)
 }
 
-fn first(said: &Said, l: &Live, room: &Room, cast: &Cast) -> Eye {
+fn first(said: &Said, l: &Live, room: &Room, cast: &Cast) -> Stand {
     let usual = room.usual;
     let on = cast.find(&said.on, 0).filter(|_| !said.on.is_empty());
     let xyz = [&said.x, &said.y, &said.z];
-    Eye {
+    let eye = Eye {
         turn: l.or(&said.turn, usual.turn),
         tip: l.or(&said.tip, usual.tip),
         roll: l.or(&said.roll, usual.roll),
@@ -79,11 +93,12 @@ fn first(said: &Said, l: &Live, room: &Room, cast: &Cast) -> Eye {
             Some(k) => add(centre(k), room.shift(xyz, l)),
             None => room.point(xyz, l),
         },
-    }
+    };
+    room.stand(eye, on, cast)
 }
 
 // Where a view looks from. What it does not say is as it was in the one before.
-fn look(v: &Look, l: &Live, was: &Eye, room: &Room, cast: &Cast) -> Eye {
+fn look(v: &Look, l: &Live, was: &Eye, room: &Room, cast: &Cast) -> Stand {
     let on = cast.find(&v.on, 0).filter(|_| !v.on.is_empty());
     let xyz = [&v.x, &v.y, &v.z];
     let mut e = Eye {
@@ -100,25 +115,30 @@ fn look(v: &Look, l: &Live, was: &Eye, room: &Room, cast: &Cast) -> Eye {
     };
     e.zoom = match (&v.zoom, on) {
         (Some(z), _) => l.num(z),
-        (None, Some(k)) => room.fits(k, &e, l.or(&v.size, FILLS)),
+        (None, Some(k)) => room.fits(k, &e, l.or(&v.size, FILLS), cast),
         (None, None) => was.zoom,
     };
-    e
+    room.stand(e, on, cast)
 }
 
 // On the way from one view to the next.
-fn going(a: &Eye, b: &Eye, q: f32) -> Eye {
+fn going(from: &Stand, to: &Stand, q: f32) -> Stand {
     let m = |a: f32, b: f32| between(a, b, q);
+    let (a, b) = (&from.eye, &to.eye);
     let far = long(sub(b.at, a.at)) * a.zoom.min(b.zoom);
     let back =
         1.0 + BACK * (far - 0.4).clamp(0.0, 1.0) * (q.clamp(0.0, 1.0) * std::f32::consts::PI).sin();
-    Eye {
+    let eye = Eye {
         turn: m(a.turn, b.turn),
         tip: m(a.tip, b.tip),
         roll: m(a.roll, b.roll),
         near: m(a.near, b.near),
         zoom: m(a.zoom.max(1e-3).ln(), b.zoom.max(1e-3).ln()).exp() / back,
         at: mix(a.at, b.at, q),
+    };
+    Stand {
+        eye,
+        deep: m(from.deep, to.deep),
     }
 }
 
@@ -130,12 +150,10 @@ fn drifting(e: &mut Eye, much: f32, t: f32) {
 }
 
 // Where a stage is seen from at this moment.
-pub fn eye(said: Option<&Said>, l: &Live, room: &Room, cast: &Cast) -> Eye {
+pub fn eye(said: Option<&Said>, l: &Live, room: &Room, cast: &Cast) -> Stand {
     let Some(s) = said else {
-        return Eye {
-            at: room.point([&None; 3], l),
-            ..room.usual
-        };
+        let at = room.point([&None; 3], l);
+        return room.stand(Eye { at, ..room.usual }, None, cast);
     };
     let mut e = first(s, l, room, cast);
     for (i, v) in s.views.iter().enumerate() {
@@ -144,28 +162,25 @@ pub fn eye(said: Option<&Said>, l: &Live, room: &Room, cast: &Cast) -> Eye {
             _ => ((l.t - v.at) / v.secs.max(1e-3)).clamp(0.0, 1.0),
         };
         if q > 0.0 {
-            e = going(&e, &look(v, l, &e, room, cast), ease(v.ease, q));
+            e = going(&e, &look(v, l, &e.eye, room, cast), ease(v.ease, q));
         }
     }
     let usual = if s.views.is_empty() { 0.0 } else { DRIFT };
-    drifting(&mut e, l.or(&s.drift, usual), l.t);
+    drifting(&mut e.eye, l.or(&s.drift, usual), l.t);
     e
 }
 
-// What is sharp. None when all of it is.
-pub fn focus(said: Option<&Said>, l: &Live, e: &Eye, room: &Room, cast: &Cast) -> Option<Focus> {
+// What is sharp: what is named, or what is looked at. None when all of it is.
+pub fn focus(said: Option<&Said>, l: &Live, on: &Stand, room: &Room, cast: &Cast) -> Option<Focus> {
     let s = said?;
+    let e = &on.eye;
     let much = l.or(&s.focus, 0.0);
-    let on = cast.find(&s.sharp, 0).filter(|_| !s.sharp.is_empty());
+    let named = cast.find(&s.sharp, 0).filter(|_| !s.sharp.is_empty());
+    let deep = named.map_or(on.deep, |k| room.reach(k, e, cast)[2]);
     let away = Place::turned([e.tip, 0.0, 0.0]).after(&Place::turned([0.0, e.turn, 0.0]));
-    // Of a thing rather its front than its back.
-    let thick = on.map_or(0.0, |k| room.reach(k, e)[2]);
-    let deep = (thick * e.zoom * 0.6).clamp(SHARP[0], SHARP[1]);
-    let front = (thick - deep / e.zoom.max(1e-3)).max(0.0) * 0.6;
-    let far = l.or(&s.far, 0.0) * room.unit() - front;
-    let at = add(
-        on.map_or(e.at, centre),
-        by(away.0[2][..3].try_into().ok()?, -far),
-    );
+    let far = l.or(&s.far, 0.0) * room.unit();
+    let way = away.0[2][..3].try_into().ok()?;
+    let at = add(named.map_or(e.at, centre), by(way, -far));
+    let deep = (deep * e.zoom).clamp(SHARP[0], SHARP[1]);
     (much > 0.0 && dot(at, at).is_finite()).then_some(Focus { at, deep, much })
 }

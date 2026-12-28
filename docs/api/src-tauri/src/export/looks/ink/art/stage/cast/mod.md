@@ -47,10 +47,10 @@ The lowest point of all things.
 ## Cast::find
 
 ```rust
-pub fn find(&self, id: &str, i: usize) -> Option<&Known>
+pub fn find(&self, name: &str, i: usize) -> Option<&Known>
 ```
 
-The part with an id, and which of its copies.
+The part with a name. When that does not say which of its copies, it is the one asked for, or else the first.
 
 ## Cast::stage
 

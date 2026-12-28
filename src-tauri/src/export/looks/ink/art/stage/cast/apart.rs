@@ -1,7 +1,7 @@
 use super::super::super::live::Live;
-use super::Cast;
+use super::{Cast, Known};
 use crate::edit::art::part::stage::{Apart, Axis};
-use crate::export::looks::solid::place::{by, dot, unit, P3};
+use crate::export::looks::solid::place::{by, dot, long, unit, P3};
 use crate::export::looks::solid::Place;
 use std::ops::Range;
 
@@ -62,12 +62,25 @@ impl Cast {
         out
     }
 
+    // How deep a part is. A group is as deep as what is in it.
+    pub fn deep(&self, k: &Known) -> f32 {
+        if k.size[2] > 0.0 || k.things.is_empty() {
+            return k.size[2];
+        }
+        let way = k.place.column(2);
+        let ahead = unit(way);
+        let [back, front] = self.reach(&k.things, &[ahead; 3])[0];
+        let mid = dot(k.place.column(3), ahead);
+        2.0 * (front - mid).max(mid - back) / long(way).max(1e-9)
+    }
+
     // Moves the parts of something away from each other. `on` is where that stands, `parts` the things of each.
-    pub fn split(&mut self, a: &Apart, l: &Live, on: &Place, parts: &[Range<usize>]) {
+    // Gives how much larger all of it gets, in the units there.
+    pub fn split(&mut self, a: &Apart, l: &Live, on: &Place, parts: &[Range<usize>]) -> [f32; 3] {
         let much = l.or(&a.much, 1.0);
         let parts: Vec<&Range<usize>> = parts.iter().filter(|r| !r.is_empty()).collect();
         if much <= 0.0 || parts.len() < 2 {
-            return;
+            return [0.0; 3];
         }
         let axis = match a.axis {
             Axis::X => 0,
@@ -82,13 +95,27 @@ impl Cast {
             Some(g) => l.num(g) * k,
             None => rooms.iter().map(wide).fold(0.0, f32::max) * GAP,
         };
-        for (r, up) in parts.iter().zip(lifted(&rooms, gap)) {
+        let ups = lifted(&rooms, gap);
+        let long = |much: f32| {
+            let ends = rooms
+                .iter()
+                .zip(&ups)
+                .map(|(r, up)| r[0].map(|v| v + up * much));
+            let [lo, hi] = ends.fold([f32::MAX, f32::MIN], |a, b| {
+                [a[0].min(b[0]), a[1].max(b[1])]
+            });
+            hi - lo
+        };
+        let mut more = [0.0; 3];
+        more[axis] = (long(much) - long(0.0)) / k;
+        for (r, up) in parts.iter().zip(ups) {
             let up = Place::at(by(ways[0], up * much));
             for t in &mut self.things[(*r).clone()] {
                 t.place = up.after(&t.place);
             }
             self.moved(r, &up);
         }
+        more
     }
 }
 

@@ -1,5 +1,6 @@
 use super::Sheet;
 use crate::edit::art::part::kinds::Kind;
+use crate::edit::art::part::stage::copy;
 use crate::edit::art::part::Part;
 use crate::shelf::{asset, drawing};
 
@@ -20,7 +21,8 @@ pub fn paper(p: &Part, deep: u8) -> Option<String> {
     }
 }
 
-fn holds(p: &Part, id: &str) -> bool {
+fn holds(p: &Part, name: &str) -> bool {
+    let id = copy(name).0;
     p.parts.iter().any(|q| q.id == id || holds(q, id))
 }
 
@@ -36,7 +38,9 @@ pub fn space(sheet: &Sheet, p: &Part) -> Result<(), String> {
         return Err(at("stream", why.into()));
     }
     if let Some(pin) = &s.pin {
-        sheet.colour(&pin.line).map_err(|e| at("pin.line", e))?;
+        for (key, tone) in [("pin.line", &pin.line), ("pin.plate", &pin.plate)] {
+            sheet.colour(tone).map_err(|e| at(key, e))?;
+        }
         let all = sheet.art.all();
         let mut stages = all
             .iter()

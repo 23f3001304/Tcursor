@@ -11,10 +11,11 @@ use crate::export::looks::ink::pen::Pen;
 use crate::export::looks::solid::{self, Eye, Scene};
 use crate::shelf::{self, Image};
 use cast::Cast;
-use seen::around::{free, pixels, Around};
+use seen::around::{pixels, Around};
 use seen::eye::Room;
 use seen::{name, scene};
 
+pub use seen::around::free;
 pub use seen::pin::Held;
 
 // How far things and their shadows may reach out of the box of a stage, in parts of its shorter side, and out of

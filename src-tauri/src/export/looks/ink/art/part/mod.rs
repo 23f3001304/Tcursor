@@ -15,7 +15,7 @@ use crate::export::looks::ink::pen::turn::after;
 use crate::export::looks::ink::pen::Pen;
 use due::{copies, due, lined, queue, Over};
 use moved::{leaned, pen_size, Moved};
-use pinned::pinned;
+use pinned::{pinned, plate};
 use std::cell::RefCell;
 use std::collections::HashMap;
 
@@ -138,6 +138,7 @@ impl<'a> Sheet<'a> {
             Kind::Words => {
                 let usual = Fill::One("ink".into());
                 let fill = p.fill.as_ref().unwrap_or(&usual);
+                plate(pen, p, l);
                 if let Some(c) = paint(l, fill, at) {
                     words::part(pen, p, l, c, p.shade);
                 }

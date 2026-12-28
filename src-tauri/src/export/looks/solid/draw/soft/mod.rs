@@ -42,6 +42,22 @@ impl Lens {
     }
 }
 
+// A surface goes on from one slice to the next when both show it this close to where they meet.
+const MEETS: f32 = 0.03;
+
+// How surely what two slices show in a pixel is one surface.
+fn one([a, b]: [f32; 2], border: f32) -> f32 {
+    let far = (a - border).abs().max((b - border).abs());
+    (2.0 - far / MEETS).clamp(0.0, 1.0)
+}
+
+// How much is still seen of what lies below, by the opacity of both. Of one surface each slice fills its own part of
+// a pixel and hides nothing of the other.
+fn left(above: f32, below: f32, on: f32) -> f32 {
+    let hidden = 1.0 - above;
+    hidden + ((hidden / below.max(1e-3)).min(1.0) - hidden) * on
+}
+
 // Squares are close enough to how light adds up, and quickly undone.
 fn light(p: &[u8]) -> [f32; 4] {
     let a = p[3] as f32 / 255.0;
@@ -83,7 +99,14 @@ fn small(l: &Layer, lens: &Lens, [w, h]: [usize; 2]) -> Level {
 }
 
 // Lays a layer over the picture, soft where it is out of focus.
-fn over(out: &mut [u8], l: &Layer, lens: &Lens, size: [usize; 2], back: bool) {
+fn over(
+    out: &mut [u8],
+    l: &Layer,
+    lens: &Lens,
+    size: [usize; 2],
+    back: bool,
+    on: impl Fn(usize) -> f32 + Sync,
+) {
     let w = size[0];
     let wide = gathered(small(l, lens, size), back);
     out.par_chunks_mut(w * 4).enumerate().for_each(|(y, row)| {
@@ -103,8 +126,9 @@ fn over(out: &mut [u8], l: &Layer, lens: &Lens, size: [usize; 2], back: bool) {
             let c = shown(c);
             let c: [f32; 4] = std::array::from_fn(|n| own[n] as f32 / 255.0 * (1.0 - k) + c[n] * k);
             let g = grain(x, y);
+            let rest = left(c[3], p[3] as f32 / 255.0, on(i));
             for (n, v) in p.iter_mut().enumerate() {
-                *v = (c[n] * 255.0 + *v as f32 * (1.0 - c[3]) + g).min(255.0) as u8;
+                *v = (c[n] * 255.0 + *v as f32 * rest + g).min(255.0) as u8;
             }
         }
     });
@@ -120,18 +144,21 @@ pub fn picture(set: &Set, lists: &[Vec<Id>], f: &Focus) -> Layer {
     let mid = layer(set, lists, Slice { from, to });
     let near = layer(set, lists, Slice { from: to, ..whole });
     let mut out = vec![0; far.pixels.len()];
-    over(&mut out, &far, &lens, set.size, true);
+    over(&mut out, &far, &lens, set.size, true, |_| 0.0);
     out.par_chunks_mut(4)
         .zip(mid.pixels.par_chunks(4))
-        .filter(|(_, m)| m[3] > 0)
-        .for_each(|(o, m)| {
-            let left = 255 - m[3] as u32;
+        .enumerate()
+        .filter(|(_, (_, m))| m[3] > 0)
+        .for_each(|(i, (o, m))| {
+            let on = one([far.deep[i], mid.deep[i]], from);
+            let rest = left(m[3] as f32 / 255.0, o[3] as f32 / 255.0, on);
             for (o, m) in o.iter_mut().zip(m) {
-                *o = (*m as u32 + (*o as u32 * left + 127) / 255).min(255) as u8;
+                *o = (*m as f32 + *o as f32 * rest + 0.5).min(255.0) as u8;
             }
         });
     if near.pixels.par_chunks(4).any(|p| p[3] > 0) {
-        over(&mut out, &near, &lens, set.size, false);
+        let on = |i: usize| one([mid.deep[i], near.deep[i]], to);
+        over(&mut out, &near, &lens, set.size, false, on);
     }
     let shines = [far.shine, mid.shine, near.shine].into_iter().flatten();
     Layer {

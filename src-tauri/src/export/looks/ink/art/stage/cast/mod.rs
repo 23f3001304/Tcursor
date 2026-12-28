@@ -11,6 +11,7 @@ use super::super::places::{frame, Frame, Places};
 use super::body::hollow;
 use super::seen::name::{key, Sum};
 use crate::edit::art::part::kinds::Kind;
+use crate::edit::art::part::stage::copy;
 use crate::edit::art::part::Part;
 use crate::export::looks::solid::place::P3;
 use crate::export::looks::solid::{Mesh, Place, Thing};
@@ -56,10 +57,13 @@ impl Cast {
         low.reduce(f32::min).filter(|v| v.is_finite())
     }
 
-    // The part with a name, and which of its copies.
-    pub fn find(&self, id: &str, i: usize) -> Option<&Known> {
-        let at = |i| self.known.get(&key(id, i));
-        at(i).or_else(|| at(0))
+    // The part with a name. When that does not say which of its copies, it is number `i`, or else the first one.
+    pub fn find(&self, name: &str, i: usize) -> Option<&Known> {
+        let at = |id, i| self.known.get(&key(id, i));
+        match copy(name) {
+            (id, Some(nth)) => at(id, nth),
+            _ => at(name, i).or_else(|| at(name, 0)),
+        }
     }
 
     // All the parts of a stage. `root` takes the units of the stage to the scene, `at` is its box.
@@ -188,10 +192,10 @@ impl Cast {
             self.blade = Blade::of(c, l, &middle, self.blade.take());
         }
         let alpha = if whole { 1.0 } else { alpha * seen };
-        let deep = self.fill(places, p, &own, [&inside, &middle], at, alpha);
+        let size = self.fill(places, p, &own, [&inside, &middle], at, alpha);
         let known = Known {
             place: middle,
-            size: [at[2], at[3], deep],
+            size,
             things: was.2..self.things.len(),
         };
         if l.deep == 0 {
@@ -201,7 +205,7 @@ impl Cast {
         seen
     }
 
-    // The things of a part, and how deep it is.
+    // The things of a part, and how wide, high and deep it is.
     fn fill<'a>(
         &mut self,
         places: &Places<'a>,
@@ -210,18 +214,21 @@ impl Cast {
         [inside, middle]: [&Place; 2],
         at: Frame,
         alpha: f32,
-    ) -> f32 {
+    ) -> P3 {
         let (l, t) = (&own.live, own.live.t - own.inner.since);
+        let [_, _, w, h] = at;
         if !matches!(p.kind, Kind::Group | Kind::Stage) {
-            return self.bodies(places, p, own, middle, at, alpha, t);
+            let deep = self.bodies(places, p, own, middle, at, alpha, t);
+            return [w, h, deep];
         }
         let corner = [l.or(&p.x, 0.0), -l.or(&p.y, 0.0), 0.0];
         let on = inside.after(&Place::at(corner));
         let parts = self.all(places, &p.parts, l, own.inner, &on, alpha);
-        if let Some(a) = &p.solid.apart {
-            self.split(a, l, middle, &parts);
-        }
-        0.0
+        let Some(a) = &p.solid.apart else {
+            return [w, h, 0.0];
+        };
+        let more = self.split(a, l, middle, &parts);
+        [w + more[0], h + more[1], more[2]]
     }
 
     // What some things stand for has moved with them.

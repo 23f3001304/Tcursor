@@ -18,7 +18,7 @@ fn room(more: Value, flat: Value) -> Result<Art, String> {
 #[test]
 fn what_a_room_can_do_is_kept_as_it_was_written() {
     let eye = json!({"focus": 0.5, "sharp": "a", "far": 20, "drift": 0.4, "views": [
-        {"at": 3, "on": "way", "size": 0.4}, {"at": 0, "on": "a", "turn": -20, "secs": 2}
+        {"at": 3, "on": "way:2", "size": 0.4}, {"at": 0, "on": "a", "turn": -20, "secs": 2}
     ]});
     let tag = json!({"id": "tag", "kind": "words", "text": "A", "pin": {"to": "a", "y": -20, "line": "ink"}});
     let art = room(
@@ -31,6 +31,14 @@ fn what_a_room_can_do_is_kept_as_it_was_written() {
     assert!(text.contains("[[0.0,0.0,40.0],[100.0,0.0],"), "{text}");
     let views = &art.parts[0].solid.eye.as_ref().unwrap().views;
     assert_eq!([views[0].at, views[1].at], [0.0, 3.0], "in their order");
+}
+
+#[test]
+fn a_copy_is_said_by_its_number() {
+    use crate::edit::art::part::stage::copy;
+    assert_eq!(copy("bar:3"), ("bar", Some(2)));
+    assert_eq!(copy("bar"), ("bar", None));
+    assert_eq!(copy("a:b"), ("a:b", None));
 }
 
 #[test]

@@ -15,10 +15,21 @@ pub struct Room<'a> {
 
 What the eye has to know of its stage: how its units lie in the scene, the point it looks at by default, how much of it can be seen, and the usual eye.
 
+## Stand
+
+```rust
+pub struct Stand {
+    pub eye: Eye,
+    deep: f32,
+}
+```
+
+Where the eye is, and how far what it looks at reaches towards it and away from it.
+
 ## eye
 
 ```rust
-pub fn eye(said: Option<&Said>, l: &Live, room: &Room, cast: &Cast) -> Eye
+pub fn eye(said: Option<&Said>, l: &Live, room: &Room, cast: &Cast) -> Stand
 ```
 
 The eye at this moment. It starts as the part says, goes from view to view, and drifts. A view on a part follows it wherever it moves, and comes so near that the part fills its `size`. On a long way the eye steps back a little.
@@ -26,7 +37,7 @@ The eye at this moment. It starts as the part says, goes from view to view, and 
 ## focus
 
 ```rust
-pub fn focus(said: Option<&Said>, l: &Live, e: &Eye, room: &Room, cast: &Cast) -> Option<Focus>
+pub fn focus(said: Option<&Said>, l: &Live, on: &Stand, room: &Room, cast: &Cast) -> Option<Focus>
 ```
 
-What is sharp, when `focus` is above 0: a zone as deep as the thing, but at most 0.12 of the picture, and rather its front than its back.
+What is sharp, when `focus` is above 0: the part `sharp`, or what is looked at, as a whole, and what lies as far away as it.

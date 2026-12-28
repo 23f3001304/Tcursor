@@ -79,11 +79,11 @@ pub fn scene(
             ..*l
         };
         let later = fill(&to);
-        then = Some(eye(s.eye.as_ref(), &to, room, &later)).filter(|e| *e != own);
+        then = Some(eye(s.eye.as_ref(), &to, room, &later).eye).filter(|e| *e != own.eye);
         led(&mut cast, later);
     }
     let scene = Scene {
-        eye: own,
+        eye: own.eye,
         then,
         focus: focus(s.eye.as_ref(), l, &own, room, &cast),
         lamp: lamp(s, l),

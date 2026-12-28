@@ -91,10 +91,11 @@ pub struct Pin {
     pub z: Option<Num>,
     pub line: String,
     pub thick: Option<Num>,
+    pub plate: String,
 }
 ```
 
-The spot that a flat part holds on to: the middle of what has the id `to`, or `x`, `y`, `z` units from it. The part's own `x` and `y` count from there. A line of the colour `line` (`ink` by default), `thick` units wide (2.5), goes to the spot.
+The spot that a flat part holds on to: the middle of what has the id `to`, or `x`, `y`, `z` units from it. The part's own `x` and `y` count from there. A line of the colour `line` (`ink` by default), `thick` units wide (2.5), goes to the spot. With `plate` words lie on a ground of that colour which is as large as they are.
 
 ## Pin::numbers
 

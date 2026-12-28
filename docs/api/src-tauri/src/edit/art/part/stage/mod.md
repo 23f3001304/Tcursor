@@ -4,6 +4,14 @@ What only counts for a `stage`, the room with solid things in it, and for the so
 
 Places are in the units of the stage: x to the right and y down as on the sheet, z towards the viewer. Angles are in degrees.
 
+## copy
+
+```rust
+pub fn copy(name: &str) -> (&str, Option<usize>)
+```
+
+`bar:3` is the third copy of the part `bar`, and gives 2. Without a number at its end the name is an id as it stands.
+
 ## Stuff
 
 ```rust

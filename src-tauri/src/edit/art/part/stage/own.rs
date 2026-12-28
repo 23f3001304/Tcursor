@@ -102,7 +102,8 @@ impl Apart {
 }
 
 // The spot that a flat part holds on to: the middle of what has the id `to`, or x, y, z units from it. The part's
-// own place counts from there. A `line` of that colour goes to the spot, `thick` units wide.
+// own place counts from there. A `line` of that colour goes to the spot, `thick` units wide. Words can lie on a
+// `plate` of a colour, which is as large as they are.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(default)]
 pub struct Pin {
@@ -118,6 +119,8 @@ pub struct Pin {
     pub line: String,
     #[serde(skip_serializing_if = "none")]
     pub thick: Option<Num>,
+    #[serde(skip_serializing_if = "usual")]
+    pub plate: String,
 }
 
 impl Pin {

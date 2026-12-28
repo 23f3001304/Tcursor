@@ -6,7 +6,7 @@ Builds the one `ShellProps` object the editor shell takes (declared in `shell/sh
 
 ```ts
 export interface ShellView { sel, picks, timeMsRef, muted, volume, setVolume, quality, setQuality,
-  aimMode, aimPoint, setAimOn, moveMode, camDraftRef, onDuration, openAi }
+  aimMode, aimPoint, setAimOn, moveMode, camDraftRef, onDuration, openAi, openMaking }
 ```
 
 The part of `ShellProps` that is `Editor`'s own view state and not a hook's return. It is a type so the component cannot drift from what the shell needs.

@@ -1,5 +1,6 @@
 pub mod dropped;
 mod files;
+mod made;
 mod own;
 mod solid;
 
@@ -7,6 +8,7 @@ use super::brought::{copy, used};
 use super::{Asset, Kind, ABOUT, DRAWING};
 use crate::edit::art::{svg, Art};
 use files::{moving, still};
+pub use made::{made, New};
 pub use own::{list, remove, rename};
 use solid::{solid, Whole};
 use std::path::{Path, PathBuf};

@@ -16,3 +16,17 @@ Signs of the graphics - src-tauri/src/edit/art/ready/icons
   Licensed under the MIT License, see src-tauri/src/edit/art/ready/icons/LICENSE-Tabler.txt.
   Source: https://github.com/tabler/tabler-icons
   The outlines are packed into one list with tools/graphics/icons.mjs; they are unchanged.
+
+Making pictures and 3D models - fetched by the user from the settings, not part of TCursor
+  These programs and weights are fetched unchanged from where their authors publish them. The addresses are
+  in src-tauri/src/make/fetch/list.rs.
+  stable-diffusion.cpp, MIT License. Source: https://github.com/leejet/stable-diffusion.cpp
+  vision.cpp, MIT License. Source: https://github.com/Acly/vision.cpp
+  trellis.cpp, MIT License. Source: https://github.com/pwilkin/trellis.cpp
+  FLUX.2 klein 4B and its VAE by Black Forest Labs, Apache License 2.0.
+  Source: https://huggingface.co/black-forest-labs/FLUX.2-klein-4B
+  Qwen3 4B by the Qwen team, Apache License 2.0. Source: https://huggingface.co/Qwen/Qwen3-4B
+  BiRefNet, MIT License. Source: https://github.com/ZhengPeng7/BiRefNet
+  TRELLIS.2 by Microsoft, MIT License. Source: https://github.com/microsoft/TRELLIS.2
+  DINOv3 by Meta, a part of the weights for 3D models, DINOv3 License. It does not allow military use, among
+  others. Source: https://ai.meta.com/resources/models-and-libraries/dinov3-license/

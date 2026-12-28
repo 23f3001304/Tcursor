@@ -21,7 +21,7 @@ pub const LIST_ASSETS: Tool = Tool {
     run: assets,
 };
 
-fn said(a: &Asset) -> String {
+pub(super) fn said(a: &Asset) -> String {
     let [w, h] = a.size.map(|v| v.round());
     let more = match a.kind {
         shelf::Kind::Picture => "picture".to_string(),
@@ -50,11 +50,15 @@ fn said(a: &Asset) -> String {
             format!("{what} with the parts {}{rest}{moves}", names.join(", "))
         }
     };
-    format!("{}: \"{}\", {w} x {h}, {more}", a.id, a.name)
+    let made = a.made.as_ref().map_or(String::new(), |m| {
+        let seed = m.ask.seed.map_or(String::new(), |s| format!(", seed {s}"));
+        format!(", made from \"{}\"{seed}", m.ask.say)
+    });
+    format!("{}: \"{}\", {w} x {h}, {more}{made}", a.id, a.name)
 }
 
 // Small enough to be sent, on a plain ground.
-fn seen(of: &Image) -> Option<Vec<u8>> {
+pub(super) fn seen(of: &Image) -> Option<Vec<u8>> {
     let [w, h] = of.size;
     let k = (SIDE as f32 / w.max(h).max(1) as f32).min(1.0);
     let [tw, th] = [w, h].map(|v| ((v as f32 * k) as usize).max(1));

@@ -2,7 +2,8 @@ use super::ABOUT;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-const MOST: usize = 24;
+// Tests run side by side and open many more, and none may push another one's shelf out of sight.
+const MOST: usize = if cfg!(test) { 10_000 } else { 24 };
 
 static OPEN: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { AiWay } from "../../../../shared/ipc/director";
 import { Picker, Segmented, SwitchRow } from "../../../controls/Controls";
-import { chooseAi, useAiStatus } from "../../../director/way/aiWay";
+import { chooseAi, setAiKey, useAiStatus } from "../../../director/way/aiWay";
 import { CopyText } from "../../../director/way/CopyText";
 import { KeyField } from "./KeyField";
 
@@ -53,7 +53,7 @@ export function AiSettings({ first }: { first?: boolean }) {
           Make a key at console.anthropic.com and paste it here. Anthropic charges your account for each edit
           you ask for.
         </p>
-        <KeyField stored={key} />
+        <KeyField stored={key} label="Key from your Anthropic account" keep={setAiKey} />
         {pickModel}
         {allow}
       </>

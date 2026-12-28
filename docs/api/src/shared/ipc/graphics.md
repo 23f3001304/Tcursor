@@ -37,10 +37,10 @@ Icons that fit these words, the best first.
 ## Asset
 
 ```ts
-export interface Asset { id; name; kind; size; frames; fps; parts; moves; from; added_ms; thumb }
+export interface Asset { id; name; kind; size; frames; fps; parts; moves; from; added_ms; made; thumb }
 ```
 
-Something the user keeps for graphics.
+Something the user keeps for graphics. `made` says from which words TCursor made it.
 
 ## assetList
 

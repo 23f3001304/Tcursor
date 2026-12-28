@@ -1,4 +1,5 @@
 import type { EditDoc } from "../../../shared/edit";
+import type { SettingsAt } from "../../hooks/input/useEditorModals";
 import { ShortcutsOverlay } from "./ShortcutsOverlay";
 import { EditorSettingsDialog } from "../settings/EditorSettingsDialog";
 
@@ -14,7 +15,7 @@ export function EditorDialogs({
   settings: EditDoc["settings"];
   showShortcuts: boolean;
   onCloseShortcuts: () => void;
-  settingsAt: "" | "all" | "ai";
+  settingsAt: SettingsAt;
   onCloseSettings: () => void;
   onSaveSettings: (s: EditDoc["settings"]) => void;
   onApplyMotion: () => void;

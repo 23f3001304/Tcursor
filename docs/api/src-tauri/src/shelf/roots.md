@@ -4,7 +4,7 @@ Which folders are searched for assets: the `assets` folder of the projects that 
 
 ## MOST
 
-The most projects that are remembered.
+The most projects that are remembered, 24. Tests may open any number, since they run side by side.
 
 ## OPEN
 

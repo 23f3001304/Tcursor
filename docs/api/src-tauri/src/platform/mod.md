@@ -66,3 +66,13 @@ pub fn own_stdio() -> io::Result<(File, File)>
 ```
 
 The two pipes this program was started with, taken away from everything else that runs in it. Used by the MCP server only (`platform/windows/stdio.md`).
+
+## free_bytes
+
+```rust
+pub fn free_bytes(folder: &std::path::Path) -> Option<u64>
+```
+
+How many bytes still fit where a folder is. `None` where nobody can tell.
+
+`Tie`, which ends another program together with this one, is handed on from `windows/tie.md`.

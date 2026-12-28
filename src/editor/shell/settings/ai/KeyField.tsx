@@ -1,15 +1,22 @@
 import { useState } from "react";
 import { Btn } from "../../../controls/Controls";
-import { setAiKey } from "../../../director/way/aiWay";
 
 // The key goes from this field to Windows and never comes back here.
-export function KeyField({ stored }: { stored: boolean }) {
+export function KeyField({
+  stored,
+  label,
+  keep,
+}: {
+  stored: boolean;
+  label: string;
+  keep: (key: string) => Promise<unknown>;
+}) {
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const save = async (key: string) => {
     setError("");
     try {
-      await setAiKey(key);
+      await keep(key);
       setText("");
     } catch (e) {
       setError(String(e));
@@ -35,7 +42,7 @@ export function KeyField({ stored }: { stored: boolean }) {
           <input
             className="e-input"
             type="password"
-            aria-label="Key from your Anthropic account"
+            aria-label={label}
             placeholder="Paste your key"
             autoComplete="off"
             spellCheck={false}

@@ -9,6 +9,7 @@ pub mod edit;
 pub mod encode;
 pub mod events;
 pub mod export;
+pub mod make;
 pub mod platform;
 pub mod ports;
 pub mod process;
@@ -80,6 +81,14 @@ pub fn run() {
             shelf::commands::asset_keep,
             shelf::commands::asset_rename,
             shelf::commands::asset_remove,
+            make::commands::make_status,
+            make::commands::make_choose,
+            make::commands::make_set_key,
+            make::commands::make_fetch,
+            make::commands::make_fetch_stop,
+            make::commands::make_remove,
+            make::commands::make_start,
+            make::commands::make_stop,
             edit::made::commands::made_try,
             ai::commands::ai_propose,
             ai::commands::list_ollama_models,

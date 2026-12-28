@@ -62,7 +62,7 @@ One line of what is being done, with the recording it belongs to.
 pub async fn director_run(app: AppHandle, folder: String, ask: AiAsk) -> Result<Plan, AiError>
 ```
 
-Runs a request and sends the event `director-now` for each line on the way.
+Runs a request and sends the event `director-now` for each line on the way. While a picture is made the line carries how far it is, as in "Painting, 42 %". A stop ends that too.
 
 ## director_keep
 

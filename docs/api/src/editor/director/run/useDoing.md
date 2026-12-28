@@ -6,10 +6,18 @@ What a running director is doing.
 
 How many lines are kept.
 
+## what
+
+```ts
+const what = (line = "")
+```
+
+A line without how far it is, so that "Painting, 40 %" and "Painting, 45 %" are the same thing.
+
 ## useDoing
 
 ```ts
 export function useDoing(folder: string): { doing; running; during }
 ```
 
-`during(work)` listens while `work` runs; `doing` holds the last lines. A line that comes twice in a row is shown once. Closing the editor ends a run: nobody would see the answer, and it would go on costing the user money.
+`during(work)` listens while `work` runs; `doing` holds the last lines. A line that comes again, or only with another percentage, takes the place of the one before. Closing the editor ends a run: nobody would see the answer, and it would go on costing the user money.

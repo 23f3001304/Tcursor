@@ -44,7 +44,7 @@ Key items: `commands::ai_propose` (the propose pass - returns reviewable proposa
 
 Everything speech (M5 captions): the table of Whisper GGML models the app knows about, a resumable and sha256-checked download of one into `<config dir>/TCursor/models/whisper/`, and the IPC the Captions panel drives it with. Nothing outside this module knows what a model file is or where it lives. Transcription itself lands here in later tasks of the milestone.
 
-Key items: `models::MODELS` / `find` / `model_path` / `is_installed` / `resolve_model` (which model a `CaptionStyle` actually means, or a message saying why not), `download::download_model` / `resume_from` / `verify_or_remove`, `sha256::sha256_file` (hand-rolled, no crate), `commands::whisper_models` / `download_whisper_model` / `transcribe_project`, and the transcription pass itself - `audio::{pick_source, decode_16k_mono, source_shift_ms, shift_words}`, `words::words_from_tokens`, `group::group_words`, `whisper::transcribe`.
+Key items: `models::MODELS` / `find` / `model_path` / `is_installed` / `resolve_model` (which model a `CaptionStyle` actually means, or a message saying why not), `download::download_model`, `commands::whisper_models` / `download_whisper_model` / `transcribe_project`, and the transcription pass itself - `audio::{pick_source, decode_16k_mono, source_shift_ms, shift_words}`, `words::words_from_tokens`, `group::group_words`, `whisper::transcribe`.
 
 ## domain
 
@@ -81,6 +81,12 @@ Key items: `frame_sink::FrameSink` (trait + `FakeFrameSink`), `ffmpeg_encoder::F
 Audio capture and WAV output: microphone (cpal) and system loopback (WASAPI), each timestamped for A/V sync.
 
 Key items: `audio_source::AudioSource`, `cpal_mic::CpalMic` (`open`, `default_input`), `system_audio::SystemAudio::loopback`, `wav_writer::WavWriter`.
+
+## make
+
+Pictures and 3D models that TCursor makes itself, on this computer or with the user's own key at a service. Nothing is fetched and nothing is sent before the user has set it up.
+
+Key items: `Ask` (what is wanted, as plain data), `job::make`, `engine::pick`, `fetch::list::{PICTURES, MODELS}`, `commands`.
 
 ## session
 

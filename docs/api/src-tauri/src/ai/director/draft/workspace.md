@@ -9,10 +9,10 @@ The most pictures of one run, 24. Every picture is sent again with each question
 ## Workspace
 
 ```rust
-pub struct Workspace { pub take; pub has_webcam; pub draft; pub steps; pub done; pub eyes; pub pictures }
+pub struct Workspace { pub take; pub has_webcam; pub draft; pub steps; pub done; pub eyes; pub pictures; pub making }
 ```
 
-The facts about the recording, the draft, the steps so far, the closing words once the AI is ready (`done`), the eyes, and what they found on the screen so far (`sight.md`, `stirs.md`). Nothing here writes the project.
+The facts about the recording, the draft, the steps so far, the closing words once the AI is ready (`done`), the eyes, and what they found on the screen so far (`sight.md`, `stirs.md`). `making` is what the tools that make pictures need. Nothing here writes the project.
 
 ## open
 
@@ -20,7 +20,7 @@ The facts about the recording, the draft, the steps so far, the closing words on
 pub fn open(paths: &ProjectPaths) -> Result<Workspace, AiError>
 ```
 
-Loads the recording and starts the draft as a copy of the user's edit.
+Loads the recording, starts the draft as a copy of the user's edit, and lets the run make pictures as the user has set it up.
 
 ## with
 

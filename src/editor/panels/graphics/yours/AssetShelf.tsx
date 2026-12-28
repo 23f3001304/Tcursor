@@ -4,7 +4,10 @@ import type { Asset } from "../../../../shared/ipc/graphics";
 import { Btn } from "../../../controls/Controls";
 import { ConfirmDialog } from "../../../controls/surfaces/ConfirmDialog";
 import { removeAsset, renameAsset } from "../../../hooks/assets/assets";
+import { makeAsset, makeLike } from "../../../hooks/make/making";
+import { canMake, useMakeStatus } from "../../../hooks/make/setup";
 import { below, useMenu } from "../../../menu/MenuHost";
+import type { MenuItem } from "../../../menu/types";
 import type { Carry } from "../../../timeline/add/useCarry";
 import { assetThing } from "../../../timeline/model/graphicThings";
 import type { Thing } from "../../../timeline/model/things";
@@ -13,6 +16,7 @@ import { ThingArt } from "../../effects/gallery/ThingArt";
 import { LookName } from "../../layout/LookName";
 import { nameError } from "../../layout/named";
 import { aboutAsset } from "./aboutAsset";
+import { MakeBox } from "./make/MakeBox";
 import type { AddFiles } from "./useAddFiles";
 
 const NOT_RENAMED = "The name could not be changed.";
@@ -25,6 +29,7 @@ export function AssetShelf({
   pics,
   carry,
   onAdd,
+  openMaking,
 }: {
   all: readonly Asset[];
   files: AddFiles;
@@ -33,29 +38,40 @@ export function AssetShelf({
   pics: Stills;
   carry: Carry;
   onAdd: (t: Thing) => void;
+  openMaking: () => void;
 }) {
   const menu = useMenu();
+  const setup = useMakeStatus();
   const { busy, error, choose, fail } = files;
   const [naming, setNaming] = useState<string | null>(null);
   const [leaving, setLeaving] = useState<Asset | null>(null);
   const tried = (work: Promise<unknown>, failed: string) =>
     work.catch((e) => fail(typeof e === "string" ? e : failed));
+  const make = (a: Asset): MenuItem[] => {
+    const ask = a.made?.ask;
+    return [
+      ...(ask ? [{ label: "Make another", run: () => void makeAsset({ ...ask, seed: undefined }) }] : []),
+      { label: "Make one like it", run: () => makeLike(a) },
+    ];
+  };
   const more = (el: Element, a: Asset) =>
     menu.open(below(el), {
       title: a.name,
       hint: "",
       items: [
+        ...(canMake(setup) ? make(a) : []),
         { label: "Rename", run: () => setNaming(a.id) },
         { label: "Remove", bad: true, run: () => setLeaving(a) },
       ],
     });
   const row = (a: Asset) => {
     const t = assetThing(a);
+    const from = a.made ? `. Made from "${a.made.ask.say}" with ${a.made.by}` : "";
     return (
       <div className="e-saved e-saved-pic e-asset" key={a.id}>
         <button
           type="button"
-          title={`Add ${a.name} at the playhead`}
+          title={`Add ${a.name} at the playhead${from}`}
           onClick={(e) => e.detail < 2 && onAdd(t)}
           {...carry.bind(t)}
         >
@@ -90,6 +106,7 @@ export function AssetShelf({
           {error}
         </p>
       )}
+      <MakeBox openSettings={openMaking} />
       {all.map((a) =>
         naming === a.id ? (
           <LookName

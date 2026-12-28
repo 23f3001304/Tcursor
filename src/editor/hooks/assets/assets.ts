@@ -24,22 +24,23 @@ export async function loadAssets(): Promise<void> {
   if (got) put(got);
 }
 
-const first = (a: Asset): Asset => {
+// Puts one on top of the list, also one that is on it already.
+export const putAsset = (a: Asset): Asset => {
   put([a, ...all.filter((o) => o.id !== a.id)]);
   return a;
 };
 
-export const addAsset = async (path: string): Promise<Asset> => first(await ipc.assetAdd(path));
+export const addAsset = async (path: string): Promise<Asset> => putAsset(await ipc.assetAdd(path));
 
 // Gives back why something was left out, if anything was.
 export async function dropAssets(files: readonly File[]): Promise<string | null> {
   const { assets, missed } = await ipc.assetDrop(files);
-  assets.forEach(first);
+  assets.forEach(putAsset);
   return missed;
 }
 
 export const keepGraphic = async (art: Art, name: string): Promise<Asset> =>
-  first(await ipc.assetKeep(art, name));
+  putAsset(await ipc.assetKeep(art, name));
 
 export async function renameAsset(id: string, name: string): Promise<void> {
   const a = await ipc.assetRename(id, name);

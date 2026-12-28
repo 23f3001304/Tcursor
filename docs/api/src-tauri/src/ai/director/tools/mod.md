@@ -1,6 +1,6 @@
 # src-tauri/src/ai/director/tools/mod.rs
 
-The twelve tools, defined once: name, description, schema and function. The Claude driver and the MCP server both read `TOOLS`, so they cannot drift apart.
+The fourteen tools, defined once: name, description, schema and function. The Claude driver and the MCP server both read `TOOLS`, so they cannot drift apart.
 
 ## assets
 
@@ -25,6 +25,10 @@ The twelve tools, defined once: name, description, schema and function. The Clau
 ## looks
 
 `list_looks`. See `looks.md`.
+
+## making
+
+`make_picture` and `make_model`. See `making.md`.
 
 ## screen
 

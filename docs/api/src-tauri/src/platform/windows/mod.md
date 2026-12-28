@@ -33,3 +33,7 @@ Reads the words in a picture. See `words.md`.
 ## stdio
 
 The pipes this program was started with, for the MCP server. See `stdio.md`.
+
+## tie
+
+Ends a program that TCursor started when TCursor ends. See `tie.md`.

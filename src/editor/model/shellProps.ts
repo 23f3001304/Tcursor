@@ -24,6 +24,7 @@ export interface ShellView {
   camDraftRef: ShellProps["camDraftRef"];
   onDuration: (ms: number) => void;
   openAi: () => void;
+  openMaking: () => void;
 }
 
 export function buildShellProps(a: {

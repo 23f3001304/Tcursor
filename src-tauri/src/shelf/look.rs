@@ -1,5 +1,5 @@
 use super::roots::find;
-use super::{Asset, Kind, ABOUT, DRAWING};
+use super::{Asset, Kind, ABOUT, DRAWING, FIRST, LIKE};
 use crate::edit::art::Art;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -91,6 +91,11 @@ pub fn begin(id: &str) -> Option<Value> {
 pub fn missing(art: &Art) -> Vec<String> {
     let gone = art.assets().into_iter().filter(|id| known(id).is_none());
     gone.map(str::to_string).collect()
+}
+
+// The picture that was kept so that the same character can be made again.
+pub fn first(id: &str) -> Option<Vec<u8>> {
+    std::fs::read(dir(id)?.join(LIKE).join(FIRST)).ok()
 }
 
 pub(super) fn dir(id: &str) -> Option<PathBuf> {

@@ -81,6 +81,7 @@ export function GraphicsPanel({ p }: { p: ShellProps }) {
               pics={pics}
               carry={carry}
               onAdd={(t) => void add(t)}
+              openMaking={p.openMaking}
             />
           </Shelf>
           <Shelf of={STYLE.value} name={STYLE.label}>

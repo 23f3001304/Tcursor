@@ -24,7 +24,7 @@ The tool. Without `id` it lists, with `id` it shows one.
 
 ## said
 
-One line: id, name, size, what it is, the parts of a drawing or model, and the movements of a model.
+One line: id, name, size, what it is, the parts of a drawing or model, the movements of a model, and for a made one its words and seed.
 
 ## seen
 

@@ -7,6 +7,7 @@ use crate::ai::director::drive::claude::MODELS;
 use crate::ai::director::drive::mcp;
 use crate::ai::error::AiError;
 use crate::ai::plan::schema::AiAsk;
+use crate::make::watch;
 use crate::platform::secrets;
 use crate::ports::secrets::Secret;
 use crate::session::paths::ProjectPaths;
@@ -135,15 +136,21 @@ pub async fn director_run(
     let work = aside(move || {
         let p = paths(folder.clone());
         let driver = run::driver(&Choice::load_from(&choice::path()), secrets().as_ref(), &p)?;
-        let tell = |line: &str| {
+        let tell = move |line: &str| {
             let now = Now {
                 folder: folder.clone(),
                 line: line.to_string(),
             };
             let _ = app.emit("director-now", now);
         };
+        let made = tell.clone();
+        let making = move |now: watch::Now| {
+            made(&format!("{}, {:.0} %", now.line, now.part * 100.0));
+        };
+        let watch = watch::Watch::new(making, stop.clone());
         tell("Reading what happens in the recording");
         let mut ws = Workspace::open(&p)?;
+        ws.making.watch = watch;
         run::direct(driver.as_ref(), &mut ws, &ask, &tell, &stop)
     });
     work.await.map_err(|_| AiError::crashed())?

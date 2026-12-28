@@ -10,6 +10,7 @@ mod edit;
 mod facts;
 mod how;
 mod looks;
+pub mod making;
 pub mod screen;
 mod seeing;
 
@@ -49,7 +50,7 @@ pub struct Tool {
     run: Run,
 }
 
-pub static TOOLS: [Tool; 12] = [
+pub static TOOLS: [Tool; 14] = [
     facts::LOOK_AT_RECORDING,
     screen::LOOK_AT_SCREEN,
     seeing::SEE,
@@ -57,6 +58,8 @@ pub static TOOLS: [Tool; 12] = [
     looks::LIST_LOOKS,
     drawings::FIND_ICONS,
     assets::LIST_ASSETS,
+    making::MAKE_PICTURE,
+    making::MAKE_MODEL,
     how::HOW_TO,
     edit::READ_EDIT,
     edit::APPLY,

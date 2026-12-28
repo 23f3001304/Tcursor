@@ -4,9 +4,11 @@ use super::sight::Sight;
 use super::time::Clock;
 use crate::ai::context::take::Take;
 use crate::ai::director::eyes::Eyes;
+use crate::ai::director::tools::making::Making;
 use crate::ai::error::AiError;
 use crate::edit::model::EditDoc;
 use crate::edit::ops::api::EditOp;
+use crate::make::setup::Bench;
 use crate::session::paths::ProjectPaths;
 
 // The most pictures of one run. Every picture is sent again with each question that follows it.
@@ -22,6 +24,7 @@ pub struct Workspace {
     pub done: Option<String>,
     pub eyes: Box<dyn Eyes>,
     pub pictures: usize,
+    pub making: Making,
     pub(super) sight: Sight,
 }
 
@@ -30,7 +33,9 @@ impl Workspace {
         let take = Take::load(paths)?;
         let eyes = crate::ai::director::eyes::live::LiveEyes::new(paths);
         let has_webcam = paths.webcam().exists();
-        Ok(Self::with(take, has_webcam, Box::new(eyes)))
+        let mut own = Self::with(take, has_webcam, Box::new(eyes));
+        own.making.bench = Some(Bench::of_user());
+        Ok(own)
     }
 
     pub fn with(take: Take, has_webcam: bool, eyes: Box<dyn Eyes>) -> Self {
@@ -42,6 +47,7 @@ impl Workspace {
             done: None,
             eyes,
             pictures: 0,
+            making: Making::default(),
             sight: Sight::default(),
         }
     }

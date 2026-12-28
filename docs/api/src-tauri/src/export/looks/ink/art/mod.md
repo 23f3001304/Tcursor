@@ -8,6 +8,10 @@ The way of one frame:
 2. The sheet is scaled and centred on the page, or on the window when `hold` is `window`.
 3. `part::sheet` draws the parts, each for this moment (`live.md`).
 
+## counted_tests
+
+Tests of tables, beats, bands and sheets that take the shape of the picture.
+
 ## cam
 
 The camera over the sheet. See `cam/mod.md`.

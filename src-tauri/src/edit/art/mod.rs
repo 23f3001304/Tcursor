@@ -15,11 +15,13 @@ pub use patch::patched;
 pub use tone::Tone;
 
 use super::words::place::{Behind, Hold};
+use num::{Num, ALONG, NAMES};
 use part::film::{film, Film, MAX_MOMENTS, SIGN};
 use part::moves::Move;
 use part::Part;
 use row::Row;
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use view::Stop;
 
@@ -36,14 +38,18 @@ pub(crate) fn usual<T: Default + PartialEq>(v: &T) -> bool {
     *v == T::default()
 }
 
-// How the sheet lies on the picture: with room around it, or over all of it.
+// How the sheet lies on the picture: with room around it, or over all of it. `page` is over all of it too, and the sheet
+// takes the shape of the picture: its shorter side is `SHORT` units and formulas know the rest as `wide` and `high`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Fit {
     #[default]
     Inside,
     Cover,
+    Page,
 }
+
+pub const SHORT: f32 = 900.0;
 
 // A drawing. Its parts lie on a sheet of `size` units with 0, 0 at the top left, as in an SVG, and the first
 // part lies at the bottom. `tones` gives names to colours and `data` to tables, so that changing one place
@@ -69,6 +75,10 @@ pub struct Art {
     pub tones: BTreeMap<String, String>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub data: BTreeMap<String, Vec<Row>>,
+    // Numbers with a name that every formula of the drawing knows. They are led by keys and tell its story: a part that
+    // follows one moves together with all others that do.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub beats: BTreeMap<String, Num>,
     pub parts: Vec<Part>,
     #[serde(skip_serializing_if = "usual")]
     pub behind: Behind,
@@ -97,6 +107,7 @@ impl Default for Art {
             font: String::new(),
             tones: BTreeMap::new(),
             data: BTreeMap::new(),
+            beats: BTreeMap::new(),
             parts: Vec::new(),
             behind: Behind::default(),
             view: Vec::new(),
@@ -119,6 +130,26 @@ impl Art {
         let mut out = Vec::new();
         into(&self.parts, &mut out);
         out
+    }
+
+    // The same as it lies on a picture of this shape.
+    pub fn on(&self, page: [f32; 2]) -> Cow<'_, Art> {
+        let k = SHORT / page[0].min(page[1]).max(1.0);
+        let size = page.map(|v| (v * k).round());
+        if self.fit != Fit::Page || self.size == size {
+            return Cow::Borrowed(self);
+        }
+        Cow::Owned(Art {
+            size,
+            ..self.clone()
+        })
+    }
+
+    // What its formulas know, by name. `along` is for those that are worked out along a line or a text.
+    pub fn names(&self, along: bool) -> Vec<&str> {
+        let all: &[&str] = if along { ALONG } else { NAMES };
+        let own = self.beats.keys().map(String::as_str);
+        all.iter().copied().chain(own).collect()
     }
 
     // A table by its name, or the first one.

@@ -74,10 +74,7 @@ pub fn scene(
     let own = eye(s.eye.as_ref(), l, room, &cast);
     let mut then = None;
     if open > 0.0 {
-        let to = Live {
-            t: l.t + open / 2.0,
-            ..*l
-        };
+        let to = l.at(l.t + open / 2.0);
         let later = fill(&to);
         then = Some(eye(s.eye.as_ref(), &to, room, &later).eye).filter(|e| *e != own.eye);
         led(&mut cast, later);

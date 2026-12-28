@@ -160,9 +160,10 @@ fn shuffled(i: f32, n: f32) -> f32 {
     x as f32 / (n - 1).max(1) as f32
 }
 
-pub fn more(f: Fun, v: [f32; MOST], many: usize) -> f32 {
+// Nothing for a function that is not one of these.
+pub fn more(f: Fun, v: [f32; MOST], many: usize) -> Option<f32> {
     let [a, b, c, ..] = v;
-    match f {
+    Some(match f {
         Fun::Out => out(a),
         Fun::Into => 1.0 - out(1.0 - a),
         Fun::Snap => snap(a),
@@ -178,7 +179,6 @@ pub fn more(f: Fun, v: [f32; MOST], many: usize) -> f32 {
         Fun::OneOf => one_of(&v[..many]),
         Fun::Shuffled => shuffled(a, b),
         Fun::CharAt => char_at(a, b, c),
-        // Nobody can see the picture from here.
-        _ => 0.5,
-    }
+        _ => return None,
+    })
 }

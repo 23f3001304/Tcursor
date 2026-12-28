@@ -1,42 +1,106 @@
-# src-tauri/src/export/looks/ink/art/live.rs
+# src-tauri/src/export/looks/ink/art/live/mod.rs
 
 What a part knows about the moment it is drawn for: the time, how far it has come, which copy it is and its row. Formulas, keys and the colour `row` are worked out here.
+
+## U
+
+```rust
+const U: usize = NAMES.len();
+```
+
+Which of the names is the place along something.
+
+## Along
+
+```rust
+pub struct Along<'a> { .. }
+```
+
+A formula of a line or a text with all it knows but for the place. `at(u)` works it out at one place, from 0 to 1.
+
+## named
+
+```rust
+fn named(art: &Art) -> u64
+```
+
+A number for the names of the beats, by which read formulas are found again.
 
 ## Live
 
 ```rust
-pub struct Live<'a> { pub art: &'a Art, pub t: f32, pub len: f32, pub p: f32, pub grown: f32, pub i: usize, pub n: usize, pub j: usize, pub chance: f32, pub row: Option<&'a Row>, pub most: f32, pub sum: f32, pub deep: u8, pub films: Films<'a>, pub aside: f32 }
+pub struct Live<'a> { pub art: &'a Art, pub t: f32, pub len: f32, pub p: f32, pub grown: f32, pub i: usize, pub n: usize, pub j: usize, pub chance: f32, pub row: Option<&'a Row>, pub bare: &'a str, pub most: f32, pub sum: f32, pub table: &'a [Row], pub beats: [f32; MAX_BEATS], pub which: u64, pub deep: u8, pub films: Films<'a>, pub aside: f32, pub midst: [f32; 2] }
 ```
 
-`t` and `len` are seconds. `p` is how far the part has come in, `grown` how far its bars have risen and its numbers counted, both 0 to 1. `deep` counts how many drawings this one lies in. `films` are the pictures of the recording it can show. `aside` is how far this moment is from the middle of the frame.
-
-## led
-
-```rust
-fn led(keys: &[Key], t: f32, len: f32) -> f32
-```
-
-The value of keys at a time. Before the first key its value holds, after the last its value. A key earlier than the one before it counts as at the same time.
+`t` and `len` are seconds. `p` is how far the part has come in, `grown` how far its bars have risen and its numbers counted, both 0 to 1. `bare` is the colour of a row that has none. `deep` counts how many drawings this one lies in. `table` is the one that formulas read, `beats` are the numbers the drawing has named and `which` stands for their names. `films` are the pictures of the recording it can show. `aside` is how far this moment is from the middle of the frame, and `midst` are `p` and `grown` there.
 
 ## Live::of
 
-A drawing at a time, before any copy: all the way in, `i` 0 of 1.
+A drawing at a time, before any copy: all the way in, `i` 0 of 1. The beats are worked out here, again and again until those that build on others are right.
+
+## Live::at
+
+```rust
+pub fn at(&self, t: f32) -> Live<'a>
+```
+
+The same at another moment, with its beats.
+
+## Live::reads
+
+```rust
+pub fn reads(&self, p: &Part) -> Live<'a>
+```
+
+The same for a part that names the table it reads.
+
+## Live::over
+
+```rust
+pub fn over(&self, p: &Part, rows: &'a [Row]) -> Live<'a>
+```
+
+The same for copies that go through these rows: `most` and `sum` are those of the rows, and formulas read them when the part names no other table.
 
 ## Live::copy
 
 ```rust
-pub fn copy(&self, i: usize, rows: &'a [Row], n: usize) -> Live<'a>
+pub fn copy(&self, i: usize, row: Option<&'a Row>, n: usize) -> Live<'a>
 ```
 
-The same for copy `i` of `n`. `j` becomes the number of the copy around it. With rows, `row`, `most` and `sum` are those of the table. Without rows they stay as they were. `r` follows from `i` and `j`, so it is the same in every frame.
+The same for copy `i` of `n`. `j` becomes the number of the copy around it. Without a row of its own it keeps the one of the copy around it. `r` follows from `i` and `j`, so it is the same in every frame.
+
+## Live::usual
+
+```rust
+fn usual(&self) -> [f32; NAMES.len()]
+```
+
+What the names of a formula stand for at this moment, in the order of `NAMES`.
 
 ## Live::values
 
 ```rust
-pub fn values(&self) -> [f32; NAMES.len()]
+fn values(&self) -> (Values, usize)
 ```
 
-What the names of a formula stand for at this moment, in the order of `NAMES`.
+The same with the beats behind them, and how many there are of all.
+
+## Live::told
+
+```rust
+pub fn told(&self) -> Table<'a>
+```
+
+The rows and the size of the sheet, for the functions of a table.
+
+## Live::along_it
+
+```rust
+pub fn along_it(&self, formula: &str) -> Option<Along<'a>>
+```
+
+A formula that is worked out at many places, read once for all of them.
 
 ## Live::still
 
@@ -76,28 +140,8 @@ A `Num` that may be missing, with the usual value.
 pub fn tone(&self, said: &str) -> Option<Tone>
 ```
 
-`Art::tone`, plus the colour `row`: the tone of this copy's row, `accent` when the row has none. `row/0.4` is less of it.
+`Art::tone`, plus the colour `row`: the tone of this copy's row, or `bare` when the row has none: what `many` says in `tone`, else `accent`. `row/0.4` is less of it.
 
 ## Live::ink
 
 The red, green and blue of a colour, grey when it is unknown.
-
-## usual
-
-The curve of a way in that names none: even for a fade, smooth for drawing, wiping and soft, a small overshoot for a pop, out for the rest.
-
-## coming
-
-```rust
-pub fn coming(m: &Move, t: f32, late: f32) -> (f32, f32)
-```
-
-How far a part is in at `t`, with and without the curve. `late` is added to `at`.
-
-## leaving
-
-```rust
-pub fn leaving(m: &Move, left: f32, late: f32) -> f32
-```
-
-1 while it is all there, 0 when it is gone. `left` is the time until the end. A curve that swings past its end is replaced by a plain one.

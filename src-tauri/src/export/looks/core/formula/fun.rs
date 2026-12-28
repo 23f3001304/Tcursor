@@ -81,6 +81,23 @@ pub enum Fun {
     ToneRed,
     ToneGreen,
     ToneBlue,
+    // What stands in the table of a drawing. Only a formula of a drawing knows these.
+    Val,
+    Flow,
+    Upto,
+    Rank,
+    Ahead,
+    RowAt,
+    Top,
+    Low,
+    Rows,
+    Cols,
+    Highest,
+    Lowest,
+    Wide,
+    High,
+    Late,
+    Land,
 }
 
 use Fun::*;
@@ -199,9 +216,61 @@ pub const PICTURE: [(&str, Fun, usize, usize); 28] = [
     ("tone_blue", ToneBlue, 1, 1),
 ];
 
+// What only a drawing knows. Rows and columns count from 0.
+pub const DRAWING: [(&str, Fun, usize, usize); 10] = [
+    // The value in a row and a column. Between two of them it lies on the straight way from one to the other, and with
+    // `flow` on a soft curve through all of them that never swings past a value.
+    ("val", Val, 1, 2),
+    ("flow", Flow, 1, 2),
+    // The sum of all rows before this one.
+    ("upto", Upto, 1, 2),
+    // How many rows have a larger value: 0 for the largest one.
+    ("rank", Rank, 1, 2),
+    // The sum of those that have a larger one, which is where it begins in a sorted stack.
+    ("ahead", Ahead, 1, 2),
+    // The row in whose part an amount lies when all values stand end to end.
+    ("row_at", RowAt, 1, 2),
+    // The largest and the smallest value of a column.
+    ("top", Top, 1, 1),
+    ("low", Low, 1, 1),
+    // The way of one mark, from 0 to 1, while that of all goes from 0 to 1: `place` says which one sets off first,
+    // from 0 to 1, and `spread` how long they wait for each other, 1 for as long as one of them takes.
+    ("late", Late, 2, 3),
+    // 1 where there is land on the Earth, by degrees to the east and to the north.
+    ("land", Land, 2, 2),
+];
+
+// Names that stand for something about all of it: how many rows and columns the table has, its largest and smallest
+// value, and the size of the sheet.
+pub const TABLE: [(&str, Fun); 6] = [
+    ("rows", Rows),
+    ("cols", Cols),
+    ("highest", Highest),
+    ("lowest", Lowest),
+    ("wide", Wide),
+    ("high", High),
+];
+
 impl Fun {
-    // Whether the result depends on a picture, which only a shader can see.
+    // Whether the result depends on more than the values it is given: on a picture, which only a shader can see, or on
+    // the table of a drawing.
     pub fn looks(self) -> bool {
-        PICTURE.iter().any(|f| f.1 == self)
+        let table = matches!(
+            self,
+            Val | Flow
+                | Upto
+                | Rank
+                | Ahead
+                | RowAt
+                | Top
+                | Low
+                | Rows
+                | Cols
+                | Highest
+                | Lowest
+                | Wide
+                | High
+        );
+        table || PICTURE.iter().any(|f| f.1 == self)
     }
 }

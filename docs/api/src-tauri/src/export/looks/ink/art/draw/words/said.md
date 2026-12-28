@@ -4,7 +4,7 @@ What a text of a drawing says at one moment. Braces are filled for every frame:
 
 - `{name}`, `{note}`: the copy's row.
 - `{0>128}`: a number counting from 0 to 128. It is written with the digits of whichever side has more, at most 4.
-- `{formula}` and `{formula:digits}`: any formula, such as `{v * grow:0}`. Without digits, none for a whole number and one else.
+- `{formula}` and `{formula:digits}`: any formula, such as `{v * grow:0}`. Without digits, none for a whole number and one else. With zeros for all figures, such as `{v:0000}` for a year or `{v:00}` for the minutes of a clock, it has at least so many and no commas.
 
 ## number
 
@@ -24,7 +24,7 @@ The digits after the point of a written number, at most 4.
 pub fn said(text: &str, l: &Live) -> String
 ```
 
-A text with its braces filled. A brace that is not closed stays as written.
+A text with its braces filled. A page that moves is drawn twice for one frame, and both show the number of its middle. A brace that is not closed stays as written.
 
 ## counted
 

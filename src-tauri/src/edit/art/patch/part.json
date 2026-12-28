@@ -1,10 +1,11 @@
 {
   "id": "", "kind": "", "in": "", "x": 0, "y": 0, "w": 0, "h": 0, "turn": 0, "tip": 0, "flip": 0, "scale": 1, "alpha": 1,
   "about": [0, 0], "along": "", "way": 0,
-  "fill": {"tones": [""], "turn": 0}, "line": "", "thick": 0, "dash": [0, 0], "round": 0, "shade": 0, "glow": 0,
+  "fill": {"tones": [""], "turn": 0, "at": 0}, "line": "", "thick": 0, "dash": [0, 0], "round": 0, "shade": 0, "glow": 0,
   "soft": 0, "draw": 0, "part": 0,
   "points": [[0, 0, 0]], "curve": ["", ""], "d": "", "into": "", "morph": 0, "tips": [""], "from": "", "to": "", "bend": "", "paper": "",
   "text": "", "size": 0, "font": "", "weight": 0, "side": "", "stretch": 100, "slant": 0, "space": 0, "leap": 1, "caret": 0,
+  "level": "", "even": true,
   "star": {
     "font": "", "weight": 0, "stretch": 100, "size": 1, "fill": {"tones": [""], "turn": 0}, "mark": "", "at": 0, "secs": 0
   },
@@ -23,7 +24,8 @@
   "cut": {"x": 0, "y": 0, "z": 0, "turn": 0, "tip": 0, "fill": ""}, "apart": {"much": 0, "gap": 0, "axis": ""},
   "pin": {"to": "", "x": 0, "y": 0, "z": 0, "line": "", "thick": 0, "plate": ""}, "stream": {"secs": 1, "loose": 0, "wide": 0},
   "joints": {"*": {"x": 0, "y": 0, "z": 0, "turn": 0, "tip": 0, "flip": 0, "scale": 1}},
-  "many": {"n": 0, "data": "", "lay": "", "gap": 0, "across": 0, "far": 0},
+  "data": "",
+  "many": {"n": 0, "data": "", "units": 0, "tone": "", "lay": "", "gap": 0, "across": 0, "far": 0},
   "come": {"how": "", "at": 0, "secs": 0, "ease": "", "each": 0, "far": 0},
   "go": {"how": "", "at": 0, "secs": 0, "ease": "", "each": 0, "far": 0},
   "clip": true, "parts": []

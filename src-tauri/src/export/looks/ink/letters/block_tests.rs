@@ -8,6 +8,7 @@ const STYLE: Style = Style {
     weight: 780,
     track: -0.02,
     leap: 1.1,
+    even: false,
 };
 const LONG: &str = "Our new weekly report shows every number that matters to your team";
 

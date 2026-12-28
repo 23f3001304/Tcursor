@@ -1,3 +1,5 @@
+use crate::edit::art::num::Num;
+use crate::edit::art::row::Row;
 use crate::edit::art::usual;
 use serde::{Deserialize, Serialize};
 
@@ -37,7 +39,8 @@ pub enum Paper {
     Crosses,
 }
 
-// A colour, or up to four along `turn` degrees: 0 leads to the right, 90 down.
+// A colour, or up to four along `turn` degrees: 0 leads to the right, 90 down. With `at` it is one colour, picked from
+// them by a number from 0 to 1.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(untagged)]
 pub enum Fill {
@@ -50,6 +53,8 @@ pub enum Fill {
 pub struct Shades {
     pub tones: Vec<String>,
     pub turn: f32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub at: Option<Num>,
 }
 
 impl Default for Shades {
@@ -57,6 +62,7 @@ impl Default for Shades {
         Shades {
             tones: Vec::new(),
             turn: 90.0,
+            at: None,
         }
     }
 }
@@ -92,13 +98,19 @@ pub enum Lay {
     Still,
 }
 
-// The part again and again: `n` times, or once for each row of the table `data`.
+// The part again and again: `n` times, or once for each row of the table `data`. With `units` a row has a copy for every
+// so many of its value, so that 12 stands there as twelve.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Many {
     pub n: u32,
     #[serde(skip_serializing_if = "usual")]
     pub data: String,
+    #[serde(skip_serializing_if = "usual")]
+    pub units: f32,
+    // What the colour "row" is where a row has none of its own.
+    #[serde(skip_serializing_if = "usual")]
+    pub tone: String,
     pub lay: Lay,
     pub gap: f32,
     // How many stand next to each other in a grid.
@@ -113,6 +125,8 @@ impl Default for Many {
         Many {
             n: 3,
             data: String::new(),
+            units: 0.0,
+            tone: String::new(),
             lay: Lay::Across,
             gap: 24.0,
             across: 4,
@@ -121,4 +135,22 @@ impl Default for Many {
     }
 }
 
-pub const MAX_COPIES: u32 = 400;
+pub const MAX_COPIES: u32 = 2400;
+
+impl Many {
+    // How many copies there are of each of these rows.
+    pub fn each(&self, row: &Row) -> usize {
+        match self.units > 0.0 {
+            true => (row.value.max(0.0) / self.units).round() as usize,
+            false => 1,
+        }
+    }
+
+    // How many there are of all of them.
+    pub fn count(&self, rows: &[Row]) -> usize {
+        match rows.is_empty() {
+            true => self.n as usize,
+            false => rows.iter().map(|r| self.each(r)).sum(),
+        }
+    }
+}

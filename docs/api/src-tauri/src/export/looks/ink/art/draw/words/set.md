@@ -29,7 +29,7 @@ Words of one kind of letters. `at` is where the block's anchor lies, `star` says
 ## Laid
 
 ```rust
-pub struct Laid { pub all: Vec<Put>, pub k: f32 }
+pub struct Laid { pub all: Vec<Put>, pub k: f32, pub high: f32 }
 ```
 
 All words of a text around 0, 0, which is the left, middle or right of their lines and the middle of their height. They are `k` times as large as in the drawing.
@@ -41,6 +41,14 @@ pub fn words(&self) -> usize
 ```
 
 How many words there are.
+
+## Laid::high
+
+```rust
+pub fn high(&self) -> f32
+```
+
+How high all lines are together, in units of the sheet.
 
 ## Laid::wide
 

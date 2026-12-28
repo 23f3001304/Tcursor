@@ -1,4 +1,4 @@
-use crate::edit::art::num::Num;
+use crate::edit::art::num::{Num, FAR};
 use crate::edit::art::part::kinds::MAX_COPIES;
 use crate::edit::art::part::Part;
 use crate::edit::art::row::MAX_ROWS;
@@ -43,6 +43,11 @@ fn tidy_part(p: &mut Part, taken: &mut HashSet<String>) {
     if let Some(m) = &mut p.many {
         m.n = m.n.clamp(1, MAX_COPIES);
         m.across = m.across.clamp(1, 100);
+        m.units = if m.units.is_finite() {
+            m.units.max(0.0)
+        } else {
+            0.0
+        };
     }
     p.about = p.about.filter(|a| a.iter().all(|v| v.is_finite()));
     p.dash = p
@@ -71,6 +76,9 @@ pub fn tidy(art: &mut Art) {
     for rows in art.data.values_mut() {
         rows.truncate(MAX_ROWS);
         rows.iter_mut().for_each(|r| r.tidy());
+    }
+    for n in art.beats.values_mut() {
+        n.tidy(-FAR, FAR);
     }
     let mut taken: HashSet<String> = art.all().iter().map(|p| p.id.clone()).collect();
     art.parts.iter_mut().for_each(|p| tidy_part(p, &mut taken));

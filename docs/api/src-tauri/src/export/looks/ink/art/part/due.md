@@ -38,6 +38,14 @@ pub fn laid(m: &Many, i: usize, n: usize, [_, _, w, h]: Frame) -> [f32; 2]
 
 How far copy `i` stands from the first. A ring begins at the top and goes clockwise around the part's own place.
 
+## rowed
+
+```rust
+pub fn rowed<'a>(m: &'a Many, rows: &'a [Row]) -> impl Iterator<Item = Option<&'a Row>> + 'a
+```
+
+The row of every copy, one after the other. Without rows there are `n` copies without one.
+
 ## copies
 
 ```rust

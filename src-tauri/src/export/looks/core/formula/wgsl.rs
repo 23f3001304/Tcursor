@@ -150,6 +150,20 @@ fn write(n: &Node, names: &[String], lines: &mut Vec<String>) -> String {
         (Fun::WasGreen, n) => ("p_was(", ", ", after(n, ".g")),
         (Fun::WasBlue, n) => ("p_was(", ", ", after(n, ".b")),
         (Fun::WasLum, n) => ("lum(p_was(", ", ", after(n, ")")),
+        // INVARIANT: only a formula of a drawing is read with these, and that never becomes a shader.
+        (
+            Fun::Val
+            | Fun::Flow
+            | Fun::Upto
+            | Fun::Rank
+            | Fun::Ahead
+            | Fun::RowAt
+            | Fun::Top
+            | Fun::Low,
+            _,
+        )
+        | (Fun::Rows | Fun::Cols | Fun::Highest | Fun::Lowest | Fun::Wide | Fun::High, _)
+        | (Fun::Late | Fun::Land, _) => return number(0.0),
     };
     lines.push(format!("{open}{}{close}", parts.join(mid)));
     format!("a{}", lines.len())

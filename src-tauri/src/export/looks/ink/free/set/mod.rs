@@ -87,6 +87,7 @@ pub fn style(f: &Face) -> Style {
         weight: f.weight,
         track: f.space,
         leap: f.leap,
+        even: false,
     }
 }
 

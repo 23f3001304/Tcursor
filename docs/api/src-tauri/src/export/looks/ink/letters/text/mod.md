@@ -12,10 +12,19 @@ pub struct Style {
     pub weight: u16,
     pub track: f32,
     pub leap: f32,
+    pub even: bool,
 }
 ```
 
-How words are set: font, weight, the space after every letter (`track`) and the way from line to line (`leap`), both in ems.
+How words are set: font, weight, the space after every letter (`track`) and the way from line to line (`leap`), both in ems. With `even` all figures take as much room as the widest one.
+
+## Style::figure
+
+```rust
+fn figure(&self, c: char) -> Option<f32>
+```
+
+The room of the widest figure when `c` is one and all are to be as wide.
 
 ## face
 

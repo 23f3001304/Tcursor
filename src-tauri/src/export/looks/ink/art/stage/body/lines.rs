@@ -24,7 +24,7 @@ pub fn lines(p: &Part, l: &Live, places: &Places, fine: f32) -> Vec<Vec<P3>> {
     if p.kind == Kind::Line {
         let (dx, dy) = (l.or(&p.x, 0.0), l.or(&p.y, 0.0));
         let on = |[x, y, z]: P3| [x + dx, y + dy, z];
-        if p.curve.is_some() {
+        if !p.curve.is_empty() {
             let line = way(p, l).into_iter();
             return vec![line.map(|[x, y]| on([x, y, 0.0])).collect()];
         }

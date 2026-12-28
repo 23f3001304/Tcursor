@@ -1,4 +1,4 @@
-use super::draw::way::way;
+use super::draw::way::{band, way};
 use super::live::Live;
 use crate::edit::art::part::film::film;
 use crate::edit::art::part::kinds::Kind;
@@ -73,7 +73,7 @@ pub fn frame(p: &Part, l: &Live) -> Frame {
                 // Without a height its lines stand around `y`.
                 (Some(w), _) if p.h.is_none() => {
                     let h = size * 1.15 * lines;
-                    [x, y - h / 2.0, l.num(w), h]
+                    [x, y - h * p.letters.level.above(), l.num(w), h]
                 }
                 (Some(_), _) => or(0.0, 0.0),
                 (None, side) => {
@@ -90,7 +90,8 @@ pub fn frame(p: &Part, l: &Live) -> Frame {
                         Right => x - w,
                     };
                     let h = size * 1.15 * lines;
-                    let top = if p.h.is_some() { y } else { y - h / 2.0 };
+                    let above = h * p.letters.level.above();
+                    let top = if p.h.is_some() { y } else { y - above };
                     [left, top, w, l.or(&p.h, h)]
                 }
             }
@@ -106,7 +107,11 @@ pub fn frame(p: &Part, l: &Live) -> Frame {
         }
         Kind::Line => {
             let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
-            for [px, py] in way(p, l) {
+            let edges = match p.band() {
+                true => band(p, l, true).concat(),
+                false => way(p, l),
+            };
+            for [px, py] in edges {
                 b = [b[0].min(px), b[1].min(py), b[2].max(px), b[3].max(py)];
             }
             [x + b[0], y + b[1], b[2] - b[0], b[3] - b[1]]
@@ -153,6 +158,7 @@ impl<'a> Places<'a> {
 
     fn walk(&mut self, parts: &'a [Part], l: &Live, from: [f32; 2]) {
         for p in parts {
+            let l = &l.reads(p);
             let [x, y, w, h] = frame(p, l);
             self.all
                 .insert(&p.id, (p, [x + from[0], y + from[1], w, h], from));

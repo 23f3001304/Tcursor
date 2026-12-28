@@ -1,8 +1,8 @@
 mod faulty;
+mod led;
 mod solid;
 
 use crate::edit::art::braces::{bits, Bit};
-use crate::edit::art::num::{ALONG, NAMES};
 use crate::edit::art::part::kinds::{Fill, Kind};
 use crate::edit::art::part::stage::Body;
 use crate::edit::art::part::Part;
@@ -15,6 +15,7 @@ use crate::export::looks::core::formula::Formula;
 use std::collections::HashSet;
 
 pub use faulty::faulty;
+use led::{beats, copies, line};
 use solid::{figure, paper, space};
 
 const FONTS: [&str; 6] = [
@@ -117,11 +118,8 @@ impl Sheet<'_> {
             move |e: String| format!("{name}: {e}")
         };
         for (key, n, ..) in p.clone().numbers() {
-            let names: &[&str] = match key {
-                "weight" | "stretch" | "slant" => ALONG,
-                _ => NAMES,
-            };
-            n.check(names).map_err(at(key))?;
+            let along = matches!(key, "weight" | "stretch" | "slant");
+            n.check(&self.art.names(along)).map_err(at(key))?;
         }
         // What lies in anything else would never be seen.
         if !p.parts.is_empty() && !matches!(p.kind, Kind::Group | Kind::Stage) {
@@ -140,10 +138,15 @@ impl Sheet<'_> {
             self.colour(&s.mark).map_err(at("star.mark"))?;
         }
         for formula in formulas(&p.text) {
-            Formula::read(formula, NAMES).map_err(at("text"))?;
+            Formula::drawing(formula, &self.art.names(false)).map_err(at("text"))?;
         }
         if let Some(m) = p.many.as_ref().filter(|m| !m.data.is_empty()) {
             self.table(&m.data).map_err(at("many"))?;
+            copies(m, self.art.table(&m.data)).map_err(at("many"))?;
+            self.colour(&m.tone).map_err(at("many.tone"))?;
+        }
+        if !p.data.is_empty() {
+            self.table(&p.data).map_err(at("data"))?;
         }
         if !p.along.is_empty() {
             self.id(&p.along).map_err(at("along"))?;
@@ -154,19 +157,7 @@ impl Sheet<'_> {
         space(self, p)?;
         match p.kind {
             Kind::Path => drop(read(&p.d).map_err(at("d"))?),
-            Kind::Line => match &p.curve {
-                Some(both) => {
-                    for f in both {
-                        Formula::read(f, ALONG).map_err(at("curve"))?;
-                    }
-                }
-                None if p.points.len() < 2 => {
-                    return Err(at("points")(
-                        "a line needs at least two points, or a curve".into(),
-                    ));
-                }
-                None => {}
-            },
+            Kind::Line => line(self.art, p).map_err(at("curve"))?,
             Kind::Link => {
                 self.id(&p.from).map_err(at("from"))?;
                 self.id(&p.to).map_err(at("to"))?;
@@ -243,6 +234,7 @@ pub fn check(art: &Art) -> Result<(), String> {
     if let Some(twice) = all.iter().find(|p| !ids.insert(p.id.as_str())) {
         return Err(format!("two parts are called \"{}\"", twice.id));
     }
+    beats(art)?;
     let sheet = Sheet { art, ids };
     for (name, tone) in &art.tones {
         if !tone.starts_with('#') || art.tone(name).is_none() {

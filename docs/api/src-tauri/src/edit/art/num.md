@@ -28,6 +28,22 @@ pub const ALONG: &[&str; 15]
 
 The names for what lies along something: those of `NAMES` and `u`. For the two formulas of a line it goes from 0 at its start to 1 at its end. For the `weight`, `stretch` and `slant` of words it is the place of a letter in its text, 0 for the first and 1 for the last.
 
+## MAX_BEATS
+
+```rust
+pub const MAX_BEATS: usize = 16;
+```
+
+How many numbers of its own a drawing can name.
+
+## BEATS_DEEP
+
+```rust
+pub const BEATS_DEEP: usize = 5;
+```
+
+How many of them can build on one another in a row.
+
 ## MAX_KEYS
 
 ```rust

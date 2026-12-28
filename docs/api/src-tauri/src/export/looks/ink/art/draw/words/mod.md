@@ -74,6 +74,22 @@ pub fn long(p: &Part, l: &Live) -> f32
 
 How wide the words of a part are where they rest.
 
+## lower
+
+```rust
+fn lower(p: &Part, l: &Live, all: &Laid) -> f32
+```
+
+How far below `y` the middle of the lines is.
+
+## room
+
+```rust
+pub fn room(p: &Part, l: &Live, at: Frame) -> Frame
+```
+
+The box that the words really take, with all lines that they were broken into.
+
 ## marked
 
 ```rust

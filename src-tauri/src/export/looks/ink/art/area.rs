@@ -1,5 +1,5 @@
 use super::live::Live;
-use super::part::due::laid;
+use super::part::due::{laid, rowed};
 use super::places::frame;
 use super::unit;
 use crate::edit::art::part::kinds::Kind;
@@ -13,6 +13,7 @@ const LEN: f32 = 120.0;
 // The room its parts take at rest, as left, top, right and bottom in parts of what it lies on: a page of this
 // size, or the window.
 pub fn area(art: &Art, page: [f32; 2]) -> [f32; 4] {
+    let art = &*art.on(page);
     let l = Live::of(art, T, LEN);
     let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
     for p in art.parts.iter().filter(|p| p.kind != Kind::Link) {
@@ -21,14 +22,15 @@ pub fn area(art: &Art, page: [f32; 2]) -> [f32; 4] {
             .as_ref()
             .filter(|m| !m.data.is_empty())
             .map_or(&[], |m| art.table(&m.data));
-        let n = match (&p.many, rows.len()) {
-            (None, _) => 1,
-            (Some(m), 0) => m.n as usize,
-            (_, n) => n,
+        let l = l.reads(p).over(p, rows);
+        let n = p.many.as_ref().map_or(1, |m| m.count(rows));
+        let all: Vec<Option<&Row>> = match &p.many {
+            Some(m) => rowed(m, rows).collect(),
+            None => vec![None],
         };
-        for i in 0..n {
+        for (i, row) in all.into_iter().enumerate() {
             let own = if p.many.is_some() {
-                l.copy(i, rows, n)
+                l.copy(i, row, n)
             } else {
                 l
             };

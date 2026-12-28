@@ -22,10 +22,26 @@ What is different about words in *stars*. `mark` is the colour of a felt pen tha
 ## Letters
 
 ```rust
-pub struct Letters { pub stretch: Option<Num>, pub slant: Option<Num>, pub space: Option<Num>, pub leap: Option<f32>, pub star: Option<Star>, pub caret: Option<Num> }
+pub struct Letters { pub stretch: Option<Num>, pub slant: Option<Num>, pub space: Option<Num>, pub leap: Option<f32>, pub level: Level, pub even: bool, pub star: Option<Star>, pub caret: Option<Num> }
 ```
 
-`stretch` is how wide the rounded letters are cut, in percent, and `slant` how far they lean, in degrees. `space` is added after a letter and `leap` is the height of a line, in ems. The first three can move; a formula of `stretch` or `slant` may name `u`, the place of a letter in its text. `caret` is how much is seen of the line where the next letter would be typed.
+`stretch` is how wide the rounded letters are cut, in percent, and `slant` how far they lean, in degrees. `space` is added after a letter and `leap` is the height of a line, in ems. The first three can move; a formula of `stretch` or `slant` may name `u`, the place of a letter in its text. `level` says where the lines stand in their height, or around `y` without one. `even` makes all figures as wide as each other, for columns of numbers and for one that counts. `caret` is how much is seen of the line where the next letter would be typed.
+
+## Level
+
+```rust
+pub enum Level { Top, Middle, Bottom }
+```
+
+A headline with `top` hangs from its upper edge, however many lines it has. `Middle` is the default.
+
+## Level::above
+
+```rust
+pub fn above(self) -> f32
+```
+
+The share of the height left over above the lines: 0, a half or all of it.
 
 ## Letters::numbers
 

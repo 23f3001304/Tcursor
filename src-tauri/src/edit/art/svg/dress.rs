@@ -219,6 +219,7 @@ fn shades(n: &Node, all: &HashMap<&str, &Node>, rules: &Rules, much: f32) -> Opt
     Some(Fill::Many(Shades {
         tones: (0..n_of).map(pick).collect(),
         turn,
+        at: None,
     }))
 }
 

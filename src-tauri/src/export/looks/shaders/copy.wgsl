@@ -9,6 +9,11 @@ struct Out { @builtin(position) pos: vec4f, @location(0) uv: vec2f }
 @fragment fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
   return textureLoad(src, vec2i(pos.xy), 0);
 }
+// The mean of many pictures of a page. INVARIANT: what was full in every one of them is full again. A sum of fractions
+// ends a hair below one, and what lies under the page would show through.
+@fragment fn fs_mean(@builtin(position) pos: vec4f) -> @location(0) vec4f {
+  let c = textureLoad(src, vec2i(pos.xy), 0); return c / select(1.0, c.a, c.a > 0.99);
+}
 // Into eight bits: less than half a step of noise that stands still, or a soft light would show its steps as rings.
 // What came from eight bits stays exactly as it was.
 @fragment fn fs_last(@builtin(position) pos: vec4f) -> @location(0) vec4f {

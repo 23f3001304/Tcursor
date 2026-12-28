@@ -35,7 +35,7 @@ const HIDES: [f32; 3] = [0.35, 0.4, 0.3];
 pub fn unit(art: &Art, page: [f32; 2]) -> f32 {
     let [w, h] = [0, 1].map(|i| page[i] / art.size[i].max(1.0));
     match (art.fit, art.hold) {
-        (Fit::Cover, _) => w.max(h),
+        (Fit::Cover | Fit::Page, _) => w.max(h),
         (_, Hold::Window) => w.min(h),
         _ => (w * ROOM[0]).min(h * ROOM[1]),
     }
@@ -120,6 +120,10 @@ const OPEN: f32 = 0.5;
 
 pub fn ink(pen: &mut Pen, n: &Now, _: &State) {
     let Some(art) = n.art else { return };
+    let art = &*art.on(match art.hold {
+        Hold::Window => n.win,
+        Hold::Picture => pen.page.size,
+    });
     let usual = if art.view.is_empty() { 0.0 } else { OPEN };
     let open = art.blur.unwrap_or(usual) * n.dt;
     if open <= 0.0 {
@@ -187,3 +191,6 @@ fn drawn(pen: &mut Pen, art: &Art, n: &Now, aside: f32) {
 #[cfg(test)]
 #[path = "art_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod counted_tests;

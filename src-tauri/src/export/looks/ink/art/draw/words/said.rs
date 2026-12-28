@@ -31,6 +31,8 @@ fn digits(said: &str) -> usize {
 
 // A text with its braces filled in for this moment: {0>128}, {name}, {note}, {v} and any formula. {{ is a brace.
 pub fn said(text: &str, l: &Live) -> String {
+    // INVARIANT: a moving page is drawn twice, and two different numbers would lie over each other.
+    let l = &l.still();
     let mut out = String::new();
     let row = |f: fn(&Row) -> &str| l.row.map_or("", f).to_string();
     for bit in bits(text) {
@@ -55,7 +57,13 @@ pub fn said(text: &str, l: &Live) -> String {
                 let v = l.say(formula);
                 let whole = (v - v.round()).abs() < 1e-3;
                 let usual = if whole { 0 } else { 1 };
-                number(v, n.trim().parse().unwrap_or(usual).min(6))
+                match n.trim() {
+                    // As many zeros as figures: a year or a clock, without a comma.
+                    n if n.len() > 1 && n.len() < 9 && n.bytes().all(|b| b == b'0') => {
+                        format!("{:0wide$.0}", v, wide = n.len())
+                    }
+                    n => number(v, n.parse().unwrap_or(usual).min(6)),
+                }
             }
         };
     }

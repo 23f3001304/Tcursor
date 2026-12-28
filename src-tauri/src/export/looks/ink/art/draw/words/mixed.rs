@@ -62,6 +62,7 @@ pub fn laid(line: &Line, face: Face, star: &Star, k: f32) -> Laid {
         star,
         words,
     };
+    let high = set.high;
     let all = set.blocks.into_iter().zip(parted).map(put).collect();
-    Laid { all, k }
+    Laid { all, k, high }
 }

@@ -6,7 +6,7 @@ use super::super::light::tone::within;
 use super::super::place::{add, by, P3};
 use super::halo::{grain, CELL};
 use super::{Id, Set};
-use cover::{moving, Cover, Layer, NONE, SPOTS};
+use cover::{moving, Cover, Layer, Mask, NONE, SPOTS};
 use light::{Floor, Light, STEP};
 use point::Point;
 
@@ -25,15 +25,22 @@ pub struct Tile {
     shine: Vec<P3>,
 }
 
+// What a slice of the scene shows in one pixel: how deep that is, and at which of its spots something solid or
+// see-through is seen.
+#[derive(Clone, Copy, Default)]
+pub struct Fill {
+    pub deep: f32,
+    pub spots: Mask,
+}
+
 // The pixels of a tile, and the light that it throws around for each cell of the halo. Either is
 // empty when there is nothing.
 #[derive(Default)]
 pub struct Drawn {
     pub pixels: Vec<[u8; 4]>,
     pub shine: Vec<P3>,
-    // How deep the nearest thing in each pixel is, where only a slice of the scene is drawn. Endlessly far
-    // where nothing is.
-    pub deep: Vec<f32>,
+    // For each pixel, where only a slice of the scene is drawn.
+    pub fills: Vec<Fill>,
 }
 
 impl Tile {
@@ -118,22 +125,34 @@ impl Tile {
         Drawn {
             pixels: out,
             shine: self.shine.clone(),
-            deep: match whole {
+            fills: match whole {
                 true => vec![],
-                false => self.deep(floor.as_ref(), middle),
+                false => self.fills(floor.as_ref(), fast, middle),
             },
         }
     }
 
-    // How deep the nearest thing in each pixel of the tile is.
-    fn deep(&self, floor: Option<&Floor>, middle: impl Fn(usize, usize) -> [f32; 2]) -> Vec<f32> {
+    // The floor has no spots of its own: it lies at all of them. Where something moves by, a pixel shows many depths,
+    // and their mean counts, so that things get soft evenly.
+    fn fills(
+        &self,
+        floor: Option<&Floor>,
+        fast: impl Fn(&u32) -> bool,
+        middle: impl Fn(usize, usize) -> [f32; 2],
+    ) -> Vec<Fill> {
         let one = |i: usize| {
             let (x, y) = (i % SIZE, i / SIZE);
             let pixel = y * WIDE + x;
+            let deep = match self.cover.ids(pixel).iter().any(&fast) {
+                true => self.cover.mean(pixel),
+                false => self.cover.nearest(pixel),
+            };
             let clear = self.cover.through(pixel).iter().map(|l| l.deep);
-            let all = clear.chain(self.cover.nearest(pixel));
             let on = || floor.map_or(f32::NEG_INFINITY, |f| f.deep(middle(x, y)));
-            all.reduce(f32::max).unwrap_or_else(on)
+            Fill {
+                deep: clear.chain(deep).reduce(f32::max).unwrap_or_else(on),
+                spots: self.cover.filled(pixel),
+            }
         };
         (0..SIZE * SIZE).map(one).collect()
     }

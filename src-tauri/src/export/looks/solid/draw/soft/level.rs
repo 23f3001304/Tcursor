@@ -1,10 +1,13 @@
 use rayon::prelude::*;
 
-// One size of a layer: colours that are linear and hold their opacity already, and how soft it is there.
+// A colour that is linear and holds its opacity already, that opacity, and the one of the whole scene there.
+pub type Tone = [f32; 5];
+
+// One size of a layer: its colours, and how soft it is there.
 #[derive(Clone, Default)]
 pub struct Level {
     pub size: [usize; 2],
-    pub tones: Vec<[f32; 4]>,
+    pub tones: Vec<Tone>,
     pub soft: Vec<f32>,
 }
 
@@ -25,11 +28,11 @@ impl Level {
         ]
     }
 
-    pub fn tone(&self, x: f32, y: f32) -> ([f32; 4], f32) {
-        let (mut c, mut soft) = ([0.0f32; 4], 0.0);
+    pub fn tone(&self, x: f32, y: f32) -> (Tone, f32) {
+        let (mut c, mut soft) = ([0.0f32; 5], 0.0);
         for (i, k) in self.four(x, y) {
             let t = &self.tones[i];
-            (0..4).for_each(|n| c[n] += t[n] * k);
+            (0..5).for_each(|n| c[n] += t[n] * k);
             soft += self.soft[i] * k;
         }
         (c, soft)
@@ -48,7 +51,7 @@ impl Level {
             let all = four(i);
             let tone = |c: usize| all.iter().map(|i| self.tones[*i][c]).sum::<f32>() * 0.25;
             let soft = all.iter().map(|i| self.soft[*i]).sum::<f32>() * 0.25;
-            ([tone(0), tone(1), tone(2), tone(3)], soft)
+            (std::array::from_fn(tone), soft)
         };
         let all = 0..size[0] * size[1];
         let (tones, soft) = all.into_par_iter().map(one).unzip();

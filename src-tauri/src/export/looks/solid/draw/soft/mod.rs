@@ -7,7 +7,7 @@ use super::tile::Slice;
 use super::view::View;
 use super::{layer, Id, Layer, Set};
 use gather::gathered;
-use level::Level;
+use level::{Level, Tone};
 use rayon::prelude::*;
 
 // How soft a thing gets that is one short side of the picture away from what is sharp, and the most that anything
@@ -42,20 +42,12 @@ impl Lens {
     }
 }
 
-// A surface goes on from one slice to the next when both show it this close to where they meet.
-const MEETS: f32 = 0.03;
-
-// How surely what two slices show in a pixel is one surface.
-fn one([a, b]: [f32; 2], border: f32) -> f32 {
-    let far = (a - border).abs().max((b - border).abs());
-    (2.0 - far / MEETS).clamp(0.0, 1.0)
-}
-
-// How much is still seen of what lies below, by the opacity of both. Of one surface each slice fills its own part of
-// a pixel and hides nothing of the other.
-fn left(above: f32, below: f32, on: f32) -> f32 {
-    let hidden = 1.0 - above;
-    hidden + ((hidden / below.max(1e-3)).min(1.0) - hidden) * on
+// How much is still seen of what lies below, by the opacity of both and the spots that they fill. Where a surface goes
+// on from one slice to the next, each fills its own spots of a pixel and hides nothing of the other.
+fn left(above: (f32, u16), below: (f32, u16)) -> f32 {
+    let open = 1.0 - above.0;
+    let free = (below.1 & !above.1).count_ones() as f32 / below.1.count_ones().max(1) as f32;
+    (open / below.0.max(1e-3)).min(free).max(open)
 }
 
 // Squares are close enough to how light adds up, and quickly undone.
@@ -70,68 +62,105 @@ fn light(p: &[u8]) -> [f32; 4] {
     [one(p[0]), one(p[1]), one(p[2]), a]
 }
 
-fn shown(c: [f32; 4]) -> [f32; 4] {
+fn shown(c: Tone) -> [f32; 4] {
     let a = c[3].clamp(0.0, 1.0);
     let one = |v: f32| (v.max(0.0) * a).sqrt().min(a);
     [one(c[0]), one(c[1]), one(c[2]), a]
 }
 
 // The same layer half as large, with how soft it is at each place.
-fn small(l: &Layer, lens: &Lens, [w, h]: [usize; 2]) -> Level {
+fn small(l: &Layer, all: &[f32], lens: &Lens, [w, h]: [usize; 2]) -> Level {
     let size = [w.div_ceil(2), h.div_ceil(2)];
     let one = |i: usize| {
         let (x, y) = (i % size[0] * 2, i / size[0] * 2);
-        let (mut tone, mut soft) = ([0.0f32; 4], 0.0);
+        let (mut tone, mut soft) = ([0.0f32; 5], 0.0);
         for i in 0..4 {
             let at = (y + i / 2).min(h - 1) * w + (x + i % 2).min(w - 1);
             let c = light(&l.pixels[at * 4..][..4]);
             (0..4).for_each(|k| tone[k] += c[k] * 0.25);
-            soft += lens.wide(l.deep[at]) * c[3] * 0.125;
+            tone[4] += all[at] * 0.25;
+            soft += lens.wide(l.fills[at].deep) * c[3] * 0.125;
         }
         let a = tone[3];
         (tone, if a > 0.0 { soft / a } else { 0.0 })
     };
-    let all = 0..size[0] * size[1];
-    let (tones, soft) = all.into_par_iter().map(one).unzip();
+    let places = 0..size[0] * size[1];
+    let (tones, soft) = places.into_par_iter().map(one).unzip();
     let mut level = Level { size, tones, soft };
     level.filled();
     level
 }
 
-// Lays a layer over the picture, soft where it is out of focus.
+// How opaque the scene is at each place when nothing is soft, by its layers from the furthest on.
+fn solid(layers: &[&Layer]) -> Vec<f32> {
+    let one = |i: usize| {
+        let part = |l: &&Layer| (l.pixels[i * 4 + 3] as f32 / 255.0, l.fills[i].spots);
+        let all = layers.iter().map(part).reduce(|below, own| {
+            let a = own.0 + below.0 * left(own, below);
+            (a, own.1 | below.1)
+        });
+        all.map_or(0.0, |a| a.0.min(1.0))
+    };
+    (0..layers[0].fills.len())
+        .into_par_iter()
+        .map(one)
+        .collect()
+}
+
+// Where a body goes on in another layer, a soft one ends and fades, and one would see through the body. There the
+// picture is made as opaque as it has to be.
+fn raise(out: &mut [u8], goals: &[f32]) {
+    let all = out.par_chunks_exact_mut(4).zip(goals);
+    all.for_each(|(p, goal)| {
+        let more = goal * 255.0 / (p[3] as f32).max(1.0);
+        if more > 1.0 {
+            p.iter_mut()
+                .for_each(|v| *v = (*v as f32 * more + 0.5).min(255.0) as u8);
+        }
+    });
+}
+
+// Lays a layer over the picture, soft where it is out of focus. Gives how opaque the picture has to be where the layer
+// is: as much as the scene is around that place.
 fn over(
     out: &mut [u8],
     l: &Layer,
+    all: &[f32],
     lens: &Lens,
     size: [usize; 2],
     back: bool,
-    on: impl Fn(usize) -> f32 + Sync,
-) {
+) -> Vec<f32> {
     let w = size[0];
-    let wide = gathered(small(l, lens, size), back);
-    out.par_chunks_mut(w * 4).enumerate().for_each(|(y, row)| {
-        for (x, p) in row.chunks_exact_mut(4).enumerate() {
+    let mut goals = vec![0.0; w * size[1]];
+    let wide = gathered(small(l, all, lens, size), back);
+    let rows = out.par_chunks_mut(w * 4).zip(goals.par_chunks_mut(w));
+    rows.enumerate().for_each(|(y, (row, goals))| {
+        for (x, (p, goal)) in row.chunks_exact_mut(4).zip(goals).enumerate() {
             let i = y * w + x;
             let own = &l.pixels[i * 4..][..4];
             let (c, around) = wide.tone(x as f32 / 2.0 - 0.25, y as f32 / 2.0 - 0.25);
             let soft = match own[3] {
                 0 => around * 2.0,
-                _ => lens.wide(l.deep[i]),
+                _ => lens.wide(l.fills[i].deep),
             };
             // What is only a little soft is a mixture of the sharp and the soft picture.
             let k = ((soft - 0.8) / 1.8).clamp(0.0, 1.0);
             if k <= 0.0 && own[3] == 0 || c[3] <= 0.0 && own[3] == 0 {
                 continue;
             }
+            if own[3] > 0 {
+                *goal = (all[i] * (1.0 - k) + c[4] * k).min(all[i]);
+            }
             let c = shown(c);
             let c: [f32; 4] = std::array::from_fn(|n| own[n] as f32 / 255.0 * (1.0 - k) + c[n] * k);
             let g = grain(x, y);
-            let rest = left(c[3], p[3] as f32 / 255.0, on(i));
+            let rest = 1.0 - c[3];
             for (n, v) in p.iter_mut().enumerate() {
                 *v = (c[n] * 255.0 + *v as f32 * rest + g).min(255.0) as u8;
             }
         }
     });
+    goals
 }
 
 // The scene with everything soft that lies nearer or further than what the eye looks at. What is far away, sharp
@@ -144,26 +173,25 @@ pub fn picture(set: &Set, lists: &[Vec<Id>], f: &Focus) -> Layer {
     let mid = layer(set, lists, Slice { from, to });
     let near = layer(set, lists, Slice { from: to, ..whole });
     let mut out = vec![0; far.pixels.len()];
-    over(&mut out, &far, &lens, set.size, true, |_| 0.0);
-    out.par_chunks_mut(4)
-        .zip(mid.pixels.par_chunks(4))
-        .enumerate()
-        .filter(|(_, (_, m))| m[3] > 0)
-        .for_each(|(i, (o, m))| {
-            let on = one([far.deep[i], mid.deep[i]], from);
-            let rest = left(m[3] as f32 / 255.0, o[3] as f32 / 255.0, on);
-            for (o, m) in o.iter_mut().zip(m) {
-                *o = (*m as f32 + *o as f32 * rest + 0.5).min(255.0) as u8;
-            }
-        });
+    let all = solid(&[&far, &mid]);
+    let goals = over(&mut out, &far, &all, &lens, set.size, true);
+    let sharp = out.par_chunks_mut(4).zip(mid.pixels.par_chunks(4));
+    sharp.for_each(|(o, m)| {
+        let rest = 1.0 - m[3] as f32 / 255.0;
+        for (o, m) in o.iter_mut().zip(m) {
+            *o = (*m as f32 + *o as f32 * rest + 0.5).min(255.0) as u8;
+        }
+    });
+    raise(&mut out, &goals);
     if near.pixels.par_chunks(4).any(|p| p[3] > 0) {
-        let on = |i: usize| one([mid.deep[i], near.deep[i]], to);
-        over(&mut out, &near, &lens, set.size, false, on);
+        let all = solid(&[&far, &mid, &near]);
+        let goals = over(&mut out, &near, &all, &lens, set.size, false);
+        raise(&mut out, &goals);
     }
     let shines = [far.shine, mid.shine, near.shine].into_iter().flatten();
     Layer {
         pixels: out,
         shine: shines.collect(),
-        deep: vec![],
+        fills: vec![],
     }
 }

@@ -2,22 +2,30 @@
 
 A layer in smaller and smaller sizes.
 
+## Tone
+
+```rust
+pub type Tone = [f32; 5];
+```
+
+A colour that is linear and holds its opacity already, that opacity, and the one of the whole scene there.
+
 ## Level
 
 ```rust
 pub struct Level {
     pub size: [usize; 2],
-    pub tones: Vec<[f32; 4]>,
+    pub tones: Vec<Tone>,
     pub soft: Vec<f32>,
 }
 ```
 
-One size of a layer: colours that are linear and hold their opacity already, and how soft it is there.
+One size of a layer: its colours, and how soft it is there.
 
 ## Level::tone
 
 ```rust
-pub fn tone(&self, x: f32, y: f32) -> ([f32; 4], f32)
+pub fn tone(&self, x: f32, y: f32) -> (Tone, f32)
 ```
 
 The colour and the softness between the places.

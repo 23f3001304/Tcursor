@@ -9,7 +9,7 @@ use super::place::P3;
 use super::scene::{Eye, Scene};
 use halo::{border, Halo, CELL};
 use rayon::prelude::*;
-use tile::{Drawn, Slice, Tile, SIZE};
+use tile::{Drawn, Fill, Slice, Tile, SIZE};
 use view::{Seen, View};
 
 const LARGEST: usize = 8192;
@@ -64,12 +64,12 @@ fn sorted(seen: &[Seen], wide: usize, high: usize) -> Vec<Vec<Id>> {
     lists
 }
 
-// What was drawn of a slice of the scene: its pixels, how deep the nearest thing in each of them is, when it is not
-// all of the scene, and the light that shines out of it, by tiles.
+// What was drawn of a slice of the scene: its pixels, how it fills each of them, when it is not all of the scene, and
+// the light that shines out of it, by tiles.
 #[derive(Default)]
 pub struct Layer {
     pub pixels: Vec<u8>,
-    pub deep: Vec<f32>,
+    pub fills: Vec<Fill>,
     pub shine: Vec<(usize, Vec<P3>)>,
 }
 
@@ -109,22 +109,19 @@ fn layer(set: &Set, lists: &[Vec<Id>], slice: Slice) -> Layer {
                 }
             }
         });
-    let mut deep = vec![];
-    if !all {
-        deep = vec![f32::NEG_INFINITY; w * h];
-        for (n, t) in tiles.iter().enumerate().filter(|(_, t)| full(t)) {
-            let (x, y) = (n % wide * SIZE, n / wide * SIZE);
-            for (i, row) in t.deep.chunks_exact(SIZE).enumerate().take(h - y) {
-                let n = SIZE.min(w - x);
-                deep[(y + i) * w + x..][..n].copy_from_slice(&row[..n]);
-            }
-        }
-    }
+    let fill = |i: usize| {
+        let (x, y) = (i % w, i / w);
+        let own = &tiles[y / SIZE * wide + x / SIZE].fills;
+        own.get(y % SIZE * SIZE + x % SIZE).copied()
+    };
+    let places = 0..if all { 0 } else { w * h };
+    let fills = places.into_par_iter().map(|i| fill(i).unwrap_or_default());
+    let fills = fills.collect();
     let shine = tiles.iter_mut().enumerate();
     let shine = shine.filter(|(_, t)| !t.shine.is_empty());
     Layer {
         pixels,
-        deep,
+        fills,
         shine: shine
             .map(|(i, t)| (i, std::mem::take(&mut t.shine)))
             .collect(),

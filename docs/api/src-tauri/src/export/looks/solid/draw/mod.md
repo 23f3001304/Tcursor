@@ -50,12 +50,12 @@ A face of a thing.
 ```rust
 pub struct Layer {
     pub pixels: Vec<u8>,
-    pub deep: Vec<f32>,
+    pub fills: Vec<Fill>,
     pub shine: Vec<(usize, Vec<P3>)>,
 }
 ```
 
-What was drawn of a slice of the scene: its pixels, how deep the nearest thing in each of them is, when it is not all of the scene, and the light that shines out of it, by tiles.
+What was drawn of a slice of the scene: its pixels, how it fills each of them, when it is not all of the scene, and the light that shines out of it, by tiles.
 
 ## picture
 

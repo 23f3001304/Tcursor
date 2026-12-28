@@ -3,6 +3,7 @@ use crate::edit::art::{patched, Art};
 use crate::export::looks::ink::art::part::sheet;
 use crate::export::looks::ink::pen::{Ink, Page, Pen};
 use serde_json::{json, Value};
+use std::sync::Mutex;
 
 pub fn art(parts: Value) -> Art {
     patched(
@@ -12,7 +13,11 @@ pub fn art(parts: Value) -> Art {
     .unwrap()
 }
 
+// INVARIANT: one at a time. Pictures wait in a store with room for a few frames, and many large ones at the same moment
+// would push each other out before they are on the sheet.
 pub fn drawn(art: &Art, t: f32) -> Ink {
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let mut pen = Pen::new(Page::of(
         [1920.0, 1080.0],
         [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
@@ -173,4 +178,76 @@ fn a_piece_of_an_oval_is_a_piece_in_the_room_too() {
         .0
     };
     assert!((ring(0.5) / ring(0.999) - 0.5).abs() < 0.15);
+}
+
+#[test]
+fn a_floor_with_a_colour_fills_the_stage_also_when_nothing_stands_on_it() {
+    let stage = |floor: Value, parts: Value, clip: bool| {
+        art(
+            json!([{"id": "s", "kind": "stage", "x": 400, "y": 200, "w": 800, "h": 500,
+            "floor": floor, "clip": clip, "parts": parts}]),
+        )
+    };
+    let (none, _) = seen(&stage(json!({}), json!([]), false), 1.0);
+    assert_eq!(none, 0.0);
+    for floor in [
+        json!({"fill": "#e6e3dd"}),
+        json!({"y": 420, "fill": "#e6e3dd", "mirror": 0.5}),
+    ] {
+        let (cut, _) = seen(&stage(floor.clone(), json!([]), true), 1.0);
+        let whole = 800.0 * 500.0 * 1.44;
+        assert!((cut / whole - 1.0).abs() < 0.02, "{cut} of {whole}");
+        assert!(seen(&stage(floor, json!([]), false), 1.0).0 > cut);
+    }
+}
+
+#[test]
+fn the_floor_goes_on_to_the_edge_of_the_page_with_the_ground_of_its_drawing() {
+    let much = |behind: Value| {
+        let parts =
+            json!([{"kind": "stage", "w": 1600, "h": 900, "floor": {"y": 700, "fill": "ground"}}]);
+        let said = json!({"size": [1600, 900], "behind": behind, "parts": parts});
+        let art = patched(&Art::default(), &said).unwrap();
+        let mut pen = Pen::new(Page::of(
+            [1080.0, 1920.0],
+            [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+        ));
+        pen.shift(100.0, 700.0);
+        pen.scale(0.55, 0.55);
+        sheet(
+            &mut pen,
+            &Live::of(&art, 2.0, 8.0),
+            None,
+            &Default::default(),
+        );
+        let ink = pen.done();
+        let p = &ink.atlas.pictures;
+        p.data
+            .chunks_exact(4)
+            .map(|c| c[3] as f32 / 255.0)
+            .sum::<f32>()
+            / (1080.0 * 1920.0)
+    };
+    let (page, own) = (much(json!({"tone": "ground", "much": 1})), much(json!({})));
+    assert!(page > 0.99 && own < 0.4, "{page} and {own}");
+}
+
+#[test]
+fn every_change_of_the_room_is_another_picture() {
+    let name = |floor: Value, stuff: &str| {
+        let mut own = cube(json!({ "stuff": stuff, "fill": "#808080" }));
+        own[0]["floor"] = floor;
+        let ink = drawn(&art(own), 1.0);
+        ink.atlas.pictures.data.clone()
+    };
+    let one = name(json!({"y": 600, "fill": "#e6e3dd"}), "clay");
+    for (floor, stuff) in [
+        (json!({"y": 600}), "clay"),
+        (json!({"y": 600, "fill": "#20242c"}), "clay"),
+        (json!({"y": 600, "fill": "#e6e3dd", "mirror": 1}), "clay"),
+        (json!({"y": 600, "fill": "#e6e3dd"}), "stone"),
+        (json!({"y": 600, "fill": "#e6e3dd"}), "satin"),
+    ] {
+        assert!(one != name(floor.clone(), stuff), "{floor} {stuff}");
+    }
 }

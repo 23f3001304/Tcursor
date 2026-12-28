@@ -40,6 +40,14 @@ pub fn of(way: P3, side: usize, casters: &[Caster]) -> Map
 
 `way` is where the light comes from.
 
+## Map::close
+
+```rust
+pub fn close(&self, p: P3) -> f32
+```
+
+How much of the light close to a point is taken by what hangs right over it, looked at three widths: 2, 7 and 22% of the shorter side.
+
 ## Map::seen
 
 ```rust

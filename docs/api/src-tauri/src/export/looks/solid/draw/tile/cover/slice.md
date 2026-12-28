@@ -28,3 +28,19 @@ pub fn meets(&self, [lo, hi]: [f32; 2]) -> bool
 ```
 
 Whether anything between two depths may lie in it.
+
+## Cover::mean
+
+```rust
+pub fn mean(&self, pixel: usize) -> Option<f32>
+```
+
+How deep the solid things are that are seen in a pixel with more than one, on the average.
+
+## Cover::filled
+
+```rust
+pub fn filled(&self, pixel: usize) -> Mask
+```
+
+The spots of a pixel at which anything is seen.

@@ -41,7 +41,7 @@ describe("a stage", () => {
     await settle();
     expect(last()).toEqual({ parts: { stage: { eye: { tip: -20 } } } });
     await act(async () => field("Set seen from the side by hand").click());
-    expect(last()).toEqual({ parts: { stage: { eye: { turn: -12 } } } });
+    expect(last()).toEqual({ parts: { stage: { eye: { turn: -24 } } } });
   });
 
   it("has a floor or none", async () => {

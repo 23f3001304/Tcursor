@@ -1,4 +1,4 @@
-use super::super::scene::Scene;
+use super::super::scene::{Focus, Scene};
 use super::super::shapes::*;
 use super::super::tests::{mixed, pixel, scene, skin, thing};
 use super::super::{Eye, Ground, Lamp, Mesh, Place, Skin};
@@ -121,6 +121,7 @@ fn a_scene_without_any_sense_still_gives_a_picture() {
                 high: a,
                 tone: [b; 3],
                 alpha: a,
+                cove: None,
             });
             assert_eq!(picture(&s, 40, 30).len(), 4800);
         }
@@ -160,4 +161,89 @@ fn nothing_jumps_while_a_scene_turns_slowly() {
     // One coverage spot of a pixel is a sixteenth of its colour.
     let high = (0..all[0].len()).filter(|i| jump(*i) > 48).count();
     assert!(high < all[0].len() / 1000, "{high} values jump");
+}
+
+// How much the opacity falls again on the way from an upright edge into a body.
+fn dip(soft: &[u8], plain: &[u8], w: usize, h: usize) -> u8 {
+    let full = |y: usize, x: &usize| pixel(plain, w, *x, y)[3] == 255;
+    let ends = |y: usize| Some([(0..w).find(|x| full(y, x))?, (0..w).rfind(|x| full(y, x))?]);
+    let mut worst = 0;
+    for y in 20..h - 20 {
+        let (Some(at), Some(up), Some(down)) = (ends(y), ends(y - 20), ends(y + 20)) else {
+            continue;
+        };
+        for side in 0..2 {
+            let from = at[side];
+            if up[side].abs_diff(from) > 8 || down[side].abs_diff(from) > 8 {
+                continue;
+            }
+            let mut top = 0;
+            for n in 0..(at[1] - at[0]) / 2 {
+                let x = if side == 0 { from + n } else { from - n };
+                let a = pixel(soft, w, x, y)[3];
+                top = top.max(a);
+                worst = worst.max(top - a);
+            }
+        }
+    }
+    worst
+}
+
+#[test]
+fn a_body_that_is_sharp_and_soft_at_once_has_no_dark_patch() {
+    let (w, h) = (960, 540);
+    let views = [(-25.0, 0.02, 0.3), (-6.0, 0.02, 0.1), (-6.0, 0.0, 0.1)];
+    for (turn, go, sharp) in views {
+        let body = cube([0.35, 0.42, 0.35], 0.09);
+        let mut s = scene(vec![thing(body, [0.55, 0.0, 0.1], skin(0xf0f0f0, 0.7))]);
+        s.eye = Eye {
+            turn,
+            tip: 14.0,
+            near: 0.55,
+            ..Eye::default()
+        };
+        s.then = (go > 0.0).then(|| Eye {
+            at: [go, 0.0, 0.0],
+            turn: turn + 0.4,
+            ..s.eye
+        });
+        let plain = picture(&s, w, h);
+        s.focus = Some(Focus {
+            at: [0.0, 0.0, sharp],
+            deep: 0.05,
+            much: 1.0,
+        });
+        let dip = dip(&picture(&s, w, h), &plain, w, h);
+        assert!(dip < 50, "{dip} with {turn} {go} {sharp}");
+    }
+}
+
+#[test]
+fn light_does_not_go_through_what_is_out_of_focus_before_it() {
+    let wall = thing(
+        cube([0.7, 0.7, 0.05], 0.0),
+        [0.0, 0.0, 0.5],
+        skin(0x101010, 0.9),
+    );
+    let lit = Skin {
+        glow: 2.0,
+        ..skin(0xff4020, 0.9)
+    };
+    let lamp = thing(cube([0.4, 0.4, 0.05], 0.0), [0.0; 3], lit);
+    let drawn = |things| {
+        let mut s = scene(things);
+        s.focus = Some(Focus {
+            at: [0.0; 3],
+            deep: 0.1,
+            much: 1.0,
+        });
+        pixel(&picture(&s, 160, 160), 160, 80, 80)
+    };
+    let (dark, before) = (drawn(vec![wall.clone()]), drawn(vec![wall, lamp.clone()]));
+    let free = drawn(vec![lamp]);
+    assert!(free[0] > 200, "{free:?}");
+    assert!(
+        (0..3).all(|i| dark[i].abs_diff(before[i]) <= 2),
+        "{dark:?} {before:?}"
+    );
 }

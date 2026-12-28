@@ -51,7 +51,7 @@ impl View {
     }
 
     // The same picture, but only what lies to the right of and below a pixel of it.
-    pub fn from_pixel(self, [x, y]: [usize; 2]) -> View {
+    pub fn from_pixel(self, [x, y]: [i32; 2]) -> View {
         let [a, b] = self.half;
         View {
             half: [a - x as f32, b - y as f32],

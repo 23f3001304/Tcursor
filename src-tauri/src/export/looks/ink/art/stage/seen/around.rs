@@ -47,10 +47,33 @@ pub fn free(pen: &Pen, l: &Live, [_, _, w, h]: Frame) -> [f32; 2] {
     [w.min(pw / k), h.min(ph / k)]
 }
 
+// How the picture of a stage ends: its light and shadows go out before its box does, it is cut off there, or its floor
+// goes on to the edge of the page.
+#[derive(Clone, Copy, PartialEq)]
+pub enum End {
+    Soft,
+    Sharp,
+    Page,
+}
+
+fn leans(pen: &Pen) -> bool {
+    pen.at[6] != 0.0 || pen.at[7] != 0.0
+}
+
+impl End {
+    // Where the edge of the page is cannot be said in the units of one that leans.
+    fn on(self, pen: &Pen) -> End {
+        match self {
+            End::Page if leans(pen) => End::Soft,
+            own => own,
+        }
+    }
+}
+
 // The part of a box of the sheet that lies on the page. None when nothing of it does.
-fn open(pen: &Pen, on: Frame) -> Option<Frame> {
+fn open(pen: &Pen, on: Frame, end: End) -> Option<Frame> {
     let m = &pen.at;
-    if m[6] != 0.0 || m[7] != 0.0 {
+    if leans(pen) {
         return Some(on);
     }
     let [w, h] = pen.page.size;
@@ -66,14 +89,17 @@ fn open(pen: &Pen, on: Frame) -> Option<Frame> {
     let [(x0, x1), (y0, y1)] = [0, 1].map(|i| {
         let lo = ends.iter().fold(f32::MAX, |v, p| v.min(p[i]));
         let hi = ends.iter().fold(f32::MIN, |v, p| v.max(p[i]));
-        (lo.max(on[i]), hi.min(on[i] + on[i + 2]))
+        match end {
+            End::Page => (lo, hi),
+            _ => (lo.max(on[i]), hi.min(on[i] + on[i + 2])),
+        }
     });
     (x0 < x1 && y0 < y1).then_some([x0, y0, x1 - x0, y1 - y0])
 }
 
 // Remembers which part of a box can be seen, for a page that is drawn twice.
-pub fn note(pen: &mut Pen, all: Frame) {
-    let Some([x, y, w, h]) = open(pen, all) else {
+pub fn note(pen: &mut Pen, all: Frame, end: End) {
+    let Some([x, y, w, h]) = open(pen, all, end.on(pen)) else {
         return;
     };
     let on = |x: f32, y: f32| [(x - all[0]) / all[2], (y - all[1]) / all[3]];
@@ -86,11 +112,11 @@ pub fn note(pen: &mut Pen, all: Frame) {
 // Which pixels of a stage are drawn, how many, and the box they fill on the sheet: as many as it takes on the page,
 // so that none of them is drawn twice, and none beyond its edge. A page that is drawn twice gets the same picture both
 // times, although the box lies elsewhere.
-pub fn pixels(pen: &mut Pen, all: Frame) -> Option<(Window, [usize; 2], Frame)> {
+pub fn pixels(pen: &mut Pen, all: Frame, end: End) -> Option<(Window, [usize; 2], Frame)> {
     let had = pen.drawn.get(&pen.mark).copied();
     let (window, size) = match had {
         Some(had) => had,
-        None => chosen(pen, all)?,
+        None => chosen(pen, all, end)?,
     };
     pen.drawn.insert(pen.mark, (window, size));
     let k = [0, 1].map(|i| all[i + 2] / window.of[i] as f32);
@@ -99,13 +125,14 @@ pub fn pixels(pen: &mut Pen, all: Frame) -> Option<(Window, [usize; 2], Frame)> 
     Some((window, size, on))
 }
 
-fn chosen(pen: &Pen, all: Frame) -> Option<(Window, [usize; 2])> {
+fn chosen(pen: &Pen, all: Frame, end: End) -> Option<(Window, [usize; 2])> {
+    let end = end.on(pen);
     let seen = match pen.seen.get(&pen.mark) {
         Some([a, b, c, d]) => {
             let [x, y, w, h] = all;
             [x + a * w, y + b * h, (c - a) * w, (d - b) * h]
         }
-        None => open(pen, all)?,
+        None => open(pen, all, end)?,
     };
     let k = pen.grows() * pen.page.k;
     let (w, h) = (seen[2] * k, seen[3] * k);
@@ -113,16 +140,19 @@ fn chosen(pen: &Pen, all: Frame) -> Option<(Window, [usize; 2])> {
     let of = [all[2], all[3]].map(|v| (v * k * most.min(1.0)).round().max(1.0));
     let ends = |i: usize| {
         let k = of[i] / all[i + 2];
-        let from = ((seen[i] - all[i]) * k + 0.01).floor().max(0.0);
-        let to = ((seen[i] + seen[i + 2] - all[i]) * k - 0.01)
-            .ceil()
-            .min(of[i]);
-        (from as usize, (to - from).max(1.0) as usize)
+        let from = ((seen[i] - all[i]) * k + 0.01).floor();
+        let to = ((seen[i] + seen[i + 2] - all[i]) * k - 0.01).ceil();
+        let (from, to) = match end {
+            End::Page => (from, to),
+            _ => (from.max(0.0), to.min(of[i])),
+        };
+        (from as i32, (to - from).max(1.0) as usize)
     };
     let [x, y] = [ends(0), ends(1)];
     let window = Window {
         from: [x.0, y.0],
         of: of.map(|v| v as usize),
+        fades: end == End::Soft,
     };
     Some((window, [x.1, y.1]))
 }

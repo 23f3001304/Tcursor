@@ -6,6 +6,33 @@ whose version has no section here, so this file is where "what changed" gets wri
 pull request as the change, or at the latest before tagging. A release candidate (`v0.1.0-rc.1`)
 uses the section of the version it is a candidate for.
 
+## 0.4.0
+
+Effects for one thing in the picture, all AI models on one page of the settings, and graphics that were drawn again from the ground up.
+
+### AI models
+
+- A new page in the settings, "AI models", lists everything that can be downloaded: finding people and things, captions, pictures, voices, 3D models, and the eyes for demos. All of it is optional, and TCursor works without it.
+- Each one shows its size, whether it is there, how far a download is, and why one failed. You can stop it and go on later, or remove it. Downloads come one after the other and go on when you close the settings.
+- The page shows what is free on the disk and on the graphics card, and says when your card is smaller than a model was made for. All models can be moved to another folder or drive.
+- The settings have pages: General, AI that edits, Pictures and voices, AI models.
+
+### Effects for one thing
+
+- Point at a person, a window, a card or anything else in the recording and give an effect only to that, or only to what is around it. TCursor follows its shape through the video.
+- The AI can find things by name and aim effects at them. The models for it run on your computer.
+
+### Graphics
+
+- The ready-made graphics, infographics and 3D scenes were drawn again: larger type, real light and material, true proportions, and marks that travel from one question to the next.
+- Tables, beats and new kinds of charts for graphics you or the AI draw.
+- The AI designs its films as drawings that show how a thing works, not as a row of photos.
+
+### Fixed
+
+- Moving shapes and photos blur without lines in them.
+- A cut in a 3D body no longer flashes or leaps, and glow and soft edges keep to what can be seen.
+
 ## 0.3.0
 
 The AI makes whole films: launch films, explainers and essays, from a recording or from one sentence. With graphics, 3D scenes, pictures, voices, music and sound.

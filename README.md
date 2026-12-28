@@ -6,10 +6,14 @@ demo - automatic cursor-follow zooms, a built-in editor, and an AI that edits th
 - **Record** a screen, a window, the webcam and sound. A recording survives a crash.
 - **Edit** by hand on a clean timeline: zooms, layouts, more than 200 effects and text styles, and
   graphics such as charts, steps, characters and 3D scenes. Everything has its own settings.
+- **One thing at a time**: point at a person, a window or a button, and give an effect only to that or
+  only to what is around it.
 - **Bring your own**: characters, logos, photos, GIFs, SVG drawings and 3D models (glb, gltf, obj).
 - **Ask the AI** for a whole video or a single change. It reads the recording, draws its own
   infographics, uses what you added, and hands you a plan to accept step by step. Use your own API
   key, your Claude app through MCP, or a model on your computer.
+- **AI models are optional.** Captions, pictures, voices, 3D models and finding things can run on your
+  own computer. The settings list each download with its size and its state, and remove it again.
 
 Built with Tauri v2 (Rust) and React/TypeScript. GPU compositor (wgpu) for export, FFmpeg for
 muxing and proxies.

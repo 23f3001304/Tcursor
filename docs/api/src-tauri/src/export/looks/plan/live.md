@@ -8,7 +8,7 @@ Which looks are on at one moment of the finished video.
 pub struct Live<'a> { pub look: &'a Look, pub entry: &'static Entry, pub gear: &'static Gear, pub run: f32, pub len: f32, pub open: (bool, bool) }
 ```
 
-A look that is on, with its seconds into the block. `open` says at which end there is nothing to come from or go to: the block touches the start or the end of the video, it is a text on a flat colour (`covers`), it is a change-over that such a text lies right next to, or it is a graphic that another block hiding the picture lies right next to. Without the last two, the app flashed up for some frames between a red change-over and the word on red after it.
+A look that is on, with its seconds into the block. `open` says at which end there is nothing to come from or go to: the block touches the start or the end of the video, it is a text on a flat colour (`covers`), it is a change-over that such a text lies right next to, it is a graphic that another block hiding the picture lies right next to, or it wants a hard cut (`at_once`). Without the last two, the app flashed up for some frames between a red change-over and the word on red after it.
 
 The ends that lie on a hard cut to or from a scene are open as well.
 
@@ -47,6 +47,14 @@ pub fn edge(&self, secs: f32) -> f32
 ```
 
 0 to 1 at the ends of the block over `secs`. An open end and a whole-video look do not fade.
+
+## at_once
+
+```rust
+fn at_once(look: &Look) -> (bool, bool)
+```
+
+Whether a drawing or a text wants to be there, and to be gone, from one frame to the next. Every block otherwise blends with the picture for 60 ms at both ends, which made hard cuts soft. A drawing says so with `come` or `go` of the kind `none`; a text does when its letters start where they rest, or no step leaves.
 
 ## live_at
 

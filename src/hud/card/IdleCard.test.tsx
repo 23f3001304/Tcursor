@@ -31,13 +31,14 @@ const button = (label: string) => host.querySelector<HTMLButtonElement>(`button[
 const labels = () => [...host.querySelectorAll(".h-head button")].map((b) => b.getAttribute("aria-label"));
 
 describe("IdleCard", () => {
-  it("the first screen has the name, Recordings, Settings and the window buttons", () => {
+  it("the first screen has the name, the three pages and the window buttons", () => {
     render({});
     expect(host.querySelector("h1")?.textContent).toBe("TCursor");
-    expect(labels()).toEqual(["Recordings", "Settings", "Minimise", "Close"]);
+    expect(labels()).toEqual(["Let TCursor record a demo", "Recordings", "Settings", "Minimise", "Close"]);
+    act(() => button("Let TCursor record a demo")!.click());
     act(() => button("Recordings")!.click());
     act(() => button("Settings")!.click());
-    expect(vi.mocked(base.onPage).mock.calls).toEqual([["recordings"], ["settings"]]);
+    expect(vi.mocked(base.onPage).mock.calls).toEqual([["demo"], ["recordings"], ["settings"]]);
   });
 
   it("every other page says where you are and has one way back", () => {

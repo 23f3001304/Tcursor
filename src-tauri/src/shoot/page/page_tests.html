@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Test</title>
+<style>
+body{margin:0;font:16px sans-serif;height:3000px;background:#fff}
+#runs{position:absolute;top:0;left:0;width:10px;height:10px;background:red;animation:run 10s linear infinite}
+@keyframes run{to{left:100px}}
+#ask{position:fixed;bottom:0;left:0;right:0;height:120px;background:#eee}
+#chat{position:fixed;right:10px;bottom:10px;width:60px;height:60px}
+form,div,button,input,textarea{display:block;margin:12px}
+#rows{height:200px;overflow:auto;width:300px}
+#lid{position:absolute;left:600px;top:300px;width:200px;height:60px}
+#below{position:absolute;left:600px;top:300px;width:160px;height:40px}
+</style>
+<div id="runs"></div>
+<form><label>Your address <input type="email" name="mail"></label><label>Secret word <input type="password"></label><button>Go</button></form>
+<label>Title <input id="title" autocomplete="off"></label>
+<textarea aria-label="Say something"></textarea><button type="button">Send message</button>
+<div id="rows"></div>
+<button id="below">Covered</button><button id="lid" onclick="0">On top</button>
+<div id="host"></div>
+<button>Dead button</button>
+<p style="margin:12px;width:300px"><span>An</span> <span>answer</span> <span>word</span> <span>by</span> <span>word</span></p>
+<h2 style="margin-top:1200px">The end</h2>
+<div id="ask" role="dialog" aria-label="Cookie choices">We use cookies.<button onclick="cookies='all';ask.remove()">Accept all</button><button onclick="cookies='no';ask.remove()">Only necessary cookies</button></div>
+<div id="chat" class="crisp-client">?</div>
+<script>
+var ticks = 0, frames = 0, cookies = "", entered = 0;
+setInterval(() => ticks++, 100);
+(function f() { frames++; requestAnimationFrame(f); })();
+for (let i = 1; i < 60; i++) { const b = document.createElement("button"); b.textContent = "Row " + i; b.onclick = () => { b.textContent = "Row " + i + " is open"; }; rows.append(b); }
+const root = host.attachShadow({ mode: "open" }); root.innerHTML = "<button>Inside a shadow</button>";
+title.onkeydown = (e) => { if (e.key === "Enter") entered++; };
+</script></html>

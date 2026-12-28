@@ -6,6 +6,7 @@ import { Hud } from "./hud/Hud";
 import { hudSize } from "./hud/window/hudSize";
 import { Editor } from "./editor/Editor";
 import { openEditorWindow } from "./editor/shell/window/editorWindow";
+import { Asks } from "./shared/asks/Asks";
 import { InterfaceEffects } from "./editor/effects/InterfaceEffects";
 
 const card = hudSize("idle");
@@ -53,6 +54,7 @@ export function App() {
     <>
       <Editor folder={view.folder} onClose={closeEditor} />
       <InterfaceEffects />
+      <Asks />
     </>
   ) : (
     <Hud onEdit={openEditor} />

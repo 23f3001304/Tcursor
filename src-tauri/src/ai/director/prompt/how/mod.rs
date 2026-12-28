@@ -1,5 +1,5 @@
 // What the director looks up only when it writes something of its own, so that nobody pays for it otherwise.
-pub const TOPICS: [&str; 19] = [
+pub const TOPICS: [&str; 20] = [
     "films",
     "explainers",
     "essays",
@@ -19,6 +19,7 @@ pub const TOPICS: [&str; 19] = [
     "sound",
     "formulas",
     "assets",
+    "demos",
 ];
 
 pub fn part(about: &str) -> Option<&'static str> {
@@ -42,6 +43,7 @@ pub fn part(about: &str) -> Option<&'static str> {
         "sound" => include_str!("sound.md"),
         "formulas" => include_str!("formulas.md"),
         "assets" => include_str!("assets.md"),
+        "demos" => include_str!("demos.md"),
         _ => return None,
     })
 }

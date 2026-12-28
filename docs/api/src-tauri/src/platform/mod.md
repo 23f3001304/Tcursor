@@ -76,3 +76,11 @@ pub fn free_bytes(folder: &std::path::Path) -> Option<u64>
 How many bytes still fit where a folder is. `None` where nobody can tell.
 
 `Tie`, which ends another program together with this one, is handed on from `windows/tie.md`.
+
+## open_window
+
+```rust
+pub fn open_window(target: TargetId, platform: &Arc<Platform>) -> Result<(Box<dyn WindowPort>, Box<dyn HandPort>), String>
+```
+
+Eyes and a real hand for one open window, for a demo. An error where the system has no adapter for it.

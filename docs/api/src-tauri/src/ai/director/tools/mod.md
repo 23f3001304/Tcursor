@@ -1,6 +1,6 @@
 # src-tauri/src/ai/director/tools/mod.rs
 
-The fourteen tools, defined once: name, description, schema and function. The Claude driver and the MCP server both read `TOOLS`, so they cannot drift apart.
+The seventeen tools, defined once: name, description, schema and function. The Claude driver and the MCP server both read `TOOLS`, so they cannot drift apart.
 
 ## assets
 
@@ -29,6 +29,10 @@ The fourteen tools, defined once: name, description, schema and function. The Cl
 ## making
 
 `make_picture` and `make_model`. See `making.md`.
+
+## outside
+
+`look_at_page`, `shoot` and `run_in`. See `outside.md`.
 
 ## screen
 
@@ -81,6 +85,14 @@ pub fn doing(&self, given: &Value) -> String
 ```
 
 The line the user reads while it runs: the reason of an edit if there is one, else the title.
+
+## ALONE
+
+The names of the tools that need no recording, so an AI may film a demo before there is one.
+
+## run_alone
+
+Checks the input of such a tool and runs it.
 
 ## tool
 

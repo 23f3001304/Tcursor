@@ -1,6 +1,7 @@
 use super::*;
 use crate::ai::director::desk::waiting;
 use crate::ai::director::fixture::workspace;
+use crate::ai::director::tools::TOOLS;
 use serde_json::{json, Value};
 use std::io::Cursor;
 
@@ -92,7 +93,7 @@ fn a_client_of_today_needs_no_handshake() {
     assert_eq!(out[0]["result"]["supportedVersions"], json!(["2026-07-28"]));
     assert_eq!(out[1]["result"]["resultType"], "complete");
     let tools = out[1]["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 16);
+    assert_eq!(tools.len(), TOOLS.len() + 2);
     assert_eq!(tools[2]["inputSchema"]["required"][0], "draft");
     assert_eq!(
         (&out[2]["error"]["code"], &out[3]["error"]["code"]),
@@ -121,7 +122,8 @@ fn an_older_client_gets_its_handshake() {
     assert_eq!(out[0]["result"]["protocolVersion"], "2025-06-18");
     assert!(out[0]["result"]["instructions"].as_str().unwrap().len() < 4_096);
     assert_eq!(out[1]["result"], json!({}));
-    assert_eq!(out[2]["result"]["tools"].as_array().unwrap().len(), 16);
+    let tools = out[2]["result"]["tools"].as_array().unwrap();
+    assert_eq!(tools.len(), TOOLS.len() + 2);
     assert_eq!(
         (&out[3]["error"]["code"], &out[4]["error"]["code"]),
         (&json!(-32700), &json!(-32601))

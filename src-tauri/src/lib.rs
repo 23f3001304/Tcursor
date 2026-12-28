@@ -2,8 +2,10 @@ pub mod actions;
 pub mod ai;
 pub mod asr;
 pub mod audio;
+pub mod bridge;
 pub mod capture;
 pub mod commands;
+pub mod consent;
 pub mod domain;
 pub mod edit;
 pub mod encode;
@@ -17,6 +19,7 @@ pub mod session;
 pub mod settings;
 pub mod shelf;
 pub mod shell;
+pub mod shoot;
 pub mod sound;
 
 static CLOSING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -100,6 +103,14 @@ pub fn run() {
             ai::director::desk::commands::director_keep,
             ai::director::desk::commands::director_waiting,
             ai::director::desk::commands::director_drop_waiting,
+            shoot::commands::demo_ready,
+            shoot::commands::demo_plan,
+            shoot::commands::demo_film,
+            shoot::commands::demo_stop,
+            shoot::commands::demo_open,
+            shoot::commands::demo_close,
+            consent::commands::asks_waiting,
+            consent::commands::asks_answer,
             asr::commands::whisper_models,
             asr::commands::download_whisper_model,
             asr::commands::transcribe_project,

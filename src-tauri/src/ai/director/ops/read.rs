@@ -1,6 +1,7 @@
 use super::kinds::{round, Field, Kind, OpSpec};
 use super::table::{spec, CHANGE, OPS};
 use crate::ai::director::draft::time::{say, to_ms};
+use crate::shoot::steps::Step;
 use serde_json::{Map, Value};
 
 // The fields of one op after every check. Asking for one that was not given is `None`.
@@ -134,6 +135,12 @@ fn check(f: &Field, v: &Value, dur_ms: u32) -> Result<(), String> {
         ),
         Kind::Tone => ok(tone(v).is_some(), "a colour as #rrggbb".into()),
         Kind::Part(of) => fields(v, key, of, true, dur_ms).map(drop),
+        Kind::Steps(most) => {
+            let all: Result<Vec<Step>, _> = serde_json::from_value(v.clone());
+            let good = all.as_ref().is_ok_and(|a| (1..=most).contains(&a.len()));
+            let why = all.err().map(|e| format!(" ({e})")).unwrap_or_default();
+            ok(good, format!("a list of one to {most} steps{why}"))
+        }
         Kind::Ops(most) => {
             let good = v
                 .as_array()

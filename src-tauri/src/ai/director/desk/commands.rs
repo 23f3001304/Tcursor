@@ -11,6 +11,7 @@ use crate::make::watch;
 use crate::platform::secrets;
 use crate::ports::secrets::Secret;
 use crate::session::paths::ProjectPaths;
+use crate::shoot::run::Watch;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -147,10 +148,13 @@ pub async fn director_run(
         let making = move |now: watch::Now| {
             made(&format!("{}, {:.0} %", now.line, now.part * 100.0));
         };
-        let watch = watch::Watch::new(making, stop.clone());
+        let making = watch::Watch::new(making, stop.clone());
+        let at_work = tell.clone();
+        let filming = Watch::new(move |now| at_work(&now.line), stop.clone());
         tell("Reading what happens in the recording");
         let mut ws = Workspace::open(&p)?;
-        ws.making.watch = watch;
+        ws.making.watch = making;
+        ws.outside.watch = filming;
         run::direct(driver.as_ref(), &mut ws, &ask, &tell, &stop)
     });
     work.await.map_err(|_| AiError::crashed())?

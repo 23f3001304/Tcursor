@@ -59,7 +59,7 @@ function SheetBox({ title, size, onClose, onEnter, closeKey, children }: SheetPr
 export function Sheet(p: SheetProps) {
   const [host, setHost] = useState<Element | null>(null);
   useLayoutEffect(() => {
-    if (p.open) setHost(document.querySelector(".editor") ?? document.body);
+    if (p.open) setHost(document.querySelector(".editor, .hud") ?? document.body);
   }, [p.open]);
   if (!host) return null;
   return createPortal(<AnimatePresence>{p.open && <SheetBox key="sheet" {...p} />}</AnimatePresence>, host);

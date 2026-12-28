@@ -5,7 +5,7 @@ Where the user is: which page of the card, or which list of the Sources sheet.
 ## Page
 
 ```ts
-export type Page = "home" | "screens" | "recordings" | "settings"
+export type Page = "home" | "screens" | "recordings" | "settings" | "demo"
 ```
 
 The pages of the idle card.

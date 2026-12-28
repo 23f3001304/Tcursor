@@ -21,7 +21,7 @@ export interface SheetProps {
 export function Sheet(p: SheetProps): JSX.Element | null
 ```
 
-Drawn in a portal on `.editor`, so the tokens resolve and nothing it is opened from can clip it or trap its layer. The host is looked up when the sheet first opens. Closing plays the exit through `AnimatePresence`.
+Drawn in a portal on `.editor`, or on `.hud` in the recorder, so the tokens resolve and nothing it is opened from can clip it or trap its layer. The host is looked up when the sheet first opens. Closing plays the exit through `AnimatePresence`.
 
 ## SheetBox
 

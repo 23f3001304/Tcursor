@@ -4,7 +4,7 @@ What a field of an op or of a tool may hold. The schema the AI is given and the 
 
 ## Kind
 
-A time, a number in a range, a whole number, yes or no, one of a list, words up to a length, a spot, a shift, a box, several boxes, several moments, an id, several ids, the settings of an effect, a colour (`Tone`), a small object with fields of its own (`Part`), or a list of ops.
+A time, a number in a range, a whole number, yes or no, one of a list, words up to a length, a spot, a shift, a box, several boxes, several moments, an id, several ids, the settings of an effect, a colour (`Tone`), a small object with fields of its own (`Part`), a list of ops, or the steps of a demo.
 
 ## Field
 

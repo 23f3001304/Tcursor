@@ -1,3 +1,5 @@
+pub mod guard;
+
 use std::sync::{Arc, Mutex};
 
 use crate::events::track::cursorlayer::CursorLayerBuilder;

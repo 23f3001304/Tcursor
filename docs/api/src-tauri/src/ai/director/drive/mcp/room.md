@@ -1,6 +1,6 @@
 # src-tauri/src/ai/director/drive/mcp/room.rs
 
-The tools as the server offers them: the eight of the director, each with the draft it works on, and two more to find and open a recording.
+The tools as the server offers them: the ones of the director, each with the draft it works on unless it needs no recording, and two more to find and open a recording.
 
 ## MOST_DRAFTS
 
@@ -44,11 +44,11 @@ The name of the tool that opens one.
 
 ## listed
 
-One of the director's tools with the field `draft` added.
+One of the director's tools, with the field `draft` added when it works on a recording.
 
 ## tools
 
-All ten.
+All of them.
 
 ## new
 

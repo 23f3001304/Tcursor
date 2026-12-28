@@ -28,6 +28,7 @@ export function Hud({ onEdit }: { onEdit?: (folder: string) => Promise<void> }):
 - One line of trouble at a time: `flow.err`, then `change.err`, then a failed export, then a recording that would
   not open. While idle it is the `Note` on the card, during a take it is the warning mark in the pill.
 - Choosing something in the sheet closes it first and switches after, so the pill is back before the switch ends.
+- `Asks` shows the question of an AI, except during a take, when the window is only a pill.
 - Close waits for `stopForClose`, so closing during a take saves it.
 
 ### Used by

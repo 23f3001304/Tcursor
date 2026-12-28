@@ -37,7 +37,7 @@ Bits a second for encoders that take no quality number: 12M at 1080p60 and quali
 ## h264_args
 
 ```rust
-fn h264_args(encoder: &str, size: (u32, u32), fps: u64, crf: u8) -> Vec<String>
+pub(crate) fn h264_args(encoder: &str, size: (u32, u32), fps: u64, crf: u8) -> Vec<String>
 ```
 
 Quality arguments per H.264 encoder. `libx264` uses `-crf`; `h264_nvenc` constant quality with adaptive quantisation, lookahead and 2 B-frames; `h264_qsv`, `h264_amf` and any other use `bitrate` with a 1.5x maximum and 2x buffer.

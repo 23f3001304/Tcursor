@@ -23,6 +23,8 @@ pub enum Kind {
     // An object with fields of its own, all of them optional.
     Part(&'static [Field]),
     Ops(usize),
+    // Steps of a demo.
+    Steps(usize),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -88,6 +90,7 @@ impl Kind {
             Kind::Settings => json!({"type": "object"}),
             Kind::Tone => json!({"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}),
             Kind::Part(of) => object(of),
+            Kind::Steps(most) => list(crate::shoot::steps::schema(), 1, most),
             Kind::Ops(most) => {
                 let all: Vec<Value> = super::table::OPS.iter().map(OpSpec::schema).collect();
                 list(json!({"anyOf": all}), 1, most)

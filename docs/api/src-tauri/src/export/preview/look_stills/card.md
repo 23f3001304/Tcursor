@@ -13,10 +13,10 @@ A catalogue look, or a look already built around a ready-made effect or text.
 ## Card
 
 ```rust
-pub(crate) struct Card { pub of: Of, pub secs: f32, pub best: f32, pub click: bool }
+pub(crate) struct Card { pub of: Of, pub secs: f32, pub best: f32, pub click: bool, pub moves: bool }
 ```
 
-`secs` is how long the look runs, `best` the moment in seconds that the still shows, `click` whether to make up a click at its start.
+`secs` is how long the look runs, `best` the moment in seconds that the still shows, `click` whether to make up a click at its start, `moves` whether the camera is on its way while the still is taken: an effect that shows what was there before needs that.
 
 ## ASSET_SECS
 

@@ -5,6 +5,9 @@ use crate::export::looks::core::opts::rgb;
 const LONGEST: f32 = 20.0;
 const NAME: usize = 40;
 const SAY: usize = 160;
+const CHOICES: usize = 8;
+// The pictures it looks back at lie on the graphics card, so there is an end to it.
+pub const MOST_PAST: f32 = 3.0;
 
 fn within(v: &mut f32, lo: f32, hi: f32) {
     *v = if v.is_finite() { v.clamp(lo, hi) } else { lo };
@@ -40,6 +43,10 @@ pub fn tidy(mut m: Made) -> Made {
         if k.name.trim().is_empty() {
             k.name = k.key.clone();
         }
+        k.names.truncate(CHOICES);
+        if !k.names.is_empty() {
+            (k.from, k.to) = (0.0, (k.names.len() - 1) as f32);
+        }
         within(&mut k.from, -1000.0, 1000.0);
         within(&mut k.to, -1000.0, 1000.0);
         if k.to <= k.from {
@@ -54,6 +61,7 @@ pub fn tidy(mut m: Made) -> Made {
     within(&mut m.go, 0.0, LONGEST);
     within(&mut m.fps, 0.0, 60.0);
     within(&mut m.ground, 0.0, 1.0);
+    within(&mut m.past, 0.0, MOST_PAST);
     m.parts.truncate(MAX_PASSES);
     for p in &mut m.parts {
         if let Part::Sheets(s) = p {

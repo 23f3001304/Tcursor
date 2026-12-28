@@ -1,3 +1,5 @@
+use super::Made;
+
 // What the formulas of an effect can count with. Lengths are in picture heights, so an effect looks the same
 // at every size; y goes down; times are in seconds.
 
@@ -7,8 +9,9 @@
 // (100 when there was none), the click before that, how many there were, the middle and the size of the
 // chosen area (the box of the words on a text, else the whole window when none is chosen), the size of the
 // window, how far the camera zooms, the number of the picture, how round the window's corners are, how large
-// the letters of a text are set, the middle of the window, and the brightness of the text (1 as usual).
-pub const EVERY: [&str; 31] = [
+// the letters of a text are set, the middle of the window, the brightness of the text (1 as usual), and the size
+// of a pixel.
+pub const EVERY: [&str; 32] = [
     "t",
     "left",
     "len",
@@ -40,7 +43,20 @@ pub const EVERY: [&str; 31] = [
     "win_x",
     "win_y",
     "text_light",
+    "one_px",
 ];
+
+// Known only to an effect with a flash of its own: how bright it is now, after the guard has looked at it.
+pub const FLASH: [&str; 1] = ["flash"];
+
+// What the formula of that flash can count with. It has to be known ahead of time for the whole film, so it
+// knows nothing about the pointer or the clicks.
+pub const FLASH_KNOWS: [&str; 8] = ["t", "left", "len", "p", "k", "s", "w", "frame"];
+
+pub fn everywhere(m: &Made) -> Vec<&'static str> {
+    let own: &[&str] = if m.flashes() { &FLASH } else { &[] };
+    with(&[&EVERY, own], &[])
+}
 
 // A point of the picture: its place from the middle, the same from 0 to 1 from the top left, where it lies
 // on the window from 0 to 1, how far it is from the edge of the window and from the edge of the chosen

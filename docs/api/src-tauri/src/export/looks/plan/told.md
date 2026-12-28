@@ -16,7 +16,7 @@ How long a click stays in `hits`.
 pub struct Moment<'a> { .. }
 ```
 
-What the renderer knows about one output frame: sizes, time, scene, camera, pointer, clicks, captions, the share of the height captions take (`lines`), whether the scene shows a webcam, and the size of the webcam's picture (`face`), which a drawing can show even when the scene does not.
+What the renderer knows about one output frame: sizes, time, scene, camera, pointer, clicks, captions, the share of the height captions take (`lines`), whether the scene shows a webcam, and the size of the webcam's picture (`face`), which a drawing can show even when the scene does not. `guard` holds the flashes of the whole film, already kept to the rule (`made/time/flash.md`).
 
 ## Moment::part_of
 
@@ -29,10 +29,10 @@ A box saved as a share of the recording, as four edges in window units.
 ## Told
 
 ```rust
-pub struct Told<'a> { pub live: Live<'a>, pub o: Opts<'a>, pub state: State, pub hits: Vec<Hit>, pub stills: [usize; 2], pub shows: Vec<Film>, pub moments: Vec<u32>, pub last: usize, pub speed: P2, .. }
+pub struct Told<'a> { pub live: Live<'a>, pub o: Opts<'a>, pub state: State, pub hits: Vec<Hit>, pub stills: [usize; 2], pub shows: Vec<Film>, pub moments: Vec<u32>, pub last: usize, pub speed: P2, pub flash: f32, .. }
 ```
 
-One live look with everything its story said. `stills` is where its own stills start in the frame's list, and how many there are. `shows` is what its drawing shows of the recording, `moments` the milliseconds among that, which become its stills, and `last` the layer of the webcam. `speed` is how fast the pointer moves, in window units a second.
+One live look with everything its story said. `stills` is where its own stills start in the frame's list, and how many there are. `shows` is what its drawing shows of the recording, `moments` the milliseconds among that, which become its stills, and `last` the layer of the webcam. `speed` is how fast the pointer moves, in window units a second. `flash` is how bright the flash of a written effect may be now.
 
 ## Told::of
 
@@ -105,3 +105,11 @@ pub fn place(&self) -> Place
 ```
 
 Where the look's gear works, from the catalogue.
+
+## Moment::moments_for
+
+```rust
+fn moments_for(&self, look: &Look) -> Vec<u32>
+```
+
+Moments of the film a look shows without anybody having chosen them: those of a graphic, or four for a written effect that shows moments (`MOMENTS`, as parts of the film).

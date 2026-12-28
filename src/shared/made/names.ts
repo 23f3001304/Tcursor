@@ -15,6 +15,7 @@ const TIME: NameGroup = {
     ["len", "how long it lasts"],
     ["frame", "the number of the picture"],
     ["s", "its strength, 0 to 1"],
+    ["flash", "how bright its own flash is now, 0 to 1"],
   ],
 };
 const MOUSE: NameGroup = {
@@ -49,6 +50,7 @@ const PICTURE: NameGroup = {
     ["win_x", "the middle of the window, across"],
     ["win_y", "the middle of the window, down"],
     ["text_light", "how bright the text is set, 1 as usual"],
+    ["one_px", "how large a pixel of the film is"],
   ],
 };
 const SEEN: NameGroup = {
@@ -114,6 +116,7 @@ export const MADE_FUNCTIONS: readonly string[] = [
   "cells(x, y)",
   "cell(x, y)",
   "glyph(full, u, v)",
+  "char_at(number, u, v)",
 ];
 // What a picture shows at another place, softened when a third value is given.
 export const LOOKING: readonly string[] = [
@@ -127,4 +130,20 @@ export const LOOKING: readonly string[] = [
   "ink_soft(x, y, wide)",
   "ink_most(x, y, ax, ay)",
   "ink_mean(x, y, ax, ay)",
+  "blue_noise(x, y)",
+  "nearest_tone(red, green, blue, level)",
+  "tone_red(number)",
+  "tone_green(number)",
+  "tone_blue(number)",
+  "edge_way(x, y, wide)",
+  "edge_much(x, y, wide)",
+  "sort_run(x, y, dx, dy, low, high)",
+  "past_red(x, y, ago)",
+  "past_green(x, y, ago)",
+  "past_blue(x, y, ago)",
+  "past_lum(x, y, ago)",
+  "was_red(x, y)",
+  "was_green(x, y)",
+  "was_blue(x, y)",
+  "was_lum(x, y)",
 ];

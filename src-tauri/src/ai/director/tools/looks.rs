@@ -87,6 +87,15 @@ fn listed(e: &Entry) -> bool {
 }
 
 fn knob(k: &Knob) -> String {
+    if !k.names.is_empty() {
+        let all = k.names.iter().enumerate().map(|(i, n)| format!("{i} {n}"));
+        return format!(
+            "{} ({}), {}",
+            k.key,
+            all.collect::<Vec<_>>().join(", "),
+            k.at
+        );
+    }
     format!("{} {} to {}, {}", k.key, k.from, k.to, k.at)
 }
 

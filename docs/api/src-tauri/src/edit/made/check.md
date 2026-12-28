@@ -65,3 +65,11 @@ pub fn check(m: &Made) -> Result<(), String>
 ```
 
 The whole effect: at least one part, at most `MAX_PASSES` parts and `MAX_KNOBS` knobs, every knob key a free name (not one of any name list, not a function, not another knob), and every part readable. The message names the part and the formula.
+
+## read_flash
+
+```rust
+pub fn read_flash(m: &Made) -> Option<Result<Formula, String>>
+```
+
+The formula of the flashes, read with the names of `FLASH_KNOWS` and the sliders. `None` when the effect has none.

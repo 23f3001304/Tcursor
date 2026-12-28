@@ -65,3 +65,11 @@ pub fn help() -> String
 ```
 
 `HELP` as a string to start a shader with.
+
+## after
+
+```rust
+fn after(values: usize, one: &'static str) -> &'static str
+```
+
+The end of a call that takes a place and maybe a size around it, and gives back one channel of a colour.

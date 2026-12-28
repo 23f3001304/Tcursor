@@ -103,8 +103,8 @@ describe("the help for formulas", () => {
   it("names everything the engine knows, and nothing else", () => {
     const names = rust("edit/made/names.rs");
     const has = (...sets: string[]) => new Set(sets.flatMap((s) => list(names, s)));
-    expect(new Set(said(PIXEL_NAMES))).toEqual(has("EVERY", "POINT", "SEEN"));
-    expect(new Set(said(SHEET_NAMES))).toEqual(has("EVERY", "CORNER", "ON_SHEET", "SEEN"));
+    expect(new Set(said(PIXEL_NAMES))).toEqual(has("EVERY", "FLASH", "POINT", "SEEN"));
+    expect(new Set(said(SHEET_NAMES))).toEqual(has("EVERY", "FLASH", "CORNER", "ON_SHEET", "SEEN"));
   });
 
   it("lists every function, with one name for those that have two", () => {

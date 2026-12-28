@@ -49,7 +49,7 @@ pub fn is_made(look: &str) -> bool {
     On::ALL.iter().any(|o| o.look() == look)
 }
 
-// A slider of an effect. Formulas know its value by `key`.
+// A slider of an effect. Formulas know its value by `key`. With `names` it is a choice among them, counted from 0.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Knob {
@@ -58,6 +58,8 @@ pub struct Knob {
     pub from: f32,
     pub to: f32,
     pub at: f32,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub names: Vec<String>,
 }
 
 impl Default for Knob {
@@ -68,6 +70,7 @@ impl Default for Knob {
             from: 0.0,
             to: 1.0,
             at: 0.5,
+            names: Vec::new(),
         }
     }
 }
@@ -85,7 +88,8 @@ impl Knob {
 // An effect that somebody wrote instead of picking it: a person, a model, or a ready-made one that was
 // opened. `like` is the ready-made one it began with. It comes in within `come` seconds and leaves within
 // `go`; with `fps` its own clock goes in steps, as in drawn animation. `ground` is how much of a flat ground
-// under its sheets there is.
+// under its sheets there is. It can look `past` seconds back, and `flash` is a formula for its flashes, which
+// are slowed to what is safe to look at.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Made {
@@ -106,6 +110,10 @@ pub struct Made {
     pub fps: f32,
     #[serde(skip_serializing_if = "all_of_it")]
     pub ground: f32,
+    #[serde(skip_serializing_if = "not")]
+    pub past: f32,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub flash: String,
     pub parts: Vec<Part>,
 }
 
@@ -131,6 +139,8 @@ impl Default for Made {
             ease: Ease::Smooth,
             fps: 0.0,
             ground: 1.0,
+            past: 0.0,
+            flash: String::new(),
             parts: Vec::new(),
         }
     }
@@ -143,6 +153,21 @@ impl Made {
             Part::Pixels(p) => p.words,
             Part::Sheets(s) => s.of == Of::Words,
         })
+    }
+
+    pub fn flashes(&self) -> bool {
+        !self.flash.trim().is_empty()
+    }
+
+    // Whether it needs the pictures from before this one.
+    pub fn looks_back(&self) -> bool {
+        self.past > 0.0 && self.parts.iter().any(Part::looks_back)
+    }
+
+    // Whether its pixels show other moments of the recording. Without chosen ones it takes some of its own.
+    pub fn shows_moments(&self) -> bool {
+        let still = |p: &Part| matches!(p, Part::Pixels(p) if !p.still.trim().is_empty());
+        self.parts.iter().any(still)
     }
 
     pub fn has_sheets(&self) -> bool {

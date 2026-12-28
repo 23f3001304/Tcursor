@@ -16,11 +16,12 @@ use crate::export::looks::core::space::{mix, mix2, times, P2};
 use crate::export::looks::core::units::View;
 use crate::export::looks::ink::pen::own::Own;
 use crate::export::looks::ink::pen::{Ink, Page};
-use crate::export::looks::made::{reads_window, GLASS, MADE};
+use crate::export::looks::made::time::memory::Keeps;
+use crate::export::looks::made::{reads_stills, reads_window, GLASS, MADE};
 use crate::export::looks::shaders;
 use draft::Draft;
 use live::live_at;
-use numbers::{pull_in, Geo, U};
+use numbers::{pull_in, Geo, Role, U};
 use std::sync::Arc;
 use told::{Moment, Told};
 use window::apart::apart;
@@ -63,9 +64,24 @@ pub struct Step {
     pub inner: bool,
     // This pass draws the pointer, also while an effect has faded it out: nobody else may draw it then.
     pub pen: bool,
+    // What a written effect hands on from part to part, and from picture to picture.
+    pub keeps: Keeps,
 }
 
 impl Step {
+    fn new(draw: Draw, u: U, role: Role) -> Step {
+        Step {
+            draw,
+            u: Box::new(u),
+            ink: None,
+            own: None,
+            two: false,
+            inner: role.inner,
+            pen: role.pen,
+            keeps: Keeps::default(),
+        }
+    }
+
     fn shapes(&self) -> bool {
         matches!(self.draw, Draw::Mesh { .. })
     }
@@ -220,7 +236,9 @@ pub fn plan(m: &Moment, looks: &[Look], before: bool) -> Option<Plan> {
             mesh: MADE | GLASS, ..
         } => s.own.as_deref().is_some_and(reads_window),
         Draw::Scene | Draw::Mesh { .. } => !s.two,
-        Draw::Fx { fx, .. } => shaders::reads_window(fx),
+        Draw::Fx { fx, .. } => {
+            shaders::reads_window(fx) || s.own.as_deref().is_some_and(reads_stills)
+        }
         _ => false,
     };
     let clip = |t: &Told| t.place() == Place::Cut;

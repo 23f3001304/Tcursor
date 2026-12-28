@@ -121,6 +121,22 @@ fn playing_from_inside_a_change_over_still_has_the_picture_it_leaves() {
     plays_like_the_stills("play_cut", cut, 500);
 }
 
+// What an effect looks back at was never played when somebody begins in the middle.
+#[test]
+fn playing_with_an_effect_that_looks_back_shows_what_a_pause_there_shows() {
+    let trail = |d: &mut EditDoc| {
+        let look = serde_json::json!({
+            "id": "look0", "look": "made-picture", "start_ms": 100, "end_ms": 950,
+            "made": {
+                "on": "picture", "past": 0.5, "come": 0, "go": 0,
+                "parts": [{"pixels": {"red": "max(red, past_red(x, y, 0.37))", "show": "1"}}]
+            }
+        });
+        d.looks = vec![serde_json::from_value(look).unwrap()];
+    };
+    plays_like_the_stills("play_trail", trail, 600);
+}
+
 #[test]
 fn a_run_that_was_overtaken_by_a_newer_one_is_turned_down() {
     let session = PlaySession::default();

@@ -73,3 +73,11 @@ fn stills(&mut self, f: &FrameIn, l: &LooksIn, looks: &mut LookPass, dims: (u32,
 ```
 
 Draws each still into its place in the window room, only when its key or the shown part changed. Each goes to the card in a submission of its own, because they share one set of numbers and one staging lane.
+
+## LookPass::forget_pasts
+
+```rust
+pub(super) fn forget_pasts(&mut self)
+```
+
+Hands the wish on to the chain.

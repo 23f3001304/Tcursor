@@ -1,5 +1,5 @@
 use crate::edit::made::check::ReadPart;
-use crate::edit::made::names::{EVERY, ON_SHEET, SEEN};
+use crate::edit::made::names::{EVERY, FLASH, ON_SHEET, SEEN};
 use crate::edit::made::parts::Stage;
 use crate::edit::made::Made;
 
@@ -26,6 +26,9 @@ pub fn here(m: &Made, read: &ReadPart) -> String {
     out += "fn begin() -> Here {\n  var h: Here;\n";
     let every = EVERY.iter().enumerate().filter(|(_, n)| read.uses(n));
     every.for_each(|(i, n)| out += &format!("  h.n_{n} = every({i});\n"));
+    if read.uses(FLASH[0]) {
+        out += &format!("  h.n_{} = u.pts[22].x;\n", FLASH[0]);
+    }
     let knobs = m.knobs.iter().enumerate();
     knobs.for_each(|(i, k)| out += &format!("  h.n_{} = opt({i});\n", k.key));
     out += "  return h;\n}\n";

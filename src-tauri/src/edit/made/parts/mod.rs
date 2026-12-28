@@ -22,12 +22,29 @@ pub fn for_words(formula: &str) -> bool {
 }
 
 impl Part {
+    // Everything that is worked out for a place or a colour, the own steps too.
+    pub fn formulas(&self) -> Vec<&str> {
+        let (with, all) = match self {
+            Part::Pixels(p) => (&p.with, p.formulas().to_vec()),
+            Part::Sheets(s) => (&s.with, [&s.places()[..], &s.colours()[..]].concat()),
+        };
+        let own = std::iter::once(with.as_str());
+        own.chain(all.into_iter().map(|f| f.1)).collect()
+    }
+
     pub fn asks_for_words(&self) -> bool {
-        let any = |all: &[Given]| all.iter().any(|f| for_words(f.1));
-        match self {
-            Part::Pixels(p) => for_words(&p.with) || any(&p.formulas()),
-            Part::Sheets(s) => for_words(&s.with) || any(&s.places()) || any(&s.colours()),
-        }
+        self.formulas().into_iter().any(for_words)
+    }
+
+    // Whether it asks for the picture the whole effect began with.
+    pub fn asks_for_before(&self) -> bool {
+        let pixels = matches!(self, Part::Pixels(_));
+        pixels && self.formulas().iter().any(|f| f.contains("was_"))
+    }
+
+    pub fn looks_back(&self) -> bool {
+        let ago = matches!(self, Part::Pixels(p) if !p.ago.trim().is_empty());
+        ago || self.formulas().iter().any(|f| f.contains("past_"))
     }
 }
 

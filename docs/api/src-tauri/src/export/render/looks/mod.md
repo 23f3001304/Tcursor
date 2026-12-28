@@ -29,10 +29,10 @@ The frame a change-over leaves, with the change-over's start. There is no pose w
 ## LookState
 
 ```rust
-pub struct LookState { pub list, pub clicks, pretend, pub stills, rev, held, follow, was }
+pub struct LookState { pub list, pub clicks, pretend, pub stills, apart_ms, rev, held, follow, was, guard }
 ```
 
-Everything the looks need that lives longer than one frame.
+Everything the looks need that lives longer than one frame. `guard` holds every flash of the film (`made/time/flash.md`), worked out again when the looks or the length of the film change.
 
 ## Ready
 
@@ -61,10 +61,10 @@ Takes a new list and counts the change, so held pictures and stills are drawn ag
 ## LookState::try_on
 
 ```rust
-pub fn try_on(&mut self, look: Look, click: Option<Click>)
+pub fn try_on(&mut self, look: Look, click: Option<Click>, all_ms: u32)
 ```
 
-One look that is not in the project, with a made-up click of its own.
+One look that is not in the project, with a made-up click of its own. A change-over that is tried on leaves another moment, half the film (`all_ms`) away: between two pictures that look the same nobody would see it.
 
 ## LookState::jump
 

@@ -5,8 +5,10 @@ use crate::edit::captions::Caption;
 use crate::edit::look::Look;
 use crate::edit::made::{is_made, Made};
 use crate::export::looks::catalog::{entry, Need};
+use crate::export::looks::made::time::flash::Guard;
 use crate::export::scene::Scene;
 use crate::export::types::{Camera, FramePoint};
+use std::sync::OnceLock;
 
 // A ten second video for tests: a pointer that crosses the window, three clicks and a spoken line.
 pub struct Given<'a> {
@@ -20,6 +22,11 @@ pub struct Given<'a> {
 }
 
 pub const ALL_MS: u32 = 10_000;
+
+fn calm() -> &'static Guard {
+    static CALM: OnceLock<Guard> = OnceLock::new();
+    CALM.get_or_init(Guard::default)
+}
 
 impl Given<'_> {
     pub fn new(scene: &Scene, out: (u32, u32), screen: (u32, u32)) -> Given<'_> {
@@ -87,6 +94,7 @@ impl Given<'_> {
             lines: [0.0; 2],
             webcam: self.webcam,
             face: self.webcam.then_some((1280, 720)),
+            guard: calm(),
         }
     }
 

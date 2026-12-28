@@ -4,7 +4,23 @@ The names a formula of a written effect may use. Lengths are in picture heights,
 
 ## EVERY
 
-Known in every formula. `t` seconds since the effect began, `left` until it ends, `len` both. `k` goes 0 to 1 over the block; `p` goes 0 to 1 while the effect comes in and back while it leaves; `s` is its strength; `w` is how wide the picture is. `px`, `py` the pointer and `vx`, `vy` its speed. `cx`, `cy` the last click and `ca` the seconds since it (100 when there was none); `lx`, `ly`, `la` the same for the click before; `cn` how many clicks there were. `ax`, `ay`, `aw`, `ah` middle and size of the chosen box: the words' box on a text, else the whole window when none is chosen. `em` is the height of a letter's square, so an effect on words grows with them (without words a tenth of the picture). `ww`, `wh` window size, `wr` its corner radius, `zoom` the camera zoom, `frame` the picture number. `win_x`, `win_y` the middle of the window. `text_light` is how bright the text of the effect is set, 1 as usual.
+Known in every formula. `t` seconds since the effect began, `left` until it ends, `len` both. `k` goes 0 to 1 over the block; `p` goes 0 to 1 while the effect comes in and back while it leaves; `s` is its strength; `w` is how wide the picture is. `px`, `py` the pointer and `vx`, `vy` its speed. `cx`, `cy` the last click and `ca` the seconds since it (100 when there was none); `lx`, `ly`, `la` the same for the click before; `cn` how many clicks there were. `ax`, `ay`, `aw`, `ah` middle and size of the chosen box: the words' box on a text, else the whole window when none is chosen. `em` is the height of a letter's square, so an effect on words grows with them (without words a tenth of the picture). `ww`, `wh` window size, `wr` its corner radius, `zoom` the camera zoom, `frame` the picture number. `win_x`, `win_y` the middle of the window. `text_light` is how bright the text of the effect is set, 1 as usual. `one_px` is the size of one pixel of the picture, for patterns that have to lie on whole pixels.
+
+## FLASH
+
+Known only to an effect with a `flash` formula: how bright that flash is now, after the guard (`export/looks/made/time/flash.md`) has looked at it.
+
+## FLASH_KNOWS
+
+What the `flash` formula itself can count with: `t`, `left`, `len`, `p`, `k`, `s`, `w`, `frame` and the sliders. It is worked out ahead of time for the whole film, so it knows nothing about the pointer or the clicks.
+
+## everywhere
+
+```rust
+pub fn everywhere(m: &Made) -> Vec<&'static str>
+```
+
+The names every formula of this effect knows: `EVERY`, and `FLASH` when it flashes. The numbers in `values.rs` have the same order.
 
 ## POINT
 

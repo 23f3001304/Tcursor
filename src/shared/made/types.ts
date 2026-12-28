@@ -20,7 +20,11 @@ export type PixelKey =
   | "split_y"
   | "high"
   | "bend"
-  | "shine";
+  | "shine"
+  | "ago"
+  | "still"
+  | "daub"
+  | "clean";
 export type SheetKey =
   | Paint
   | "with"
@@ -63,6 +67,8 @@ export interface Knob {
   from: number;
   to: number;
   at: number;
+  // The names of a choice instead of a slider: its value is 0 for the first of them.
+  names?: string[];
 }
 
 // An effect somebody wrote: a person, the AI, or a ready-made one that was opened. The engine leaves out
@@ -80,6 +86,10 @@ export interface Made {
   fps?: number;
   // How much there is of the flat ground that some effects lay under their sheets.
   ground?: number;
+  // How many seconds back its formulas may look.
+  past?: number;
+  // The formula of its flashes, which the engine keeps to three in a second.
+  flash?: string;
   parts: Part[];
 }
 

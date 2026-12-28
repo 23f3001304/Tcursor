@@ -75,3 +75,11 @@ fn one(m: &Made, nth: usize) -> Option<Drawn>
 ```
 
 Builds part `nth`. Sheets that show words are always glass.
+
+## reads_stills
+
+```rust
+pub fn reads_stills(own: &Own) -> bool
+```
+
+Whether pixels of this effect show moments of the recording, so that these have to be decoded for it.

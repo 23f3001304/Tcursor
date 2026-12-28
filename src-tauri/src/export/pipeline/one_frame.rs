@@ -34,6 +34,42 @@ pub fn frame_or_last(
 // it has to begin where an older one is sure to come up.
 const RUN_UP_MS: u64 = 500;
 
+// Several pictures of the recording in one go, each `bytes` long. Their times have to grow, and they should lie
+// near each other: everything in between is decoded too.
+pub fn screens_at(
+    video: &Path,
+    crop: Option<(u32, u32)>,
+    times: &[u32],
+    bytes: usize,
+) -> Result<Vec<Vec<u8>>> {
+    let k = |ms: u32| (ms as u64 * OUT_FPS).div_ceil(1000);
+    let Some(from) = times.first().map(|ms| k(*ms)) else {
+        return Ok(Vec::new());
+    };
+    let from = from.saturating_sub(RUN_UP_MS * OUT_FPS / 1000);
+    let seek = (from > 0).then(|| from * 1000 / OUT_FPS);
+    let mut dec = RawDecoder::spawn(
+        video,
+        OUT_FPS as f64,
+        false,
+        seek,
+        crop,
+        None,
+        None,
+        "nv12",
+        bytes,
+    )?;
+    let (mut buf, mut next, mut out) = (vec![0; bytes], from, Vec::new());
+    for ms in times {
+        while next <= k(*ms) && dec.read_frame(&mut buf)? {
+            next += 1;
+        }
+        out.push(buf.clone());
+    }
+    anyhow::ensure!(next > from, "no screen frames from {}ms on", times[0]);
+    Ok(out)
+}
+
 // The picture of the recording at `time_ms`, as nv12. It is found on the export's own grid of
 // pictures, so both show the same one also where two pictures of the recording meet.
 pub fn screen_at(

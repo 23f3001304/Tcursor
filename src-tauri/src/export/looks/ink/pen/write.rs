@@ -1,7 +1,7 @@
 use super::paint::{light, Paint, Rgb, NIGHT, PAPER};
 use super::shapes::{LETTER, PICTURE};
 use super::{Edge, Pen, FILL};
-use crate::export::looks::ink::atlas::{grain, picture_grain, Cell, Key, GRAINS};
+use crate::export::looks::ink::atlas::{grain, picture_grain, Cell, Key, GRAINS, RIMMED};
 use crate::export::looks::ink::letters::block::{Align, Block, Room, Spot};
 use crate::export::looks::ink::letters::fonts::pictured::PICTURED;
 use crate::export::looks::ink::letters::fonts::Glyph;
@@ -129,7 +129,7 @@ impl Pen {
             let g = GRAINS[grain(px) as usize];
             g.reach / g.em > far
         };
-        [own, NEAR_PX, 1.0]
+        [own, RIMMED, NEAR_PX, 1.0]
             .into_iter()
             .filter(|px| *px <= own)
             .find(|px| wide(*px))
@@ -191,6 +191,7 @@ impl Pen {
         let kind = if picture { PICTURE } else { LETTER };
         let px = match self.far > 0.0 {
             true => self.px(size, e.soft.max(e.outer) / size),
+            false if e != FILL => (size * self.page.k).min(RIMMED),
             false => size * self.page.k,
         };
         let (key, n) = (self.keep(g, px, picture), self.quads.len());

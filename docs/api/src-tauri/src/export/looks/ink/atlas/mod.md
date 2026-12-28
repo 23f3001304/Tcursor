@@ -18,10 +18,26 @@ How finely a letter is kept: texels in one em, and how many texels around the ed
 ## GRAINS
 
 ```rust
-pub const GRAINS: [Grain; 5] = ..;
+pub const GRAINS: [Grain; 6] = ..;
 ```
 
-Five steps, for letters of up to about 48, 90, 210, 420 and 750 pixels. A letter is never drawn at more than 1.7 times the size it is kept at, or its corners would go round.
+Five steps, for letters of up to about 48, 90, 210, 420 and 900 pixels, and a last one for letters larger than the picture. A letter is hardly ever drawn at more than twice the size it is kept at, or its corners would go round. The last step reaches less far around the edge: a distance has 256 steps, and with a long reach they would show as corners on a round edge.
+
+## RIMMED
+
+```rust
+pub const RIMMED: f32 = 900.0;
+```
+
+Letters up to this many pixels are kept in a grain that knows enough around them for a rim or a shadow. Larger ones are kept twice when something is drawn around them.
+
+## PICTURE
+
+```rust
+const PICTURE: usize = 4;
+```
+
+The finest step of a picture. An emoji or a picture as long as `LONG` just fits into the atlas there.
 
 ## WIDE
 
@@ -53,7 +69,7 @@ The step for letters of this many pixels.
 pub fn picture_grain(px: f32) -> u8
 ```
 
-The step for an emoji of this many pixels. Its picture is always kept larger than it is drawn, so it stays sharp.
+The step for an emoji of this many pixels. Its picture is always kept larger than it is drawn, so it stays sharp. It is never finer than `PICTURE`.
 
 ## Cell
 
@@ -135,6 +151,7 @@ The number `Atlas::id` follows from the letters alone. The renderer uploads the 
 ### Behaviors
 
 - `the_same_letters_are_drawn_only_once`
+- `a_letter_larger_than_the_picture_has_round_edges`
 - `too_many_large_letters_get_a_coarser_grain`
 - `an_emoji_is_kept_with_its_colours_and_as_a_shape`
 - `letters_that_hang_together_have_one_edge`

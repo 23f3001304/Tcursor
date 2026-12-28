@@ -1,11 +1,11 @@
 use super::*;
 use crate::edit::object::Kind;
 use crate::objects::fake::{thing, Place};
-use crate::objects::fetch::{Pack, FINDING};
 use crate::objects::film::{Seen, ShapeFilm};
+use crate::objects::packs::FINDING;
 use crate::objects::watch::{RECORDING, STOPPED};
+use crate::packs::Pack;
 use crate::session::record::keep::claim::Claim;
-use crate::shoot::eyes::{engine, pack};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -93,6 +93,7 @@ fn a_pack_of_nothing_is_always_there() {
     static NONE: Pack = Pack {
         key: "none",
         files: &[],
+        needs: &[],
     };
     let mut p = Place::new("job-none");
     assert!(p.0.has_models());
@@ -102,26 +103,13 @@ fn a_pack_of_nothing_is_always_there() {
     assert!(p.0.has_models());
 }
 
-#[test]
-fn the_models_can_be_removed_but_not_while_they_are_used() {
-    let p = Place::new("job-gone");
-    p.0.remove_models().unwrap();
-    std::fs::create_dir_all(&p.0.models).unwrap();
-    std::fs::write(p.0.models.join("half.part"), "x").unwrap();
-    let used = seeing(p.0.beside_models(), With::Others, &mut || Ok(())).unwrap();
-    assert_eq!(p.0.remove_models().unwrap_err(), IN_USE);
-    drop(used);
-    p.0.remove_models().unwrap();
-    assert!(!p.0.models.exists() && p.0.beside_models().exists());
-}
-
 // The model that understands pictures fills the card, so nothing is looked for beside it.
 #[test]
 fn it_waits_until_a_demo_is_filmed() {
     let Some(p) = Place::new("job-turn").with(30, still) else {
         return;
     };
-    let mut large = Some(seeing(p.0.beside_models(), With::Nobody, &mut || Ok(())).unwrap());
+    let mut large = Some(seeing(&p.0.own, With::Nobody, &mut || Ok(())).unwrap());
     let said = Arc::new(Mutex::new(Vec::new()));
     let told = said.clone();
     let w = Watch::new(
@@ -138,10 +126,4 @@ fn it_waits_until_a_demo_is_filmed() {
         large.take();
         found.join().unwrap().unwrap();
     });
-}
-
-#[test]
-fn both_programs_that_see_take_their_turn_in_the_same_place() {
-    let other = engine::beside(&pack::folder());
-    assert_eq!(Bench::of_user().beside_models(), other);
 }

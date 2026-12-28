@@ -8,7 +8,7 @@ use crate::ports::secrets::SecretPort;
 use crate::shelf::add::{made, New};
 use crate::shelf::Asset;
 
-const NO_CUTTER: &str = "Taking a picture apart needs the picture maker on this computer. It is in Settings, under Making pictures.";
+const NO_CUTTER: &str = "Taking a picture apart needs the models for pictures on this computer. They are in Settings, under AI models.";
 const NO_FRONT: &str = "Nothing in it can be told from what is behind it. It needs one thing that stands clearly in front, all of it inside the picture.";
 const OPEN: &str = "It is cut out already. Take a whole picture, with what is behind the thing.";
 const MOST_NAME: usize = 80;

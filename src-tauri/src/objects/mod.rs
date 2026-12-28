@@ -4,15 +4,15 @@ pub mod commands;
 pub mod desk;
 mod engine;
 pub mod eyes;
-pub mod fetch;
 pub mod film;
 pub mod find;
 pub mod job;
+pub mod packs;
 pub mod watch;
 
 use crate::edit::object::Object;
 use crate::session::paths::ProjectPaths;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 // Shapes that an older way of finding them made are made again.
 const WAY: u32 = 1;
@@ -38,8 +38,14 @@ pub fn serve_stdio() {
     let Some(folder) = std::env::args_os().nth(2).map(PathBuf::from) else {
         return;
     };
-    let (from, to) = (std::io::stdin().lock(), std::io::stdout().lock());
-    let _ = eyes::serve::serve(from, to, |ask| engine::open(&folder, ask));
+    answer(&folder);
+}
+
+// INVARIANT: nobody else writes to the output. ONNX Runtime prints lines of its own.
+fn answer(models: &Path) {
+    if let Ok((from, to)) = crate::platform::own_stdio() {
+        let _ = eyes::serve::serve(from, to, |ask| engine::open(models, ask));
+    }
 }
 
 #[cfg(test)]

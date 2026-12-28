@@ -5,7 +5,8 @@ mod vision;
 
 use super::setup::{Bench, Models, Pictures};
 use super::watch::Watch;
-use super::{fetch, online, What};
+use super::{online, packs, What};
+use crate::packs::Pack;
 use crate::ports::secrets::SecretPort;
 use std::path::Path;
 pub use vision::Vision;
@@ -41,9 +42,9 @@ pub trait Engine {
 }
 
 const NOT_YET: &str =
-    "Making pictures is not set up yet. It is in Settings, under Making pictures.";
+    "Making pictures is not set up yet. It is in Settings, under Pictures and voices.";
 const NO_MODELS: &str =
-    "Making 3D models is not switched on. It is in Settings, under Making pictures.";
+    "Making 3D models is not switched on. It is in Settings, under Pictures and voices.";
 
 pub(super) fn key(
     secrets: &dyn SecretPort,
@@ -51,7 +52,7 @@ pub(super) fn key(
 ) -> Result<crate::ports::secrets::Secret, String> {
     let missing = || {
         format!(
-            "The key for {} is missing. It goes into Settings, under Making pictures.",
+            "The key for {} is missing. It goes into Settings, under Pictures and voices.",
             of.name()
         )
     };
@@ -62,13 +63,13 @@ pub(super) fn key(
 // another engine: a service costs money and gets to read the words.
 pub fn pick(b: &Bench, secrets: &dyn SecretPort, what: What) -> Result<Box<dyn Engine>, String> {
     let (choice, folder) = (b.choice(), b.folder());
-    let there = |pack: &fetch::Pack, e: Option<Box<dyn Engine>>| match b.has(pack) {
+    let there = |pack: &Pack, e: Option<Box<dyn Engine>>| match b.has(pack) {
         true => e.ok_or(NOT_YET.to_string()),
         false => Err(NOT_YET.into()),
     };
     match what {
         What::Picture => match choice.pictures {
-            Pictures::Here => there(&fetch::PICTURES, sd::Sd::new(&folder)),
+            Pictures::Here => there(&packs::PICTURES, sd::Sd::new(&folder)),
             Pictures::Google => Ok(Box::new(online::Google::new(key(
                 secrets,
                 online::Which::Google,
@@ -80,7 +81,7 @@ pub fn pick(b: &Bench, secrets: &dyn SecretPort, what: What) -> Result<Box<dyn E
         },
         What::Model => match choice.models {
             Models::Off => Err(NO_MODELS.into()),
-            Models::Here => there(&fetch::MODELS, trellis::Trellis::new(&folder)),
+            Models::Here => there(&packs::MODELS, trellis::Trellis::new(&folder)),
             Models::Tripo => Ok(Box::new(online::Tripo::new(key(
                 secrets,
                 online::Which::Tripo,

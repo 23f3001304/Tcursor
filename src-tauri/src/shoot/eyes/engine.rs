@@ -3,11 +3,12 @@ use super::pack::{self, LLAMA};
 use super::{Blind, Eyes};
 use crate::card::turn::{seeing, With};
 use crate::card::{self, Card};
+use crate::packs::{self, Pack, Place};
 use crate::platform::Tie;
 use crate::shoot::run::Watch;
 use std::fs::File;
 use std::net::TcpListener;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -34,22 +35,8 @@ impl Drop for Engine {
     }
 }
 
-fn program(folder: &Path) -> Option<PathBuf> {
-    let mut open = vec![folder.join(LLAMA)];
-    while let Some(dir) = open.pop() {
-        for f in std::fs::read_dir(dir).ok()?.flatten().map(|f| f.path()) {
-            match f.is_dir() {
-                true => open.push(f),
-                false if f.ends_with("llama-server.exe") => return Some(f),
-                false => {}
-            }
-        }
-    }
-    None
-}
-
-fn start(folder: &Path, pack: &pack::Pack) -> Result<Engine, String> {
-    let program = program(folder).ok_or(NOT_UP)?;
+fn start(folder: &Path, pack: &Pack) -> Result<Engine, String> {
+    let program = packs::program(folder, LLAMA, "llama-server").ok_or(NOT_UP)?;
     let weights = |mm: bool| {
         let f = pack
             .files
@@ -120,18 +107,14 @@ impl Eyes for Running {
     }
 }
 
-// INVARIANT: the same folder as that of the program that finds shapes, or the two would not know of each other.
-pub fn beside(folder: &Path) -> PathBuf {
-    folder.parent().unwrap_or(folder).to_path_buf()
-}
-
 // The best eyes there are on this computer, once nothing else that sees is running.
 pub fn open(watch: &Watch) -> Result<Box<dyn Eyes>, String> {
-    let folder = pack::folder();
+    let place = Place::of_user();
+    let folder = place.folder();
     if pack::installed(&folder).is_none() {
         return Ok(Box::new(Blind));
     }
-    let turn = seeing(&beside(&folder), With::Nobody, &mut || {
+    let turn = seeing(&place.own, With::Nobody, &mut || {
         watch.say("Waiting until TCursor has found your objects", 0.0);
         watch.check()
     })?;

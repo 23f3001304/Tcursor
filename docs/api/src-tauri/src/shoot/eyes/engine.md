@@ -58,14 +58,6 @@ fn drop(&mut self)
 
 Ends the program.
 
-## program
-
-```rust
-fn program(folder: &Path) -> Option<PathBuf>
-```
-
-The program in the folder it was unpacked into.
-
 ## start
 
 ```rust
@@ -105,11 +97,3 @@ pub fn open(watch: &Watch) -> Result<Box<dyn Eyes>, String>
 ```
 
 The best eyes on this computer that fit onto the graphics card now, or `Blind` when there are none. It waits until no object is being looked for (`card/turn.md`), says so, and ends when the work is stopped. The pack is chosen after that, by what is free then.
-
-## beside
-
-```rust
-pub fn beside(folder: &Path) -> PathBuf
-```
-
-Where the file lies that says whose turn it is: beside the folder of the models, the same place that `objects/job.md` uses.

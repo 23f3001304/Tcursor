@@ -7,6 +7,22 @@ It covers **two different files** that must not be confused:
 - `config_path()` -> `<config-dir>/TCursor/config.json`, the app's LIVE settings, rewritten every time the user changes a preference (`load`/`save`).
 - `paths.settings()` -> `<recording folder>/settings.json`, the **record-time snapshot** (`record_snapshot`), written once by `start_recording` and never again. It is the only durable record of how a given video was actually captured, which matters for any property the editor can no longer infer - see `os_cursor_in_video`.
 
+## BENCH
+
+```rust
+pub const BENCH: &str = "TCURSOR_BENCH";
+```
+
+Only in tests: the environment variable that names a folder which stands for the user's own, so that a trial of the real engines never touches it.
+
+## own_folder
+
+```rust
+pub fn own_folder() -> PathBuf
+```
+
+Where TCursor keeps what is the user's: settings, recent projects, cursors, assets, models, answers. Every one of them starts here. In tests it is never the real one.
+
 ## record_snapshot
 
 ```rust

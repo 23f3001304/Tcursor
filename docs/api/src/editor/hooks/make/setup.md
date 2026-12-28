@@ -1,6 +1,6 @@
 # src/editor/hooks/make/setup.ts
 
-How making is set up, the same on every page.
+How making is set up, the same on every page. It is read again whenever a model has come or gone (`models/models.md`).
 
 ## status
 
@@ -9,14 +9,6 @@ const status = store<MakeStatus | null>(null);
 ```
 
 The status, once it was read.
-
-## fetching
-
-```ts
-const fetching = store<MakeNow | null>(null);
-```
-
-How far the fetching is.
 
 ## loadMaking
 
@@ -41,38 +33,6 @@ export const setMakingKey = (of: MakeService, key: string)
 ```
 
 Keeps or removes a key.
-
-## removePack
-
-```ts
-export const removePack = (key: MakePack["key"])
-```
-
-Removes a pack.
-
-## stopFetching
-
-```ts
-export const stopFetching = ipc.makeFetchStop;
-```
-
-Stops the fetching.
-
-## fetchPack
-
-```ts
-export async function fetchPack(key: MakePack["key"]): Promise<void>
-```
-
-Fetches a pack and follows it. It goes on when the settings are closed.
-
-## useFetching
-
-```ts
-export const useFetching = fetching.use;
-```
-
-How far it is, or nothing.
 
 ## useMakeStatus
 

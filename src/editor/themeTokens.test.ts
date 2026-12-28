@@ -33,6 +33,8 @@ const SHEETS = [
   "editor/stage/stage.css",
   "editor/timeline/add/add.css",
   "editor/timeline/timeline.css",
+  "editor/shell/settings/settings.css",
+  "editor/shell/settings/models/models.css",
   "hud/demo/demo.css",
   "hud/hud.css",
   "hud/pages/pages.css",

@@ -1,7 +1,7 @@
 use super::{busy, make, ONE};
 use crate::make::clean::Pixels;
 use crate::make::fake::{ball, Place};
-use crate::make::fetch::{MODELS, PICTURES};
+use crate::make::packs::{MODELS, PICTURES};
 use crate::make::setup::{Change, Models};
 use crate::make::watch::{Now, Watch, RECORDING, STOPPED};
 use crate::make::{Ask, Kind, What};
@@ -82,9 +82,10 @@ fn an_object_is_painted_cut_out_marked_and_put_on_the_shelf() {
 }
 
 #[test]
-fn without_the_program_for_it_the_plain_ground_is_cut_by_us() {
+fn when_the_program_for_it_fails_the_plain_ground_is_cut_by_us() {
     let p = Place::new("own-cut").with(&PICTURES);
-    std::fs::remove_dir_all(p.0.folder().join("vision").join("bin")).unwrap();
+    let program = p.0.folder().join("vision/bin/vision-cli.cmd");
+    std::fs::write(program, "@exit /b 1\r\n").unwrap();
     let a = made(&p, ask("a red ring", Kind::Object, 910_002)).unwrap();
     let out = Pixels::read(&file(&p, &a, "picture.png")).unwrap();
     let edge = out.at(out.w / 2, 8);

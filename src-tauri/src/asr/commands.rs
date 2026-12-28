@@ -1,5 +1,5 @@
-use crate::asr::download::download_model;
-use crate::asr::models::{find, is_installed, MODELS};
+use crate::asr::models::{is_installed, vad_path, MODELS};
+use crate::packs;
 use std::collections::HashSet;
 use std::sync::{Mutex, OnceLock};
 use tauri::{AppHandle, Emitter};
@@ -11,29 +11,8 @@ pub struct ModelDto {
     pub bytes: u64,
     pub installed: bool,
     pub multilingual: bool,
-}
-
-#[derive(serde::Serialize, Clone)]
-pub struct DownloadProgress {
-    pub id: String,
-    pub done: u64,
-    pub total: u64,
-}
-
-static DOWNLOADING: Mutex<Vec<String>> = Mutex::new(Vec::new());
-
-fn claim(id: &str) -> bool {
-    let mut busy = DOWNLOADING.lock().unwrap_or_else(|e| e.into_inner());
-    if busy.iter().any(|x| x == id) {
-        return false;
-    }
-    busy.push(id.to_string());
-    true
-}
-
-fn release(id: &str) {
-    let mut busy = DOWNLOADING.lock().unwrap_or_else(|e| e.into_inner());
-    busy.retain(|x| x != id);
+    // What it is called where models are downloaded.
+    pub pack: &'static str,
 }
 
 #[tauri::command]
@@ -43,49 +22,12 @@ pub fn whisper_models() -> Vec<ModelDto> {
         .map(|m| ModelDto {
             id: m.id.to_string(),
             label: m.label.to_string(),
-            bytes: m.bytes,
+            bytes: packs::whole(m.pack),
             installed: is_installed(m.id),
             multilingual: m.multilingual,
+            pack: m.pack.key,
         })
         .collect()
-}
-
-#[tauri::command]
-pub fn download_whisper_model(id: String, app: AppHandle) {
-    let Some(spec) = find(&id) else {
-        let _ = app.emit(
-            "asr-download-error",
-            format!("Unknown caption model {id:?}."),
-        );
-        return;
-    };
-    if !claim(&id) {
-        return;
-    }
-    std::thread::spawn(move || {
-        let app_progress = app.clone();
-        let id_progress = id.clone();
-        let on_progress = move |done: u64, total: u64| {
-            let _ = app_progress.emit(
-                "asr-download-progress",
-                DownloadProgress {
-                    id: id_progress.clone(),
-                    done,
-                    total,
-                },
-            );
-        };
-        let result = download_model(spec, &on_progress, &|| false);
-        release(&id);
-        match result {
-            Ok(_) => {
-                let _ = app.emit("asr-download-done", id);
-            }
-            Err(e) => {
-                let _ = app.emit("asr-download-error", e);
-            }
-        }
-    });
 }
 
 #[derive(serde::Serialize, Clone)]
@@ -98,6 +40,11 @@ static TRANSCRIBING: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
 
 fn busy() -> &'static Mutex<HashSet<String>> {
     TRANSCRIBING.get_or_init(Default::default)
+}
+
+// Whether any recording is being listened to.
+pub fn listening() -> bool {
+    !busy().lock().unwrap_or_else(|e| e.into_inner()).is_empty()
 }
 
 fn running(folder: &str) -> bool {
@@ -165,18 +112,13 @@ fn run(folder: &str, app: &AppHandle) -> Result<u32, String> {
     let src = crate::asr::audio::pick_source(&paths)
         .ok_or("This recording has no audio to transcribe.")?;
     progress(app, "decode", 0);
-    let vad_model =
-        crate::asr::download::download_model(&crate::asr::models::VAD_MODEL, &|_, _| {}, &|| {
-            !running(folder)
-        })
-        .ok();
     let pcm = crate::asr::audio::decode_16k_mono(&crate::asr::audio::wav_for(&paths, src))?;
     progress(app, "decode", 100);
     let params = crate::asr::whisper::AsrParams {
         model_path: crate::asr::models::model_path(spec.id),
         language: style.language.clone(),
         threads: crate::asr::whisper::default_threads(),
-        vad_model,
+        vad_model: vad_path(),
     };
     let tokens = crate::asr::whisper::transcribe(
         &pcm,

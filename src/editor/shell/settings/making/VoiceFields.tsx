@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react";
 import type { MakeChange, MakeStatus } from "../../../../shared/ipc/make";
 import { Segmented } from "../../../controls/Controls";
 import { loadSpeakers } from "../../../hooks/make/saying";
-import { PackRow } from "./PackRow";
+import { useModel } from "../../../hooks/models/models";
+import { ModelRow } from "../models/ModelRow";
 import { ServiceKey } from "./ServiceKey";
 
 const VOICES: { value: MakeStatus["voices"]; label: string }[] = [
@@ -23,21 +24,19 @@ export function VoiceFields({
   status,
   first,
   choose,
-  tried,
 }: {
   status: MakeStatus;
   first?: boolean;
   choose: (change: MakeChange) => void;
-  tried: (work: Promise<unknown>) => void;
 }) {
   const at = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (first) at.current?.scrollIntoView?.({ block: "start" });
   }, [first]);
-  const { voices, packs, keys } = status;
-  const [small, large] = (["voices", "expressive"] as const).map((k) => packs.find((p) => p.key === k)!);
+  const { voices, keys } = status;
+  const [small, large] = [useModel("voices"), useModel("expressive")];
   // "Say this" behind the settings shows the voices that are there now.
-  const now = [voices, keys, small.left, large.left].join();
+  const now = [voices, keys, small?.state === "ready", large?.state === "ready"].join();
   const seen = useRef(now);
   useEffect(() => {
     if (seen.current !== now) void loadSpeakers();
@@ -58,17 +57,17 @@ export function VoiceFields({
       {voices === "here" && (
         <>
           <p>
-            Free, and nothing leaves this computer. It fetches Phonon once, which has five English voices and
-            needs no graphics card.
+            Free, and nothing leaves this computer. It downloads Phonon once, which has five English voices
+            and needs no graphics card.
           </p>
-          <PackRow pack={small} tried={tried} />
-          {(!small.left || large.begun) && (
+          <ModelRow of="voices" />
+          {(small?.state === "ready" || !!large?.have) && (
             <>
               <p>
                 Qwen3-TTS has nine more. They speak ten languages and do as you say, such as "calm and close",
                 but want a graphics card with 6 GB.
               </p>
-              <PackRow pack={large} tried={tried} />
+              <ModelRow of="expressive" />
             </>
           )}
         </>

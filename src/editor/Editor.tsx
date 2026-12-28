@@ -173,7 +173,6 @@ export function Editor({ folder, onClose }: { folder: string; onClose: () => voi
         {moveOffDialog}
         <EditorDialogs
           settings={doc.settings}
-          objects={objects}
           onSaveSettings={session.saveDocSettings}
           onApplyMotion={() => void applyOp({ op: "apply_motion_default" })}
           {...modals.dialog}

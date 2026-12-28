@@ -1,14 +1,6 @@
 # src-tauri/src/objects/commands.rs
 
-What the editor can ask for: finding shapes, a look at one object, and fetching the models. Everything runs beside the window.
-
-## Models
-
-```rust
-pub struct Models { there: bool, size: String, left: Option<String> }
-```
-
-Whether the models are there, how large all of them are, and how much is left when a part of them is there.
+What the editor can ask for: finding shapes, and a look at one object. Everything runs beside the window.
 
 ## desk
 
@@ -17,14 +9,6 @@ fn desk() -> Arc<Desk>
 ```
 
 The one desk of this window.
-
-## models
-
-```rust
-fn models(b: &Bench) -> Models
-```
-
-Reads both sizes off the folder of the models.
 
 ## aside
 
@@ -73,35 +57,3 @@ pub async fn object_glimpse(folder: PathBuf, object: Object, corners: bool) -> R
 ```
 
 What somebody points at, in the one picture of that moment. With `corners` the exact sides of a box and how round it is are read off the picture.
-
-## objects_models
-
-```rust
-pub async fn objects_models() -> Result<Models, String>
-```
-
-The state of the models.
-
-## objects_fetch
-
-```rust
-pub async fn objects_fetch(app: tauri::AppHandle) -> Result<Models, String>
-```
-
-Fetches the models and tells how far it is with the event `objects-fetch`. Only the button that names the size calls this, and only one fetch runs at a time.
-
-## objects_fetch_stop
-
-```rust
-pub fn objects_fetch_stop()
-```
-
-Ends the fetch. What is there already stays and is not fetched again.
-
-## objects_remove
-
-```rust
-pub async fn objects_remove() -> Result<Models, String>
-```
-
-Deletes the models that were fetched, and answers how things are now. Not while they are being fetched.

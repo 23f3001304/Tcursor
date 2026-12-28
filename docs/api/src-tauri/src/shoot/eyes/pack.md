@@ -1,22 +1,6 @@
 # src-tauri/src/shoot/eyes/pack.rs
 
-The files the eyes need, with address, size and hash. TCursor does not fetch them yet.
-
-## File
-
-```rust
-pub struct File { pub url: &'static str, pub to: &'static str, pub bytes: u64, pub sha256: &'static str }
-```
-
-One file from the internet in one fixed version.
-
-## Pack
-
-```rust
-pub struct Pack { pub key: &'static str, pub files: &'static [File] }
-```
-
-All files of one choice.
+The files the eyes need, with address, size and hash (`packs/mod.md`), and which of the two models fits.
 
 ## LLAMA
 
@@ -49,22 +33,6 @@ pub static LARGE: Pack;
 ```
 
 The model for graphics cards with 16 GB.
-
-## folder
-
-```rust
-pub fn folder() -> PathBuf
-```
-
-Where fetched models lie.
-
-## there
-
-```rust
-fn there(folder: &Path, f: &File) -> bool
-```
-
-Whether a file is there completely.
 
 ## BESIDE
 

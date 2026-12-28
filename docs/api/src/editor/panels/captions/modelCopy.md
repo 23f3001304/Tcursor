@@ -8,4 +8,4 @@ Every word the Captions panel's transcribe card says, and the one state machine 
 export type Phase = "idle" | "downloading" | "decoding" | "transcribing"
 ```
 
-Where a run is. `"downloading"` is the MODEL fetch (`asr-download-progress`), not the transcription; `"decoding"` and `"transcribing"` are the two phases `asr-progress` reports (`decode` then `transcribe`). `useTranscribe` owns the value; this file only reads it.
+Where a run is. `"downloading"` is the model on its way (`src/editor/hooks/models/models.md`), not the transcription; `"decoding"` and `"transcribing"` are the two phases `asr-progress` reports (`decode` then `transcribe`). `useTranscribe` owns the value; this file only reads it.

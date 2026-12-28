@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act } from "react";
+import type { ModelLine, ModelState } from "../../../shared/ipc/models";
 import { createRoot, type Root } from "react-dom/client";
 
 const emitters: Record<string, (payload: unknown) => void> = {};
@@ -12,21 +13,36 @@ vi.mock("@tauri-apps/api/event", () => ({
     });
   },
 }));
-const MODEL = { id: "base.en", label: "Base (English)", bytes: 1, installed: true, multilingual: false };
+const MODEL = {
+  id: "base.en",
+  label: "Base (English)",
+  bytes: 1,
+  installed: true,
+  multilingual: false,
+  pack: "captions-base-en" as const,
+};
 const transcribeProject = vi.fn((_folder: string) => Promise.resolve());
-const downloadWhisperModel = vi.fn((_id: string) => Promise.resolve());
+const ipc = vi.hoisted(() => ({ modelsAll: vi.fn(), modelsFetch: vi.fn() }));
 const whisperModels = vi.fn(() => Promise.resolve([MODEL]));
 vi.mock("../../../shared/ipc", () => ({
   whisperModels: () => whisperModels(),
-  downloadWhisperModel: (id: string) => downloadWhisperModel(id),
   transcribeProject: (folder: string) => transcribeProject(folder),
 }));
 
+vi.mock("../../../shared/ipc/models", () => ({
+  ...ipc,
+  onModels: async (heard: (all: unknown) => void) => void (emitters["models-now"] = heard),
+  onModelsFar: async (heard: (far: unknown) => void) => void (emitters["models-far"] = heard),
+}));
+
+import { models } from "../models/modelsFixture";
 import { useTranscribe } from "./useTranscribe";
 
 let api: ReturnType<typeof useTranscribe>;
 let done = 0;
 let root: Root;
+const coming = (state: ModelState, over: Partial<ModelLine> = {}) =>
+  models({ "captions-base-en": { state, ...over } });
 
 function Harness() {
   api = useTranscribe("C:/rec", () => {
@@ -43,8 +59,9 @@ beforeEach(async () => {
   (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   done = 0;
   transcribeProject.mockClear();
-  downloadWhisperModel.mockClear();
-  whisperModels.mockClear();
+  whisperModels.mockReset().mockResolvedValue([MODEL]);
+  ipc.modelsAll.mockReset().mockResolvedValue(models());
+  ipc.modelsFetch.mockReset().mockImplementation(async () => coming("waiting"));
   root = createRoot(document.createElement("div"));
   await act(async () => {
     root.render(<Harness />);
@@ -89,18 +106,38 @@ describe("useTranscribe", () => {
     expect(done).toBe(0);
   });
 
-  it("a download reports its own percent and re-reads the table when it lands", () => {
-    act(() => {
-      api.download("base.en");
+  describe("with a model that is not there yet", () => {
+    beforeEach(async () => {
+      whisperModels.mockResolvedValue([{ ...MODEL, installed: false }]);
+      act(() => root.unmount());
+      root = createRoot(document.createElement("div"));
+      await act(async () => root.render(<Harness />));
+      await act(async () => api.write("base.en"));
     });
-    expect(downloadWhisperModel).toHaveBeenCalledWith("base.en");
-    expect(api.phase).toBe("downloading");
-    emit("asr-download-progress", { id: "base.en", done: 25, total: 200 });
-    expect(api.pct).toBe(13);
-    const reads = whisperModels.mock.calls.length;
-    emit("asr-download-done", "base.en");
-    expect(api.phase).toBe("idle");
-    expect(whisperModels.mock.calls.length).toBe(reads + 1);
+
+    it("downloads it first, tells how far that is, and then writes", async () => {
+      expect(ipc.modelsFetch).toHaveBeenCalledWith("captions-base-en");
+      expect(api.phase).toBe("downloading");
+      emit("models-now", coming("fetching"));
+      emit("models-far", { key: "captions-base-en", far: 0.13 });
+      expect([api.phase, api.pct]).toEqual(["downloading", 13]);
+      expect(transcribeProject).not.toHaveBeenCalled();
+      emit("models-now", coming("ready"));
+      expect(transcribeProject).toHaveBeenCalledWith("C:/rec");
+      expect(api.phase).toBe("decoding");
+    });
+
+    it("says why it did not come, and writes nothing", () => {
+      emit("models-now", coming("failed", { why: "There is no connection." }));
+      expect([api.phase, api.error]).toEqual(["idle", "There is no connection."]);
+      expect(transcribeProject).not.toHaveBeenCalled();
+    });
+
+    it("rests when somebody stopped it on another page", () => {
+      emit("models-now", coming("part"));
+      expect([api.phase, api.error]).toEqual(["idle", null]);
+      expect(transcribeProject).not.toHaveBeenCalled();
+    });
   });
 
   it("clears the previous error when a new run starts", () => {

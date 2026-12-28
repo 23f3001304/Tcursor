@@ -8,6 +8,7 @@ const dto = (over: Partial<WhisperModelDto> = {}): WhisperModelDto => ({
   bytes: 147_964_211,
   installed: false,
   multilingual: false,
+  pack: "captions-base-en",
   ...over,
 });
 

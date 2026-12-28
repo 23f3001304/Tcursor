@@ -10,7 +10,7 @@ import "./dialogs.css";
 export interface SheetProps {
   open: boolean;
   title: string;
-  size: "ask" | "form" | "wide";
+  size: "ask" | "form" | "wide" | "pages";
   onClose: () => void;
   onEnter?: () => void;
   closeKey?: string;

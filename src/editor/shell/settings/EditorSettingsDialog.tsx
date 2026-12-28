@@ -1,15 +1,16 @@
+import { useEffect, useState } from "react";
 import type { EditDoc } from "../../../shared/edit";
 import type { InterfaceSettings, ThemeMode, ZoomSettings } from "../../../hud/settings/settings";
 import { Btn, Colors, Segmented, type NamedColor } from "../../controls/Controls";
 import { Sheet } from "../dialogs/Sheet";
-import type { Objects } from "../../hooks/doc/useObjects";
 import type { SettingsAt } from "../../hooks/input/useEditorModals";
 import { AiSettings } from "./ai/AiSettings";
 import { mirrorToApp } from "./applyUi";
-import { FindingSettings } from "./finding/FindingSettings";
 import { MakingSettings } from "./making/MakingSettings";
+import { ModelsSettings } from "./models/ModelsSettings";
 import { MovementFields } from "./MovementFields";
 import { DEFAULT_EXTRAS, DEFAULT_MOTION, DEFAULT_ZOOM } from "./projectDefaults";
+import { SettingsNav, type SettingsPage } from "./SettingsNav";
 import { ZoomFields, ZoomTuning } from "./ZoomFields";
 
 const THEMES: { value: ThemeMode; label: string }[] = [
@@ -103,26 +104,41 @@ export function ProjectSettings({
   );
 }
 
+const PAGE: Record<SettingsAt, SettingsPage> = {
+  "": "general",
+  all: "general",
+  ai: "ai",
+  making: "making",
+  voices: "making",
+  models: "models",
+};
+
 export function EditorSettingsDialog({
   at,
-  objects,
   onClose,
   ...rest
 }: {
   at: SettingsAt;
-  objects: Objects;
   onClose: () => void;
   settings: Settings;
   onSaveSettings: (next: Settings) => void;
   onApplyToAll: () => void;
 }) {
+  const [page, setPage] = useState<SettingsPage>(PAGE[at]);
+  // While it closes it keeps the page it was on.
+  useEffect(() => {
+    if (at) setPage(PAGE[at]);
+  }, [at]);
   return (
-    <Sheet open={at !== ""} title="Settings" size="form" onClose={onClose}>
-      <div className="e-dlg-body e-scroll">
-        <ProjectSettings {...rest} />
-        <AiSettings first={at === "ai"} />
-        <MakingSettings open={at} />
-        <FindingSettings objects={objects} />
+    <Sheet open={at !== ""} title="Settings" size="pages" onClose={onClose}>
+      <div className="e-set">
+        <SettingsNav page={page} onPage={setPage} />
+        <div className="e-dlg-body e-scroll" key={page}>
+          {page === "general" && <ProjectSettings {...rest} />}
+          {page === "ai" && <AiSettings />}
+          {page === "making" && <MakingSettings voices={at === "voices"} />}
+          {page === "models" && <ModelsSettings />}
+        </div>
       </div>
     </Sheet>
   );

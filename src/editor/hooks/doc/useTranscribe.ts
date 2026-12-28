@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { downloadWhisperModel, transcribeProject, whisperModels } from "../../../shared/ipc";
-import type { AsrDownloadProgress, AsrProgress, WhisperModelDto } from "../../../shared/ipc";
+import { transcribeProject, whisperModels } from "../../../shared/ipc";
+import type { AsrProgress, WhisperModelDto } from "../../../shared/ipc";
+import type { ModelKey } from "../../../shared/ipc/models";
+import { fetchModel, useFar, useModels, useReady } from "../models/models";
 import type { Phase } from "../../panels/captions/modelCopy";
 
 export interface Transcribe {
   models: WhisperModelDto[];
-  refreshModels: () => void;
   phase: Phase;
   pct: number;
   error: string | null;
-  download: (id: string) => void;
   transcribe: () => void;
   write: (modelId: string) => void;
 }
@@ -22,17 +22,16 @@ export function useTranscribe(folder: string, onDone?: () => void): Transcribe {
   const [error, setError] = useState<string | null>(null);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
-  const writeAfter = useRef(false);
-  const startRef = useRef(() => {});
+  // The download it waits for.
+  const [awaited, setAwaited] = useState<ModelKey | null>(null);
+  const ready = useReady();
 
   const refreshModels = useCallback(() => {
     whisperModels()
       .then(setModels)
       .catch(() => {});
   }, []);
-  useEffect(() => {
-    refreshModels();
-  }, [refreshModels]);
+  useEffect(refreshModels, [refreshModels, ready]);
 
   useEffect(() => {
     let live = true;
@@ -45,22 +44,6 @@ export function useTranscribe(folder: string, onDone?: () => void): Transcribe {
         else off();
       });
     };
-    on<AsrDownloadProgress>("asr-download-progress", (p) => {
-      setPhase("downloading");
-      setPct(p.total > 0 ? Math.round((p.done / p.total) * 100) : 0);
-    });
-    on<string>("asr-download-done", () => {
-      setPhase("idle");
-      setPct(0);
-      refreshModels();
-      if (writeAfter.current) startRef.current();
-      writeAfter.current = false;
-    });
-    on<string>("asr-download-error", (m) => {
-      writeAfter.current = false;
-      setPhase("idle");
-      setError(m);
-    });
     on<AsrProgress>("asr-progress", (p) => {
       setPhase(p.phase === "decode" ? "decoding" : "transcribing");
       setPct(Math.max(0, Math.min(100, p.pct)));
@@ -78,16 +61,6 @@ export function useTranscribe(folder: string, onDone?: () => void): Transcribe {
       live = false;
       for (const off of offs) off();
     };
-  }, [refreshModels]);
-
-  const download = useCallback((id: string) => {
-    setError(null);
-    setPhase("downloading");
-    setPct(0);
-    downloadWhisperModel(id).catch((e: unknown) => {
-      setPhase("idle");
-      setError(String(e));
-    });
   }, []);
 
   const transcribe = useCallback(() => {
@@ -100,15 +73,39 @@ export function useTranscribe(folder: string, onDone?: () => void): Transcribe {
     });
   }, [folder]);
 
-  startRef.current = transcribe;
+  // The model comes first when it is not there yet. It is a download like any other, so it can be stopped, or
+  // go wrong, on the page of the models too.
+  const packs = useModels()?.packs;
+  const far = useFar();
+  const pack = packs?.find((p) => p.key === awaited);
+  useEffect(() => {
+    if (!pack || pack.state === "waiting" || pack.state === "fetching") return;
+    setAwaited(null);
+    if (pack.state === "failed") setError(pack.why);
+    if (pack.state !== "ready") return;
+    refreshModels();
+    transcribe();
+  }, [pack, refreshModels, transcribe]);
+
   const write = useCallback(
     (id: string) => {
-      if (models.find((m) => m.id === id)?.installed) return transcribe();
-      writeAfter.current = true;
-      download(id);
+      const model = models.find((m) => m.id === id);
+      if (!model || model.installed) return transcribe();
+      setError(null);
+      fetchModel(model.pack)
+        .then(() => setAwaited(model.pack))
+        .catch((e: unknown) => setError(String(e)));
     },
-    [models, transcribe, download],
+    [models, transcribe],
   );
 
-  return { models, refreshModels, phase, pct, error, download, transcribe, write };
+  const coming = pack && (far?.key === pack.key ? far.far : pack.have / pack.bytes);
+  return {
+    models,
+    phase: coming === undefined ? phase : "downloading",
+    pct: coming === undefined ? pct : Math.round(coming * 100),
+    error,
+    transcribe,
+    write,
+  };
 }

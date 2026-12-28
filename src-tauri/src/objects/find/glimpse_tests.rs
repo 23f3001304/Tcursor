@@ -33,7 +33,7 @@ fn without_the_models_a_click_still_finds_a_card() {
     let Some(mut p) = Place::new("glimpse-card").drawn(30, card) else {
         return;
     };
-    p.0.pack = &crate::objects::fetch::FINDING;
+    p.0.pack = &crate::objects::packs::FINDING;
     let look =
         |at: (f32, f32)| job::glimpse(&p.0, &p.1, &thing(at, 300, 1000), true, &Watch::default());
     let o = look((150.0, 80.0)).unwrap().object;

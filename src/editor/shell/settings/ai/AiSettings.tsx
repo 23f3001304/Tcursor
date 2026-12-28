@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { AiWay } from "../../../../shared/ipc/director";
 import { Picker, Segmented, SwitchRow } from "../../../controls/Controls";
 import { chooseAi, setAiKey, useAiStatus } from "../../../director/way/aiWay";
@@ -12,14 +12,9 @@ const WAYS: { value: AiWay; label: string }[] = [
 ];
 const CLI: { value: AiWay; label: string } = { value: "cli", label: "Claude Code" };
 
-export function AiSettings({ first }: { first?: boolean }) {
+export function AiSettings() {
   const status = useAiStatus();
   const [error, setError] = useState("");
-  const at = useRef<HTMLElement>(null);
-  const ready = !!status;
-  useEffect(() => {
-    if (first && ready) at.current?.scrollIntoView?.({ block: "start" });
-  }, [first, ready]);
   if (!status) return null;
 
   const { way, model, models, agreed, developer, key, mcp_line } = status;
@@ -83,7 +78,7 @@ export function AiSettings({ first }: { first?: boolean }) {
     ),
   };
   return (
-    <section className="e-group e-ai" ref={at}>
+    <section className="e-group e-ai">
       <h3>AI</h3>
       <Segmented
         ariaLabel="Which AI edits for you"

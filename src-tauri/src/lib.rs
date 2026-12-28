@@ -14,6 +14,7 @@ pub mod events;
 pub mod export;
 pub mod make;
 pub mod objects;
+pub mod packs;
 pub mod platform;
 pub mod ports;
 pub mod process;
@@ -83,10 +84,11 @@ pub fn run() {
             objects::commands::objects_stop,
             objects::commands::objects_tidy,
             objects::commands::object_glimpse,
-            objects::commands::objects_models,
-            objects::commands::objects_fetch,
-            objects::commands::objects_fetch_stop,
-            objects::commands::objects_remove,
+            packs::commands::models_all,
+            packs::commands::models_fetch,
+            packs::commands::models_stop,
+            packs::commands::models_remove,
+            packs::commands::models_move,
             shelf::commands::asset_list,
             shelf::commands::asset_photos,
             shelf::commands::asset_add,
@@ -98,9 +100,6 @@ pub fn run() {
             make::commands::make_status,
             make::commands::make_choose,
             make::commands::make_set_key,
-            make::commands::make_fetch,
-            make::commands::make_fetch_stop,
-            make::commands::make_remove,
             make::commands::make_start,
             make::commands::make_stop,
             make::voice::commands::voice_list,
@@ -127,7 +126,6 @@ pub fn run() {
             consent::commands::asks_waiting,
             consent::commands::asks_answer,
             asr::commands::whisper_models,
-            asr::commands::download_whisper_model,
             asr::commands::transcribe_project,
             export::preview::preview_frame,
             export::play::play_open,

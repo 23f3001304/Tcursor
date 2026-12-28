@@ -52,7 +52,7 @@ fn one_second_of_silence_transcribes_to_no_usable_tokens() {
         model_path,
         language: "en".into(),
         threads: 2,
-        vad_model: Some(models::vad_path()).filter(|p| p.exists()),
+        vad_model: models::vad_path(),
     };
     let toks = transcribe(&pcm, &params, &|_| {}, &|| false).expect("silence must not be an error");
     let words = crate::asr::words::words_from_tokens(&toks);
@@ -77,7 +77,7 @@ fn a_cancel_returns_promptly_instead_of_running_to_completion() {
         model_path,
         language: "en".into(),
         threads: 2,
-        vad_model: Some(models::vad_path()).filter(|p| p.exists()),
+        vad_model: models::vad_path(),
     };
     let t = std::time::Instant::now();
     let _ = transcribe(&pcm, &params, &|_| {}, &|| true);

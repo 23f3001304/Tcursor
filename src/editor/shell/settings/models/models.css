@@ -1,0 +1,18 @@
+/* The downloads: a card for each thing TCursor can do with a model, and in it a row for each model. */
+
+.e-models-say { font-size: 13px; line-height: 20px; }
+.e-model { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: var(--e-r-lg); background: var(--e-well); box-shadow: var(--e-well-edge); }
+.e-model > div { display: grid; gap: 8px; }
+.e-model > div > p, .e-model-row > p { font-size: 12px; line-height: 16px; }
+.e-model h3 + p { margin-top: -4px; }
+.e-model-row { display: grid; gap: 8px; min-width: 0; }
+.e-model-now { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 6px 6px 12px; border-radius: var(--e-r); background: var(--e-fill); color: var(--e-mut); font-size: 12px; line-height: 16px; }
+.e-model-now > div:first-child { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.e-model-now > div:first-child > b { color: var(--e-fg); font-weight: 600; }
+.e-model-now .e-doing { color: var(--e-fg); }
+.e-model-now > div:first-child > .e-doing { height: 28px; margin: 2px 0 2px -6px; }
+.e-model-now > .e-doing { flex: 1; min-width: 0; height: 28px; margin-left: -6px; }
+.e-model-now > .e-btn:is(.soft, .danger) { flex: none; width: auto; height: 28px; padding: 0 12px; border-radius: var(--e-r-sm); font-size: 12px; }
+.e-model-ok { display: flex; align-items: center; gap: 6px; }
+.e-model-ok svg { flex: none; color: var(--e-ok); }
+.e-model-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

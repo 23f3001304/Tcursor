@@ -13,10 +13,7 @@ pub struct RecentProject {
 }
 
 fn recents_path() -> PathBuf {
-    dirs_next::config_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("TCursor")
-        .join("recents.json")
+    crate::settings::store::own_folder().join("recents.json")
 }
 
 pub fn list() -> Vec<RecentProject> {

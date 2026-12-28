@@ -81,11 +81,9 @@ export const NO_PLAN: Plan = {
 };
 export const NO_ASR: Transcribe = {
   models: [],
-  refreshModels: noop,
   phase: "idle",
   pct: 0,
   error: null,
-  download: noop,
   transcribe: noop,
   write: noop,
 };

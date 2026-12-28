@@ -5,7 +5,7 @@ The models that have to be fetched once.
 ## FetchNote
 
 ```ts
-function FetchNote({ objects }: { objects: Objects })
+export function FetchNote()
 ```
 
-One sentence that says what fetching gives and how large it is, and the button. While it runs, how far it is and a stop.
+What the models for finding things would add, and their row (`models/ModelRow.md`). Nothing once they are there.

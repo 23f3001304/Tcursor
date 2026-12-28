@@ -54,7 +54,7 @@ pub struct Ready {
 #[tauri::command(async)]
 pub fn demo_ready() -> Ready {
     Ready {
-        eyes: pack::installed(&pack::folder()).is_some(),
+        eyes: pack::installed(&crate::packs::folder()).is_some(),
         open: held(&OPEN).is_some(),
     }
 }

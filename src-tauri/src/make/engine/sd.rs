@@ -1,8 +1,9 @@
 use super::run::{run, NO_MEMORY};
 use super::{Engine, Order};
 use crate::card::{self, Need, Way};
-use crate::make::fetch;
+use crate::make::packs;
 use crate::make::watch::Watch;
+use crate::packs::program;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -46,7 +47,7 @@ pub struct Sd {
 
 impl Sd {
     pub fn new(folder: &Path) -> Option<Box<dyn Engine>> {
-        let program = fetch::program(folder, fetch::SD, "sd-cli")?;
+        let program = program(folder, packs::SD, "sd-cli")?;
         let folder = folder.to_path_buf();
         Some(Box::new(Self { program, folder }))
     }
@@ -64,9 +65,9 @@ impl Sd {
         std::fs::write(&words, o.text)?;
         let mut c = Command::new(&self.program);
         c.arg("--diffusion-model")
-            .arg(self.folder.join(fetch::KLEIN));
-        c.arg("--vae").arg(self.folder.join(fetch::VAE));
-        c.arg("--llm").arg(self.folder.join(fetch::WORDS));
+            .arg(self.folder.join(packs::KLEIN));
+        c.arg("--vae").arg(self.folder.join(packs::VAE));
+        c.arg("--llm").arg(self.folder.join(packs::WORDS));
         c.arg("--prompt-file").arg(&words);
         c.args(["-W", &w.to_string(), "-H", &h.to_string()]);
         c.args(["--steps", &STEPS.to_string(), "--cfg-scale", "1.0"]);

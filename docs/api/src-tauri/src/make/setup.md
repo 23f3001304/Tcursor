@@ -39,11 +39,10 @@ pub struct Choice {
     pub models: Models,
     pub voices: Voices,
     pub voice: String,
-    pub folder: Option<PathBuf>,
 }
 ```
 
-What is kept in the file. Without a file: pictures on this computer, 3D models off, the voices of Windows, the usual folder. `voice` is the one that speaks when a request names none.
+What is kept in the file. Without a file: pictures on this computer, 3D models off, the voices of Windows. `voice` is the one that speaks when a request names none.
 
 ## Change
 
@@ -53,7 +52,6 @@ pub struct Change {
     pub models: Option<Models>,
     pub voices: Option<Voices>,
     pub voice: Option<String>,
-    pub folder: Option<PathBuf>,
 }
 ```
 
@@ -66,22 +64,6 @@ pub fn with(self, c: Change) -> Self
 ```
 
 The choice after a change.
-
-## FOLDER
-
-```rust
-const FOLDER: &str
-```
-
-The name of the folder of ours, also inside a folder the user picked.
-
-## BENCH
-
-```rust
-pub const BENCH: &str = "TCURSOR_BENCH";
-```
-
-Only in tests: the environment variable that names a folder which stands for the user's own, so that a trial of the real engines never touches it.
 
 ## Bench
 
@@ -129,12 +111,12 @@ Changes and keeps it.
 pub fn folder(&self) -> PathBuf
 ```
 
-Where engines and weights are, or will be.
+Where engines and weights are, or will be (`packs/place.md`).
 
 ## Bench::has
 
 ```rust
-pub fn has(&self, pack: &fetch::Pack) -> bool
+pub fn has(&self, pack: &Pack) -> bool
 ```
 
 Whether all of a pack is there.

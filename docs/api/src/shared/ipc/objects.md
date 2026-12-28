@@ -18,14 +18,6 @@ interface ObjectsState { folder: string; // The ids of those whose shape is ther
 
 How far the objects of a project are.
 
-## Models
-
-```ts
-interface Models { there: boolean; size: string; // What is still missing when some of it is there already. left: string | null; }
-```
-
-Whether the models are there and how large they are.
-
 ## Lit
 
 ```ts
@@ -49,11 +41,3 @@ const objectsFind
 ```
 
 Gives the objects as they are now and has the missing ones found.
-
-## objectsRemove
-
-```ts
-const objectsRemove: () => Promise<Models>
-```
-
-Deletes the models that were fetched, and answers how things are now.

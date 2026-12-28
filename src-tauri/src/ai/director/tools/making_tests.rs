@@ -2,7 +2,7 @@ use super::*;
 use crate::ai::director::fixture::workspace;
 use crate::ai::director::tools::{run, tool};
 use crate::make::fake::Place;
-use crate::make::fetch::PICTURES;
+use crate::make::packs::PICTURES;
 use crate::make::watch::Now;
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
@@ -21,7 +21,7 @@ fn it_says_that_it_is_not_set_up_and_fetches_nothing() {
     w.making.bench = Some(p.0.clone());
     let r = ask(&mut w, "make_picture", mug);
     assert!(
-        r.error && r.text.contains("Settings, under Making pictures"),
+        r.error && r.text.contains("Settings, under Pictures and voices"),
         "{}",
         r.text
     );

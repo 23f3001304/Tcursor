@@ -13,10 +13,10 @@ The fourth, for development. It is shown only when `ai.json` says so.
 ## AiSettings
 
 ```tsx
-export function AiSettings({ first }: { first?: boolean }): JSX.Element | null
+export function AiSettings(): JSX.Element | null
 ```
 
-The choice, and below it only what belongs to it: key, model and permission, or the line for their own Claude, or a word about Ollama. `first` scrolls the sheet to this part, for somebody who came from the Ask box.
+The choice, and below it only what belongs to it: key, model and permission, or the line for their own Claude, or a word about Ollama.
 
 These settings belong to the app and not to the project, so nothing here is written into `edit.json`.
 

@@ -1,18 +1,14 @@
 use super::eyes::{Ask, Eyes, Program, Told};
-use super::fetch::{self, Pack, FINDING};
 use super::file;
 use super::find::{self, Glimpse, How};
+use super::packs::FINDING;
 use super::watch::{Beside, Watch};
 use crate::card::turn::{hold, seeing, With};
 use crate::edit::object::Object;
+use crate::packs::{self, Pack, Place};
 use crate::session::paths::{takes_dir, ProjectPaths};
 use std::fs::File;
 use std::path::{Path, PathBuf};
-
-// INVARIANT: everything fetched lies in a folder of this name, so that removing it never touches anything else.
-const FOLDER: &str = "TCursor finding";
-const IN_USE: &str =
-    "TCursor is looking for something right now. Wait until it is done, and remove them then.";
 
 // The program that finds shapes, for as long as it has its turn on the card. INVARIANT: the turn ends after it.
 struct InTurn {
@@ -36,6 +32,8 @@ fn waits<'a>(w: &'a Watch, line: &'a str) -> impl FnMut() -> Result<(), String> 
 // Where things lie, and how the program that finds them is started. Tests have their own.
 #[derive(Clone, Debug)]
 pub struct Bench {
+    // The user's TCursor data, with the locks.
+    pub own: PathBuf,
     pub models: PathBuf,
     pub takes: PathBuf,
     pub pack: &'static Pack,
@@ -44,9 +42,10 @@ pub struct Bench {
 
 impl Bench {
     pub fn of_user() -> Bench {
-        let own = crate::settings::store::config_path();
+        let place = Place::of_user();
         Bench {
-            models: own.parent().unwrap_or(&own).join(FOLDER),
+            models: place.folder(),
+            own: place.own,
             takes: takes_dir(),
             pack: &FINDING,
             start: Program::own,
@@ -54,23 +53,18 @@ impl Bench {
     }
 
     pub fn has_models(&self) -> bool {
-        fetch::missing(&self.models, self.pack) == 0
-    }
-
-    // Where the locks lie, beside the folder of the models.
-    fn beside_models(&self) -> &Path {
-        self.models.parent().unwrap_or(&self.models)
+        packs::missing(&self.models, self.pack) == 0
     }
 
     fn eyes(&self, ask: Ask, w: &Watch) -> Result<Box<dyn Eyes>, String> {
         if !self.has_models() {
             return Err(format!(
-                "Finding this needs the models, and they are not on this computer yet ({}). They can be fetched on the page of any effect, under On. A box works without them.",
-                fetch::size(fetch::whole(self.pack))
+                "Finding this needs the models, and they are not on this computer yet ({}). They can be downloaded in the settings, under AI models. A box works without them.",
+                packs::size(packs::whole(self.pack))
             ));
         }
         let wait = &mut waits(w, "Waiting until the demo is filmed");
-        let turn = seeing(self.beside_models(), With::Others, wait)?;
+        let turn = seeing(&self.own, With::Others, wait)?;
         Ok(Box::new(InTurn {
             program: (self.start)(&self.models, &ask)?,
             _turn: turn,
@@ -79,20 +73,9 @@ impl Bench {
 
     // INVARIANT: one at a time on this computer.
     fn alone(&self, w: &Watch) -> Result<File, String> {
-        let lock = self.beside_models().join("finding.lock");
+        let lock = self.own.join("finding.lock");
         let wait = &mut waits(w, "Waiting for another one");
         hold(&lock, With::Nobody, wait)
-    }
-
-    // Takes away everything that was fetched, also what is only half there.
-    pub fn remove_models(&self) -> Result<(), String> {
-        let busy = &mut || Err(IN_USE.to_string());
-        let _turn = seeing(self.beside_models(), With::Nobody, busy)?;
-        if !self.models.exists() {
-            return Ok(());
-        }
-        let gone = std::fs::remove_dir_all(&self.models);
-        gone.map_err(|e| format!("{} could not be removed: {e}", self.models.display()))
     }
 
     fn beside(&self, w: &Watch) -> Result<Beside, String> {

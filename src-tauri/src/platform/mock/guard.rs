@@ -2,13 +2,10 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 fn recents_path() -> PathBuf {
-    dirs_next::config_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("TCursor")
-        .join("recents.json")
+    crate::settings::store::own_folder().join("recents.json")
 }
 
-// INVARIANT: the stop path touches the real recents list, so a test that stops a take holds
+// INVARIANT: the stop path touches the one recents list, so a test that stops a take holds
 // this guard, which lets one such test run at a time and puts the list back byte for byte.
 pub struct RecentsGuard(
     Option<Vec<u8>>,

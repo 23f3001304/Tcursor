@@ -1,8 +1,9 @@
 use super::run::run;
 use crate::card::{self, Need, Way};
 use crate::make::clean::Pixels;
-use crate::make::fetch;
+use crate::make::packs;
 use crate::make::watch::Watch;
+use crate::packs::program;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -20,8 +21,8 @@ pub struct Vision {
 
 impl Vision {
     pub fn new(folder: &Path) -> Option<Self> {
-        let weights = folder.join(fetch::BIREFNET);
-        let program = fetch::program(folder, fetch::VISION, "vision-cli")?;
+        let weights = folder.join(packs::BIREFNET);
+        let program = program(folder, packs::VISION, "vision-cli")?;
         weights.is_file().then_some(Self { program, weights })
     }
 

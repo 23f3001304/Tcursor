@@ -1,0 +1,19 @@
+/* The settings: the pages on the left, the one that is open on the right. The window keeps its size, so nothing jumps
+   when somebody goes from page to page. */
+
+.e-set { display: grid; grid-template-columns: 184px minmax(0, 1fr); min-height: 0; height: min(600px, calc(100vh - 116px)); }
+.e-set-nav { display: grid; align-content: start; gap: 4px; padding: 4px 8px 16px 8px; }
+.e-set-nav button { position: relative; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px; border: 0; border-radius: var(--e-r); background: none; color: var(--e-mut); font: inherit; font-size: 13px; line-height: 20px; text-align: left; cursor: pointer; }
+.e-set-nav button[aria-current] { color: var(--e-fg); font-weight: 560; }
+.e-set-nav button:focus-visible { outline: 2px solid var(--e-ring); outline-offset: -2px; }
+.e-set-nav i { position: absolute; inset: 0; border-radius: inherit; background: var(--e-fill-2); box-shadow: var(--e-lift); }
+.e-set-nav svg, .e-set-nav span, .e-set-nav small { position: relative; }
+.e-set-nav svg { flex: none; }
+.e-set-nav small { margin-left: auto; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.e-set > .e-dlg-body { display: grid; align-content: start; gap: 16px; padding: 4px 6px 16px 8px; }
+.e-set > .e-dlg-body > .e-group + .e-group { margin-top: 0; }
+@media (max-width: 640px) {
+  .e-set { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .e-set-nav { grid-auto-flow: column; overflow-x: auto; padding: 0 16px 8px; }
+  .e-set-nav button { white-space: nowrap; }
+}

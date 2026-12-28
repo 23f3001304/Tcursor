@@ -25,3 +25,11 @@ pub fn serve_stdio()
 ```
 
 What `tcursor finder` runs: the program that looks at pictures, on its input and output.
+
+## answer
+
+```rust
+fn answer(models: &Path)
+```
+
+Takes the pipes for itself and answers with the real models. ONNX Runtime prints lines of its own in the middle of its work, for example about the version of Direct3D. On the output they would end up between the answers, so nothing else may reach it.

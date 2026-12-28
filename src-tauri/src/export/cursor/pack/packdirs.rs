@@ -11,10 +11,7 @@ static BUNDLED: OnceLock<Option<PathBuf>> = OnceLock::new();
 static DEFAULT_DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
 
 pub fn cursors_dir() -> PathBuf {
-    dirs_next::config_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("TCursor")
-        .join("cursors")
+    crate::settings::store::own_folder().join("cursors")
 }
 
 pub fn pack_dir(pack_id: &str) -> PathBuf {

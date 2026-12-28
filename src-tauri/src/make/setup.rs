@@ -1,5 +1,6 @@
-use super::fetch;
+use crate::packs::{self, Pack, Place};
 use crate::process::replace::replace;
+#[cfg(not(test))]
 use crate::session::paths::takes_dir;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -43,8 +44,6 @@ pub struct Choice {
     pub voices: Voices,
     // The name of the voice that speaks when nothing else is said.
     pub voice: String,
-    // The folder the user picked for what is fetched. `None` is the usual one.
-    pub folder: Option<PathBuf>,
 }
 
 #[derive(Deserialize, Clone, Debug, Default)]
@@ -54,7 +53,6 @@ pub struct Change {
     pub models: Option<Models>,
     pub voices: Option<Voices>,
     pub voice: Option<String>,
-    pub folder: Option<PathBuf>,
 }
 
 impl Choice {
@@ -68,18 +66,9 @@ impl Choice {
             voices: c.voices.unwrap_or(self.voices),
             pictures: c.pictures.unwrap_or(self.pictures),
             models: c.models.unwrap_or(self.models),
-            folder: c.folder.or(self.folder),
         }
     }
 }
-
-// INVARIANT: everything fetched lies in a folder of this name, so that removing it never touches
-// anything else in the folder the user picked.
-const FOLDER: &str = "TCursor making";
-
-// The folder that stands for the user's own in a trial of the real engines.
-#[cfg(test)]
-pub const BENCH: &str = "TCURSOR_BENCH";
 
 // Where things lie. Tests have a place of their own.
 #[derive(Clone, Debug)]
@@ -92,19 +81,14 @@ pub struct Bench {
 
 impl Bench {
     pub fn of_user() -> Self {
-        #[cfg(test)]
-        if let Some(own) = std::env::var_os(BENCH).map(PathBuf::from) {
-            return Self {
-                shelf: own.join("assets"),
-                takes: own.join("takes"),
-                own,
-            };
-        }
-        let own = crate::settings::store::config_path();
+        let own = crate::settings::store::own_folder();
         Self {
-            own: own.parent().unwrap_or(&own).to_path_buf(),
             shelf: crate::shelf::home(),
+            #[cfg(test)]
+            takes: own.join("takes"),
+            #[cfg(not(test))]
             takes: takes_dir(),
+            own,
         }
     }
 
@@ -128,11 +112,8 @@ impl Bench {
 
     // Where engines and weights are, or will be.
     pub fn folder(&self) -> PathBuf {
-        match self.choice().folder {
-            Some(picked) if picked.ends_with(FOLDER) => picked,
-            Some(picked) => picked.join(FOLDER),
-            None => self.own.join(FOLDER),
-        }
+        let own = self.own.clone();
+        Place { own }.folder()
     }
 
     // Everything that was ever said.
@@ -140,7 +121,7 @@ impl Bench {
         self.own.join("voices")
     }
 
-    pub fn has(&self, pack: &fetch::Pack) -> bool {
-        fetch::missing(&self.folder(), pack) == 0
+    pub fn has(&self, pack: &Pack) -> bool {
+        packs::missing(&self.folder(), pack) == 0
     }
 }

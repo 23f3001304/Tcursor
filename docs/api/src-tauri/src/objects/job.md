@@ -5,10 +5,10 @@ Finding one object on this computer: where the models are, that only one search 
 ## Bench
 
 ```rust
-pub struct Bench { pub models: PathBuf, pub takes: PathBuf, pub pack: &'static Pack, pub start: fn(&Path, &Ask) -> Result<Program, String> }
+pub struct Bench { pub own: PathBuf, pub models: PathBuf, pub takes: PathBuf, pub pack: &'static Pack, pub start: fn(&Path, &Ask) -> Result<Program, String> }
 ```
 
-Where things are and how the program that finds objects is started. Tests have their own.
+Where things are and how the program that finds objects is started. `own` is the user's TCursor data, with the lock files. Tests have their own.
 
 ## Bench::of_user
 
@@ -16,7 +16,7 @@ Where things are and how the program that finds objects is started. Tests have t
 pub fn of_user() -> Bench
 ```
 
-The folders of the user: the models lie next to the settings.
+The folders of the user.
 
 ## Bench::has_models
 
@@ -82,14 +82,6 @@ pub fn tidy(paths: &ProjectPaths, all: &[Object])
 
 Deletes the shapes of the project that belong to none of the given objects.
 
-## IN_USE
-
-```rust
-const IN_USE: &str = "TCursor is looking for something right now. Wait until it is done, and remove them then."
-```
-
-Said when the models cannot be removed because they are at work.
-
 ## InTurn
 
 ```rust
@@ -113,19 +105,3 @@ fn waits<'a>(w: &'a Watch, line: &'a str) -> impl FnMut() -> Result<(), String> 
 ```
 
 What is done while somebody else has the turn: it tells the user so, and ends when the work is stopped.
-
-## Bench::beside_models
-
-```rust
-fn beside_models(&self) -> &Path
-```
-
-The folder with the lock files.
-
-## Bench::remove_models
-
-```rust
-pub fn remove_models(&self) -> Result<(), String>
-```
-
-Deletes the folder of the models with everything that was fetched, also what is only half there. An error while they are used.

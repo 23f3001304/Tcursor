@@ -1,8 +1,9 @@
 use super::run::run;
 use super::{Engine, Order};
 use crate::card::{self, Need, Way};
-use crate::make::fetch;
+use crate::make::packs;
 use crate::make::watch::Watch;
+use crate::packs::program;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -20,8 +21,8 @@ pub struct Trellis {
 
 impl Trellis {
     pub fn new(folder: &Path) -> Option<Box<dyn Engine>> {
-        let program = fetch::program(folder, fetch::TRELLIS, "trellis-cli")?;
-        let weights = folder.join(fetch::SOLID);
+        let program = program(folder, packs::TRELLIS, "trellis-cli")?;
+        let weights = folder.join(packs::SOLID);
         Some(Box::new(Self { program, weights }))
     }
 }

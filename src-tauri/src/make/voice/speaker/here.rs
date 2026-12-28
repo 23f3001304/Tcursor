@@ -1,10 +1,11 @@
 use super::{Each, Order, Speaker, Spoken, Voice};
 use crate::make::engine::run::run;
-use crate::make::fetch;
 use crate::make::job::alone;
+use crate::make::packs;
 use crate::make::setup::Bench;
 use crate::make::voice::numbers::in_words;
 use crate::make::watch::Watch;
+use crate::packs::program;
 use serde_json::json;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -23,13 +24,13 @@ const SMALL: [(&str, &str, &str); 5] = [
 const LARGE: [(&str, &str, &str); 9] = [
     ("Ryan", "ryan", "Man, lively"),
     ("Aiden", "aiden", "Man, bright"),
-    ("Serena", "serena", "Woman, warm, from China"),
-    ("Vivian", "vivian", "Woman, bright, from China"),
-    ("Dylan", "dylan", "Man, young, from China"),
-    ("Eric", "eric", "Man, husky, from China"),
-    ("Fu", "uncle_fu", "Man, older, from China"),
-    ("Anna", "ono_anna", "Woman, light, from Japan"),
-    ("Sohee", "sohee", "Woman, warm, from Korea"),
+    ("Serena", "serena", "Woman, warm, best in Chinese"),
+    ("Vivian", "vivian", "Woman, bright, best in Chinese"),
+    ("Dylan", "dylan", "Man, young, best in Chinese"),
+    ("Eric", "eric", "Man, husky, best in Chinese"),
+    ("Fu", "uncle_fu", "Man, older, best in Chinese"),
+    ("Anna", "ono_anna", "Woman, light, best in Japanese"),
+    ("Sohee", "sohee", "Woman, warm, best in Korean"),
 ];
 const TONGUES: [&str; 10] = ["en", "zh", "fr", "de", "it", "ja", "ko", "pt", "ru", "es"];
 
@@ -45,8 +46,8 @@ pub struct Here {
 impl Here {
     pub fn new(b: &Bench) -> Option<Self> {
         let folder = b.folder();
-        let program = fetch::program(&folder, fetch::AUDIO, "audiocpp_cli")?;
-        b.has(&fetch::VOICES).then(|| Self {
+        let program = program(&folder, packs::AUDIO, "audiocpp_cli")?;
+        b.has(&packs::VOICES).then(|| Self {
             b: b.clone(),
             program,
         })
@@ -54,8 +55,8 @@ impl Here {
 
     fn command(&self, large: bool, asks: &Path, out: &Path) -> Command {
         let (family, model) = match large {
-            true => ("qwen3_tts", fetch::QWEN),
-            false => ("gradium_phonon", fetch::PHONON),
+            true => ("qwen3_tts", packs::QWEN),
+            false => ("gradium_phonon", packs::PHONON),
         };
         let threads = std::thread::available_parallelism().map_or(1, |n| n.get() / 2);
         let mut c = Command::new(&self.program);
@@ -104,7 +105,7 @@ impl Speaker for Here {
             language: (*language).into(),
             ..Voice::default()
         });
-        let large = large.filter(|_| self.b.has(&fetch::EXPRESSIVE));
+        let large = large.filter(|_| self.b.has(&packs::EXPRESSIVE));
         Ok(large.chain(small).collect())
     }
 

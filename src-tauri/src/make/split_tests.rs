@@ -1,11 +1,14 @@
 use super::{split, Halves, NO_CUTTER, OPEN};
 use crate::make::clean::Pixels;
 use crate::make::fake::{ball, Place};
-use crate::make::fetch::PICTURES;
 use crate::make::job::make;
+use crate::make::online::Which;
+use crate::make::packs::PICTURES;
+use crate::make::setup::{Change, Pictures};
 use crate::make::watch::Watch;
 use crate::make::{Ask, Kind};
 use crate::ports::secrets::fake::FakeSecrets;
+use crate::ports::secrets::{Secret, SecretPort};
 use crate::shelf::Asset;
 
 fn photo(p: &Place, seed: u32, kind: Kind) -> Asset {
@@ -49,6 +52,17 @@ fn it_says_what_it_cannot_take_apart() {
     assert_eq!(no(&cut.id, "the ring"), OPEN);
     assert!(no("not-there", "the ring").contains("no asset"));
     assert!(no(&cut.id, " ").contains("in a few words"));
-    std::fs::remove_dir_all(p.0.folder().join("vision").join("bin")).unwrap();
-    assert_eq!(no(&cut.id, "the ring"), NO_CUTTER);
+
+    // A service paints, and nothing for it lies on this computer.
+    std::fs::remove_dir_all(p.0.folder()).unwrap();
+    let by_google = Change {
+        pictures: Some(Pictures::Google),
+        ..Change::default()
+    };
+    p.0.choose(by_google).unwrap();
+    let keys = FakeSecrets::default();
+    keys.put(Which::Google.key(), &Secret::new("k").unwrap())
+        .unwrap();
+    let e = split(&p.0, &keys, &cut.id, "the ring", &Watch::default());
+    assert_eq!(e.err().unwrap(), NO_CUTTER);
 }

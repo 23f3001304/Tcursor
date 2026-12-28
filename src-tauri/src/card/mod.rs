@@ -62,7 +62,7 @@ impl Card {
     pub fn now() -> Option<Self> {
         // Tests must come out the same whatever else runs on this computer.
         #[cfg(test)]
-        if std::env::var_os(crate::make::setup::BENCH).is_none() {
+        if std::env::var_os(crate::settings::store::BENCH).is_none() {
             return None;
         }
         platform::card()

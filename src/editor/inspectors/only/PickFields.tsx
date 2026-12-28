@@ -1,5 +1,5 @@
 import { Btn, Slider } from "../../controls/Controls";
-import type { Objects } from "../../hooks/doc/useObjects";
+import { useModel } from "../../hooks/models/models";
 import type { Pick, Picking } from "../../hooks/input/usePicking";
 import { FetchNote } from "./FetchNote";
 
@@ -9,23 +9,22 @@ const ROUNDEST = 120;
 export function PickFields({
   pick,
   picking,
-  objects,
   hasWebcam,
   name,
 }: {
   pick: Pick;
   picking: Picking;
-  objects: Objects;
   hasWebcam: boolean;
   // What it is called when nobody gives it a name.
   name: string;
 }) {
   const { draft } = pick;
+  const models = useModel("finding")?.state === "ready";
   const ready = !!draft && !pick.busy && !pick.why;
   return (
     <>
       <p>Click it in the picture, or drag a box around it. Another click adds a part or takes one away.</p>
-      {hasWebcam && objects.models?.there && draft?.of !== "cam" && (
+      {hasWebcam && models && draft?.of !== "cam" && (
         <Btn kind="soft" onClick={picking.person}>
           Me, in the webcam
         </Btn>
@@ -56,7 +55,7 @@ export function PickFields({
           label="Round corners"
         />
       )}
-      <FetchNote objects={objects} />
+      <FetchNote />
       <div className="e-pair">
         <Btn kind="solid" disabled={!ready} onClick={picking.done}>
           Use this

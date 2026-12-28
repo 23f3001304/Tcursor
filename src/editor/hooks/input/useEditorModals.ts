@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 // Where the settings open, if they are open.
-export type SettingsAt = "" | "all" | "ai" | "making" | "voices";
+export type SettingsAt = "" | "all" | "ai" | "making" | "voices" | "models";
 
 export function useEditorModals(blocked: boolean) {
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -20,6 +20,7 @@ export function useEditorModals(blocked: boolean) {
     openAi: () => setSettings("ai"),
     openMaking: () => setSettings("making"),
     openVoices: () => setSettings("voices"),
+    openModels: () => setSettings("models"),
     toggleShortcuts: () => setShowShortcuts((s) => !s),
   };
 }

@@ -54,7 +54,7 @@ pub trait Speaker {
 }
 
 const NOT_YET: &str =
-    "The voices for this computer are not there yet. Fetch them in Settings, under Speaking.";
+    "The voices for this computer are not there yet. Download them in Settings, under AI models.";
 
 // The one the person picked. INVARIANT: when that one is not ready the answer is an error and never another
 // one: a service costs money and gets to read the words.

@@ -1,5 +1,6 @@
-use crate::make::fetch::{self, Pack};
+use crate::make::packs;
 use crate::make::setup::Bench;
+use crate::packs::Pack;
 use std::path::{Path, PathBuf};
 
 mod programs;
@@ -36,9 +37,9 @@ impl Place {
                 std::fs::create_dir_all(&dir).unwrap();
                 std::fs::write(to.join("from.txt"), f.sha256).unwrap();
                 let name = match f.to {
-                    fetch::SD => "sd-cli",
-                    fetch::VISION => "vision-cli",
-                    fetch::AUDIO => "audiocpp_cli",
+                    packs::SD => "sd-cli",
+                    packs::VISION => "vision-cli",
+                    packs::AUDIO => "audiocpp_cli",
                     _ => "trellis-cli",
                 };
                 let own = std::env::current_exe().unwrap();

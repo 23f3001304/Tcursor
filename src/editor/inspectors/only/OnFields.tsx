@@ -86,7 +86,6 @@ export function OnFields({ ids, doc, only, sides, edge, objects, picking, hasWeb
         <PickFields
           pick={mine}
           picking={picking}
-          objects={objects}
           hasWebcam={hasWebcam}
           name={`Object ${nextObjectId(all).slice(1)}`}
         />

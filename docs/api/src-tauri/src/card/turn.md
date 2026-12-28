@@ -18,6 +18,14 @@ const SEEING: &str = "seeing.lock"
 
 The file of the programs that look at pictures.
 
+## MAKING
+
+```rust
+const MAKING: &str = "making.lock"
+```
+
+The file of the programs that make pictures, voices and 3D models.
+
 ## With
 
 ```rust
@@ -41,3 +49,11 @@ pub fn seeing(folder: &Path, with: With, wait: &mut dyn FnMut() -> Result<(), St
 ```
 
 The turn of a program with a model that looks at pictures. Two of them exist and they do different work: the one that finds the shape of an object in every picture (`objects/engine/mod.md`, `Others`) and the one that reads a sentence and says where to click (`shoot/eyes/engine.md`, `Nobody`). The second one fills the card, so the two never run at once.
+
+## making
+
+```rust
+pub fn making(folder: &Path, wait: &mut dyn FnMut() -> Result<(), String>) -> Result<File, String>
+```
+
+The turn of a program that makes something. One at a time on this computer.

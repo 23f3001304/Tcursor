@@ -2,11 +2,23 @@ use crate::session::paths::ProjectPaths;
 use crate::settings::model::Settings;
 use std::path::{Path, PathBuf};
 
-pub fn config_path() -> PathBuf {
+// The folder that stands for the user's own in a trial of the real engines.
+#[cfg(test)]
+pub const BENCH: &str = "TCURSOR_BENCH";
+
+// Where TCursor keeps what is the user's. INVARIANT: a test never gets the real one.
+pub fn own_folder() -> PathBuf {
+    #[cfg(test)]
+    return std::env::var_os(BENCH)
+        .map_or_else(|| std::env::temp_dir().join("TCursor"), PathBuf::from);
+    #[cfg(not(test))]
     dirs_next::config_dir()
         .unwrap_or_else(std::env::temp_dir)
         .join("TCursor")
-        .join("config.json")
+}
+
+pub fn config_path() -> PathBuf {
+    own_folder().join("config.json")
 }
 
 pub fn load() -> Settings {

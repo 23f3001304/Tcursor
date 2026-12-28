@@ -4,12 +4,15 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { EditDoc } from "../../../shared/edit";
 import { presetOf } from "../../motion/presets";
-import { ProjectSettings } from "./EditorSettingsDialog";
+import type { SettingsAt } from "../../hooks/input/useEditorModals";
+import { EditorSettingsDialog, ProjectSettings } from "./EditorSettingsDialog";
 import { curvePath } from "./MovementFields";
 import { DEFAULT_EXTRAS, DEFAULT_MOTION, DEFAULT_ZOOM } from "./projectDefaults";
 import { clicksChoice, speedOf, speedPct } from "./ZoomFields";
 
 const mirror = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: () => new Promise(() => {}) }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
 vi.mock("./applyUi", () => ({ mirrorToApp: mirror }));
 
 type Settings = EditDoc["settings"];
@@ -84,6 +87,39 @@ describe("ProjectSettings", () => {
       ui: { accent: DEFAULT_EXTRAS.accent },
       zoom: { auto_apply: false },
     });
+  });
+});
+
+describe("the settings window", () => {
+  const pages = () => document.querySelector('nav [aria-current="page"]')?.textContent;
+  const at = (page: SettingsAt) =>
+    act(async () =>
+      root.render(
+        <EditorSettingsDialog
+          at={page}
+          settings={settings}
+          onSaveSettings={save}
+          onApplyToAll={toAll}
+          onClose={() => {}}
+        />,
+      ),
+    );
+
+  it("opens on the page it was asked for, and keeps it while it closes", async () => {
+    await at("models");
+    expect(pages()).toBe("AI models");
+    await at("");
+    await at("voices");
+    expect(pages()).toBe("Pictures and voices");
+    await at("all");
+    expect(pages()).toBe("General");
+  });
+
+  it("goes from page to page", async () => {
+    await at("all");
+    await act(async () => document.querySelectorAll<HTMLElement>("nav button")[3].click());
+    expect(pages()).toBe("AI models");
+    expect(document.body.textContent).not.toContain("Reset these settings");
   });
 });
 

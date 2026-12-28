@@ -1,6 +1,6 @@
 # src/editor/shell/settings/EditorSettingsDialog.tsx
 
-The project settings sheet: what belongs to the whole video and has no page in the sidebar. Theme, zooms at the clicks, how things move, one Fine-tune, and the AI.
+The settings. The first page is about the project: what belongs to the whole video and has no page in the sidebar. Theme, zooms at the clicks, how things move, and one Fine-tune.
 
 Cursor, clicks, background, captions, sound and camera are set in the sidebar and are not repeated here. The size of the screen is on the Camera page, which a recording without a camera does not have; its Background page has the padding instead.
 
@@ -20,13 +20,21 @@ Three things are also written into the app's own settings (`applyUi.md`): the th
 
 Fine-tune holds `ZoomTuning`, the accent colour used by titles and captions, the switch that replays AI edits with a pointer, and the reset. The reset covers what this sheet shows except the theme: `DEFAULT_ZOOM`, `DEFAULT_MOTION` and `DEFAULT_EXTRAS`.
 
-## EditorSettingsDialog
+## PAGE
 
-```tsx
-export function EditorSettingsDialog({ at, objects, onClose, settings, onSaveSettings, onApplyToAll }): JSX.Element
+```ts
+const PAGE: Record<SettingsAt, SettingsPage>
 ```
 
-`ProjectSettings` in a `Sheet`, with `AiSettings` (`ai/AiSettings.md`), `MakingSettings` (`making/MakingSettings.md`) and `FindingSettings` (`finding/FindingSettings.md`) last. `at` is empty while the sheet is closed; `"all"` opens it at the top `"ai"` at the AI and `"making"` at making pictures.
+Which page each way into the settings opens.
+
+## EditorSettingsDialog
+
+```ts
+export function EditorSettingsDialog({ at, onClose, settings, onSaveSettings, onApplyToAll }): JSX.Element
+```
+
+The settings in a `Sheet` of a fixed size, with the pages on the left: `ProjectSettings`, `AiSettings`, `MakingSettings` and `ModelsSettings`. `at` is empty while it is closed and otherwise says what somebody came for. While it closes, the page stays.
 
 ### Used by
 

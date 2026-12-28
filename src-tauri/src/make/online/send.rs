@@ -48,7 +48,7 @@ pub fn words(of: Which, bad: Bad, said: &str) -> String {
     let name = of.name();
     match bad {
         Bad::Key => format!(
-            "{name} does not accept the key. Put it in again in Settings, under Making pictures."
+            "{name} does not accept the key. Put it in again in Settings, under Pictures and voices."
         ),
         Bad::Money => format!("There is no credit left at {name}. Add some there and try again."),
         Bad::Busy => format!("{name} has too much to do right now. Try again in a minute."),

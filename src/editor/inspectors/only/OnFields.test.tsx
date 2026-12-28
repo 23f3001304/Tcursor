@@ -3,14 +3,23 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EditDoc, EditOp, FilmObject, Look } from "../../../shared/edit";
+import type { ModelLine } from "../../../shared/ipc/models";
 import { writeDisclosure } from "../../controls/Controls";
 import type { Objects } from "../../hooks/doc/useObjects";
 import type { Pick } from "../../hooks/input/usePicking";
+import { models } from "../../hooks/models/modelsFixture";
 import { pickedOf } from "../../model/selected";
 import { OnItem } from "../../shell/item/OnItem";
 import { NO_OBJECTS, NO_PICKING } from "../../shell/objectsFixture";
 import { NO_PICKS, shellProps } from "../../shell/shellFixture";
 import { docWith, FX } from "../parts/itemFixture";
+
+const ipc = vi.hoisted(() => ({ modelsAll: vi.fn(), modelsFetch: vi.fn() }));
+vi.mock("../../../shared/ipc/models", () => ({
+  ...ipc,
+  onModels: async () => {},
+  onModelsFar: async () => {},
+}));
 
 const CHART: FilmObject = {
   id: "o1",
@@ -155,17 +164,22 @@ describe("while an object is looked for", () => {
 });
 
 describe("showing it in the picture", () => {
-  const models = { there: false, size: "176 MB", left: null };
-  it("says in one sentence what fetching would add, and how much it is", () => {
-    const fetch = vi.fn();
-    open({ looks: [TILT] }, ["look1"], { models, fetch }, PICK);
+  const said = async (finding: Partial<ModelLine>) => {
+    ipc.modelsAll.mockResolvedValue(models({ finding }));
+    ipc.modelsFetch.mockResolvedValue(models({ finding: { state: "waiting" } }));
+    await act(async () => open({ looks: [TILT] }, ["look1"], {}, PICK));
+  };
+
+  it("says what the models would add, and how much they are", async () => {
+    await said({});
     expect(lit()).toBe("One object");
-    expect(box.textContent).toContain("176 MB have to be fetched once");
+    expect(box.textContent).toContain("models that you download once");
     expect(button("Me, in the webcam")).toBeUndefined();
-    act(() => button("Fetch 176 MB")!.click());
-    expect(fetch).toHaveBeenCalled();
-    open({ looks: [TILT] }, ["look1"], { models: { ...models, there: true } }, PICK);
-    expect(button("Fetch 176 MB")).toBeUndefined();
+    await act(async () => button("Download 176 MB")!.click());
+    expect(ipc.modelsFetch).toHaveBeenCalledWith("finding");
+    act(() => root.render(null));
+    await said({ state: "ready" });
+    expect(button("Download 176 MB")).toBeUndefined();
     expect(button("Me, in the webcam")).toBeDefined();
   });
 

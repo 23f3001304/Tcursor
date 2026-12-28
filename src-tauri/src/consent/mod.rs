@@ -49,8 +49,7 @@ fn read<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
 
 impl Desk {
     pub fn of_user() -> Self {
-        let own = crate::settings::store::config_path();
-        Self::at(own.parent().unwrap_or(&own).join("allowed"))
+        Self::at(crate::settings::store::own_folder().join("allowed"))
     }
 
     pub fn at(folder: PathBuf) -> Self {

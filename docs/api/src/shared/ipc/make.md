@@ -26,20 +26,6 @@ export type MakeService = "google" | "openai" | "tripo" | "elevenlabs";
 
 The services.
 
-## MakePack
-
-```ts
-export interface MakePack {
-  key: "pictures" | "models" | "voices" | "expressive";
-  size: string;
-  left: string;
-  begun: boolean;
-  busy: boolean;
-}
-```
-
-What can be fetched, with sizes in words.
-
 ## MakeStatus
 
 ```ts
@@ -96,38 +82,6 @@ export const makeSetKey = (of: MakeService, key: string)
 ```
 
 Keeps a key. An empty one removes it.
-
-## makeFetch
-
-```ts
-export const makeFetch = (key: MakePack["key"])
-```
-
-Fetches a pack.
-
-## makeFetchStop
-
-```ts
-export const makeFetchStop = ()
-```
-
-Stops that.
-
-## makeRemove
-
-```ts
-export const makeRemove = (key: MakePack["key"])
-```
-
-Removes a pack.
-
-## onMakeFetch
-
-```ts
-export const onMakeFetch = (heard: (now: MakeNow)
-```
-
-Hears how far the fetching is.
 
 ## makeStart
 

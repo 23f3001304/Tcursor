@@ -4,6 +4,7 @@ use std::time::Duration;
 
 const WAIT: Duration = Duration::from_millis(300);
 const SEEING: &str = "seeing.lock";
+const MAKING: &str = "making.lock";
 
 // Who else may hold the same file at the same time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,6 +50,11 @@ pub fn seeing(
     wait: &mut dyn FnMut() -> Result<(), String>,
 ) -> Result<File, String> {
     hold(&folder.join(SEEING), with, wait)
+}
+
+// The turn of whoever makes pictures, models or voices. INVARIANT: one at a time on this computer.
+pub fn making(folder: &Path, wait: &mut dyn FnMut() -> Result<(), String>) -> Result<File, String> {
+    hold(&folder.join(MAKING), With::Nobody, wait)
 }
 
 #[cfg(test)]

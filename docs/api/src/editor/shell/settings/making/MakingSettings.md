@@ -1,6 +1,6 @@
 # src/editor/shell/settings/making/MakingSettings.tsx
 
-The part "Making pictures" of the settings: where pictures and 3D models are made, what is fetched for it, keys and the folder.
+The page "Pictures and voices" of the settings: where pictures and 3D models are made, who speaks, and the keys for services.
 
 ## PICTURES
 
@@ -28,8 +28,8 @@ What the user should know about each service before giving it a key.
 
 ## MakingSettings
 
-```tsx
-export function MakingSettings({ open }: { open?: SettingsAt })
+```ts
+export function MakingSettings({ voices }: { voices?: boolean })
 ```
 
-The part. `open` says what the settings were opened for, and brings it into sight.
+The page. `voices` opens it where somebody chooses who speaks. What has to be downloaded for a choice is offered right below it (`models/ModelRow.md`).

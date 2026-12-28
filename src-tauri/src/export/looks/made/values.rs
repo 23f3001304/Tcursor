@@ -1,3 +1,5 @@
+use super::time::clock::Beat;
+use super::time::memory;
 use super::{letters, Drawn};
 use crate::edit::made::names::EVERY;
 use crate::edit::made::parts::{Of, Part};
@@ -6,7 +8,6 @@ use crate::edit::words::place::Hold;
 use crate::edit::words::Words;
 use crate::export::looks::core::opts::rgb;
 use crate::export::looks::core::space::{mix, put, times, turn, Mat, P2};
-use crate::export::looks::ink::free::act::ease::ease;
 use crate::export::looks::ink::free::{measure::area, middle, Ground};
 use crate::export::looks::plan::numbers::{row, Geo, U};
 use crate::export::looks::plan::told::Told;
@@ -20,7 +21,6 @@ const _: () = assert!(TONES + EVERY.len().div_ceil(4) <= SHEET);
 const GROUND: usize = 1;
 const BARE: usize = 2;
 const LONG_AGO: f32 = 100.0;
-const STEPS: f32 = 30.0;
 
 // Where an effect looks from: at the finished picture through `map`, or, when the window stands in space, at
 // the window alone, whose middle is then the middle of everything and which the zoom only moves at the end.
@@ -46,19 +46,6 @@ impl Eye<'_> {
         let zoom = if self.space { 1.0 } else { self.geo.view.zoom };
         self.geo.units.k * zoom / self.geo.units.out[1]
     }
-}
-
-// How far the effect is in, from 0 to 1. One for the whole video always is.
-fn there(m: &Made, run: f32, len: f32, whole: bool) -> f32 {
-    if whole {
-        return 1.0;
-    }
-    let k = (len / (m.come + m.go).max(1e-3)).min(1.0);
-    let side = |t: f32, secs: f32| match secs * k {
-        s if s < 1e-3 => 1.0,
-        s => ease(m.ease, t / s),
-    };
-    side(run, m.come).min(side(len - run, m.go))
 }
 
 // Letters on sheets are drawn in the middle of the picture, where none of them is cut off, and the finished
@@ -95,16 +82,7 @@ fn chosen(t: &Told, rect: [f32; 4], eye: &Eye) -> ([P2; 2], f32) {
 fn every(t: &Told, m: &Made, eye: &Eye) -> [f32; EVERY.len()] {
     let now = t.now();
     let (run, len) = (t.live.run, t.live.len);
-    // Drawn animation holds every picture for a while: its clock goes in steps.
-    let time = match m.fps {
-        fps if fps > 0.0 => (run * fps + 1e-3).floor() / fps,
-        _ => run,
-    };
-    let k = match m.on {
-        On::Cut => now.c.through(),
-        _ => (run / len.max(1e-3)).clamp(0.0, 1.0),
-    };
-    let frame = (run * if m.fps > 0.0 { m.fps } else { STEPS } + 1e-3).floor();
+    let beat = Beat::of(m, run, len, t.live.look.whole);
     let size = eye.scale();
     let [px, py] = eye.at(now.pointer);
     let [vx, vy] = t.speed.map(|v| v * size);
@@ -125,11 +103,11 @@ fn every(t: &Told, m: &Made, eye: &Eye) -> [f32; EVERY.len()] {
     let out = eye.geo.units.out;
     let [win_x, win_y] = eye.at([now.win[0] / 2.0, now.win[1] / 2.0]);
     [
-        time,
-        (len - time).max(0.0),
+        beat.t,
+        (len - beat.t).max(0.0),
         len,
-        there(m, time, len, t.live.look.whole),
-        k,
+        beat.p,
+        beat.k,
         t.live.look.strength,
         out[0] / out[1],
         px,
@@ -150,7 +128,7 @@ fn every(t: &Told, m: &Made, eye: &Eye) -> [f32; EVERY.len()] {
         now.win[0] * size,
         now.win[1] * size,
         eye.geo.view.zoom,
-        frame,
+        beat.frame,
         eye.geo.units.corner * size,
         em,
         win_x,
@@ -256,6 +234,7 @@ pub fn numbers(u: &mut U, t: &Told, m: &Made, nth: usize, d: &Drawn, eye: Eye) {
     for (i, v) in all.iter().enumerate() {
         u.0[row::PTS + TONES + i / 4][i % 4] = *v;
     }
+    all.extend(m.flashes().then_some(t.flash));
     all.extend(word.iter().flat_map(|w| w.tell(u)));
     let (from, to) = t.live.open;
     u.0[row::PTS + BARE][3] = from as u8 as f32 + 2.0 * to as u8 as f32;
@@ -275,5 +254,6 @@ pub fn numbers(u: &mut U, t: &Told, m: &Made, nth: usize, d: &Drawn, eye: Eye) {
         all.push(v);
     }
     u.0[row::FLIP][3] = 1.0;
+    memory::rows(u, t, m, d, &all);
     sheet(u, d, m, &m.parts[nth], &all, (&eye, &lean));
 }

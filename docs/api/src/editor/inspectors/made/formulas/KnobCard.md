@@ -1,6 +1,6 @@
 # src/editor/inspectors/made/formulas/KnobCard.tsx
 
-One slider: its name, its name in the formulas, its ends and its usual value.
+One slider: its name, its name in the formulas, its ends, its usual value, and the names it has when it is a choice.
 
 ## KnobCard
 

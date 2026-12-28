@@ -20,6 +20,20 @@ fn around(values: usize) -> &'static str {
     }
 }
 
+// The same with the one value that is wanted of three.
+fn after(values: usize, one: &'static str) -> &'static str {
+    match (values > 2, one) {
+        (true, ".r") => ").r",
+        (true, ".g") => ").g",
+        (true, ".b") => ").b",
+        (true, _) => "))",
+        (false, ".r") => ", 0.0).r",
+        (false, ".g") => ", 0.0).g",
+        (false, ".b") => ", 0.0).b",
+        (false, _) => ", 0.0))",
+    }
+}
+
 // Every call becomes a line of its own, so that long formulas do not nest deeply. Gives back the name of the
 // result.
 fn write(n: &Node, names: &[String], lines: &mut Vec<String>) -> String {
@@ -106,6 +120,7 @@ fn write(n: &Node, names: &[String], lines: &mut Vec<String>) -> String {
         (Fun::Cells, _) => ("f_near(", ", ", ").x"),
         (Fun::Cell, _) => ("f_near(", ", ", ").y"),
         (Fun::Glyph, _) => ("f_glyph(", ", ", ")"),
+        (Fun::CharAt, _) => ("f_char(", ", ", ")"),
         (Fun::Red, n) => ("p_red(", ", ", around(n)),
         (Fun::Green, n) => ("p_green(", ", ", around(n)),
         (Fun::Blue, n) => ("p_blue(", ", ", around(n)),
@@ -118,6 +133,23 @@ fn write(n: &Node, names: &[String], lines: &mut Vec<String>) -> String {
         (Fun::InkMean, _) => ("p_ink_way(", ", ", ").y"),
         (Fun::LetterAt, _) => ("p_letter_at(", ", ", ")"),
         (Fun::WordHole, _) => ("p_word_hole(", ", ", ")"),
+        (Fun::BlueNoise, _) => ("p_blue_noise(", ", ", ")"),
+        (Fun::NearestTone, 4) => ("p_nearest(", ", ", ")"),
+        (Fun::NearestTone, _) => ("p_nearest(", ", ", ", -1.0)"),
+        (Fun::EdgeWay, _) => ("p_edges(", ", ", ").x"),
+        (Fun::EdgeMuch, _) => ("p_edge(", ", ", ")"),
+        (Fun::SortRun, _) => ("p_sort(", ", ", ")"),
+        (Fun::PastRed, _) => ("p_past(", ", ", ").r"),
+        (Fun::PastGreen, _) => ("p_past(", ", ", ").g"),
+        (Fun::PastBlue, _) => ("p_past(", ", ", ").b"),
+        (Fun::PastLum, _) => ("lum(p_past(", ", ", "))"),
+        (Fun::ToneRed, _) => ("p_tone(", ", ", ").r"),
+        (Fun::ToneGreen, _) => ("p_tone(", ", ", ").g"),
+        (Fun::ToneBlue, _) => ("p_tone(", ", ", ").b"),
+        (Fun::WasRed, n) => ("p_was(", ", ", after(n, ".r")),
+        (Fun::WasGreen, n) => ("p_was(", ", ", after(n, ".g")),
+        (Fun::WasBlue, n) => ("p_was(", ", ", after(n, ".b")),
+        (Fun::WasLum, n) => ("lum(p_was(", ", ", after(n, ")")),
     };
     lines.push(format!("{open}{}{close}", parts.join(mid)));
     format!("a{}", lines.len())

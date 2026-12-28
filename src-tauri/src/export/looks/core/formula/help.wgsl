@@ -63,7 +63,19 @@ fn f_shuffled(i: f32, n: f32) -> f32 {
 fn f_glyph(n: f32, a: f32, b: f32) -> f32 {
   var f_signs = array<vec2u, 12>(vec2u(0u, 0u), vec2u(0u, 128u), vec2u(128u, 128u), vec2u(458752u, 0u), vec2u(139792u, 1058u), vec2u(1020032u, 132u),
     vec2u(141856u, 554u), vec2u(31744u, 31u), vec2u(574912u, 465u), vec2u(139891u, 26402u), vec2u(359754u, 10591u), vec2u(718382u, 30781u));
-  let which = f_signs[i32(clamp(n, 0.0, 1.0) * 11.99)]; let col = i32(floor(a * 6.0)); let row = i32(floor(b * 8.0));
+  return f_dots(f_signs[i32(clamp(n, 0.0, 1.0) * 11.99)], a, b);
+}
+fn f_dots(which: vec2u, a: f32, b: f32) -> f32 {
+  let col = i32(floor(a * 6.0)); let row = i32(floor(b * 8.0));
   if (col < 0 || col > 4 || row < 0 || row > 6) { return 0.0; }
   let bits = select(which.y, which.x, row < 4); return f32((bits >> u32((row % 4) * 5 + col)) & 1u);
+}
+fn f_char(n: f32, a: f32, b: f32) -> f32 {
+  var f_chars = array<vec2u, 36>(vec2u(714286u, 14899u), vec2u(135364u, 14468u), vec2u(410158u, 31778u), vec2u(475663u, 15888u), vec2u(305544u, 8479u), vec2u(539711u, 14896u),
+    vec2u(492620u, 14897u), vec2u(139807u, 2114u), vec2u(476718u, 14897u), vec2u(1001006u, 6416u), vec2u(1033774u, 17969u), vec2u(509487u, 15921u),
+    vec2u(34350u, 14881u), vec2u(575023u, 15921u), vec2u(492607u, 31777u), vec2u(492607u, 1057u), vec2u(951854u, 31281u), vec2u(1033777u, 17969u),
+    vec2u(135310u, 14468u), vec2u(270620u, 6440u), vec2u(103729u, 17701u), vec2u(33825u, 31777u), vec2u(710513u, 17969u), vec2u(841329u, 17969u),
+    vec2u(575022u, 14897u), vec2u(509487u, 1057u), vec2u(575022u, 22837u), vec2u(509487u, 17701u), vec2u(459838u, 15888u), vec2u(135327u, 4228u),
+    vec2u(575025u, 14897u), vec2u(575025u, 4433u), vec2u(706097u, 18293u), vec2u(141873u, 17962u), vec2u(141873u, 4228u), vec2u(139807u, 31778u));
+  return f_dots(f_chars[i32(f_mod(floor(n + 0.5), 36.0))], a, b);
 }

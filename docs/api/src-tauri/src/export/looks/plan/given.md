@@ -29,3 +29,11 @@ pub fn look(key: &str, start_ms: u32, end_ms: u32) -> Look
 ```
 
 A look as the editor makes it, with the box, parts, written effect or drawing it needs. A graphic gets the ready-made `big-number`.
+
+## calm
+
+```rust
+fn calm() -> &'static Guard
+```
+
+A film without any flash.

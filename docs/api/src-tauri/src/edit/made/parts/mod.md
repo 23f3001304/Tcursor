@@ -65,3 +65,27 @@ pub fn asks_for_words(&self) -> bool
 ```
 
 Whether any formula of the part does. Such a part gets the picture of the letters, also when it does not show them itself.
+
+## Part::formulas
+
+```rust
+pub fn formulas(&self) -> Vec<&str>
+```
+
+Everything that is worked out for a place or a colour, the own steps first.
+
+## Part::asks_for_before
+
+```rust
+pub fn asks_for_before(&self) -> bool
+```
+
+Whether a pixels part asks for the picture the whole effect began with (`was_red` to `was_lum`).
+
+## Part::looks_back
+
+```rust
+pub fn looks_back(&self) -> bool
+```
+
+Whether it shows the picture from some time ago, by `ago` or by one of the functions `past_red` to `past_lum`.

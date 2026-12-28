@@ -81,3 +81,11 @@ pub fn webcam(&mut self, meta: &RenderMeta, time_ms: u32) -> Option<Vec<u8>>
 ```
 
 The webcam picture at recording time `time_ms` (the file is read at `video_start + time_ms`), as nv12 at `meta.webcam_w` by `meta.webcam_h`. `None` without a webcam file or when it holds no frame. A decode error is logged and gives `None`, so a broken webcam file never costs the whole preview frame.
+
+## Film::screens
+
+```rust
+pub fn screens(&mut self, meta: &RenderMeta, times: &[u32]) -> Result<Vec<Vec<u8>>>
+```
+
+Pictures that lie near each other, decoded in one go. A leap of more than `LEAP_MS` or back in time begins a new run.

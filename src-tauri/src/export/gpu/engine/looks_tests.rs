@@ -232,3 +232,6 @@ fn the_window_is_drawn_twice_its_size_unless_that_is_too_much() {
     assert_eq!(window_dims((8192, 4096), 0), (4096, 2048));
     assert_eq!(window_dims((0, 0), 0), (2, 2));
 }
+
+#[path = "ready_tests.rs"]
+mod ready;

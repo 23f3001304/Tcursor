@@ -84,10 +84,10 @@ export type Part = { pixels: Pixels } | { sheets: Sheets };
 ## Knob
 
 ```ts
-export interface Knob { key: string; name: string; from: number; to: number; at: number }
+export interface Knob { key: string; name: string; from: number; to: number; at: number; names?: string[] }
 ```
 
-A slider. The formulas know its value by `key`.
+A slider. The formulas know its value by `key`. With `names` it is a choice, and the value is 0 for the first.
 
 ## Word
 
@@ -103,11 +103,11 @@ A word whose letters the formulas of an effect use as shapes.
 export interface Made {
   like?: string; name: string; say?: string; on: On; knobs?: Knob[]; tones?: string[];
   come: number; go: number; ease: Ease; fps?: number; ground?: number;
-  word?: Word | null; parts: Part[];
+  word?: Word | null; past?: number; flash?: string; parts: Part[];
 }
 ```
 
-`like` is the ready-made one it began with. `come` and `go` are in seconds. `fps` 0 or missing is as smooth as the video.
+`like` is the ready-made one it began with. `come` and `go` are in seconds. `fps` 0 or missing is as smooth as the video. `past` is how many seconds it looks back, `flash` the formula of how bright it flashes.
 
 ## MadeChange
 

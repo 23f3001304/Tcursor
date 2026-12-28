@@ -51,6 +51,7 @@ pub enum Fun {
     Glyph,
     OneOf,
     Shuffled,
+    CharAt,
     // What a picture shows at a place. Only a formula that works on a picture knows these.
     Red,
     Green,
@@ -64,6 +65,22 @@ pub enum Fun {
     InkMean,
     LetterAt,
     WordHole,
+    BlueNoise,
+    NearestTone,
+    EdgeWay,
+    EdgeMuch,
+    SortRun,
+    PastRed,
+    PastGreen,
+    PastBlue,
+    PastLum,
+    WasRed,
+    WasGreen,
+    WasBlue,
+    WasLum,
+    ToneRed,
+    ToneGreen,
+    ToneBlue,
 }
 
 use Fun::*;
@@ -72,7 +89,7 @@ use Fun::*;
 pub const MOST: usize = 9;
 
 // Every function by its name, with the fewest and the most values it takes.
-pub const FUNS: [(&str, Fun, usize, usize); 46] = [
+pub const FUNS: [(&str, Fun, usize, usize); 47] = [
     ("if", If, 3, 3),
     ("sin", Sin, 1, 1),
     ("cos", Cos, 1, 1),
@@ -131,6 +148,8 @@ pub const FUNS: [(&str, Fun, usize, usize); 46] = [
     ("one_of", OneOf, 3, MOST),
     // Where number i of n comes in an order by chance that is always the same: 0 for the first, 1 for the last.
     ("shuffled", Shuffled, 2, 2),
+    // The digits and then the letters of the same font: the number of the sign, and the place in it from 0 to 1.
+    ("char_at", CharAt, 3, 3),
 ];
 
 // Red, green, blue, brightness, how much of the words there is, and the brightness of the next clip. The
@@ -139,7 +158,7 @@ pub const FUNS: [(&str, Fun, usize, usize); 46] = [
 // go along a line from one place to another: the most there is on the way, and as much as there is on the whole.
 // Two are only for the word of an effect: letter number i of it stretched over a box, by a place in that box from
 // 0 to 1, and how much of its largest hole is at a place.
-pub const PICTURE: [(&str, Fun, usize, usize); 12] = [
+pub const PICTURE: [(&str, Fun, usize, usize); 28] = [
     ("red", Red, 2, 3),
     ("green", Green, 2, 3),
     ("blue", Blue, 2, 3),
@@ -152,6 +171,32 @@ pub const PICTURE: [(&str, Fun, usize, usize); 12] = [
     ("ink_mean", InkMean, 4, 4),
     ("letter_at", LetterAt, 3, 3),
     ("word_hole", WordHole, 2, 2),
+    // A threshold from 0 to 1 for whole numbers, like `dither` but without a pattern.
+    ("blue_noise", BlueNoise, 2, 2),
+    // Which of the effect's own colours is nearest to a colour, for `tone`. With a threshold the two that mix
+    // best into it take turns.
+    ("nearest_tone", NearestTone, 3, 4),
+    // Which way the edges around a place run, as an angle, and how strong they are from 0 to 1. The third value is how
+    // coarse the look is.
+    ("edge_way", EdgeWay, 3, 3),
+    ("edge_much", EdgeMuch, 3, 3),
+    // Rows of pixels between two brightnesses, sorted from dark to light along a direction: how far along it
+    // the pixel that belongs here is.
+    ("sort_run", SortRun, 6, 6),
+    // The picture some seconds ago.
+    ("past_red", PastRed, 3, 3),
+    ("past_green", PastGreen, 3, 3),
+    ("past_blue", PastBlue, 3, 3),
+    ("past_lum", PastLum, 3, 3),
+    // The picture before the first part of this effect.
+    ("was_red", WasRed, 2, 3),
+    ("was_green", WasGreen, 2, 3),
+    ("was_blue", WasBlue, 2, 3),
+    ("was_lum", WasLum, 2, 3),
+    // One of the effect's own colours by its number, from 0 on.
+    ("tone_red", ToneRed, 1, 1),
+    ("tone_green", ToneGreen, 1, 1),
+    ("tone_blue", ToneBlue, 1, 1),
 ];
 
 impl Fun {

@@ -1,6 +1,6 @@
 # src-tauri/src/edit/made/recipes/mod.rs
 
-The effects that are there from the beginning, read from the JSON files beside this one (changes, stage, print, glass, space, type), in `cuts/`, which holds the change-overs out of rectangles and letters (`grids.json`, `blocks.json`, `letters.json`), and in `words/`, which holds those that draw the letters of a text (`material.json`, `light.json`, `space.json`). Picking one copies it with every formula and slider, free to change.
+The effects that are there from the beginning, read from the JSON files beside this one (changes, stage, print, glass, space, type), in `cuts/`, which holds the change-overs out of rectangles and letters (`grids.json`, `blocks.json`, `letters.json`), in `styles/`, one file for each family of looks and one for the flash cuts, and in `words/`, which holds those that draw the letters of a text (`material.json`, `light.json`, `space.json`). Picking one copies it with every formula and slider, free to change.
 
 ## Ready
 

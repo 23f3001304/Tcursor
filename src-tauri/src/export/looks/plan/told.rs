@@ -3,6 +3,7 @@ use super::live::Live;
 use super::spoken::spoken;
 use crate::edit::art::part::film::Film;
 use crate::edit::captions::Caption;
+use crate::edit::look::Look;
 use crate::export::coordmap::to_panel;
 use crate::export::looks::catalog::Place;
 use crate::export::looks::core::clock::Clock;
@@ -11,6 +12,7 @@ use crate::export::looks::core::opts::Opts;
 use crate::export::looks::core::space::{mix, smooth, soft, P2};
 use crate::export::looks::core::state::{Hit, Now, Spoken, State};
 use crate::export::looks::core::units::Units;
+use crate::export::looks::made::time::flash::Guard;
 use crate::export::scene::Scene;
 use crate::export::types::{Camera, FramePoint};
 
@@ -38,9 +40,24 @@ pub struct Moment<'a> {
     pub webcam: bool,
     // The size of the webcam's picture, whether the scene shows it or not.
     pub face: Option<(u32, u32)>,
+    pub guard: &'a Guard,
 }
 
+// The moments a written effect shows when nobody chose any, as parts of the film.
+const MOMENTS: [f32; 4] = [0.62, 0.17, 0.84, 0.36];
+
 impl Moment<'_> {
+    fn moments_for(&self, look: &Look) -> Vec<u32> {
+        if let Some(a) = &look.art {
+            return a.moments();
+        }
+        let own = look.stills.is_empty() && look.made.as_ref().is_some_and(|m| m.shows_moments());
+        match own {
+            true => MOMENTS.map(|k| (self.all_ms as f32 * k) as u32).to_vec(),
+            false => Vec::new(),
+        }
+    }
+
     pub fn units(&self) -> Units {
         Units::of(self.scene.screen.rect, self.scene.screen.radius, self.out)
     }
@@ -87,6 +104,8 @@ pub struct Told<'a> {
     pub shows: Vec<Film>,
     pub moments: Vec<u32>,
     face: Option<[f32; 2]>,
+    // How bright the flash of a written effect may be now.
+    pub flash: f32,
     dt: f32,
     // Where the webcam's picture lies among all of them.
     pub last: usize,
@@ -125,7 +144,10 @@ impl<'a> Told<'a> {
             lines: m.lines,
             stills: [0, 0],
             shows: look.art.as_ref().map_or(Vec::new(), |a| a.films()),
-            moments: look.art.as_ref().map_or(Vec::new(), |a| a.moments()),
+            moments: m.moments_for(look),
+            flash: m
+                .guard
+                .now(look, m.out_ms, m.all_ms, m.out.0 as f32 / m.out.1 as f32),
             face: m.face.map(|(w, h)| [w as f32, h as f32]),
             last: 1,
             dt: m.dt,

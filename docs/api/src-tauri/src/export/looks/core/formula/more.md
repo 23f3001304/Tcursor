@@ -81,3 +81,23 @@ pub fn more(f: Fun, v: [f32; MOST], many: usize) -> f32
 ```
 
 The functions `work` in `eval.rs` hands on. The picture functions give 0.5 here, because the CPU cannot see the picture.
+
+## CHARS
+
+The bits of the digits and letters for `char_at`, seven rows of five dots. The same numbers stand in `help.wgsl`.
+
+## char_at
+
+```rust
+fn char_at(n: f32, u: f32, v: f32) -> f32
+```
+
+Whether sign `n` has a dot at this place in it. Numbers behind the last sign begin again.
+
+## dots
+
+```rust
+fn dots(which: [u32; 2], u: f32, v: f32) -> f32
+```
+
+Whether a sign with these bits has a dot at a place from 0 to 1. The sixth column and the eighth row are the gap to the next sign.

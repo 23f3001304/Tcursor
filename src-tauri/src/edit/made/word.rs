@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
-const LONGEST: usize = 24;
+// INVARIANT: no more than there are rows for letters in `export/looks/made/letters.rs`.
+const LONGEST: usize = 16;
 
 // A word that the formulas of an effect use as a shape. `font` and `weight` are those of a free text.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]

@@ -24,7 +24,7 @@ The word with the box of every letter, its largest hole and the widest place in 
 fn lay(word: &Word, out: [f32; 2]) -> Laid
 ```
 
-Sets the word on one line, in the middle of the picture. At most 18 letters. The hole of a word without one is its largest dot, or else the widest place of its ink.
+Sets the word on one line, in the middle of the picture. At most 16 letters. The hole of a word without one is its largest dot, or else the widest place of its ink.
 
 ## laid
 

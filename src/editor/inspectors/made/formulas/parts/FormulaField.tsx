@@ -11,7 +11,7 @@ export function FormulaField({
   onEdit,
   onDrop,
 }: {
-  of: Key;
+  of: Omit<Key, "key"> & { key: string };
   value: string;
   why: string;
   onEdit: (text: string) => void;

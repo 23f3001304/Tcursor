@@ -5,7 +5,7 @@ A word that an effect uses as a shape, such as the one the next clip is seen in.
 ## LONGEST
 
 ```rust
-const LONGEST: usize = 24;
+const LONGEST: usize = 16;
 ```
 
 The most characters of a word. Only the first 18 that have ink are drawn as letters of their own.

@@ -45,3 +45,11 @@ pub fn frame(&mut self, out_ms: u32) -> Result<Vec<u8>>
 ```
 
 The picture at a moment of the finished video, blue first, four bytes a pixel.
+
+## DraftView::moving
+
+```rust
+pub fn moving(&mut self, out_ms: Option<u32>)
+```
+
+Lets the camera be on its way at this moment, or stand still in the whole film. For the gallery picture of an effect that shows what was there before: without any movement there would be nothing to see. It takes the place of all zooms, so it is only for a document without any.

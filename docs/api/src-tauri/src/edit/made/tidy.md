@@ -2,6 +2,14 @@
 
 Brings every number of an effect into its bounds. Formulas are not touched, `check` has read them.
 
+## MOST_PAST
+
+The furthest an effect may look back, 3 seconds.
+
+## CHOICES
+
+The most names of one choice, 8. A slider with names always goes from 0 to the number of the last one.
+
 ## tidy
 
 ```rust

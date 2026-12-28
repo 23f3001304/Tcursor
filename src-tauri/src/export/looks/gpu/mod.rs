@@ -1,4 +1,6 @@
+mod blue;
 mod passes;
+mod pasts;
 pub mod pipes;
 pub mod rooms;
 mod sheet;
@@ -6,6 +8,8 @@ mod sheet;
 use crate::export::gpu::device::{bind, pass, texture, FORMAT};
 use crate::export::looks::plan::numbers::U;
 use crate::export::looks::plan::{Draw, Plan};
+use blue::blue;
+use pasts::Pasts;
 use pipes::{Pipes, HDR, SHEET};
 use rooms::{Reg, Rooms, Window};
 use std::sync::Arc;
@@ -37,6 +41,8 @@ pub struct Chain {
     atlas: Option<(u32, TextureView, Option<TextureView>)>,
     blank: TextureView,
     blanks: TextureView,
+    blue: TextureView,
+    pasts: Pasts,
 }
 
 const PICTURE: TextureUsages =
@@ -69,6 +75,8 @@ impl Chain {
                 ..Default::default()
             }),
             blank: blank.create_view(&Default::default()),
+            blue: blue(device, queue),
+            pasts: Pasts::new(device, dims),
             dims,
             device: device.clone(),
             queue: queue.clone(),
@@ -79,6 +87,7 @@ impl Chain {
     // submitted, so two passes of one encoder must never share a buffer.
     pub fn begin(&mut self) {
         self.used = 0;
+        self.pasts.next();
     }
 
     // The window's own picture, big enough for `dims` and as many stills. Says if it is a new one.
@@ -116,13 +125,24 @@ impl Chain {
     }
 
     fn main(&self, at: usize, wall: &TextureView, hand: Option<&TextureView>) -> wgpu::BindGroup {
+        self.main_with(at, [wall, hand.unwrap_or(&self.blank)], &self.blanks)
+    }
+
+    fn main_with(
+        &self,
+        at: usize,
+        [wall, hand]: [&TextureView; 2],
+        past: &TextureView,
+    ) -> wgpu::BindGroup {
         let window = self.window.as_ref().map_or(&self.blanks, |w| &w.all);
         let r = vec![
             self.numbers[at].as_entire_binding(),
             BindingResource::Sampler(&self.sampler),
             BindingResource::TextureView(wall),
             BindingResource::TextureView(window),
-            BindingResource::TextureView(hand.unwrap_or(&self.blank)),
+            BindingResource::TextureView(hand),
+            BindingResource::TextureView(&self.blue),
+            BindingResource::TextureView(past),
         ];
         bind(&self.device, &self.pipes.main, r)
     }
@@ -209,6 +229,8 @@ impl Chain {
         // What a scene was drawn over, for the join that follows it, and the picture of a shape that
         // will stand inside another one.
         let (mut under, mut inner): (Option<Reg>, Option<Reg>) = (None, None);
+        // The picture a written effect began with, when a later part of it asks for it.
+        let mut was: Option<Reg> = None;
         let joins = plan.steps.iter().any(|s| s.draw == Draw::Join);
         for step in &plan.steps {
             match step.draw {
@@ -226,8 +248,11 @@ impl Chain {
             let to = self.rooms.take(&self.pipes, &self.sampler);
             let second = match step.draw {
                 Draw::Join => under.as_ref(),
-                _ => None,
+                _ => was.as_ref().filter(|_| step.keeps.asks),
             };
+            if let Some(past) = step.keeps.past.filter(|_| step.keeps.begins) {
+                self.remember(enc, &past, &last);
+            }
             let own = inner.as_ref().filter(|_| step.inner).unwrap_or(&last);
             if !self.step(enc, step, from, own, second, &to) {
                 self.rooms.give(to);
@@ -242,9 +267,13 @@ impl Chain {
                 true => std::mem::replace(&mut under, old),
                 false => old,
             };
+            let done = match step.keeps.leaves {
+                true => std::mem::replace(&mut was, done),
+                false => done,
+            };
             done.into_iter().for_each(|r| self.rooms.give(r));
         }
-        let left = under.into_iter().chain(inner);
+        let left = under.into_iter().chain(inner).chain(was);
         left.for_each(|r| self.rooms.give(r));
         last
     }

@@ -1,4 +1,6 @@
-use super::names::{everywhere, with, CORNER, EVERY, ON_SHEET, POINT, SEEN, WORD};
+use super::names::{
+    everywhere, with, CORNER, EVERY, FLASH, FLASH_KNOWS, ON_SHEET, POINT, SEEN, WORD,
+};
 use super::parts::{for_words, of_letters, Given, Part, Stage};
 use super::{Made, MAX_KNOBS, MAX_PASSES};
 use crate::export::looks::core::formula::{Formula, FUNS, PICTURE};
@@ -154,6 +156,12 @@ pub fn read_part(m: &Made, nth: usize) -> Result<ReadPart, String> {
     match &m.parts[nth] {
         Part::Pixels(p) => {
             let place = with(&[&every, &POINT], &knobs);
+            let once: Vec<Given> = p
+                .formulas()
+                .into_iter()
+                .filter(|f| f.2 == Stage::Frame)
+                .collect();
+            read(&way, (with(&[&every], &knobs), &[]), "", &once)?;
             read(&way, (place, &SEEN), &p.with, &p.formulas())
         }
         Part::Sheets(s) => {
@@ -175,10 +183,24 @@ pub fn read_part(m: &Made, nth: usize) -> Result<ReadPart, String> {
     }
 }
 
-// What a frame needs before it is drawn: where the camera is and how large the sheets are.
+// The formula of the flashes, if there is one.
+pub fn read_flash(m: &Made) -> Option<Result<Formula, String>> {
+    let names = with(&[&FLASH_KNOWS], &m.knob_keys());
+    let read = || Formula::read(&m.flash, &names);
+    m.flashes()
+        .then(|| read().map_err(|why| format!("The formula \"flash\" makes no sense: {why}.")))
+}
+
+// What a frame needs before it is drawn: where the camera is and how large the sheets are, or whether pixels
+// are drawn from four each.
 pub fn read_frame(m: &Made, nth: usize) -> Vec<Option<Formula>> {
-    let Part::Sheets(s) = &m.parts[nth] else {
-        return Vec::new();
+    let all: Vec<Given> = match &m.parts[nth] {
+        Part::Pixels(p) => p
+            .formulas()
+            .into_iter()
+            .filter(|f| f.2 == Stage::Frame)
+            .collect(),
+        Part::Sheets(s) => s.frame().to_vec(),
     };
     let names = with(&[&everywhere(m)], &m.knob_keys());
     let one = |f: &Given| {
@@ -186,7 +208,7 @@ pub fn read_frame(m: &Made, nth: usize) -> Vec<Option<Formula>> {
             .then(|| Formula::read(f.1, &names).ok())
             .flatten()
     };
-    s.frame().iter().map(one).collect()
+    all.iter().map(one).collect()
 }
 
 fn check_word(m: &Made) -> Result<(), String> {
@@ -219,12 +241,17 @@ pub fn check(m: &Made) -> Result<(), String> {
         return Err(format!("an effect has at most {MAX_KNOBS} knobs."));
     }
     check_word(m)?;
-    let own: &[&str] = if m.word.is_some() { &WORD } else { &[] };
-    let all = with(&[&EVERY, own, &POINT, &SEEN, &CORNER, &ON_SHEET], &[]);
+    let word: &[&str] = if m.word.is_some() { &WORD } else { &[] };
+    let flash: &[&str] = if m.flashes() { &FLASH } else { &[] };
+    let all = with(
+        &[&EVERY, flash, word, &POINT, &SEEN, &CORNER, &ON_SHEET],
+        &[],
+    );
     let mut taken: Vec<String> = all.into_iter().map(String::from).collect();
     for k in &m.knobs {
         free(&k.key, &taken).map_err(|why| format!("A knob has no good key: {why}."))?;
         taken.push(k.key.clone());
     }
+    read_flash(m).transpose()?;
     (0..m.parts.len()).try_for_each(|i| read_part(m, i).map(|_| ()))
 }

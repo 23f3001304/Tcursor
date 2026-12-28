@@ -1,9 +1,11 @@
 use crate::export::gpu::frame::Pixels;
 use crate::export::pipeline::ffio::RawDecoder;
-use crate::export::pipeline::one_frame::{frame_or_last, screen_at};
+use crate::export::pipeline::one_frame::{frame_or_last, screen_at, screens_at};
 use crate::export::render::{RenderMeta, OUT_FPS};
 use crate::session::paths::ProjectPaths;
 use anyhow::Result;
+
+const LEAP_MS: u32 = 1500;
 
 #[derive(Clone, Copy, PartialEq)]
 enum From {
@@ -55,6 +57,21 @@ impl Film {
         screen_at(&self.paths.video(), meta.screen_crop, time_ms, buf)?;
         self.keep((From::Screen, time_ms), buf);
         Ok(())
+    }
+
+    // Pictures that lie near each other, decoded in one go. A leap in time begins a new one.
+    pub fn screens(&mut self, meta: &RenderMeta, times: &[u32]) -> Result<Vec<Vec<u8>>> {
+        let near = |a: &u32, b: &u32| a <= b && b - a < LEAP_MS;
+        let mut out = Vec::new();
+        for some in times.chunk_by(near) {
+            out.extend(screens_at(
+                &self.paths.video(),
+                meta.screen_crop,
+                some,
+                meta.screen_bytes,
+            )?);
+        }
+        Ok(out)
     }
 
     fn known(&self, at: (From, u32)) -> Option<&Vec<u8>> {

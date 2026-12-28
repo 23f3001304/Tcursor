@@ -35,6 +35,7 @@ fn busy(kind: &str, place: &str, seen: &str) -> Value {
     for (k, v) in full["parts"][0][kind].as_object().unwrap() {
         let own = match k.as_str() {
             k if late.contains(&k) => seen.to_string(),
+            "clean" => "size + p".to_string(),
             k if kind == "sheets" && once.contains(&k) => "t * size + px".to_string(),
             _ if v.is_string() && v == "1" => place.to_string(),
             _ => {
@@ -50,7 +51,7 @@ fn busy(kind: &str, place: &str, seen: &str) -> Value {
 
 fn whole(on: On, kind: &str, part: Value) -> Made {
     made(json!({
-        "on": on, "tones": ["#ff0000", "#00ff00"], "fps": 12,
+        "on": on, "tones": ["#ff0000", "#00ff00"], "fps": 12, "past": 1, "flash": "1 - k",
         "knobs": [{ "key": "size" }, { "key": "Way_2" }],
         "parts": [{ kind: part }]
     }))
@@ -59,7 +60,11 @@ fn whole(on: On, kind: &str, part: Value) -> Made {
 #[test]
 fn every_kind_of_effect_becomes_a_sound_shader() {
     let sees = "red(u, v) + lum(u, v, 0.1) + word(u, v) + next(u, v, 0.02) \
-        + ink_edge(u, v, 0.1) + ink_soft(u, v, 0.1) + ink_most(u, v, 0, 0) + ink_mean(u, v, 0, 0)";
+        + ink_edge(u, v, 0.1) + ink_soft(u, v, 0.1) + ink_most(u, v, 0, 0) + ink_mean(u, v, 0, 0) \
+        + blue_noise(u, v) + nearest_tone(u, v, 0) + nearest_tone(u, v, 0, 0.5) + edge_way(u, v, 0.1) \
+        + edge_much(u, v, 0.1) + sort_run(u, v, 1, 0, 0.2, 0.8) + past_red(u, v, 0.1) + past_lum(u, v, t) \
+        + was_green(u, v) + was_blue(u, v, 0.1) + was_lum(u, v) + was_lum(u, v, 0.1) + tone_red(1) \
+        + char_at(12, u, v) + flash";
     let (place, seen) = (
         format!("a1 + size * Way_2 + fbm(u, v) + {sees}"),
         format!("b1 + ink * red + {sees} + sin(blue)"),
@@ -88,6 +93,23 @@ fn every_kind_of_effect_becomes_a_sound_shader() {
         }
     }
     assert!(bad.is_empty(), "{} are not sound: {}", bad.len(), bad[0]);
+}
+
+// The second part of an effect may look at the picture the first one began with.
+#[test]
+fn a_later_part_sees_what_was_there_before() {
+    let part = json!({"pixels": {"red": "was_red(x, y)", "gain": "was_lum(x, y, 0.1)"}});
+    let m = made(json!({"parts": [{"pixels": {"gain": "2"}}, part]}));
+    assert_eq!(holds(&m), Ok(()));
+    let has = |i: usize| {
+        drawn(&m)[i]
+            .own
+            .fx
+            .as_deref()
+            .unwrap()
+            .contains("const WAS = true;")
+    };
+    assert!(!has(0) && has(1));
 }
 
 #[test]

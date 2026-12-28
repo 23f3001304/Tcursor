@@ -21,6 +21,47 @@ const SIGNS: [[u32; 2]; 12] = [
     [718382, 30781],
 ];
 
+// The digits and the letters of the same font.
+// INVARIANT: the same numbers as `f_chars` in `help.wgsl`.
+const CHARS: [[u32; 2]; 36] = [
+    [714286, 14899],
+    [135364, 14468],
+    [410158, 31778],
+    [475663, 15888],
+    [305544, 8479],
+    [539711, 14896],
+    [492620, 14897],
+    [139807, 2114],
+    [476718, 14897],
+    [1001006, 6416],
+    [1033774, 17969],
+    [509487, 15921],
+    [34350, 14881],
+    [575023, 15921],
+    [492607, 31777],
+    [492607, 1057],
+    [951854, 31281],
+    [1033777, 17969],
+    [135310, 14468],
+    [270620, 6440],
+    [103729, 17701],
+    [33825, 31777],
+    [710513, 17969],
+    [841329, 17969],
+    [575022, 14897],
+    [509487, 1057],
+    [575022, 22837],
+    [509487, 17701],
+    [459838, 15888],
+    [135327, 4228],
+    [575025, 14897],
+    [575025, 4433],
+    [706097, 18293],
+    [141873, 17962],
+    [141873, 4228],
+    [139807, 31778],
+];
+
 fn out(x: f32) -> f32 {
     let x = x.clamp(0.0, 1.0);
     (1.0 - (-10.0 * x).exp2()) / (1.0 - (-10.0f32).exp2())
@@ -74,7 +115,16 @@ fn cells(x: f32, y: f32) -> [f32; 2] {
 }
 
 fn glyph(n: f32, u: f32, v: f32) -> f32 {
-    let which = SIGNS[(n.clamp(0.0, 1.0) * 11.99) as usize];
+    dots(SIGNS[(n.clamp(0.0, 1.0) * 11.99) as usize], u, v)
+}
+
+fn char_at(n: f32, u: f32, v: f32) -> f32 {
+    let n = (n + 0.5).floor();
+    dots(CHARS[(n - 36.0 * (n / 36.0).floor()) as usize], u, v)
+}
+
+// Whether there is a dot of a sign at this place in it. The last column and the last row are the gap to the next.
+fn dots(which: [u32; 2], u: f32, v: f32) -> f32 {
     let (col, row) = ((u * 6.0).floor(), (v * 8.0).floor());
     if !(0.0..5.0).contains(&col) || !(0.0..7.0).contains(&row) {
         return 0.0;
@@ -127,6 +177,7 @@ pub fn more(f: Fun, v: [f32; MOST], many: usize) -> f32 {
         Fun::Glyph => glyph(a, b, c),
         Fun::OneOf => one_of(&v[..many]),
         Fun::Shuffled => shuffled(a, b),
+        Fun::CharAt => char_at(a, b, c),
         // Nobody can see the picture from here.
         _ => 0.5,
     }

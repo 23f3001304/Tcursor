@@ -20,7 +20,7 @@ fn l_ink(i: i32, q: vec2f, foot: vec2f) -> f32 {
 fn l_word(p: vec2f, foot: f32) -> f32 {
   var a = 0.0; let n = i32(u.pts[19].x);
   for (var i = 0; i < n; i++) {
-    let b = u.pts[22 + i]; let size = b.zw - b.xy; let q = (p - b.xy) / size; let f = vec2f(foot) / size;
+    let b = u.pts[24 + i]; let size = b.zw - b.xy; let q = (p - b.xy) / size; let f = vec2f(foot) / size;
     if (all(q > -f) && all(q < 1.0 + f)) { a = max(a, l_ink(i, q, f)); }
   }
   return a;

@@ -42,7 +42,7 @@ pub struct AllReady {
 }
 
 const BEST: f32 = 0.45;
-const FILES: [&str; 12] = [
+const FILES: [&str; 23] = [
     include_str!("cuts.json"),
     include_str!("cuts/grids.json"),
     include_str!("cuts/blocks.json"),
@@ -52,6 +52,17 @@ const FILES: [&str; 12] = [
     include_str!("glass.json"),
     include_str!("space.json"),
     include_str!("type.json"),
+    include_str!("styles/dither.json"),
+    include_str!("styles/signs.json"),
+    include_str!("styles/print.json"),
+    include_str!("styles/signal.json"),
+    include_str!("styles/drawn.json"),
+    include_str!("styles/surface.json"),
+    include_str!("styles/colour.json"),
+    include_str!("styles/time.json"),
+    include_str!("styles/shine.json"),
+    include_str!("styles/through.json"),
+    include_str!("styles/flash.json"),
     include_str!("words/material.json"),
     include_str!("words/light.json"),
     include_str!("words/space.json"),

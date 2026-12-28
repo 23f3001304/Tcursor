@@ -54,14 +54,6 @@ fn scale(&self) -> f32
 
 How many picture heights one window unit is.
 
-## there
-
-```rust
-fn there(m: &Made, run: f32, len: f32, whole: bool) -> f32
-```
-
-How far the effect is in, 0 to 1, from its `come` and `go` times and easing. In a block too short for both they are shortened. An effect on the whole video is always 1.
-
 ## chosen
 
 ```rust
@@ -76,7 +68,7 @@ Two corners of the area the effect is about: the box of the words for a text, el
 fn every(t: &Told, m: &Made, eye: &Eye) -> [f32; EVERY.len()]
 ```
 
-The values of `EVERY` for this frame. With `fps` above 0 the clock moves in steps, like drawn animation. A missing click is at the pointer with an age of 100 seconds.
+The values of `EVERY` for this frame. The clock comes from `time/clock.md`. A missing click is at the pointer with an age of 100 seconds.
 
 ## usual
 

@@ -215,9 +215,20 @@ impl FrameEngine for GpuEngine {
 
     fn hold(&mut self, f: &FrameIn) -> anyhow::Result<()> {
         if let Some(l) = &f.looks {
-            self.hold_look(f, l);
+            self.hold_look(f, l, true);
         }
         Ok(())
+    }
+
+    fn glance(&mut self, f: &FrameIn) -> anyhow::Result<()> {
+        if let Some(l) = &f.looks {
+            self.hold_look(f, l, false);
+        }
+        Ok(())
+    }
+
+    fn forget_pasts(&mut self) {
+        self.looks.iter_mut().for_each(LookPass::forget_pasts);
     }
 }
 

@@ -1,5 +1,5 @@
 use crate::edit::made::check::ReadPart;
-use crate::edit::made::names::{EVERY, ON_SHEET, SEEN, WORD};
+use crate::edit::made::names::{EVERY, FLASH, ON_SHEET, SEEN, WORD};
 use crate::edit::made::parts::Stage;
 use crate::edit::made::Made;
 
@@ -32,6 +32,9 @@ pub fn here(m: &Made, read: &ReadPart) -> String {
     let own = WORD.iter().zip(rows);
     let own = own.filter(|(n, _)| m.word.is_some() && read.uses(n));
     own.for_each(|(n, at)| out += &format!("  h.n_{n} = u.pts[{at};\n"));
+    if read.uses(FLASH[0]) {
+        out += &format!("  h.n_{} = u.pts[22].x;\n", FLASH[0]);
+    }
     let knobs = m.knobs.iter().enumerate();
     knobs.for_each(|(i, k)| out += &format!("  h.n_{} = opt({i});\n", k.key));
     out += "  return h;\n}\n";

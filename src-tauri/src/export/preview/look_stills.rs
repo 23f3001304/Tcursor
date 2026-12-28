@@ -116,6 +116,7 @@ impl Cards {
                 ..*k
             },
         };
+        self.view.moving(card.moves.then_some(start + best));
         self.view.renderer.try_on(look, click);
         let px = self.view.frame((start + best).min(last))?;
         let (w, h) = self.view.size();

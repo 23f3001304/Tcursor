@@ -1,5 +1,6 @@
 pub mod code;
 pub mod letters;
+pub mod time;
 mod values;
 
 use crate::edit::made::check::read_frame;
@@ -65,6 +66,12 @@ pub fn reads_window(own: &Own) -> bool {
     ["const OF = 0;", "const OF = 3;"]
         .iter()
         .any(|of| code.contains(of))
+}
+
+// Whether pixels show moments of the recording.
+pub fn reads_stills(own: &Own) -> bool {
+    let code = own.fx.as_deref().unwrap_or_default();
+    code.contains("const STILL = true;")
 }
 
 fn one(m: &Made, nth: usize) -> Option<Drawn> {

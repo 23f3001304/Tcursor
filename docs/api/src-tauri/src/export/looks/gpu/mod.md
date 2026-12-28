@@ -81,3 +81,11 @@ pub fn new(device: &Arc<wgpu::Device>, queue: &Arc<wgpu::Queue>, dims: (u32, u32
 ```
 
 The state for frames of `dims` pixels.
+
+## Chain::main_with
+
+```rust
+fn main_with(&self, at: usize, [wall, hand]: [&TextureView; 2], past: &TextureView) -> wgpu::BindGroup
+```
+
+The numbers and pictures every pass can read, with the ring of earlier pictures of this effect.

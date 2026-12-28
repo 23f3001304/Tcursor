@@ -20,7 +20,8 @@ use std::sync::{Arc, Mutex};
 const FIELDS: usize = 19;
 const HOLE: usize = 20;
 const STEM: usize = 21;
-const BOXES: usize = 22;
+// The two rows in front of them belong to `time/memory.rs`.
+const BOXES: usize = 24;
 const MOST: usize = 40 - BOXES;
 // The space around a letter in its field, in pixels, so that smaller copies do not see the next one.
 const APART: f32 = 5.0;

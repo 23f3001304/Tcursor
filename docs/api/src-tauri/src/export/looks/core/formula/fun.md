@@ -35,3 +35,7 @@ pub fn looks(self) -> bool
 ```
 
 Whether the function reads a picture. Such a call is never worked out ahead of time.
+
+### Functions for styles
+
+`char_at` is a sign of the machine font by its number: the ten digits, then the 26 letters. It works on the processor too, the others only in a shader: `blue_noise` is a threshold without a pattern; `nearest_tone` finds the own colour that is nearest, or with a threshold one of the two that mix best; `tone_red`, `tone_green`, `tone_blue` give one of the own colours; `edge_way` and `edge_much` are the direction and the strength of the edges around a place; `sort_run` says how far along a direction the pixel lies that belongs here when runs between two brightnesses are sorted; `past_red` to `past_lum` read an earlier picture; `was_red` to `was_lum` the one before the first part of the effect.

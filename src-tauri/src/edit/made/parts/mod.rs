@@ -42,6 +42,17 @@ impl Part {
     pub fn asks_for_words(&self) -> bool {
         self.formulas().into_iter().any(for_words)
     }
+
+    // Whether it asks for the picture the whole effect began with.
+    pub fn asks_for_before(&self) -> bool {
+        let pixels = matches!(self, Part::Pixels(_));
+        pixels && self.formulas().iter().any(|f| f.contains("was_"))
+    }
+
+    pub fn looks_back(&self) -> bool {
+        let ago = matches!(self, Part::Pixels(p) if !p.ago.trim().is_empty());
+        ago || self.formulas().iter().any(|f| f.contains("past_"))
+    }
 }
 
 // When a formula is worked out: for the place, before anything is seen, or for the colour, after it.

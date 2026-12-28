@@ -20,6 +20,12 @@ pub struct LookPass {
     spare: Option<((u32, u32), TextureView)>,
 }
 
+impl LookPass {
+    pub(super) fn forget_pasts(&mut self) {
+        self.chain.forget_pasts();
+    }
+}
+
 fn layers_of(l: &LooksIn) -> usize {
     l.stills.len() + l.plan.face as usize
 }
@@ -68,13 +74,17 @@ impl GpuEngine {
         self.older(enc, 0, l.after)
     }
 
-    pub(super) fn hold_look(&mut self, f: &FrameIn, l: &LooksIn) {
+    // Draws a frame that is not shown. With `keep` it is the picture the next change-over leaves.
+    pub(super) fn hold_look(&mut self, f: &FrameIn, l: &LooksIn, keep: bool) {
         let mut looks = self.looks.take().unwrap_or_else(|| self.look_pass());
         let mut enc = self.device.create_command_encoder(&Default::default());
         let done = self.looked(&mut enc, f, l, &mut looks);
         self.queue.submit([enc.finish()]);
         self.sent();
-        looks.chain.keep(done);
+        match keep {
+            true => looks.chain.keep(done),
+            false => looks.chain.give(done),
+        }
         self.looks = Some(looks);
     }
 

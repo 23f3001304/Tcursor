@@ -70,6 +70,8 @@ impl Pipes {
             tex_entry(2, both),
             array_entry(3, both),
             tex_entry(4, both),
+            tex_entry(5, both),
+            array_entry(6, both),
         ];
         let pictures = [0, 1, 2].map(|b| tex_entry(b, both));
         let copying = [tex_entry(0, frag), sampler_both(1)];

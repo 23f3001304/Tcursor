@@ -10,14 +10,15 @@ import type { FormulaKey, Knob, Made, Part } from "../../../../../shared/made/ty
 import { whyNot } from "../../../free/formula/formulas";
 import { BY_ITSELF } from "./keys";
 
-// What the fold edits: the parts with their formulas, and the sliders these know by name.
+// What the fold edits: the parts with their formulas, the one of the flashes, and the sliders these know by name.
 export interface Body {
   parts: Part[];
   knobs: Knob[];
+  flash?: string;
 }
-// Where something is written: a formula of a part, or the short name of a slider.
+// Where something is written: a formula of a part, the one of the flashes, or the short name of a slider.
 export interface Slot {
-  part: number | "knob";
+  part: number | "knob" | "flash";
   key: string;
 }
 export interface Wrong {
@@ -25,8 +26,12 @@ export interface Wrong {
   why: string;
 }
 
-export const bodyIn = (m: Pick<Made, "parts" | "knobs">): Body => ({ parts: m.parts, knobs: m.knobs ?? [] });
-export const said = (b: Body): string => JSON.stringify([b.parts, b.knobs]);
+export const bodyIn = (m: Pick<Made, "parts" | "knobs" | "flash">): Body => ({
+  parts: m.parts,
+  knobs: m.knobs ?? [],
+  ...(m.flash && { flash: m.flash }),
+});
+export const said = (b: Body): string => JSON.stringify([b.parts, b.knobs, b.flash]);
 export const isAt = (w: Wrong | null, part: Slot["part"], key: string): boolean =>
   w?.at.part === part && w.at.key === key;
 
@@ -46,6 +51,12 @@ export const withKnob = (b: Body, at: number, change: Partial<Knob>): Body => ({
   ...b,
   knobs: swap(b.knobs, at, { ...b.knobs[at], ...change }),
 });
+// A choice counts from 0, so its bounds follow from how many there are.
+export const asChoice = (k: Knob, names: string[]): Partial<Knob> =>
+  names.length > 1
+    ? { names, from: 0, to: names.length - 1, at: Math.min(Math.round(k.at), names.length - 1) }
+    : { names: [] };
+
 export const withoutKnob = (b: Body, at: number): Body => ({
   ...b,
   knobs: b.knobs.filter((_, i) => i !== at),
@@ -69,7 +80,8 @@ export function renameKnob(b: Body, at: number, key: string): Body {
     ]);
     return withBody(p, Object.fromEntries(next) as Partial<Record<FormulaKey, string>>);
   };
-  return withKnob({ ...b, parts: b.parts.map(inPart) }, at, { key });
+  const flash = b.flash && { flash: b.flash.replace(old, key) };
+  return withKnob({ ...b, parts: b.parts.map(inPart), ...flash }, at, { key });
 }
 
 const GIVEN = new Set([
@@ -89,11 +101,13 @@ const WHERE = /^The formula "(\w+)" of part (\d+) /;
 const NAMES = /( is not known here)\..*$/s;
 
 // The engine says which formula it could not read, which is not always the one that was typed in.
+const OF_FLASH = /^The formula "flash" /;
 export function wrongOf(error: unknown, typed: Slot): Wrong {
   const text = String(error instanceof Error ? error.message : error).replace(/^Error:\s*/, "");
   const at = WHERE.exec(text);
   const why = whyNot(text).replace(NAMES, "$1.");
-  return { at: at ? { part: Number(at[2]) - 1, key: at[1] } : typed, why };
+  const slot: Slot = OF_FLASH.test(text) ? { part: "flash", key: "flash" } : typed;
+  return { at: at ? { part: Number(at[2]) - 1, key: at[1] } : slot, why };
 }
 
 // Its own steps are kept in one line and shown one below the other.

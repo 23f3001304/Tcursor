@@ -121,3 +121,19 @@ pub fn cover_rect(src: (u32, u32), panel: (f32, f32)) -> RectF
 ```
 
 The largest centred part of a `src` picture with the panel's aspect. The webcam is decoded once at its own shape and every panel crops it this way, so no panel stretches it.
+
+## FrameEngine::glance
+
+```rust
+fn glance(&mut self, f: &FrameIn) -> anyhow::Result<()>
+```
+
+Draws a picture that nobody sees, for effects that look back at it later.
+
+## FrameEngine::forget_pasts
+
+```rust
+fn forget_pasts(&mut self)
+```
+
+Forgets every picture effects have kept. Called before a still and before playing begins.

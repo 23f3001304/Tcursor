@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Knob } from "../../../../../shared/made/types";
 import {
+  asChoice,
   addKnob,
   formulaOf,
   inLines,
@@ -46,6 +47,12 @@ describe("changing the formulas", () => {
 });
 
 describe("the sliders", () => {
+  it("turn into a choice and back", () => {
+    const k: Knob = { key: "a", name: "A", from: 0, to: 9, at: 5 };
+    expect(asChoice(k, ["One", "Two", "Three"])).toMatchObject({ from: 0, to: 2, at: 2 });
+    expect(asChoice(k, ["One"])).toEqual({ names: [] });
+  });
+
   it("get a short name that is free", () => {
     const two = addKnob(addKnob(body));
     expect(two.knobs.map((k) => k.key)).toEqual(["far", "slider1", "slider2"]);

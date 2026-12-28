@@ -24,7 +24,7 @@ Whether a catalogue look is listed. `free-text`, `graphic` and the made looks ar
 
 ## knob
 
-One slider as `key from to to, at`.
+One slider as `key from to to, at`. A choice is listed with its names and the value of each.
 
 ## own
 

@@ -54,9 +54,17 @@ pub const WORD: [&str; 8] = [
     "word_n", "hole_x", "hole_y", "hole_w", "hole_h", "stem_x", "stem_y", "stem_r",
 ];
 
+// Known only to an effect with a flash of its own: how bright it is now, after the guard has looked at it.
+pub const FLASH: [&str; 1] = ["flash"];
+
+// What the formula of that flash can count with. It has to be known ahead of time for the whole film, so it
+// knows nothing about the pointer or the clicks.
+pub const FLASH_KNOWS: [&str; 8] = ["t", "left", "len", "p", "k", "s", "w", "frame"];
+
 pub fn everywhere(m: &Made) -> Vec<&'static str> {
-    let own: &[&str] = if m.word.is_some() { &WORD } else { &[] };
-    with(&[&EVERY, own], &[])
+    let flash: &[&str] = if m.flashes() { &FLASH } else { &[] };
+    let word: &[&str] = if m.word.is_some() { &WORD } else { &[] };
+    with(&[&EVERY, flash, word], &[])
 }
 
 // A point of the picture: its place from the middle, the same from 0 to 1 from the top left, where it lies

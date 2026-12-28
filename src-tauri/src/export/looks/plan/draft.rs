@@ -8,7 +8,9 @@ use super::{Draw, Step};
 use crate::edit::made::parts::Of;
 use crate::edit::words::Words;
 use crate::export::looks::catalog::Place;
-use crate::export::looks::ink::pen::Page;
+use crate::export::looks::core::state::Now;
+use crate::export::looks::ink::pen::{Page, Pen};
+use crate::export::looks::made::time::memory::keeps;
 use crate::export::looks::made::{self, Eye, GLASS, MADE};
 use crate::export::looks::story::gear::{Shares, PLAIN};
 
@@ -32,18 +34,9 @@ fn alone(fx: &'static str) -> Draw {
 
 impl Draft {
     fn add(&mut self, draw: Draw, mut u: U, role: Role) {
-        let inner = role.inner;
         let holds = self.steps.iter().any(|s| s.draw == Draw::Keep);
         u.0[row::SHADE][2] = if holds { 1.0 } else { 0.0 };
-        self.steps.push(Step {
-            draw,
-            u: Box::new(u),
-            ink: None,
-            own: None,
-            two: false,
-            inner,
-            pen: role.pen,
-        });
+        self.steps.push(Step::new(draw, u, role));
     }
 
     pub fn bare(&mut self, draw: Draw, all: &Shared, role: Role) {
@@ -140,6 +133,7 @@ impl Draft {
             step.own = Some(d.own.clone());
             step.two = nth == 0 && t.place() == Place::Cut;
             step.pen |= pen;
+            step.keeps = keeps(t, m, nth);
         }
     }
 

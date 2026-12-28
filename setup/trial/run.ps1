@@ -20,7 +20,7 @@ try {
   $target = (cargo metadata --format-version 1 --no-deps --offline | ConvertFrom-Json).target_directory
   Copy-Item "$target\debug\tcursor-setup.exe" "$Out\remover.exe" -Force
   node "$PSScriptRoot\make.mjs" $Out "$Out\remover.exe"
-  $env:TCURSOR_SETUP_PAYLOAD = "$Out\trial-0.2.0.exe"
+  $env:TCURSOR_SETUP_PAYLOAD = "$Out\trial-ours.exe"
   cargo test --offline trial -- --ignored --nocapture
 } finally {
   Pop-Location

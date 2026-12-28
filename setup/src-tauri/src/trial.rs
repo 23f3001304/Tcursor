@@ -166,7 +166,7 @@ fn the_life_of_an_installed_tcursor() {
     assert!(settings.exists());
 
     println!("an update from a version that knew nothing of all this");
-    silently("trial-0.1.0-plain.exe");
+    silently("trial-old.exe");
     assert_eq!((state(), old.exists()), (State::Older, true));
     assert_eq!(project_icon(), dir().join(MAIN_BINARY));
     std::fs::remove_file(desktop()).unwrap();
@@ -190,7 +190,7 @@ fn the_life_of_an_installed_tcursor() {
     assert_eq!(icons(), [project_icon()], "an older icon stayed");
 
     println!("back from a newer version");
-    silently("trial-0.3.0.exe");
+    silently("trial-newer.exe");
     assert_eq!(state(), State::Newer);
     assert_eq!(put().0, Ok(()));
     assert_eq!(state(), State::Same);
@@ -228,7 +228,7 @@ fn the_life_of_an_installed_tcursor() {
     assert_eq!(crate::child::run(&dir().join(REMOVER), &line, || ()), Ok(0));
     assert!(!dir().join(MAIN_BINARY).exists());
     assert!(start_menu().exists());
-    silently("trial-0.2.0.exe");
+    silently("trial-ours.exe");
     assert_eq!(state(), State::Same);
 
     println!("uninstalling with the settings");

@@ -28,10 +28,12 @@ const NAMES = {
   MAINBINARYNAME: "tcursor-trial",
   BUNDLEID: "com.coehe.tcursor.trial",
 };
+// The setup compares with its own version, so the one in the middle always has that.
+const OURS = readFileSync(join(here, "../src-tauri/Cargo.toml"), "utf8").match(/^version = "(.+)"/m)[1];
 const FILES = {
-  "0.1.0": ["resources\\ffmpeg.exe", "assets\\cursorpacks\\old\\arrow.png"],
-  "0.2.0": ["resources\\ffmpeg.exe", "assets\\cursorpacks\\new\\arrow.png"],
-  "0.3.0": ["resources\\ffmpeg.exe", "assets\\cursorpacks\\newer\\arrow.png"],
+  old: ["resources\\ffmpeg.exe", "assets\\cursorpacks\\old\\arrow.png"],
+  ours: ["resources\\ffmpeg.exe", "assets\\cursorpacks\\new\\arrow.png"],
+  newer: ["resources\\ffmpeg.exe", "assets\\cursorpacks\\newer\\arrow.png"],
 };
 
 mkdirSync(out, { recursive: true });
@@ -41,6 +43,8 @@ const blob = join(out, "blob.bin");
 if (!existsSync(blob)) writeFileSync(blob, randomBytes(6 << 20));
 
 const script = readFileSync(join(from, "installer.nsi"), "utf8").replace(/^\ufeff/, "").replace(/\r\n/g, "\n");
+// A build with our hooks includes them under the names of the real app. The trial brings its own.
+const ofHooks = /^\s*!include ".*[\\/]hooks\.nsh"\s*$/;
 const ofResources = /^\s*(File \/a "\/oname=|CreateDirectory "\$INSTDIR\\|Delete "\$INSTDIR\\(assets|resources)\\|RMDir \/REBOOTOK "\$INSTDIR\\)/;
 
 function put(text, find, by) {
@@ -48,8 +52,9 @@ function put(text, find, by) {
   return text.replace(find, () => by);
 }
 
-function make(version, { hooks, name }) {
-  const files = FILES[version];
+function make(which, version, { hooks }) {
+  const name = `trial-${which}.exe`;
+  const files = FILES[which];
   const dirs = [...new Set(files.flatMap((f) => f.split("\\").slice(0, -1).map((_, i, all) => all.slice(0, i + 1).join("\\"))))];
   const defines = {
     ...NAMES,
@@ -59,7 +64,7 @@ function make(version, { hooks, name }) {
     OUTFILE: join(out, name),
     ESTIMATEDSIZE: String(6 << 10),
   };
-  let text = script.split("\n").filter((line) => !ofResources.test(line)).join("\n");
+  let text = script.split("\n").filter((line) => !ofResources.test(line) && !ofHooks.test(line)).join("\n");
   for (const [key, value] of Object.entries(defines)) {
     text = text.replace(new RegExp(`^!define ${key} ".*"$`, "m"), () => `!define ${key} "${value}"`);
   }
@@ -74,12 +79,14 @@ function make(version, { hooks, name }) {
   // The last line of defence for the TCursor that is really installed here.
   const real = text.split("\n").filter((l) => /tcursor-scaffold|"TCursor"|\\TCursor[\\"]/.test(l));
   if (real.length) throw new Error(`still names the real app:\n${real.join("\n")}`);
+  const hooked = text.split("\n").filter((l) => l.includes("hooks.nsh")).length;
+  if (hooked !== (hooks ? 1 : 0)) throw new Error(`the hooks are in ${name} ${hooked} times`);
   const mine = join(out, name.replace(".exe", ".nsi"));
   writeFileSync(mine, "\ufeff" + text.replaceAll('"utils.nsh"', `"${join(from, "utils.nsh")}"`).replaceAll('"FileAssociation.nsh"', `"${join(from, "FileAssociation.nsh")}"`));
   execFileSync(makensis, ["-V2", "-INPUTCHARSET", "UTF8", mine], { stdio: "inherit" });
   console.log(`made ${name}`);
 }
 
-make("0.1.0", { name: "trial-0.1.0-plain.exe", hooks: false });
-make("0.2.0", { name: "trial-0.2.0.exe", hooks: true });
-make("0.3.0", { name: "trial-0.3.0.exe", hooks: true });
+make("old", "0.1.0", { hooks: false });
+make("ours", OURS, { hooks: true });
+make("newer", "999.0.0", { hooks: true });

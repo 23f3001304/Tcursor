@@ -30,7 +30,7 @@ pub fn bitrate((w, h): (u32, u32), fps: u64, crf: u8) -> u64 {
     ((12e6 * size * quality) as u64).clamp(1_000_000, 240_000_000)
 }
 
-fn h264_args(encoder: &str, size: (u32, u32), fps: u64, crf: u8) -> Vec<String> {
+pub(crate) fn h264_args(encoder: &str, size: (u32, u32), fps: u64, crf: u8) -> Vec<String> {
     let crf_s = crf.to_string();
     let rate = bitrate(size, fps, crf);
     let (rate_s, most, room) = (

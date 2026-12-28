@@ -3,6 +3,9 @@ pub mod mock;
 #[cfg(windows)]
 pub mod windows;
 
+#[cfg(windows)]
+pub use windows::tie::Tie;
+
 use crate::ports::audio::SystemAudioPort;
 use crate::ports::capture::CapturePort;
 use crate::ports::input::InputPort;

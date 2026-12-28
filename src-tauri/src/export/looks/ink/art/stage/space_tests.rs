@@ -287,3 +287,16 @@ fn a_view_finds_the_first_copy_that_is_there() {
     let away = own("peak:1").1[0] - there[0];
     assert!(away.abs() > 50.0, "one that is not there moves no eye");
 }
+
+#[test]
+fn a_view_beside_a_thing_still_shows_all_of_it() {
+    let own = |x: i32| {
+        let part = json!({"id": "a", "kind": "box", "x": 600, "y": 250, "w": 400, "h": 400});
+        let eye = json!({"eye": {"drift": 0, "views": [
+            {"at": 0, "on": "a", "x": x, "near": 0, "size": 1}]}});
+        extent(&art(json!([stage(eye, json!([part]))])))
+    };
+    let (on, beside) = (own(0), own(900));
+    assert!((beside[0] / beside[1] - 1.0).abs() < 0.02, "{beside:?}");
+    assert!(beside[0] < on[0] * 0.9, "{on:?} {beside:?}");
+}

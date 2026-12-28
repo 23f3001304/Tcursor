@@ -37,10 +37,10 @@ The drawing before as it goes on running, how the page lay under it, and the pla
 ## Ties
 
 ```rust
-pub struct Ties<'a> { pub kept: Vec<&'a str>, pub before: Option<Before<'a>>, pub window: Option<Spot>, pub only: Option<&'a Only<'a>> }
+pub struct Ties<'a> { pub kept: Vec<&'a str>, pub before: Option<Before<'a>>, pub window: Option<Spot>, pub home: bool, pub only: Option<&'a Only<'a>> }
 ```
 
-What ties a drawing to its neighbours: the parts that stay to its end because the next drawing takes them, the drawing before, the recorded window, and what is asked of it when it is run for another one. A drawing inside a drawing has none of it.
+What ties a drawing to its neighbours: the parts that stay to its end because the next drawing takes them, the drawing before, the recorded window, whether some of it turns into that again, and what is asked of it when it is run for another one. A drawing inside a drawing has none of it.
 
 ## Ties::stretched
 
@@ -89,6 +89,22 @@ pub fn has(art: &Art, id: &str) -> bool
 ```
 
 Whether a drawing has a part that another drawing can go on from: on its sheet or in a group there.
+
+## goes_home
+
+```rust
+pub fn goes_home(art: &Art) -> Option<f32>
+```
+
+How many seconds before the end of a drawing everything has left but what turns into the recorded window again: the rest goes in the first half of its way, so it does not cover the window when that is back. `None` when nothing turns into it.
+
+## sends_home
+
+```rust
+pub fn sends_home(p: &Part) -> bool
+```
+
+Whether something in a group turns into the window again while the group itself does not. The others in such a group leave by themselves.
 
 ## carried
 

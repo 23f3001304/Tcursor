@@ -4,7 +4,7 @@ mod pinned;
 mod placed;
 
 use super::cam::Cam;
-use super::carry::{holds, Only, Spot, Ties};
+use super::carry::{holds, sends_home, Only, Spot, Ties};
 use super::chart;
 use super::draw::{paint, paper, riding, shape, sign, words};
 use super::live::Live;
@@ -52,17 +52,19 @@ pub fn sheet<'a>(
     }
     let still = pen.at;
     let [w, h] = l.art.size;
-    // All of it moves as one; with `each` the parts follow one another instead. When something stays, or comes from
-    // elsewhere, every part has to move by itself.
+    // All of it moves as one; with `each` the parts follow one another instead. When something stays, comes from
+    // elsewhere or goes there, every part has to move by itself.
     let tied = !ties.kept.is_empty() || ties.before.is_some();
-    let whole = |m: &&Move| m.each <= 0.0 && !tied;
+    let split = |m: &&Move, tied: bool| m.each > 0.0 || tied;
     let over = Over {
-        come: come.filter(|m| !whole(m)),
-        go: Some(go).filter(|m| !whole(m)),
+        come: come.filter(|m| split(m, tied)),
+        go: Some(go).filter(|m| split(m, tied || ties.home)),
         ..Over::default()
     };
     let was = pen.alpha;
-    let moved = Moved::of(come.filter(whole), Some(go).filter(whole), l, 0.0, 0.0);
+    let come = come.filter(|_| over.come.is_none());
+    let go = Some(go).filter(|_| over.go.is_none());
+    let moved = Moved::of(come, go, l, 0.0, 0.0);
     moved.apply(pen, [0.0, 0.0, w, h], [w / 2.0, h / 2.0]);
     let whole = after(&undo(&still), &pen.at);
     let s = Sheet {
@@ -86,8 +88,9 @@ impl<'a> Sheet<'a> {
                 continue;
             }
             let kept = |id: &str| self.ties.kept.contains(&id);
+            let within = holds(p, &kept) || (self.ties.home && sends_home(p));
             let over = Over {
-                stays: match (kept(&p.id), holds(p, &kept)) {
+                stays: match (kept(&p.id), within) {
                     (true, _) => Stays::Whole,
                     (_, true) => Stays::Within,
                     _ => Stays::Leaves,

@@ -19,7 +19,7 @@ use crate::export::looks::ink::pen::turn::{after, of};
 use crate::export::looks::ink::pen::Pen;
 use crate::export::looks::plan::haze::{DARKEST, SOFTEST};
 pub use area::area;
-use carry::{gives_way, ties, Ties};
+use carry::{gives_way, goes_home, ties, Ties};
 use live::Live;
 pub use part::due::GROWS;
 use std::borrow::Cow;
@@ -211,7 +211,10 @@ fn on_page<'a>(pen: &mut Pen, art: &'a Art, n: &Now<'a>, aside: f32, ties: Ties<
             how: How::None,
             ..Move::default()
         },
-        false => fading(len),
+        false => Move {
+            at: goes_home(art).unwrap_or(0.0).into(),
+            ..fading(len)
+        },
     };
     let go = art.go.as_ref().unwrap_or(&fade);
     let page = flies.then_some(page);

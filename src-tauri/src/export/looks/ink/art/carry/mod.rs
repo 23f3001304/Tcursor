@@ -60,6 +60,8 @@ pub struct Ties<'a> {
     pub before: Option<Before<'a>>,
     // The recorded window, when this drawing lies on the picture itself.
     pub window: Option<Spot>,
+    // Some of it turns into the window again at the end.
+    pub home: bool,
     pub only: Option<&'a Only<'a>>,
 }
 
@@ -100,6 +102,27 @@ pub fn takes(art: &Art) -> Vec<&str> {
     out.sort_unstable();
     out.dedup();
     out
+}
+
+// In the first half of the way back into the window everything else leaves.
+const GONE: f32 = 0.5;
+
+// How long before the end of a drawing everything has left but what turns into the window again. None when nothing does.
+pub fn goes_home(art: &Art) -> Option<f32> {
+    let all = art.all().into_iter().filter_map(back);
+    let gone = all.map(|m| m.at.secs + m.secs * (1.0 - GONE));
+    gone.reduce(f32::max)
+}
+
+// The way of a part back into the window.
+fn back(p: &Part) -> Option<&Move> {
+    carried(&p.go).filter(|m| film(&m.part) == Some(Film::Screen))
+}
+
+// Whether something in a group turns into the window again and the group itself does not.
+pub fn sends_home(p: &Part) -> bool {
+    let sends = |q: &Part| back(q).is_some() || sends_home(q);
+    p.kind == Kind::Group && back(p).is_none() && p.parts.iter().any(sends)
 }
 
 // When the last of them has arrived, in seconds. What follows one after the other counts as if all of it did.
@@ -181,6 +204,7 @@ pub fn ties<'a>(pen: &Pen, art: &'a Art, n: &Now<'a>, aside: f32) -> Ties<'a> {
             alpha: 1.0,
             tall: 0.0,
         }),
+        home: goes_home(art).is_some(),
         only: None,
     }
 }

@@ -5,16 +5,16 @@ What the fold edits, and every change of it. All of it is plain data in and out.
 ## Body
 
 ```ts
-export interface Body { parts: Part[]; knobs: Knob[] }
+export interface Body { parts: Part[]; knobs: Knob[]; flash?: string }
 ```
 
 ## Slot
 
 ```ts
-export interface Slot { part: number | "knob"; key: string }
+export interface Slot { part: number | "knob" | "flash"; key: string }
 ```
 
-Where something is written: a formula of a part, or the short name of a slider.
+Where something is written: a formula of a part, the one of the flashes, or the short name of a slider.
 
 ## Wrong
 
@@ -25,7 +25,7 @@ export interface Wrong { at: Slot; why: string }
 ## bodyIn
 
 ```ts
-export const bodyIn = (m: Pick<Made, "parts" | "knobs">): Body
+export const bodyIn = (m: Pick<Made, "parts" | "knobs" | "flash">): Body
 ```
 
 ## said
@@ -71,6 +71,14 @@ export const withFormula = (b: Body, at: number, key: FormulaKey, text: string |
 ```ts
 export const withKnob = (b: Body, at: number, change: Partial<Knob>): Body
 ```
+
+## asChoice
+
+```ts
+export const asChoice = (k: Knob, names: string[]): Partial<Knob>
+```
+
+The slider as a choice of these names, counted from 0. With fewer than two names it is a slider again.
 
 ## withoutKnob
 
@@ -138,6 +146,7 @@ export const nameOfPart = (p: Part): string
 
 - `writes one, and leaves everything else alone`
 - `shows the own steps one below the other, and keeps them in one line`
+- `turn into a choice and back`
 - `get a short name that is free`
 - `take the formulas along when the short name changes, but only the whole word`
 - `do not take a name that means something already`

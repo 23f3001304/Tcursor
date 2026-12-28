@@ -42,6 +42,10 @@ export const PIXEL_KEYS = keys([
   ["high", "Surface", "Height, like glass on top", "0"],
   ["bend", "Bend", "How much it bends", "0"],
   ["shine", "Shine", "How much light it catches", "0"],
+  ["ago", "Seconds ago", "How old the picture is", "0"],
+  ["still", "Moment", "1 is the first one, 0 is now", "0"],
+  ["daub", "Brush", "How large its strokes are", "0"],
+  ["clean", "Smooth edges", "1 draws each pixel from four", "1"],
   ...PAINT,
 ]);
 
@@ -68,6 +72,13 @@ export const SHEET_KEYS = keys([
   ["blur", "Blur", "How soft it is", "0"],
   ...PAINT,
 ]);
+
+export const FLASH: Omit<Key, "key"> & { key: "flash" } = {
+  key: "flash",
+  label: "Flash",
+  says: "Its light, 0 to 1. Three a second at most",
+  first: "0",
+};
 
 const ONLY_CUT: readonly FormulaKey[] = ["next", "x2", "y2"];
 export function keysOf(p: Part, cut: boolean): readonly Key[] {

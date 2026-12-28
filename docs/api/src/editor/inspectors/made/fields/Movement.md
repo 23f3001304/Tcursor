@@ -24,8 +24,9 @@ Whether showing fewer pictures a second would change anything.
 export function Movement({ made, send }): JSX.Element
 ```
 
-The seconds it takes to come and to go, the curve between, and the pictures a second.
+The seconds it takes to come and to go, the curve between, the pictures a second, and how far back an effect looks that shows what was there before.
 
 ### Behaviours
 
 - `says how it comes and goes`
+- `offers how far it looks back only to an effect that does`

@@ -12,6 +12,7 @@ import {
   button,
   choose,
   docWith,
+  fromPicker,
   key,
   lit,
   named,
@@ -89,6 +90,22 @@ describe("the page of an effect that somebody made", () => {
     expect(ops[0]).toMatchObject({ op: "update_look", made: { come: expect.closeTo(0.55) } });
     expect(ops[1]).toEqual({ op: "update_look", id: "k", made: { fps: 12 } });
     expect(lit("Frames")).toEqual(["Smooth"]);
+  });
+
+  it("shows a choice by its names, and the colours of others in one click", async () => {
+    await show([k({ ...madeOf(readyOf("dithered")!), like: "dithered" } as Made)]);
+    fromPicker("Pattern", "Sand");
+    expect(ops[0]).toMatchObject({ set: { pattern: 3 } });
+    const colours = document.querySelector('[aria-label="Ready colours"]')!;
+    act(() => colours.querySelector("button")!.click());
+    expect(ops[1]).toMatchObject({ made: { tones: [expect.any(String), expect.any(String)] } });
+  });
+
+  it("offers how far it looks back only to an effect that does", async () => {
+    await show([k(withGain("1 + p"))]);
+    expect(slider("Looks back")).toBeNull();
+    await show([k({ ...withGain("past_lum(x, y, 0.1)"), past: 0.5 })]);
+    expect(shownAt("Looks back")).toBe(0.5);
   });
 
   it("has no whole video and no times for a change-over", async () => {

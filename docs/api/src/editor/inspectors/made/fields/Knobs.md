@@ -21,3 +21,11 @@ A double click puts a slider back. The value it begins with is never written dow
 ### Behaviours
 
 - `moves a slider, and puts it back with a double click`
+
+## KnobChoice
+
+```tsx
+function KnobChoice({ k, look, send }: Row): JSX.Element
+```
+
+A slider with names is a list to choose from. Its usual choice is not written down.

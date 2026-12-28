@@ -1,6 +1,6 @@
 import { isChanged } from "../../../shared/looks/look";
 import type { Look, LookChange } from "../../../shared/looks/types";
-import { usesPlace, usesStills } from "../../../shared/made/made";
+import { looksBack, usesPlace, usesStills } from "../../../shared/made/made";
 import type { MadeChange } from "../../../shared/made/types";
 import { Btn, Disclosure, Item, SwitchRow } from "../../controls/Controls";
 import { useAppSettings } from "../../hooks/doc/useAppSettings";
@@ -77,7 +77,7 @@ export function MadeInspector(p: MadePageProps) {
           />
         </Item>
       )}
-      {(comes(made) || steps(made)) && (
+      {(comes(made) || steps(made) || looksBack(made)) && (
         <Item>
           <Movement made={made} send={sendMade} />
         </Item>

@@ -12,7 +12,7 @@ First write the film:
 4. The beats, 1.2 to 3 s each, one of them long: beside each its sentence, what is seen, what moves, and what of it becomes the next.
 5. The sketch: call `storyboard` with one main frame for each beat, in its light, with something near and something far, and what turns into what. Draw it again until it is the film you want. Then read "craft" and make it, the strongest frame first: it sets light, colours and assets for the others.
 
-Mix with a reason. A number wants a chart, a machine a solid body with its inside open, a voice a line that swings, a place a photo, a claim nothing but letters. The same colours, letters and rhythm hold all of it together. A ready graphic is a beginning: change it until it belongs to this film.
+A film for a product, a brand or an idea is DESIGNED: every beat is a drawn picture that shows how the thing works, an infographic that moves. A number is a chart, a voice a line that swings, a hundred sources a stream that runs together into one, a machine a body with its inside open, a claim nothing but letters. A photo is a thing inside such a picture: in a tile, on a card, cut out. Photos to the edges with a line of words on them, one after the other, are a slide show; only where the user asks for them. A ready graphic is a beginning: change it until it belongs to this film.
 
 How one thing becomes the next. At the join both stand at the same place in the same size:
 
@@ -26,13 +26,13 @@ How one thing becomes the next. At the join both stand at the same place in the 
 
 So put what belongs together into ONE graphic that is as long as several beats, and not a new one for each. Between two graphics one thing goes on into the next with "carry" ("drawing"): a photo becomes a dot, one dot ten bars. Or use a change-over; "cuts" has those out of grids, blocks and letters. There is never an empty picture.
 
-The interface, drawn again: only the piece that matters. A field in which somebody types, one button and a pointer, a switch, a message, three rows of a table, one day of a calendar. Drawn by you it is sharp at any size, says what you want and can turn into something. With "@12.5" and `see` a real piece of the recording stands in a scene just the same. The whole window is rare and short, as proof that it is real.
+The interface, drawn again: only the piece that matters. A field in which somebody types, one button and a pointer, a message, three rows of a table. It is sharp at any size and can turn into something. With "@12.5" and `see` a real piece of the recording stands in a scene just the same. The whole window is rare and short, as proof that it is real.
 
 Movement: 0.35 to 0.7 s, quick at first, soft at its end ("out"), then a slow drift and never a dead stop. What belongs together sets off 0.05 to 0.12 s apart. In every beat ONE thing moves much, the rest hardly. After two quick beats a calm one.
 
 Shots: how near and where changes from beat to beat. One word larger than the picture, one small thing on a wide empty ground, a close up of a corner, a row that runs past, a room with a moving camera (see "space"). The sentence is not always small and below: it can be the picture, stand inside the thing, run along its line or wait alone. `check` names the moments that are laid out alike, stand still or are empty.
 
-Room: the thing clearly to one side or larger than the picture, seldom small in the middle, a third of the picture calm. Words 90 to 220 units on a sheet of 1600, few of them.
+Room: a third of the picture calm. Words 90 to 220 units on a sheet of 1600, few of them.
 
 Before finish call `storyboard` with `beside`: where the film is poorer than its sketch, make it again. Look at the middle of every join. Ask: is the whole window seen for more than a quarter of the film? Are two beats alike? Is there an empty picture? Could this film be about another product if one changed the name? Which picture will somebody remember? If there is none, make one. If it is told by a voice, that comes first and the pictures are made to its words, see "voice". Last comes the sound, see "sound".
 

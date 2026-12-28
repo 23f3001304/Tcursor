@@ -6,9 +6,9 @@ When it is worth it:
 
 - First look at list_assets. What the user has added always comes first: their logo, their product, their mascot. Never make a picture of a real product, a logo or a real person; ask for a file in `finish`.
 - Draw it as a graphic when it is a chart, a mark, an arrow, an abstract form, a piece of an interface, or anything with words, numbers or parts that must move one by one. It is sharp at any size, in the colours of the film, and there at once.
-- Make a picture of every person, animal, plant, place and thing of daily life that the film shows. Never build those out of shapes. Also for a set of abstract pieces with a real material ("craft"), and for an opening in real light.
+- Make a picture of every person, animal, plant, place and thing of daily life that the film shows. Never build those out of shapes. Also for a set of abstract pieces with a real material ("craft").
 - Make a model only when the thing has to turn or stand in a room with others. It takes minutes.
-- Two to five made pictures carry a film. One that does not say anything is left out.
+- Two to five made pictures are enough for a film whose pictures are drawn ("films"). One that does not say anything is left out.
 - When it is not set up, the tool says so. Go on without it: draw, and name in `finish` what a picture would add. Do not ask again in the same run.
 
 How to say it. One or two sentences, in this order: the thing and what it does, its material, its colours, the light, the view. Plain nouns, not praise: "a paper coffee cup with a green sleeve, matte, soft light from the left, seen a little from above", not "a stunning, professional cup". Leave out sizes, the background and the words "transparent", "no background" and "8k": the kind takes care of that. Never ask for words or numbers in the picture, they come out wrong; put them beside it in the graphic.
@@ -19,7 +19,7 @@ The kinds:
 - character: somebody, cut out, from head to feet.
 - scene: to the edges, for behind a title or a whole graphic: `fit` "cover" for the graphic, the picture as large as the sheet. Ask for a calm area where the words will stand.
 - texture: a surface without a seam, for a ground. Keep it quiet: words must stay easy to read on it.
-- photo: a photograph to the edges, the strongest opening there is. Say where the light comes from, how hard it is, what lies in the dark, how near the camera stands and what is out of focus: "seen from behind in a dark doorway, one warm lamp in the room beyond, long shadow towards us, deep black around it". People from behind, from far away, as hands or as a shadow are stronger than a face that smiles.
+- photo: a photograph to the edges, for a film about a real place or moment, or as a thing inside a drawn picture. Say where the light comes from, how hard it is, what lies in the dark, how near the camera stands and what is out of focus: "seen from behind in a dark doorway, one warm lamp in the room beyond, long shadow towards us, deep black around it". People from behind, from far away, as hands or as a shadow are stronger than a face that smiles.
 
 A family. All pictures of one film belong together, or none of them does. Write one sentence for the look and put the same one, word for word, at the end of every `say`: the material, the light, the colours (two or three, taken from the `style` of the film or from the screen) and the view. Only the thing changes:
 

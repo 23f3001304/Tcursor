@@ -49,6 +49,12 @@ describe("Asks", () => {
     expect(ipc.asksAnswer).toHaveBeenCalledWith("2", true);
   });
 
+  it("shows the very words that would be sent, and where to", async () => {
+    await show([{ id: "3", kind: "words", host: "lumo.test", words: "Help me run", text: "Press Enter" }]);
+    expect(document.querySelector("h2")!.textContent).toBe("May the AI send this to lumo.test?");
+    expect(document.body.textContent).toContain("“Help me run” is sent twice");
+  });
+
   it("anything but Allow is a no, and Enter does not allow", async () => {
     await show([SITE, SCRIPT]);
     expect(document.querySelector("h2")!.textContent).toBe("May the AI record on rowan.test?");

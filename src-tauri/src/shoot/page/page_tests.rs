@@ -4,7 +4,8 @@ use crate::shoot::eyes::Blind;
 use crate::shoot::page::thing::Sort;
 use crate::shoot::run::stage::{Stage, Touch};
 use crate::shoot::run::{Player, Watch};
-use crate::shoot::steps::{never, Act, Site, Step};
+use crate::shoot::steps::never::{self, May};
+use crate::shoot::steps::{Act, Site, Step};
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
@@ -133,12 +134,12 @@ fn the_tree_knows_names_kinds_and_forms() {
     assert!(never::typing(&named(&mut s, "Secret word")).is_err());
     let go = named(&mut s, "Go");
     assert!(
-        go.sends && never::pressing(&go).is_err(),
+        go.sends && never::pressing(&go, May::default()).is_err(),
         "it sends the password off"
     );
     let message = named(&mut s, "Say something");
     assert!(
-        never::typing(&message).is_ok() && never::enter(&message).is_err(),
+        never::typing(&message).is_ok() && never::enter(&message, May::default()).is_err(),
         "{message:?}"
     );
     let inner = named(&mut s, "Inside a shadow");

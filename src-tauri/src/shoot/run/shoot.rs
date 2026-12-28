@@ -47,6 +47,7 @@ pub fn shoot(
 
     let trying = watch.within(0.05, 0.3);
     let mut p = Player::new(&mut set, eyes, &trying, sharp, None);
+    p.may = shot.may();
     p.play(&shot.steps)?;
     let (kept, calm) = (p.kept.clone(), calm(shot.secs, p.secs(), p.rested));
 
@@ -90,6 +91,7 @@ fn film(
     let sharp = size.0 as f32 / set.size()[0];
     let mut p = Player::new(set, eyes, watch, sharp, Some(kept));
     p.calm = calm;
+    p.may = shot.may();
     p.play(&shot.steps)?;
     let (taken, secs) = (std::mem::take(&mut p.taken), p.secs());
     let roll = set.roll.take().ok_or("The film is gone.".to_string())?;

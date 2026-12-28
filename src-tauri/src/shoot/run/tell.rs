@@ -1,6 +1,6 @@
 use super::stage::Stage;
 use crate::shoot::page::thing::{Sort, Thing};
-use crate::shoot::steps::never;
+use crate::shoot::steps::never::{self, May};
 
 const MOST: usize = 140;
 const LONG: usize = 80;
@@ -26,10 +26,13 @@ fn line(t: &Thing, [w, h]: [f32; 2]) -> String {
     }
     let closed = match t.sort {
         Sort::Field => never::typing(t),
-        _ => never::pressing(t),
+        _ => never::pressing(t, May::default()),
     };
-    if closed.is_err() {
-        out += " (only the user can do this)";
+    if let Err(e) = closed {
+        out += match never::allowable(&e) {
+            true => " (sends, which the user has to allow)",
+            false => " (only the user can do this)",
+        };
     }
     out
 }

@@ -43,13 +43,15 @@ pub fn film(
     };
     let folder = PathBuf::from(start_take(spec, hooks, platform, recorder)?);
     brand_icon::set_recording(true);
-    let played = play(stage, eyes.as_mut(), &shot.steps, watch);
+    let played = play(stage, eyes.as_mut(), shot, watch);
     end(recorder, folder, played)
 }
 
-fn play(mut stage: Window, eyes: &mut dyn Eyes, steps: &[Step], watch: &Watch) -> Result<(), Stop> {
+fn play(mut stage: Window, eyes: &mut dyn Eyes, shot: &Shot, watch: &Watch) -> Result<(), Stop> {
     std::thread::sleep(LEAD_IN);
-    Player::new(&mut stage, eyes, watch, 1.0, None).play(steps)
+    let mut p = Player::new(&mut stage, eyes, watch, 1.0, None);
+    p.may = shot.may();
+    p.play(&shot.steps)
 }
 
 // INVARIANT: the recorder stops however the demo ended, and only a whole one is kept.

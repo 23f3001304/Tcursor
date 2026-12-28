@@ -45,10 +45,10 @@ How long it rests after the last one.
 ## Stop
 
 ```rust
-pub struct Stop { pub step: usize, pub why: String, pub person: bool }
+pub struct Stop { pub step: usize, pub why: String, pub person: bool, pub ask: bool }
 ```
 
-Why a demo ended early: the step, the reason, and whether the person can do this part.
+Why a demo ended early: the step, the reason, whether the person can do this part, and whether they can allow it.
 
 ## Stop::from
 

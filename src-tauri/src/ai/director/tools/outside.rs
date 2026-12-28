@@ -29,6 +29,11 @@ const ADDRESS: Field = must(
     "The address of the website, as the user gave it.",
 );
 const TALL: Field = may("tall", Kind::Flag, "Upright, as on a phone.");
+const SENDS: Field = may(
+    "sends",
+    Kind::Flag,
+    "The steps send what they type, such as a question to an assistant. The user sees the words and says yes or no.",
+);
 
 pub const LOOK_AT_PAGE: Tool = Tool {
     name: "look_at_page",
@@ -39,6 +44,7 @@ pub const LOOK_AT_PAGE: Tool = Tool {
         ADDRESS,
         may("after", Kind::Steps(MOST_STEPS), "Steps to do first, to see what comes after them."),
         TALL,
+        SENDS,
     ],
     run: |w, a| look(&w.outside.watch, a),
 };
@@ -46,7 +52,7 @@ pub const LOOK_AT_PAGE: Tool = Tool {
 pub const SHOOT: Tool = Tool {
     name: "shoot",
     title: "Filming a demo",
-    say: "Films a website in a browser of TCursor's own: it rehearses the steps, then plays them with a calm pointer and makes a new recording of the user out of it. Answers with its name and the moment and box of every step. Read how_to demos first. It never signs in, buys, sends, deletes or accepts anything, and stays on the one site.",
+    say: "Films a website in a browser of TCursor's own: it rehearses the steps, then plays them with a calm pointer and makes a new recording of the user out of it. Answers with its name and the moment and box of every step. Read how_to demos first. It never signs in, buys, publishes, deletes or accepts anything, and stays on the one site.",
     timed: false,
     fields: &[
         ADDRESS,
@@ -54,6 +60,7 @@ pub const SHOOT: Tool = Tool {
         must("steps", Kind::Steps(MOST_STEPS), "What is done, in order."),
         may("secs", Kind::Num(3.0, 120.0), "About how long it should be."),
         TALL,
+        SENDS,
     ],
     run: |w, a| shoot(&w.outside.watch, a),
 };
@@ -70,11 +77,21 @@ pub const RUN_IN: Tool = Tool {
     run: run_in,
 };
 
+// INVARIANT: a yes to certain words is asked for again when the words are others.
+fn wanted(shot: &Shot, host: String) -> What {
+    let words = shot.typed().join("\n");
+    match shot.sends && !words.is_empty() {
+        true => What::Words { host, words },
+        false => What::Site { host },
+    }
+}
+
 fn wants_site(shot: &Shot, watch: &Watch) -> Result<(), String> {
     shot.check()?;
     let host = Site::of(&shot.at)?.host;
     let steps: Vec<String> = shot.steps.iter().map(Step::say).collect();
-    Desk::of_user().ask(What::Site { host }, &steps.join("\n"), PATIENCE, watch)
+    let what = wanted(shot, host);
+    Desk::of_user().ask(what, &steps.join("\n"), PATIENCE, watch)
 }
 
 fn stopped(s: Stop) -> String {
@@ -83,6 +100,7 @@ fn stopped(s: Stop) -> String {
         n => format!("Step {n}: "),
     };
     let then = match s.person {
+        _ if s.ask => " Nothing was filmed. If the demo needs it, call again with \"sends\": true, and the user is asked.",
         true => " Tell the user: in TCursor, under \"Let TCursor record a demo\", they can open the page, do this part themselves and film it from there.",
         false => " Nothing was filmed. Change the steps and try again.",
     };
@@ -93,7 +111,8 @@ pub fn look(watch: &Watch, a: &Args) -> Result<Reply, String> {
     let after: Vec<Step> = a.get("after").unwrap_or_default();
     let at = a.text("at").unwrap_or_default();
     let shot = Shot {
-        at: at.clone(),
+        at,
+        tall: a.get("tall").unwrap_or(false),
         steps: match after.is_empty() {
             true => vec![Step {
                 secs: 1.0,
@@ -101,11 +120,11 @@ pub fn look(watch: &Watch, a: &Args) -> Result<Reply, String> {
             }],
             false => after.clone(),
         },
+        sends: a.get("sends").unwrap_or(false),
         ..Shot::default()
     };
     wants_site(&shot, watch)?;
-    let tall = a.get("tall").unwrap_or(false);
-    let said = job::look(&at, tall, &after, watch).map_err(stopped)?;
+    let said = job::look(&shot, &after, watch).map_err(stopped)?;
     Ok(Reply::text(said))
 }
 
@@ -126,6 +145,7 @@ pub fn shoot(watch: &Watch, a: &Args) -> Result<Reply, String> {
         show: a.text("show").unwrap_or_default(),
         tall: a.get("tall").unwrap_or(false),
         secs: a.num("secs").unwrap_or(0.0),
+        sends: a.get("sends").unwrap_or(false),
         steps: a.get("steps").unwrap_or_default(),
     };
     if shot.window().is_some() {

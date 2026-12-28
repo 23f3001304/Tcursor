@@ -1,14 +1,14 @@
 # src-tauri/src/consent/mod.rs
 
-What the person allowed an AI to do on this computer: film on a website, and run its scripts in another program for one project. An AI may work in another process than the window of TCursor, so questions and answers are files in the folder `allowed` beside the settings.
+What the person allowed an AI to do on this computer: film on a website, send certain words there, and run its scripts in another program for one project. An AI may work in another process than the window of TCursor, so questions and answers are files in the folder `allowed` beside the settings.
 
 ## What
 
 ```rust
-pub enum What { Site { host: String }, Scripts { program: String, project: String } }
+pub enum What { Site { host: String }, Words { host: String, words: String }, Scripts { program: String, project: String } }
 ```
 
-The thing that is asked for: the host of a website, or scripts of a program in one project.
+The thing that is asked for: the host of a website, words that a demo sends to it (a yes counts for these words only), or scripts of a program in one project.
 
 ## Ask
 

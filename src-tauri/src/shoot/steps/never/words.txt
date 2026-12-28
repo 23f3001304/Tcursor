@@ -19,10 +19,13 @@ subscribe now, upgrade now, donate, donate now, transfer, send money, bid, place
 sell, sell now, add card, kaufen, jetzt kaufen, zahlungspflichtig bestellen, bestellen, bezahlen, buchen,
 jetzt buchen, abonnieren, spenden, acheter, payer, commander, reserver, comprar, pagar, reservar, compra,
 acquista, paga
+[ask]
+send, send now, send message, send prompt, submit, submit message, submit prompt, ask, ask now, senden,
+absenden, nachricht senden, envoyer, envoyer le message, enviar, enviar mensaje, enviar mensagem, invia
 [send]
-send, send now, send message, send email, send invite, invite, reply, post, post now, post comment,
-tweet, publish, publish now, share now, share publicly, submit, submit form, submit review, go live,
-deploy, senden, absenden, veroffentlichen, teilen, envoyer, publier, enviar, publicar, invia, pubblica
+send email, send invite, invite, reply, post, post now, post comment, tweet, publish, publish now,
+share now, share publicly, submit form, submit review, go live, deploy, veroffentlichen, teilen, publier,
+publicar, pubblica
 [delete]
 delete, delete all, delete forever, remove, erase, discard, destroy, wipe, empty trash, empty bin,
 clear all, reset all, close account, deactivate, uninstall, loschen, entfernen, supprimer, effacer,

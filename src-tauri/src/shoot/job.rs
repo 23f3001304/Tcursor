@@ -44,20 +44,14 @@ pub fn propose(at: &str, show: &str, tall: bool, watch: &Watch) -> Result<Vec<St
 }
 
 // The page in words and boxes, after some steps if there are any.
-pub fn look(at: &str, tall: bool, after: &[Step], watch: &Watch) -> Result<String, Stop> {
-    if !after.is_empty() {
-        let shot = Shot {
-            at: at.into(),
-            tall,
-            steps: after.to_vec(),
-            ..Shot::default()
-        };
-        shot.check()?;
-    }
-    let mut set = ready(at, tall, None)?;
+pub fn look(shot: &Shot, after: &[Step], watch: &Watch) -> Result<String, Stop> {
+    shot.check()?;
+    let mut set = ready(&shot.at, shot.tall, None)?;
     if !after.is_empty() {
         let mut eyes: Box<dyn Eyes> = eyes::engine::open();
-        Player::new(&mut set, eyes.as_mut(), watch, 1.0, None).play(after)?;
+        let mut p = Player::new(&mut set, eyes.as_mut(), watch, 1.0, None);
+        p.may = shot.may();
+        p.play(after)?;
     }
     Ok(tell(&mut set)?)
 }

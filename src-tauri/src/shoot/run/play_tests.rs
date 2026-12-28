@@ -274,3 +274,28 @@ fn an_answer_below_the_picture_is_scrolled_to() {
         s.page.scrolled
     );
 }
+
+#[test]
+fn a_question_goes_out_only_when_the_person_allowed_it() {
+    let ask = [
+        step(Act::Type, "Name", "Help me run"),
+        step(Act::Press, "", "Enter"),
+    ];
+    for send in [false, true] {
+        let mut s = page(|_, _| {});
+        s.page.things[1].form = Some(Form {
+            button: "Send message".into(),
+            ..Form::default()
+        });
+        let (watch, mut eyes) = (Watch::default(), Blind);
+        let mut p = Player::new(&mut s, &mut eyes, &watch, 2.0, None);
+        p.may = May { send };
+        match (send, p.play(&ask)) {
+            (true, r) => r.unwrap(),
+            (false, r) => {
+                let e = r.unwrap_err();
+                assert!(e.ask && !e.person && e.step == 2, "{e:?}");
+            }
+        }
+    }
+}

@@ -17,8 +17,11 @@ fn record(d: &Both, name: &str) -> (PathBuf, Result<PathBuf, Stop>) {
     };
     let (platform, _) = mock::platform();
     let folder = start_take(spec, TakeHooks::silent(), &platform, &recorder).unwrap();
-    let steps = [Step::new(Act::Click, "Start", "")];
-    let played = play(d.window().unwrap(), &mut Blind, &steps, &Watch::default());
+    let shot = Shot {
+        steps: vec![Step::new(Act::Click, "Start", "")],
+        ..Shot::default()
+    };
+    let played = play(d.window().unwrap(), &mut Blind, &shot, &Watch::default());
     let ended = end(&recorder, folder.clone().into(), played);
     assert!(!recorder.is_busy(), "the recorder has stopped");
     (folder.into(), ended)

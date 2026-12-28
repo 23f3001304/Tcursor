@@ -22,18 +22,18 @@ One step. `on` is the name of a thing on the page, `sees` something that has to 
 ## Shot
 
 ```ts
-export interface Shot { at: string; show: string; tall: boolean; steps: DemoStep[] }
+export interface Shot { at: string; show: string; tall: boolean; steps: DemoStep[]; sends?: boolean }
 ```
 
-A whole demo. `at` is an address or the id of an open window.
+A whole demo. `at` is an address or the id of an open window. `sends` says that the person allowed what the steps type to be sent off.
 
 ## DemoStop
 
 ```ts
-export interface DemoStop { step: number; why: string; person: boolean }
+export interface DemoStop { step: number; why: string; person: boolean; ask: boolean }
 ```
 
-Why it ended. `person` says that only the person can do this part.
+Why it ended. `person` says that only the person can do this part, `ask` that they can allow it.
 
 ## DemoNow
 
@@ -102,7 +102,7 @@ Hears what is being done.
 ## Ask
 
 ```ts
-export type Ask = { id: string; text: string } & ({ kind: "site"; host: string } | { kind: "scripts"; program: string; project: string })
+export type Ask = { id: string; text: string } & ({ kind: "site"; host: string } | { kind: "words"; host: string; words: string } | { kind: "scripts"; program: string; project: string })
 ```
 
 A question that waits for the person.

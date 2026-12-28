@@ -263,7 +263,7 @@
    "room": {"top": 50},
    "art": {"say": "Lines across gates", "style": "pine", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
      "data": {"rows": [{"name": "A", "value": 82, "more": [88, 72, 94], "tone": "accent"}, {"name": "B", "value": 30, "more": [20, 95, 80], "tone": "rest"}, {"name": "C", "value": 55, "more": [35, 60, 40], "tone": "rest"}, {"name": "D", "value": 90, "more": [60, 20, 30], "tone": "rest"}, {"name": "E", "value": 20, "more": [45, 84, 70], "tone": "rest"}, {"name": "F", "value": 66, "more": [74, 38, 18], "tone": "rest"}, {"name": "G", "value": 44, "more": [10, 70, 90], "tone": "rest"}], "zz": [["Light"], ["Cheap"], ["Lasts"], ["Dry"]]},
-     "beats": {"up": "high > wide * 0.74", "x0": "mix(150, 90, up)", "wd": "(wide - 2 * x0) / 3", "top": "mix(230, 270 + (high - 900) * 0.1, up)", "go": [[0.6, 0], [2.6, 1]]},
+     "beats": {"up": "high > wide * 0.74", "x0": "mix(150, 90, up)", "wd": "(wide - 2 * x0) / 3", "top": "mix(264, 316 + (high - 900) * 0.1, up)", "go": [[0.6, 0], [2.6, 1]]},
      "parts": [
       {"id": "gate", "kind": "line", "points": [["x0 + i * wd", "top"], ["x0 + i * wd", "high - 110"]], "many": {"data": "zz", "lay": "still"}, "line": "ink", "thick": 4, "come": {"how": "draw", "secs": 0.6, "each": 0.1}},
       {"id": "way", "kind": "line", "curve": ["x0 + u * go * (wide - 2 * x0)", "high - 110 - flow(i, u * go * (cols - 1)) / 100 * (high - 110 - top)"], "many": {"data": "rows", "lay": "still"}, "line": "row", "thick": "mix(4, 18, i < 1)"},

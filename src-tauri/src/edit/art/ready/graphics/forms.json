@@ -54,11 +54,11 @@
   {"key": "where-it-goes", "name": "Where it all goes", "group": "forms", "secs": 7, "say": "One stream that splits into bands as thick as the amounts, the smallest in the accent.", "when": "money, energy or people are split and one share is a surprise",
    "art": {"say": "Where it all goes", "style": "clay", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
      "data": {"rows": [["shop and staff", 41], ["roaster", 22], ["tax", 19], ["ship and store", 9], ["farmer", 9]]},
-     "beats": {"up": "high > wide * 0.74", "go": [[0.5, 0], [2.6, 1, "even"]], "x0": "mix(620, 330, up)", "gap": "mix(52, 40, up)", "k": "(high - top - 70 - gap * (rows - 1)) / upto(rows)", "top": "mix(40, 230 + high * 0.1, up)"},
+     "beats": {"up": "high > wide * 0.74", "go": [[0.5, 0], [2.6, 1, "even"]], "x0": "mix(620, 330, up)", "gap": "mix(52, 46, up)", "k": "(high - top - mix(70, 92, up) - gap * (rows - 1)) / upto(rows)", "top": "mix(40, 230 + high * 0.1, up)"},
      "parts": [
       {"id": "stream", "kind": "line", "curve": ["x0 + u * (wide - x0 - 300) * late(go, i / n, 0.6)", "top + upto(i) * k + i * gap * smoothstep(0.05, 0.95, u)", "top + (upto(i) + v) * k + i * gap * smoothstep(0.05, 0.95, u)"], "many": {"data": "rows", "lay": "still"}, "fill": {"tones": ["ink/0.26", "accent"], "at": "i > n - 2"}},
-      {"id": "much", "kind": "words", "x": "wide - 274", "y": "top + (upto(i) + v / 2) * k + i * gap - 10 + 12 * (i > n - 2)", "text": "{v * go:0} ct", "size": "mix(mix(48, 36, up), 88, i > n - 2)", "side": "left", "even": true, "many": {"data": "rows", "lay": "still"}, "weight": 720, "space": -0.03, "alpha": "late(go, i / n)", "fill": {"tones": ["ink", "accent"], "at": "i > n - 2"}},
-      {"id": "name", "kind": "words", "x": "wide - 272", "y": "top + (upto(i) + v / 2) * k + i * gap + mix(mix(28, 24, up), 60, i > n - 2)", "text": "{name}", "size": "mix(28, 24, up)", "side": "left", "many": {"data": "rows", "lay": "still"}, "fill": "quiet", "alpha": "late(go, i / n)"},
+      {"id": "much", "kind": "words", "x": "wide - 274", "y": "top + (upto(i) + v / 2) * k + i * gap - 10 + 12 * (i > n - 2)", "text": "{v * go:0} ct", "size": "mix(mix(48, 36, up), mix(88, 72, up), i > n - 2)", "side": "left", "even": true, "many": {"data": "rows", "lay": "still"}, "weight": 720, "space": -0.03, "alpha": "late(go, i / n)", "fill": {"tones": ["ink", "accent"], "at": "i > n - 2"}},
+      {"id": "name", "kind": "words", "x": "wide - 272", "y": "top + (upto(i) + v / 2) * k + i * gap + mix(mix(28, 24, up), mix(60, 50, up), i > n - 2)", "text": "{name}", "size": "mix(28, 24, up)", "side": "left", "many": {"data": "rows", "lay": "still"}, "fill": "quiet", "alpha": "late(go, i / n)"},
       {"id": "one", "kind": "words", "x": 76, "y": "high + 10", "text": "1€", "size": "mix(400, 200, up)", "side": "left", "level": "bottom", "weight": 760, "space": -0.08, "come": {"how": "rise", "secs": 0.6}},
       {"id": "head", "kind": "words", "x": 90, "y": 70, "w": "mix(430, 720, up)", "text": "Of each euro for coffee, the farmer sees nine cents", "size": "mix(76, 72, up)", "side": "left", "level": "top", "leap": 1, "space": -0.02, "come": {"how": "rise", "secs": 0.7}}]}},
 
@@ -156,7 +156,7 @@
       {"id": "today", "kind": "oval", "x": "cut - 18", "y": "y1 - 18", "w": 36, "h": 36, "fill": "ink", "come": {"how": "grow", "at": 1.6, "secs": 0.4}},
       {"id": "now", "kind": "words", "x": "cut - 34", "y": "y1 - 44", "text": "Today", "size": 32, "side": "right", "weight": 640, "come": {"how": "fade", "at": 1.8}},
       {"id": "best", "kind": "words", "x": "wide - 60", "y": "high - 30", "text": "{0>9.7} bn", "size": "mix(250, 160, up)", "side": "right", "level": "bottom", "even": true, "weight": 740, "space": -0.04, "fill": "accent", "come": {"how": "fade", "at": 3}},
-      {"id": "head", "kind": "words", "x": 90, "y": 76, "w": "mix(760, 720, up)", "text": "By 2080 we are nine or eleven billion", "size": "mix(104, 80, up)", "side": "left", "level": "top", "leap": 1, "space": -0.02, "come": {"how": "rise", "secs": 0.7}}]}},
+      {"id": "head", "kind": "words", "x": 90, "y": 76, "w": "mix(760, if(high > 1200, 720, 560), up)", "text": "By 2080 we are nine or eleven billion", "size": "mix(104, 80, up)", "side": "left", "level": "top", "leap": 1, "space": -0.02, "come": {"how": "rise", "secs": 0.7}}]}},
 
   {"key": "each-as-large-as-all", "name": "Each as large as all before", "group": "forms", "secs": 6.5, "say": "Fields that double each time, the last as large as all before together.", "when": "something doubles again and again",
    "art": {"say": "Each as large as all before", "style": "morning", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
@@ -180,7 +180,7 @@
 
   {"key": "under-the-water", "name": "What lies under the water", "group": "forms", "secs": 6.5, "say": "An iceberg: a little above the line, most of it below.", "when": "what one sees is the smaller part",
    "art": {"say": "What lies under the water", "style": "morning", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
-     "beats": {"up": "high > wide * 0.74", "level_y": "high * 0.3", "mx": "mix(960, if(high > 1200, 560, 610), up)"},
+     "beats": {"up": "high > wide * 0.74", "level_y": "high * 0.3", "mx": "mix(960, if(high > 1200, 560, 572), up)"},
      "parts": [
       {"id": "water", "kind": "box", "x": 0, "y": "level_y", "w": "wide", "h": "high", "fill": {"tones": ["second", "second>ground/0.35"], "turn": 90}, "come": {"how": "up", "secs": 0.8, "far": 300.0}},
       {"id": "ice", "kind": "path", "x": "mx - 330", "y": "level_y - 200", "w": 660, "h": "760", "d": "M250 40L330 0L392 78L470 118L560 260L660 330L604 520L470 640L392 760L300 700L170 600L96 430L0 320L110 262L176 120Z", "fill": {"tones": ["#ffffff", "#bfe3f5", "#3f86ad"], "turn": 100}, "come": {"how": "up", "at": 0.2, "secs": 1, "far": 200.0}},
@@ -188,8 +188,8 @@
       {"id": "tint", "kind": "box", "x": 0, "y": "level_y", "w": "wide", "h": "high", "fill": "second/0.45"},
       {"id": "seen", "kind": "words", "x": 80, "y": "level_y - 40", "text": "{0>12}%", "size": "mix(150, 120, up)", "side": "left", "level": "bottom", "even": true, "weight": 740, "space": -0.04, "come": {"how": "fade", "at": 1}},
       {"id": "what", "kind": "words", "x": 410, "y": "level_y - 58", "text": "The price on the tag", "size": 34, "side": "left", "level": "bottom", "weight": 600, "come": {"how": "fade", "at": 1.2}, "alpha": "1 - up"},
-      {"id": "much", "kind": "words", "x": 70, "y": "high - 40", "text": "{0>88}%", "size": "mix(330, 220, up)", "side": "left", "level": "bottom", "even": true, "weight": 760, "space": -0.06, "fill": "ground", "come": {"how": "rise", "at": 1.5, "secs": 0.7}},
-      {"id": "head", "kind": "words", "x": 78, "y": "mix(level_y + 60, if(high > 1200, high - 380, high - 330), up)", "w": 420, "text": "Fuel, repairs, tax, sleep", "size": "mix(60, 44, up)", "side": "left", "level": "top", "fill": "ground", "come": {"how": "fade", "at": 2}, "leap": 1, "space": -0.02}]}},
+      {"id": "much", "kind": "words", "x": 70, "y": "high - 40", "text": "{0>88}%", "size": "mix(330, if(high > 1200, 220, 176), up)", "side": "left", "level": "bottom", "even": true, "weight": 760, "space": -0.06, "fill": "ground", "come": {"how": "rise", "at": 1.5, "secs": 0.7}},
+      {"id": "head", "kind": "words", "x": 78, "y": "mix(level_y + 60, high - if(high > 1200, 385, 340), up)", "w": 420, "text": "Fuel, repairs, tax, sleep", "size": "mix(60, 44, up)", "side": "left", "level": "top", "fill": "ground", "come": {"how": "fade", "at": 2}, "leap": 1, "space": -0.02}]}},
 
   {"key": "colour-in-the-crowd", "name": "Colour in the crowd", "group": "forms", "secs": 6, "say": "A photo in grey in which a share has its colours.", "when": "a share of people or things, and there is a photo of many",
    "art": {"say": "Colour in the crowd", "style": "keynote", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
@@ -243,7 +243,7 @@
   {"key": "the-turning-globe", "name": "The turning globe", "group": "forms", "secs": 7, "say": "A globe of dots that turns until one place is in front.", "when": "something happens at one place on Earth",
    "art": {"say": "The turning globe", "style": "keynote", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
      "data": {"t": [["Tristan", -12.3, -37.1]]},
-     "beats": {"up": "high > wide * 0.74", "far": "mix(500, min(400, high / 2 - 190), up)", "mx": "mix(1130, 450, up)", "my": "mix(470, high / 2 + 50, up)", "e0": "val(0) / 57.2958", "n0": "val(0, 1) / 57.2958", "spun": [[0, -2.6], [2.8, -0.1]]},
+     "beats": {"up": "high > wide * 0.74", "far": "mix(500, min(400, high / 2 - 205), up)", "mx": "mix(1130, 450, up)", "my": "mix(470, high / 2 + 64, up)", "e0": "val(0) / 57.2958", "n0": "val(0, 1) / 57.2958", "spun": [[0, -2.6], [2.8, -0.1]]},
      "parts": [
       {"id": "sea", "kind": "oval", "x": "mx - far", "y": "my - far", "w": "2 * far", "h": "2 * far", "fill": {"tones": ["card", "ground"], "turn": 90}, "come": {"how": "grow", "secs": 0.8}},
       {"id": "dot", "kind": "oval", "x": "a = (i / 2400 * 2 - 1); b = i * 2.399963; mx + far * sqrt(1 - a ^ 2) * sin(b) - 4", "y": "a = (i / 2400 * 2 - 1); my + far * a - 4", "w": "8", "h": "8", "many": {"n": 2400, "lay": "still"}, "fill": "ink", "alpha": "a = (i / 2400 * 2 - 1); b = i * 2.399963; e = mod((b + spun) * 57.2958 + 180, 360) - 180; (cos(b) > 0.03) * land(e, 57.2958 * atan(-a, sqrt(1 - a ^ 2)))"},

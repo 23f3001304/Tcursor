@@ -51,7 +51,7 @@
       {"id": "out_flow", "kind": "line", "curve": ["mx + w2 + u * (mx - w2) * go2", "mix(my + (upto(i) - all / 2) * k, 60 + upto(i) * k + i * fan_out, smoothstep(0.04, 0.6, u))", "mix(my + (upto(i) + v - all / 2) * k, 60 + (upto(i) + v) * k + i * fan_out, smoothstep(0.04, 0.6, u))"], "many": {"data": "b_out", "lay": "still"}, "fill": "row"},
       {"id": "from", "kind": "words", "x": 40, "y": "60 + (upto(i) + v / 2) * k + i * gi", "text": "{name} {v:0}", "size": "min(mix(56, 30, up), 20 + v * k * 0.24)", "side": "left", "many": {"data": "a_in", "lay": "still"}, "weight": 660, "fill": "ground", "come": {"how": "fade", "at": 0.6, "secs": 0.4, "each": 0.12}},
       {"id": "to", "kind": "words", "x": "wide - 40", "y": "60 + (upto(i) + v / 2) * k + i * fan_out", "text": "{name} {v:0}", "size": "min(mix(56, 30, up), 20 + v * k * 0.24)", "side": "right", "many": {"data": "b_out", "lay": "still"}, "weight": 660, "fill": "ground", "come": {"how": "fade", "at": 2, "secs": 0.4, "each": 0.12}},
-      {"id": "total", "kind": "words", "x": "mx", "y": "mix(my - all / 2 * k - 40, 60 + (high - 900) * 0.15, high > 1200)", "text": "{all:0} million", "size": "mix(64, 44, up)", "level": "bottom", "weight": 740, "come": {"how": "fade", "at": 1.2}}]}},
+      {"id": "total", "kind": "words", "x": "mx", "y": "mix(my - all / 2 * k - 40, 60 + max(45, (high - 900) * 0.15), up)", "text": "{all:0} million", "size": "mix(64, 44, up)", "level": "bottom", "weight": 740, "come": {"how": "fade", "at": 1.2}}]}},
 
   {"key": "there-and-back", "name": "There and back", "kind": "form", "family": "flows", "secs": 7, "carry": "there",
    "for": "What moves from one place to another, and what comes back. One row [name, there, back].",
@@ -128,7 +128,7 @@
    "room": {"my": "high / 2", "mx": "wide / 2", "far": "min(mix(380, 330, up), wide / 2 - 90)"},
    "art": {"say": "Everything hangs on one", "style": "morning", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
      "data": {"rows": [["Bank", 9], ["School", 5], ["Clinic", 12], ["Harbour", 7], ["Radio", 4], ["Shops", 8], ["Police", 6], ["Homes", 16]]},
-     "beats": {"up": "high > wide * 0.74", "far": "mix(380, 290, up)", "mx": "mix(980, 450, up)", "my": "mix(450, 400 + (high - 900) * 0.3, up)", "go": [[0.4, 0], [1.8, 1, "even"]]},
+     "beats": {"up": "high > wide * 0.74", "far": "mix(380, 270, up)", "mx": "mix(980, 450, up)", "my": "mix(450, 400 + (high - 900) * 0.3, up)", "go": [[0.4, 0], [1.8, 1, "even"]]},
      "parts": [
       {"id": "spoke", "kind": "line", "points": [["mx", "my"], ["mx + far * (0.72 + 0.28 * mod(i, 2)) * 1.25 * sin((i + 0.5) / n * tau)", "my - far * (0.72 + 0.28 * mod(i, 2)) * cos((i + 0.5) / n * tau)"]], "many": {"data": "rows", "lay": "still"}, "line": "ink", "thick": "v", "draw": "late(go, i / n)"},
       {"id": "core", "kind": "oval", "x": "mx - far * 0.4", "y": "my - far * 0.4", "w": "far * 0.8", "h": "far * 0.8", "fill": "accent", "come": {"how": "grow", "secs": 0.7}},

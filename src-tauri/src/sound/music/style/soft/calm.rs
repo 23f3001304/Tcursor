@@ -187,5 +187,5 @@ pub const AMBIENT: Style = Style {
         strip(-13.0, 0.0, 0.6, 0.4, TUNE_CUT),
         strip(-16.0, 0.0, 0.5, 0.0, AIR_CUT),
     ],
-    dark: 1.0,
+    dark: 0.4,
 };

@@ -39,13 +39,13 @@
     { "key": "room-tone", "name": "Room tone", "group": "room", "say": "The air of a quiet room, so that a pause is not dead", "secs": 8.0, "least": 1.0, "most": 60.0, "hit": 0.0, "fills": true, "wave": "77879788887989888878787898789779" }
   ],
   "styles": [
-    { "key": "warm", "name": "Warm electronic", "say": "Soft pulses and warm chords. For most product films", "bpm": 110, "wave": "76868888889978888878889988986531" },
-    { "key": "house", "name": "Soft house", "say": "A steady kick and short chords. For launches with speed", "bpm": 121, "wave": "75857575888787888888888988976631" },
-    { "key": "curious", "name": "Plucked and curious", "say": "Plucked strings and marimba. For how something works", "bpm": 104, "wave": "87779799898899887899898989974310" },
-    { "key": "ambient", "name": "Ambient", "say": "Wide and without a beat. Under a voice that explains", "bpm": 74, "wave": "56655688787887768877888878988742" },
-    { "key": "lofi", "name": "Lo-fi beat", "say": "A slow dusty beat and an electric piano. For tutorials", "bpm": 82, "wave": "66544488888888788887988989997532" },
-    { "key": "cinematic", "name": "Cinematic pulse", "say": "Low strings, large drums. For a trailer or a big reveal", "bpm": 100, "wave": "77767888878788777888798898887642" },
-    { "key": "bright", "name": "Bright and playful", "say": "Kalimba, guitar and claps. For friendly apps", "bpm": 116, "wave": "74759888988898989878888888985421" },
-    { "key": "serious", "name": "Serious", "say": "Piano, strings and a quiet clock. For essays and history", "bpm": 80, "wave": "76564698878778887788987888988642" }
+    { "key": "warm", "name": "Warm electronic", "say": "Soft pulses and warm chords. For most product films", "bpm": 110, "wave": "77868898888978889878988998986531" },
+    { "key": "house", "name": "Soft house", "say": "A steady kick and short chords. For launches with speed", "bpm": 121, "wave": "75847575888787888888898989976631" },
+    { "key": "curious", "name": "Plucked and curious", "say": "Plucked strings and marimba. For how something works", "bpm": 104, "wave": "87779799988899888999898989974310" },
+    { "key": "ambient", "name": "Ambient", "say": "Wide and without a beat. Under a voice that explains", "bpm": 74, "wave": "56555688787887768878888877987742" },
+    { "key": "lofi", "name": "Lo-fi beat", "say": "A slow dusty beat and an electric piano. For tutorials", "bpm": 82, "wave": "66444487888878788786888989987531" },
+    { "key": "cinematic", "name": "Cinematic pulse", "say": "Low strings, large drums. For a trailer or a big reveal", "bpm": 100, "wave": "77868988878788788888788898987632" },
+    { "key": "bright", "name": "Bright and playful", "say": "Kalimba, guitar and claps. For friendly apps", "bpm": 116, "wave": "74759888988898989878888989985421" },
+    { "key": "serious", "name": "Serious", "say": "Piano, strings and a quiet clock. For essays and history", "bpm": 80, "wave": "77574687878768787788877878987642" }
   ]
 }

@@ -3,14 +3,14 @@ use crate::sound::dsp::stereo::Stereo;
 
 // What well mixed music has in each octave, in dB against the one around 1 kHz.
 const WANT: [(f32, f32); 8] = [
-    (63.0, 7.0),
-    (125.0, 5.0),
-    (250.0, 3.5),
-    (500.0, 2.0),
+    (63.0, 5.5),
+    (125.0, 4.0),
+    (250.0, 2.8),
+    (500.0, 1.4),
     (1_000.0, 0.0),
-    (2_000.0, -2.0),
-    (4_000.0, -4.5),
-    (9_000.0, -9.0),
+    (2_000.0, -1.2),
+    (4_000.0, -2.8),
+    (9_000.0, -5.5),
 ];
 // Most that is added to an octave or taken away from it.
 const UP: f32 = 7.0;

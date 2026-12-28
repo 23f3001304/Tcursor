@@ -97,7 +97,7 @@ pub const CINEMATIC: Style = Style {
         strip(-11.5, 0.0, 0.4, 0.1, TUNE_CUT),
         strip(-15.0, 0.0, 0.4, 0.0, AIR_CUT),
     ],
-    dark: 0.8,
+    dark: 0.2,
 };
 
 pub const SERIOUS: Style = Style {
@@ -187,5 +187,5 @@ pub const SERIOUS: Style = Style {
         strip(-11.0, 0.0, 0.4, 0.15, TUNE_CUT),
         strip(-20.0, 0.0, 0.5, 0.0, AIR_CUT),
     ],
-    dark: 1.1,
+    dark: 0.4,
 };

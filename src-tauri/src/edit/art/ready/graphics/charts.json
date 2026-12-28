@@ -169,7 +169,7 @@
         ["Philippines", 2.8, 69, 114], ["France", 1.8, 83, 64], ["South Korea", 0.9, 84, 52], ["Chad", 6.3, 53, 17]]},
      "beats": {"up": "high > wide"},
      "parts": [
-     {"id": "chart", "kind": "chart", "x": "mix(60, 40, up)", "y": "mix(40, 400, up)", "w": "wide - mix(110, 90, up)", "h": "high - mix(40, 400, up) - 80", "size": "mix(38, 32, up)", "chart": {"kind": "dots", "data": "rows", "columns": ["Children for each woman", "Years of life"], "focus": ["Nigeria", "India", "China", "Japan", "Niger"], "least": 50, "most": 90}, "come": {"how": "draw", "at": 0.4, "secs": 2.4}},
+     {"id": "chart", "kind": "chart", "x": "mix(60, 40, up)", "y": "mix(40, 400, up)", "w": "wide - mix(110, 90, up)", "h": "high - mix(40, 400, up) - mix(80, 116, up)", "size": "mix(38, 32, up)", "chart": {"kind": "dots", "data": "rows", "columns": ["Children for each woman", "Years of life"], "focus": ["Nigeria", "India", "China", "Japan", "Niger"], "least": 50, "most": 90}, "come": {"how": "draw", "at": 0.4, "secs": 2.4}},
      {"id": "title", "kind": "words", "text": "Where lives are long, families are small", "x": "mix(wide - 90 - 700, 90, up)", "y": "mix(110, 78, up)", "size": 84, "side": "left", "w": "mix(700, 720, up)", "leap": 1.02, "space": -0.02, "level": "top", "come": {"how": "rise", "at": 0, "secs": 0.7}},
      {"id": "source", "kind": "words", "text": "Each dot is a country as large as its people. UN, 2021. Example rows.", "x": "wide - 90", "y": "high - mix(38, 72, up)", "size": 22, "side": "right", "weight": 440, "fill": "quiet", "come": {"how": "fade", "at": 0.4}}]}},
 

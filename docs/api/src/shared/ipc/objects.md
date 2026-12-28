@@ -13,7 +13,7 @@ A line in plain words and how much is done, from 0 to 1.
 ## ObjectsState
 
 ```ts
-interface ObjectsState { folder: string; // The ids of those whose shape is there. found: string[]; now: (Busy & { id: string }) | null; // The ids of those that were not found, and why. trouble: [string, string][]; }
+interface ObjectsState { folder: string; // The ids of those whose shape is there. found: string[]; // `left_s`: about how many seconds it still takes, once that can be said. now: (Busy & { id: string; left_s?: number | null }) | null; // The ids of those that were not found, and why. trouble: [string, string][]; }
 ```
 
 How far the objects of a project are.

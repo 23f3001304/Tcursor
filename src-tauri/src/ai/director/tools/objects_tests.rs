@@ -49,6 +49,26 @@ fn a_box_becomes_an_object_and_is_shown() {
 }
 
 #[test]
+fn one_point_on_a_page_is_the_card_and_it_says_how_to_find_less() {
+    let (mut w, _) = workspace();
+    let given = json!({"name": "Card", "at": 5, "points": [[0.85, 0.2]]});
+    let r = ask(&mut w, "find_object", given);
+    assert!(
+        !r.error && r.text.contains("a box on the screen"),
+        "{}",
+        r.text
+    );
+    assert!(
+        r.text.contains("give two points on that thing"),
+        "{}",
+        r.text
+    );
+    let given = json!({"name": "Shoe", "at": 5, "points": [[0.85, 0.2], [0.87, 0.2]]});
+    let r = ask(&mut w, "find_object", given);
+    assert!(r.text.contains("an outline on the screen"), "{}", r.text);
+}
+
+#[test]
 fn what_cannot_be_found_says_what_to_do() {
     let (mut w, _) = workspace();
     let mut why = |given: Value| {

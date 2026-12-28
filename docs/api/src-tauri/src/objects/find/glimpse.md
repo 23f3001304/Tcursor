@@ -16,7 +16,15 @@ The picture, the shape, and the object with what was read off the picture.
 pub struct How { pub plain: bool, pub corners: bool }
 ```
 
-Whether the models are missing, and whether the sides of a box shall be made exact.
+Whether the models are missing, and whether somebody has just pointed there: then a click on a card is the card, and the sides of a box are made exact.
+
+## one_click
+
+```rust
+fn one_click(o: &Object) -> Option<[f32; 2]>
+```
+
+Where somebody has clicked, when it is one click on the recorded screen. A second one says that the first did not find the right thing.
 
 ## read_off
 
@@ -24,7 +32,15 @@ Whether the models are missing, and whether the sides of a box shall be made exa
 fn read_off(o: &mut Object, how: How, s: Sight) -> Result<()>
 ```
 
-Finds the card under a point when there are no models, and the exact sides and round corners of a box.
+Finds the card or the button under one click on a page, without a model and to the point. Without the models it does so for every click. A box gets its exact sides and its round corners.
+
+## picture
+
+```rust
+fn picture(paths: &ProjectPaths, o: &Object, look: Look) -> Result<Picture>
+```
+
+The picture at the moment of the object.
 
 ## glimpse
 

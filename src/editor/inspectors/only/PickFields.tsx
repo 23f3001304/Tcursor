@@ -23,7 +23,10 @@ export function PickFields({
   const ready = !!draft && !pick.busy && !pick.why;
   return (
     <>
-      <p>Click it in the picture, or drag a box around it. Another click adds a part or takes one away.</p>
+      <p>
+        Click it in the picture, or drag a box around it. Another click adds a part or takes one away. On a
+        card it finds what lies there.
+      </p>
       {hasWebcam && models && draft?.of !== "cam" && (
         <Btn kind="soft" onClick={picking.person}>
           Me, in the webcam

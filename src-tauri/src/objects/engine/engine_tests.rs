@@ -1,10 +1,9 @@
 use super::person::middle;
 use super::planes;
-use super::thing::{back, by_field};
 use crate::edit::model::EditDoc;
 use crate::objects::eyes::{Ask, Program};
 use crate::objects::film::{Seen, ShapeFilm};
-use crate::objects::job::{find, missing, Bench};
+use crate::objects::job::{find, glimpse, missing, Bench};
 use crate::objects::watch::Watch;
 use crate::session::paths::ProjectPaths;
 use std::path::{Path, PathBuf};
@@ -27,22 +26,6 @@ fn a_webcam_of_any_shape_lies_in_the_middle() {
     assert_eq!(middle((1280, 720)), [0, 24, 1280, 720]);
     assert_eq!(middle((640, 480)), [128, 0, 1024, 768]);
     assert_eq!(middle((720, 1280)), [424, 0, 432, 768]);
-}
-
-#[test]
-fn planes_become_fields() {
-    // Three planes of two fields.
-    assert_eq!(
-        by_field(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0], 2),
-        [1.0, 3.0, 5.0, 2.0, 4.0, 6.0]
-    );
-}
-
-#[test]
-fn the_oldest_stands_in_while_there_are_too_few() {
-    assert_eq!(back(2, 4).collect::<Vec<_>>(), [0, 1, 1, 1]);
-    assert_eq!(back(9, 3).collect::<Vec<_>>(), [0, 1, 2]);
-    assert_eq!(back(0, 2).collect::<Vec<_>>(), [0, 0]);
 }
 
 const MODELS: &str = "TCURSOR_REAL_EYES";
@@ -75,6 +58,16 @@ fn find_all_in_the_given_project() {
     };
     let doc = EditDoc::load(&paths.edit()).unwrap();
     for o in missing(&paths, &doc.objects) {
+        // First as somebody clicks on it, then through its whole time.
+        let from = std::time::Instant::now();
+        let o = match glimpse(&bench, &paths, &o, true, &Watch::default()) {
+            Ok(g) => g.object,
+            Err(e) => {
+                eprintln!("NOT {}: {e}", o.name);
+                continue;
+            }
+        };
+        eprintln!("{}: a {:?} after {:?}", o.name, o.kind, from.elapsed());
         let from = std::time::Instant::now();
         if let Err(e) = find(&bench, &paths, &o, &Watch::default()) {
             eprintln!("NOT {}: {e}", o.name);
@@ -86,10 +79,15 @@ fn find_all_in_the_given_project() {
         for k in 0..5 {
             let ms = o.start_ms + (o.end_ms - o.start_ms - 1) * k / 4;
             let seen = film.nth(ms).and_then(|n| film.picture(n));
-            if let Some(Seen::Sheet(px)) = seen {
-                let (w, h) = film.head.size;
-                let name = format!("{}-{ms}-{w}x{h}.gray", o.id);
-                std::fs::write(paths.folder.join(name), px).unwrap();
+            let name = |w, h, of| paths.folder.join(format!("{}-{ms}-{w}x{h}.{of}", o.id));
+            let (w, h) = film.head.size;
+            match seen {
+                Some(Seen::Sheet(px)) => std::fs::write(name(w, h, "gray"), px).unwrap(),
+                Some(Seen::Box(at)) => {
+                    let at = format!("{at:?} round {}", o.round);
+                    std::fs::write(name(w, h, "box"), at).unwrap();
+                }
+                _ => {}
             }
         }
     }

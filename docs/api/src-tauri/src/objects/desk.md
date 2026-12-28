@@ -13,10 +13,26 @@ How far the objects are: which shapes are there, what is being looked for, and w
 ## Busy
 
 ```rust
-pub struct Busy { pub id: String, pub now: Now }
+pub struct Busy { pub id: String, pub now: Now, pub left_s: Option<u32> }
 ```
 
-The object that is being looked for, with the line and the part of it that is done.
+The object that is being looked for, with the line, the part of it that is done, and about how many seconds it still takes.
+
+## Pace
+
+```rust
+struct Pace(Option<(Instant, f32)>)
+```
+
+When the first picture was done, and how much of all of it that was. The time before that is loading and says nothing about the rest.
+
+## Pace::left
+
+```rust
+fn left(&mut self, at: Instant, part: f32) -> Option<u32>
+```
+
+About how many seconds are left. None in the first three seconds, when nobody can tell.
 
 ## Desk
 

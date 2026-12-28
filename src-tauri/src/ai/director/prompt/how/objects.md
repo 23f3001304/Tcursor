@@ -6,7 +6,7 @@ Find it with `find_object`, always before you use it:
 
 - On the screen, take the box from look_at_screen, or give the `words` on it. Cards, buttons, charts and windows have straight sides, so a box is exact; its round corners are read off the picture. It goes along when the page scrolls.
 - The person: `of` camera, nothing else. Hair and hands are kept, so leave `grow` and `soft` at 0 to 4 there.
-- A thing with a shape of its own, such as a shoe in a photo or a logo: `points` on it, two or three on its different parts, and `not` for what must stay out.
+- A thing with a shape of its own, such as a shoe in a photo or a logo: one of `points` in its middle finds all of it, two when it lies on a card or a page, and `not` for what must stay out.
 - Look at the picture in the answer. If a corner is missing or something else is lit, call it again with the `id`. If the models are not there, only boxes on the screen work: use them, and say in `finish` that the user can fetch the rest under On.
 
 `only` belongs to look, effect, text and graphic: {"object": "o1", "rest": false, "soft": 0, "grow": 0, "reach": 0}. In pixels of a picture 1080 high.

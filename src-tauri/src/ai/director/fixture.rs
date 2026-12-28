@@ -20,14 +20,19 @@ impl Eyes for FlatEyes {
         Ok(Frame::flat(320, 180, [40, 80, 160]))
     }
 
-    // A box has round corners, and around a point there is a disc.
+    // A box has round corners, and around a point there is a disc. On the right there is a card, which one point finds.
     fn object(&mut self, o: &Object, corners: bool) -> Result<Glimpse, String> {
         let mut object = o.clone();
         if corners && o.kind == ObjectKind::Box {
             object.round = 12.0;
         }
+        if corners && o.points.len() == 1 && o.points[0][0] > 0.8 {
+            let rect = Some([0.8, 0.1, 0.15, 0.3]);
+            (object.kind, object.rect, object.points) = (ObjectKind::Box, rect, Vec::new());
+        }
         let at = |i: usize| ((i % 320) as f32 / 320.0, (i / 320) as f32 / 180.0);
-        let on = |i: usize| match (o.rect, o.points.first()) {
+        let (rect, point) = (object.rect, object.points.first().copied());
+        let on = |i: usize| match (rect, point) {
             (_, Some(p)) => (at(i).0 - p[0]).hypot(at(i).1 - p[1]) < 0.1,
             (Some(r), None) => Area::of(r).has(at(i).0, at(i).1),
             _ => true,

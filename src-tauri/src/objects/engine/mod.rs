@@ -13,16 +13,19 @@ use ort::{Runtime, Tensor};
 use std::path::Path;
 use sure::Sure;
 
-// An estimate in MiB, not measured with the real models yet: the larger of the two, its numbers for one picture, and
-// the library.
+// In MiB. Measured with the real models on Vulkan: following a thing takes 1700 to 2000, the library included. The
+// rest is a margin. The model for people is much smaller and was not measured alone.
 const NEED: Need = Need {
-    least: 1500,
-    most: 1500,
+    least: 2400,
+    most: 2400,
 };
 
 // Slower on the processor, but it finds the same.
 pub fn open(folder: &Path, ask: &Ask) -> Result<Box<dyn Eyes>, String> {
     let room = !matches!(card::way(NEED), Way::Full(_));
+    // A trial can be told to keep off the card while somebody else needs it.
+    #[cfg(test)]
+    let room = room && std::env::var_os("TCURSOR_SMALL_CHIP").is_none();
     let (folder, ask) = (folder.to_path_buf(), ask.clone());
     let sure = Sure::begin(room, Box::new(move |on_card| load(&folder, &ask, on_card)))?;
     Ok(Box::new(sure))

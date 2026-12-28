@@ -146,10 +146,10 @@ describe("while an object is looked for", () => {
   it("says how far it is and can be stopped", () => {
     const stop = vi.fn();
     open({ looks, objects: [CHART] }, ["look1"], {
-      now: { id: "o1", line: "Following it", part: 0.42 },
+      now: { id: "o1", line: "Following it", part: 0.42, left_s: 200 },
       stop,
     });
-    expect(box.textContent).toContain("Following it, 42%");
+    expect(box.textContent).toContain("Following it, 42%, about 4 min left");
     act(() => button("Stop")!.click());
     expect(stop).toHaveBeenCalled();
   });

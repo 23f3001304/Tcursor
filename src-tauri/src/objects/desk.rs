@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 
 // How far the objects of the open project are.
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
@@ -25,6 +26,27 @@ pub struct Busy {
     pub id: String,
     #[serde(flatten)]
     pub now: Now,
+    // About how many seconds it still takes.
+    pub left_s: Option<u32>,
+}
+
+// When the first picture was done, and how much of all of it that was. What came before is loading and says nothing
+// about the rest.
+#[derive(Default)]
+struct Pace(Option<(Instant, f32)>);
+
+impl Pace {
+    // None before there is enough to go by.
+    fn left(&mut self, at: Instant, part: f32) -> Option<u32> {
+        const ENOUGH: Duration = Duration::from_secs(3);
+        if part <= 0.0 {
+            return None;
+        }
+        let (since, done) = *self.0.get_or_insert((at, part));
+        let took = at.duration_since(since);
+        (took >= ENOUGH && part > done)
+            .then(|| (took.as_secs_f32() * (1.0 - part) / (part - done)).round() as u32)
+    }
 }
 
 #[derive(Default)]
@@ -32,6 +54,7 @@ struct Inner {
     folder: PathBuf,
     objects: Vec<Object>,
     now: Option<(u64, Busy, Arc<AtomicBool>)>,
+    pace: Pace,
     given_up: HashMap<u64, String>,
     working: bool,
 }
@@ -143,6 +166,7 @@ impl Desk {
                     ..Busy::default()
                 };
                 all.now = Some((mark(&o), busy, stop.clone()));
+                all.pace = Pace::default();
                 tell(all.state());
                 (o, all.paths())
             };
@@ -162,6 +186,7 @@ impl Desk {
 
     fn say(&self, now: Now, tell: &Tell) {
         let mut all = self.inner();
+        let left_s = all.pace.left(Instant::now(), now.part);
         let Some((_, busy, _)) = &mut all.now else {
             return;
         };
@@ -170,7 +195,7 @@ impl Desk {
         if busy.now.line == now.line && step(&busy.now) == step(&now) {
             return;
         }
-        busy.now = now;
+        (busy.now, busy.left_s) = (now, left_s);
         let state = all.state();
         drop(all);
         tell(state);

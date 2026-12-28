@@ -99,3 +99,15 @@ fn a_stop_is_remembered() {
     let last = end(&from);
     assert_eq!(last.trouble, [("o1".to_string(), STOPPED.to_string())]);
 }
+
+#[test]
+fn the_time_that_is_left_comes_from_the_pictures_alone() {
+    let (from, s) = (Instant::now(), Duration::from_secs);
+    let mut pace = Pace::default();
+    // Twenty seconds of loading, then a tenth of the work every two seconds.
+    assert_eq!(pace.left(from, 0.0), None);
+    assert_eq!(pace.left(from + s(20), 0.1), None);
+    assert_eq!(pace.left(from + s(22), 0.2), None, "too early to say");
+    assert_eq!(pace.left(from + s(24), 0.3), Some(14));
+    assert_eq!(pace.left(from + s(38), 1.0), Some(0));
+}

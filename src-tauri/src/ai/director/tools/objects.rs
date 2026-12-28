@@ -24,7 +24,7 @@ pub const FIND_OBJECT: Tool = Tool {
         may("of", Kind::Pick(&["screen", "camera"]), "screen when left out. camera without anything else finds the person."),
         may("box", Kind::Area, "[x, y, width, height] from look_at_screen, for all that has straight sides: exact, and always possible."),
         may("words", Kind::Words(80), "Words that stand on it, when you have no box: it takes the surface they are on."),
-        may("points", Kind::Spots(MOST), "Places on it, [x, y], for things with a shape of their own: a photo of a shoe, a logo, a hand."),
+        may("points", Kind::Spots(MOST), "Places on it, [x, y], for things with a shape of their own: a shoe in a photo, a logo, a hand. One is enough and finds all of it. On a page one finds the card or button there; for something that lies on a card give two."),
         may("not", Kind::Spots(MOST), "Places that must not belong to it, when too much was found."),
         may("outline", Kind::Flag, "With box: true finds the outline of what is in the box instead of the box."),
         may("round", Kind::Num(0.0, 540.0), "Only for a box: how round its corners are, in pixels of a picture 1080 high. Read off the picture when left out."),
@@ -173,7 +173,10 @@ fn find(w: &mut Workspace, a: &Args) -> Result<Reply, String> {
     w.eyes.follow(&all);
     let mut reply = Reply::text(format!("{id} is \"{}\": {}.", o.name, way(&o)));
     if wanted.kind == Way::Thing && o.kind == Way::Box {
-        reply.text += " The models that find outlines are not on this computer, so this is the surface under your point.";
+        reply.text += match wanted.points.len() {
+            1 => " That is all of the surface under your point. For one thing that lies on it, give two points on that thing.",
+            _ => " The models that find outlines are not on this computer, so this is the surface under your point.",
+        };
     }
     shown(w, &g, &mut reply)?;
     reply.text += &format!(" Is that right? Then use it as \"only\": {{\"object\": \"{id}\"}}.");

@@ -17,6 +17,15 @@ pub struct RawDecoder {
     frames: u64,
 }
 
+fn hardware() -> &'static str {
+    // A trial can be told to keep off the card while somebody else needs it.
+    #[cfg(test)]
+    if crate::export::gpu::small_chip() {
+        return "none";
+    }
+    "auto"
+}
+
 fn decode_args(
     video: &Path,
     rate: f64,
@@ -28,7 +37,9 @@ fn decode_args(
     pix_fmt: &str,
 ) -> Vec<String> {
     let r = format!("{rate:.4}");
-    let mut args: Vec<String> = ["-v", "error", "-hwaccel", "auto"].map(String::from).into();
+    let mut args: Vec<String> = ["-v", "error", "-hwaccel", hardware()]
+        .map(String::from)
+        .into();
     if let Some(ms) = seek_ms {
         args.push("-ss".into());
         args.push(format!("{:.4}", ms as f64 / 1000.0));

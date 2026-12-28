@@ -98,13 +98,21 @@ Decides what a closed decoder stdout MEANS, given ffmpeg's exit status. `Ok(fals
 - `a_failed_exit_errors_with_the_stderr_tail` (unit test): a non-zero exit surfaces ffmpeg's own message and the frame count.
 - `a_failed_exit_without_stderr_is_still_an_error` (unit test): silence is never promoted to a clean EOF.
 
+## hardware
+
+```rust
+fn hardware() -> &'static str
+```
+
+What decodes the film: whatever ffmpeg finds. In tests `TCURSOR_SMALL_CHIP` keeps it off the graphics card.
+
 ## decode_args
 
 ```rust
 fn decode_args(video: &Path, rate: f64, input_rate: bool, seek_ms: Option<u64>, crop: Option<(u32, u32)>, cover_scale: Option<(u32, u32)>, target_dims: Option<(u32, u32)>, pix_fmt: &str) -> Vec<String>
 ```
 
-Pure builder for `RawDecoder::spawn`'s ffmpeg arg list - no process spawn, so the `-r`/`-vf`/`-pix_fmt` selection is unit-testable directly. Mirrors the exact arg order the command used to be built inline: `-v error -hwaccel auto`, optional `-ss seek_ms/1000.0`, optional input `-r rate` (`input_rate == true`), `-i video`, optional output `-r rate` (`input_rate == false` and no seek), `-sws_flags` with the scaler, then one `-vf` built from up to three parts joined by a comma: `crop=w:h:0:0` first when `crop` is set, then either `scale=w:h:flags=<scaler>` (`target_dims`) or `scale=W:H:force_original_aspect_ratio=increase,crop=W:H` (`cover_scale`), and last `fps=fps=r:start_time=0` for a seeked output rate; no `-vf` at all when there is none. Then `-f rawvideo -pix_fmt <pix_fmt>`, `-` (stdout). NOTE: `flags` is a `scale` option, NOT a `crop` option - putting it on `crop` makes newer ffmpeg reject the whole filtergraph ("Option not found"), which silently zeroes the webcam decode and drops the camera from every export; the global `-sws_flags` already covers the scale.
+Pure builder for `RawDecoder::spawn`'s ffmpeg arg list - no process spawn, so the `-r`/`-vf`/`-pix_fmt` selection is unit-testable directly. Mirrors the exact arg order the command used to be built inline: `-v error -hwaccel auto` (`hardware`), optional `-ss seek_ms/1000.0`, optional input `-r rate` (`input_rate == true`), `-i video`, optional output `-r rate` (`input_rate == false` and no seek), `-sws_flags` with the scaler, then one `-vf` built from up to three parts joined by a comma: `crop=w:h:0:0` first when `crop` is set, then either `scale=w:h:flags=<scaler>` (`target_dims`) or `scale=W:H:force_original_aspect_ratio=increase,crop=W:H` (`cover_scale`), and last `fps=fps=r:start_time=0` for a seeked output rate; no `-vf` at all when there is none. Then `-f rawvideo -pix_fmt <pix_fmt>`, `-` (stdout). NOTE: `flags` is a `scale` option, NOT a `crop` option - putting it on `crop` makes newer ffmpeg reject the whole filtergraph ("Option not found"), which silently zeroes the webcam decode and drops the camera from every export; the global `-sws_flags` already covers the scale.
 
 The scaler is `fast_bilinear` for `nv12`, which is only looked at. For `gray` and `rgb24`, which are measured, it is `area`: `fast_bilinear` puts the right side of a smaller picture up to two points off.
 

@@ -79,15 +79,18 @@ fn share(own: Tone, inside: &[Seen], outside: &[Seen], said: f32) -> f32 {
             let rest = dot(rest, rest).sqrt();
             let way = i.far / near_in + o.far / near_out;
             let price =
-                rest * 30.0 + way * 0.12 + (a - said).abs() * 0.35 + 0.02 / (all + 1e-4).sqrt();
+                rest * 30.0 + way * 0.12 + (a - said).abs() * 0.8 + 0.02 / (all + 1e-4).sqrt();
             if price < best {
                 (best, part, off, wide) = (price, a, rest, all.sqrt());
             }
         }
     }
+    // A colour that both sides have says nothing: then the mask is right.
+    let both = like(inside, own).min(like(outside, own));
+    let told = |v: f32| v + (said - v) * smooth(0.01, 0.2, both);
     let sure = (-off * off / 0.005).exp() * smooth(0.04, 0.16, wide);
     if sure > 0.99 {
-        return part;
+        return told(part);
     }
     // No pair explains it. A colour that is on neither side belongs to the one with the more different colours.
     let (is_in, is_out) = (like(inside, own) * said, like(outside, own) * (1.0 - said));
@@ -95,7 +98,7 @@ fn share(own: Tone, inside: &[Seen], outside: &[Seen], said: f32) -> f32 {
     let new_out = (1.0 - said) * (mixed(outside) + 0.06);
     let few = 0.075 / (new_in + new_out + 1e-6);
     let by_look = (is_in + few * new_in) / (is_in + is_out + few * (new_in + new_out) + 1e-6);
-    part * sure + by_look * (1.0 - sure)
+    told(part * sure + by_look * (1.0 - sure))
 }
 
 // Works out every open point of a picture. `known` says where colours of either side can be taken from, and

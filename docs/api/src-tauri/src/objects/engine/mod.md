@@ -32,4 +32,4 @@ A picture as the models take it: one plane for each colour. It fills the box `to
 const NEED: Need = Need
 ```
 
-What a model takes on the graphics card, in MiB. An estimate: it was not measured with the real models yet.
+What a model takes on the graphics card, in MiB. Measured with the real models on Vulkan: 1700 to 2000 while a thing is followed. The rest is a margin. The model for people is much smaller and was not measured alone.

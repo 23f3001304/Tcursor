@@ -8,7 +8,7 @@
 pub const FIND_OBJECT: Tool = Tool
 ```
 
-Marks a thing by a box, by words that stand on it, or by points on it, and shows it lit. With an id it is another try for an object that is there.
+Marks a thing by a box, by words that stand on it, or by points on it, and shows it lit. With an id it is another try for an object that is there. When one point has found a card, the answer says how to find one thing on it.
 
 ## LIST_OBJECTS
 

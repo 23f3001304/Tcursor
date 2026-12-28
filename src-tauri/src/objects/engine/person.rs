@@ -31,7 +31,7 @@ impl Person {
     pub fn open(of: &Rc<Runtime>, folder: &Path, ask: &Ask) -> Result<Person, String> {
         let size = (ask.size.0 as usize, ask.size.1 as usize);
         Ok(Person {
-            model: Model::open(of, &folder.join(packs::PEOPLE))?,
+            model: Model::open(of, &folder.join(packs::PEOPLE), &[])?,
             size,
             to: middle(size),
         })

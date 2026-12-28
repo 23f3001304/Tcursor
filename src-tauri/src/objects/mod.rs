@@ -15,7 +15,7 @@ use crate::session::paths::ProjectPaths;
 use std::path::{Path, PathBuf};
 
 // Shapes that an older way of finding them made are made again.
-const WAY: u32 = 1;
+const WAY: u32 = 2;
 
 // A number that changes with everything the shape of an object depends on.
 pub fn mark(o: &Object) -> u64 {

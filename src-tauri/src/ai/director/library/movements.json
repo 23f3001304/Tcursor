@@ -1,0 +1,205 @@
+[
+  {"key": "dealt-out", "name": "Dealt out", "kind": "movement", "family": "movement",
+   "for": "Several things of the same kind: they land on the page one after the other, like cards on a table.",
+   "words": "deal cards one by one slide in stagger land sequence",
+   "each": {"how": "right", "far": 900, "secs": 0.5, "step": 0.16}},
+
+  {"key": "up-out-of-the-floor", "name": "Up out of the floor", "kind": "movement", "family": "movement",
+   "for": "Growth, a skyline, a start with force: everything comes from below, the nearest first.",
+   "words": "rise from below grow up emerge bottom build",
+   "each": {"how": "up", "far": 700, "secs": 0.7, "step": 0.11}},
+
+  {"key": "from-all-sides", "name": "From all four sides", "kind": "movement", "family": "movement",
+   "for": "Things that belong together find each other: each part comes from another side.",
+   "words": "assemble converge gather come together all directions",
+   "each": {"how": ["left", "up", "right", "down"], "far": 800, "secs": 0.6, "step": 0.13}},
+
+  {"key": "the-curtain-goes", "name": "The curtain goes across", "kind": "movement", "family": "movement",
+   "for": "Calm, editorial, photos: every part is uncovered by one edge that moves, none of them flies.",
+   "words": "wipe reveal uncover curtain mask editorial elegant",
+   "each": {"how": "wipe", "secs": 0.8, "step": 0.18}},
+
+  {"key": "into-focus", "name": "Into focus", "kind": "movement", "family": "movement",
+   "for": "Memory, waking up, a quiet beginning: the parts are there from the start, but soft, and become sharp.",
+   "words": "blur focus soft appear dream gentle rack",
+   "each": {"how": "soft", "secs": 0.9, "step": 0.22}},
+
+  {"key": "flaps-turn", "name": "Flaps that turn", "kind": "movement", "family": "movement",
+   "for": "Boards, prices, departures, news: each part turns over like a flap of a station board.",
+   "words": "flip split flap board turn over card mechanical",
+   "each": {"how": "flip", "secs": 0.45, "step": 0.14}},
+
+  {"key": "out-of-the-middle", "name": "Out of the middle", "kind": "movement", "family": "movement",
+   "for": "One cause and all that comes of it: each part grows out of its own middle, the main thing first.",
+   "words": "grow scale expand centre bloom open radiate",
+   "each": {"how": "grow", "secs": 0.6, "step": 0.15}},
+
+  {"key": "all-at-once-then-closer", "name": "All at once, then slowly closer", "kind": "movement", "family": "movement",
+   "for": "When the picture is strong and time is short: it is simply there, and the camera never stops coming nearer.",
+   "words": "slow push in zoom drift dolly closer still cinematic",
+   "each": {"how": "fade", "secs": 0.25, "step": 0},
+   "art": {"view": [{"at": 0, "drift": 0.006}]}},
+
+  {"key": "first-the-word-then-the-whole", "name": "First the word, then the whole", "kind": "movement", "family": "movement",
+   "for": "A claim and its proof: the camera stands close on the headline, then steps back and shows what it is about.",
+   "words": "zoom out reveal pull back headline first context",
+   "art": {"view": [{"to": "head", "room": 0.12, "drift": 0.02}, {"at": 1.5, "secs": 1.1, "room": 0, "drift": 0.004}]}},
+
+  {"key": "too-close-then-back", "name": "Too close, then back", "kind": "movement", "family": "movement",
+   "for": "Curiosity: at first only a piece of the main thing is seen, much too large; then one understands what it is.",
+   "words": "zoom out close up reveal macro detail mystery pull back",
+   "art": {"view": [{"to": "main", "room": -0.28, "drift": 0.03}, {"at": 1.3, "secs": 1.2, "room": 0, "drift": 0.004}]}},
+
+  {"key": "word-main-whole", "name": "Three hard cuts", "kind": "movement", "family": "movement",
+   "for": "Speed, sport, a list of blows: headline, main thing, whole page, each a cut on the beat.",
+   "words": "hard cut jump cut rhythm beat fast punchy edit",
+   "art": {"view": [{"to": "head", "room": 0.08, "drift": 0.05}, {"at": 0.8, "secs": 0, "to": "main", "room": -0.08, "drift": 0.05}, {"at": 1.7, "secs": 0, "room": 0, "drift": 0.006}]}},
+
+  {"key": "across-a-table", "name": "Across a table, then upright", "kind": "movement", "family": "movement",
+   "for": "Sheets, maps, plans: one looks across the page as it lies on a table, then it stands up and can be read.",
+   "words": "tilt perspective 3d table angle lean isometric camera swing",
+   "art": {"view": [{"at": 0, "tip": 48, "turn": -18, "room": 0.04, "drift": 0.01}, {"at": 1.1, "secs": 1.3, "tip": 0, "turn": 0, "room": 0, "drift": 0.004}]}},
+
+  {"key": "a-quarter-turn", "name": "A quarter turn", "kind": "movement", "family": "movement",
+   "for": "A new side of a thing, a change of mind: the page lies on its side and turns upright with a snap.",
+   "words": "rotate turn 90 degrees spin whole page twist",
+   "art": {"view": [{"at": 0, "turn": 90, "room": 0.02}, {"at": 0.7, "secs": 0.7, "turn": 0, "room": 0, "ease": "snap", "drift": 0.004}]}},
+
+  {"key": "the-headline-gets-heavy", "name": "The headline gets heavy", "kind": "movement", "family": "movement",
+   "for": "One word that matters more and more: the page is quiet and only the weight of its headline grows.",
+   "not": "fonts other than the rounded one",
+   "words": "variable font weight thin to bold type kinetic headline",
+   "art": {"parts": {"head": {"weight": [[0.2, 100], [1.5, 800, "smooth"]], "come": {"how": "fade", "secs": 0.2}}}}},
+
+  {"key": "typed-while-one-reads", "name": "Typed while one reads", "kind": "movement", "family": "movement",
+   "for": "Messages, search, code, a confession: the headline is typed, the picture waits for its last letter.",
+   "words": "typewriter typing letters caret text chat message",
+   "art": {"parts": {"head": {"caret": 1, "come": {"how": "type", "at": 0.2}}, "main": {"come": {"how": "wipe", "at": 1.6, "secs": 0.7}}}}},
+
+  {"key": "the-answer-comes-last", "name": "The answer comes last", "kind": "movement", "family": "movement",
+   "for": "A riddle: the picture stands alone for two seconds, and only then the words say what it was.",
+   "words": "delayed reveal suspense question caption late punchline",
+   "art": {"parts": {"main": {"come": {"how": "fade", "at": 0, "secs": 0.4}}, "head": {"come": {"how": "rise", "at": 2.2, "secs": 0.7}}}}},
+
+  {"key": "leaves-to-the-left", "name": "Pushed out by the next", "kind": "movement", "family": "movement",
+   "for": "Chapters that follow each other fast: the page is pushed out to the left while the next one comes from the right.",
+   "words": "exit push slide out transition leave next page",
+   "art": {"come": {"how": "left", "far": 0, "secs": 0.1}, "go": {"how": "left", "far": 1700, "secs": 0.45}}},
+
+  {"key": "sinks-into-the-dark", "name": "Sinks into the dark", "kind": "movement", "family": "movement",
+   "for": "An end, a loss, a pause: at the end the whole page gets soft and goes, nothing flies.",
+   "words": "fade out ending dissolve soft exit quiet close",
+   "art": {"go": {"how": "soft", "secs": 1.0}}},
+
+  {"key": "one-line-draws-it-all", "name": "One line draws it all", "kind": "movement", "family": "movement", "secs": 6,
+   "for": "A story with stations: a line that is never lifted runs through the picture, and each thing is there when the line passes it.",
+   "words": "single continuous line draw path journey route follow thread",
+   "art": {"say": "One line draws it all", "style": "clay", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [["Hive", 0.12, 1], ["Smoke", 0.33, 1.1], ["Frame", 0.55, 1], ["Spin", 0.75, -1], ["Jar", 0.92, 1]]},
+     "beats": {"up": "high > wide * 0.74", "y0": "high * 0.58", "s": "mix(1, 1 + (high - 900) * 0.0012, up)", "go": [[0.3, 0], [3.4, 1.0, "even"]]},
+     "parts": [
+      {"id": "way", "kind": "line", "curve": ["u * go * wide", "y0 + 190 * s * sin(u * go * 7.2 + 0.4) * (1 - 0.3 * u * go)"], "line": "accent", "thick": 12},
+      {"id": "spot", "kind": "oval", "x": "v * wide - 26", "y": "y0 + 190 * s * sin(v * 7.2 + 0.4) * (1 - 0.3 * v) - 26", "w": 52, "h": 52, "many": {"data": "rows", "lay": "still"}, "fill": "ground", "line": "ink", "thick": 9, "alpha": "go > v", "scale": "1 + 0.5 * clamp(1 - abs(go - v) * 20)"},
+      {"id": "name", "kind": "words", "x": "v * wide", "y": "y0 + 190 * s * sin(v * 7.2 + 0.4) * (1 - 0.3 * v) + v2 * 100", "text": "{name}", "size": "mix(64, 44, up)", "many": {"data": "rows", "lay": "still"}, "weight": 740, "space": -0.03, "alpha": "clamp((go - v) * 14)"},
+      {"id": "head", "kind": "words", "x": 50, "y": 50, "text": "From the hive to the jar", "size": "mix(130, 92, up)", "side": "left", "level": "top", "come": {"how": "fade"}, "leap": 1, "space": -0.02}]}},
+
+  {"key": "from-station-to-station", "name": "From station to station", "kind": "movement", "family": "movement", "secs": 7,
+   "for": "More than one page can hold: everything hangs on one long wall, and the camera flies from one thing to the next.",
+   "words": "camera journey pan canvas prezi large sheet travel zoom stations",
+   "art": {"say": "From station to station", "style": "atlas", "size": [5400, 900], "behind": {"tone": "ground", "much": 1}, "view": [{"to": "a", "room": 0.1, "drift": 0.03}, {"at": 1.7, "secs": 1.0, "to": "b", "room": 0.06, "drift": 0.03}, {"at": 3.9, "secs": 1.0, "to": "c", "room": 0.1, "drift": 0.03}],
+     "parts": [
+      {"id": "wire", "kind": "line", "points": [[0, 836], [5400, 836]], "line": "ink", "thick": 8},
+      {"id": "a", "kind": "group", "x": 160, "y": 0, "w": 1300, "h": 740, "parts": [{"id": "ask", "kind": "words", "x": 0, "y": 40, "w": 1300, "text": "Who lit the lamps?", "size": 270, "side": "left", "level": "top", "weight": 780, "leap": 0.88, "space": -0.05}]},
+      {"id": "b", "kind": "picture", "x": 2050, "y": 120, "w": 1200, "h": 740, "asset": "@photo-street", "clip": true, "shade": 0.6},
+      {"id": "c", "kind": "group", "x": 3900, "y": 0, "w": 1300, "h": 740, "parts": [{"id": "big", "kind": "words", "x": 0, "y": 40, "text": "614", "size": 560, "side": "left", "level": "top", "weight": 800, "space": -0.07, "fill": "accent"}, {"id": "small", "kind": "words", "x": 10, "y": 660, "text": "people, every evening until 1931", "size": 72, "side": "left", "level": "top", "weight": 620, "space": -0.02}]}]}},
+
+  {"key": "out-of-one-point", "name": "Out of one point", "kind": "movement", "family": "movement", "secs": 5,
+   "for": "A beginning, a big bang, an idea: all marks sit in one dot, burst out and find their places.",
+   "words": "explode burst scatter spread from a dot origin particles radiate",
+   "art": {"say": "Out of one point", "style": "night", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74", "mx": "wide / 2", "my": "high * 0.56", "nx": "mix(40, 20, up)", "ny": "400 / nx", "y1": "mix(200, 260, up)", "go": [[0.6, 0], [2.2, 1, "out"]]},
+     "parts": [
+      {"id": "mark", "kind": "oval", "x": "mix(mx, 60 + (mod(i, nx) + 0.5) * (wide - 120) / nx, late(go, shuffled(i, n), 0.5)) - 12", "y": "mix(my, y1 + (floor(i / nx) + 0.5) * (high - y1 - 60) / ny, late(go, shuffled(i, n), 0.5)) - 12", "w": 24, "h": 24, "many": {"n": 400, "lay": "still"}, "fill": {"tones": ["rest", "accent"], "at": "rand(i, 3) > 0.88"}},
+      {"id": "head", "kind": "words", "x": 50, "y": 40, "text": "One idea, four hundred workshops", "size": "mix(100, 84, up)", "side": "left", "level": "top", "come": {"how": "fade", "at": 2}, "leap": 1, "space": -0.02}]}},
+
+  {"key": "counted-until-it-hurts", "name": "Counted until it hurts", "kind": "movement", "family": "movement", "secs": 6.5,
+   "for": "A number that has to be felt: units appear one by one, slowly at first, then faster and faster, while a figure counts.",
+   "words": "count up accelerate units accumulate tally overwhelming number",
+   "art": {"say": "Counted until it hurts", "style": "newsroom", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74", "nx": "mix(40, 30, up)", "g": "mix((wide - 680) / 40, (wide - 40) / 30, up)", "x0": "mix(660, 22, up)", "y0": "mix(45, high - g * 40 - 10, up)", "much": "1200 * clamp((t - 0.4) / 3.6) ^ 3"},
+     "parts": [
+      {"id": "unit", "kind": "box", "x": "x0 + mod(i, nx) * g", "y": "y0 + floor(i / nx) * g", "w": "g - 4", "h": "g - 4", "many": {"n": 1200, "lay": "still"}, "fill": {"tones": ["ink", "accent"], "at": "i > n - 13"}, "alpha": "i < much"},
+      {"id": "big", "kind": "words", "x": "mix(40, 36, up)", "y": "mix(high - 10, 290, up)", "text": "{much:0}", "size": "mix(206, 280, up)", "side": "left", "weight": 800, "space": -0.07, "level": "bottom"},
+      {"id": "what", "kind": "words", "x": "mix(50, 44, up)", "y": "mix(60, 330, up)", "w": "mix(520, 780, up)", "text": "letters that were never answered", "size": "mix(64, 52, up)", "side": "left", "level": "top", "weight": 640, "leap": 1, "come": {"how": "fade"}}]}},
+
+  {"key": "a-heap-is-sorted", "name": "A heap is sorted", "kind": "movement", "family": "movement", "secs": 6,
+   "for": "Chaos and order, before and after a tool: many marks lie about, then each goes to its own row.",
+   "words": "sort organise order chaos tidy group cluster rearrange",
+   "art": {"say": "A heap is sorted", "style": "day", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [["Solved", 320], ["Waiting", 140], ["Lost", 46]]},
+     "beats": {"up": "high > wide * 0.74", "y1": "mix(110, high * 0.12, up)", "rh": "(high - y1) / 3", "ny": "mix(7, 11, up)", "go": [[1.3, 0], [3.5, 1, "even"]]},
+     "parts": [
+      {"id": "mark", "kind": "box", "x": "mix(rand(i, 1) * (wide - 40), 50 + floor((i - upto(row_at(i))) / ny) * 26, late(go, i / n, 0.6))", "y": "mix(rand(i, 2) * (high - 40), y1 + row_at(i) * rh + mod(i - upto(row_at(i)), ny) * 26, late(go, i / n, 0.6))", "w": 21, "h": 21, "many": {"data": "rows", "units": 1, "lay": "still"}, "fill": {"tones": ["ink", "second", "accent"], "at": "row_at(i) / 2"}, "turn": "mix(rand(i, 4) * 180, 0, late(go, i / n, 0.6))"},
+      {"id": "name", "kind": "words", "x": "50", "y": "y1 + i * rh - 34", "text": "{name}  {v:0}", "size": "mix(48, 42, up)", "side": "left", "many": {"data": "rows", "lay": "still"}, "weight": 700, "alpha": "clamp((go - 0.8) * 5)"}]}},
+
+  {"key": "ten-times-further", "name": "Ten times further away", "kind": "movement", "family": "movement", "secs": 7,
+   "for": "How small something is: each step back makes the world ten times larger, and the thing from before is a dot in it.",
+   "words": "powers of ten zoom out scale steps exponential camera back universe",
+   "art": {"say": "Ten times further away", "style": "keynote", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [{"name": "A house", "value": 1, "note": "10 m"}, {"name": "A street", "value": 1, "note": "100 m"}, {"name": "A village", "value": 1, "note": "1 km"}, {"name": "A valley", "value": 1, "note": "10 km"}]},
+     "beats": {"up": "high > wide * 0.74", "mx": "wide / 2", "my": "high * 0.47", "z": [[0.9, 0], [1.6, 1, "smooth"], [2.5, 1], [3.2, 2, "smooth"], [4.1, 2], [4.8, 3, "smooth"]]},
+     "parts": [
+      {"id": "ring", "kind": "oval", "x": "mx - 380 * 10 ^ (4 - i - z)", "y": "my - 380 * 10 ^ (4 - i - z)", "w": "760 * 10 ^ (4 - i - z)", "h": "760 * 10 ^ (4 - i - z)", "many": {"n": 5, "lay": "still"}, "line": "ink/0.6", "thick": 3, "fill": {"tones": ["accent", "card"], "at": "i < 3.5"}, "alpha": "clamp((3 - abs(4 - i - z)) * 3)"},
+      {"id": "name", "kind": "words", "x": "mx", "y": "my + mix(300, 330, up)", "text": "{name}", "size": "mix(72, 64, up)", "even": true, "many": {"data": "rows", "lay": "still"}, "weight": 740, "space": -0.03, "fill": {"tones": ["ground", "ink"], "at": "i > 0.5"}, "alpha": "clamp(1 - abs(i - z) * 3)"},
+      {"id": "much", "kind": "words", "x": "wide - 50", "y": "high - 40", "text": "{note}", "size": "mix(110, 84, up)", "side": "right", "level": "bottom", "many": {"data": "rows", "lay": "still"}, "weight": 760, "space": -0.05, "fill": "accent", "alpha": "clamp(1 - abs(i - z) * 3)"}]}},
+
+  {"key": "bars-become-the-answer", "name": "One thing becomes the next", "kind": "movement", "family": "movement", "secs": 6,
+   "for": "Two charts of the same numbers: the marks of the first one move, stretch and become the second one, nothing is exchanged.",
+   "words": "morph transform transition chart to chart bars to circle change shape",
+   "art": {"say": "One thing becomes the next", "style": "atlas", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [["World", 97], ["Oceans", 71], ["Ice", 42], ["Rivers", 16]]},
+     "beats": {"up": "high > wide * 0.74", "mx": "wide / 2", "my": "high / 2", "k": "(high - 200) / highest", "go": [[2, 0], [3.4, 1, "smooth"]]},
+     "parts": [
+      {"id": "mark", "kind": "box", "x": "mix(60 + i * (wide - 120) / n, mx - (min(wide, high) * 0.47 * sqrt(v / highest)), go)", "y": "mix(high - 60 - v * k, my - (min(wide, high) * 0.47 * sqrt(v / highest)), go)", "w": "mix((wide - 120) / n - 14, 2 * (min(wide, high) * 0.47 * sqrt(v / highest)), go)", "h": "mix(v * k, 2 * (min(wide, high) * 0.47 * sqrt(v / highest)), go)", "many": {"data": "rows", "lay": "still"}, "round": "mix(0, (min(wide, high) * 0.47 * sqrt(v / highest)), go)", "fill": {"tones": ["accent", "second", "third", "rest"], "at": "i / (n - 1)"}},
+      {"id": "name", "kind": "words", "x": "mix(60 + (i + 0.5) * (wide - 120) / n - 7, mx, go)", "y": "mix(high - 60 - v * k - 40, my - (min(wide, high) * 0.47 * sqrt(v / highest)) + mix(50, 44, up), go)", "text": "{name}", "size": "mix(44, 34, up)", "many": {"data": "rows", "lay": "still"}, "weight": 700, "fill": {"tones": ["ink", "ground"], "at": "go"}, "come": {"how": "fade", "at": 0.3, "secs": 0.4, "each": 0.1}}]}},
+
+  {"key": "a-torch-in-the-dark", "name": "A torch in the dark", "kind": "movement", "family": "movement", "secs": 6,
+   "for": "Something that nobody looks at: the page is dark, a round light wanders over it and stops where it matters.",
+   "words": "spotlight flashlight reveal search light mask discover hidden",
+   "art": {"say": "A torch in the dark", "style": "keynote", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74", "r1": [[0, 150], [2.6, 150], [3.2, 330, "out"]], "cx": [[0, 0.1], [1.2, 0.45, "smooth"], [2.4, 0.72, "smooth"]], "cy": [[0, 0.2], [1.2, 0.35, "smooth"], [2.4, 0.62, "smooth"]], "lx": "cx * wide - r1", "ly": "cy * high - r1"},
+     "parts": [
+      {"id": "dark", "kind": "picture", "x": 0, "y": 0, "w": "wide", "h": "high", "asset": "@photo-room", "clip": true, "tint": {"tones": ["#04060a", "#1c2733"], "much": 1}},
+      {"id": "lamp", "kind": "group", "x": "lx", "y": "ly", "w": "2 * r1", "h": "2 * r1", "clip": true, "round": "r1", "parts": [{"id": "photo", "kind": "picture", "x": "-lx", "y": "-ly", "w": "wide", "h": "high", "asset": "@photo-room", "clip": true}]},
+      {"id": "head", "kind": "words", "x": 50, "y": 30, "text": "Somebody was here", "size": "mix(150, 112, up)", "side": "left", "level": "top", "fill": "#ffffff", "come": {"how": "rise", "at": 2.9, "secs": 0.7}, "leap": 1, "space": -0.02}]}},
+
+  {"key": "falls-and-piles-up", "name": "Falls and piles up", "kind": "movement", "family": "movement", "secs": 5,
+   "for": "Too much of something: things fall, bounce once and lie on each other until the page is full.",
+   "words": "fall drop gravity pile stack physics heap accumulate rain",
+   "art": {"say": "Falls and piles up", "style": "riso", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74", "nx": "mix(16, 9, up)", "g": "wide / nx"},
+     "parts": [
+      {"id": "thing", "kind": "box", "x": "(mod(i, nx) + 0.5) * wide / nx - g / 2 + (rand(i, 1) - 0.5) * 14", "y": "high - (floor(i / nx) + 1) * g * 0.94 - 1300 * max(0, 1 - ((t - 0.2 - i * 0.022) / 0.5) ^ 2) * (t < 0.7 + i * 0.022) - 60 * max(0, 1 - (((t - 0.85 - i * 0.022) / 0.15) ^ 2))", "w": "g * 0.94", "h": "g * 0.94", "many": {"n": 96, "lay": "still"}, "round": "g * 0.2", "fill": {"tones": ["accent", "second", "third", "ink"], "at": "floor(rand(i, 7) * 4) / 3"}, "turn": "(rand(i, 3) - 0.5) * 22", "alpha": "t > 0.2 + i * 0.022"},
+      {"id": "head", "kind": "words", "x": 50, "y": "mix(20, 40, up)", "text": "Unread", "size": "mix(280, 230, up)", "side": "left", "level": "top", "weight": 800, "come": {"how": "fade"}, "leap": 1, "space": -0.02}]}},
+
+  {"key": "a-ball-sets-it-off", "name": "A ball sets it off", "kind": "movement", "family": "movement", "secs": 5.5,
+   "for": "Cause and effect: a ball jumps from one thing to the next, and each thing answers when it is touched.",
+   "words": "bounce follow the ball jump trigger domino chain reaction cause",
+   "art": {"say": "A ball sets it off", "style": "paper", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [["Rain"], ["Grass"], ["Milk"], ["Butter"], ["Bread"]]},
+     "beats": {"up": "high > wide * 0.74", "x0": 30, "cw": "(wide - 60) / rows", "y1": "high * mix(0.62, 0.56, up)", "b": "mix(0, 4, clamp((t - 0.6) / 3))"},
+     "parts": [
+      {"id": "step", "kind": "box", "x": "x0 + i * cw + 8", "y": "y1 + 40 * exp(-8 * max(0, b - i)) * (b > i - 0.02)", "w": "cw - 16", "h": "high", "many": {"data": "rows", "lay": "still"}, "fill": {"tones": ["card", "second"], "at": "clamp((b - i) * 6 + 1)"}},
+      {"id": "name", "kind": "words", "x": "x0 + (i + 0.5) * cw", "y": "y1 + 40 * exp(-8 * max(0, b - i)) * (b > i - 0.02) + mix(110, 90, up)", "text": "{name}", "size": "mix(56, 34, up)", "many": {"data": "rows", "lay": "still"}, "weight": 720, "fill": {"tones": ["ink", "ground"], "at": "clamp((b - i) * 6 + 1)"}},
+      {"id": "ball", "kind": "oval", "x": "x0 + (b + 0.5) * cw - 45", "y": "y1 - 90 - mix(300, 260, up) * abs(sin(b * pi)) - 900 * clamp(0.5 - t) ^ 2 * 4", "w": 90, "h": 90, "fill": "accent"},
+      {"id": "head", "kind": "words", "x": 50, "y": 46, "text": "One leads to the next", "size": "mix(110, 84, up)", "side": "left", "level": "top", "come": {"how": "fade"}, "leap": 1, "space": -0.02}]}},
+
+  {"key": "a-wave-goes-through", "name": "A wave goes through", "kind": "movement", "family": "movement", "secs": 5.5,
+   "for": "Sound, a rumour, wind, news: every mark of a field is moved a little when the wave reaches it, and rests again.",
+   "words": "wave ripple field pattern oscillate sound propagate pulse",
+   "art": {"say": "A wave goes through", "style": "pine", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74", "nx": "mix(40, 20, up)", "ny": "600 / nx", "y1": "mix(220, 270, up)"},
+     "parts": [
+      {"id": "mark", "kind": "box", "x": "(mod(i, nx) + 0.5) * wide / nx - 7", "y": "y1 + (floor(i / nx) + 0.5) * (high - y1) / ny - (34 + 36 * exp(-((sqrt(((mod(i, nx) + 0.5) / nx - 0.2) ^ 2 + ((floor(i / nx) + 0.5) / ny - 0.6) ^ 2) - (t - 0.7) * 0.42) / 0.09) ^ 2)) / 2", "w": "14", "h": "(34 + 36 * exp(-((sqrt(((mod(i, nx) + 0.5) / nx - 0.2) ^ 2 + ((floor(i / nx) + 0.5) / ny - 0.6) ^ 2) - (t - 0.7) * 0.42) / 0.09) ^ 2))", "many": {"n": 600, "lay": "still"}, "round": 7, "fill": {"tones": ["rest", "accent"], "at": "exp(-((sqrt(((mod(i, nx) + 0.5) / nx - 0.2) ^ 2 + ((floor(i / nx) + 0.5) / ny - 0.6) ^ 2) - (t - 0.7) * 0.42) / 0.09) ^ 2)"}},
+      {"id": "head", "kind": "words", "x": 50, "y": 44, "text": "Then somebody laughed", "size": "mix(112, 92, up)", "side": "left", "level": "top", "come": {"how": "fade"}, "leap": 1, "space": -0.02}]}}
+]

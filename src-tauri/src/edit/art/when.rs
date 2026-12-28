@@ -152,6 +152,11 @@ impl Art {
     pub fn whens(&mut self, each: Each) {
         moves(&mut self.come, &mut self.go, each);
         self.view.iter_mut().for_each(|s| each(&mut s.at, None));
+        for n in self.beats.values_mut() {
+            if let Num::Keys(keys) = n {
+                keys.iter_mut().for_each(|k| each(&mut k.at, None));
+            }
+        }
         self.parts.iter_mut().for_each(|p| within(p, each));
     }
 }

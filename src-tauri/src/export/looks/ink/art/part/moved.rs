@@ -1,4 +1,5 @@
-use super::super::live::{coming, leaving, Live};
+use super::super::live::come::{coming, leaving};
+use super::super::live::Live;
 use super::super::places::Frame;
 use crate::edit::art::part::moves::{How, Move};
 use crate::export::looks::core::space::turn;
@@ -69,6 +70,13 @@ impl Moved {
         [self.come.0, self.go.0].contains(&How::Soft)
     }
 
+    // Whether it slides behind an edge, which must lie where the words really are.
+    pub fn slides(&self) -> bool {
+        [self.come, self.go]
+            .iter()
+            .any(|(how, p, _)| matches!(how, How::Rise | How::Wipe) && *p < 1.0)
+    }
+
     // The same for what grows by itself: all of it is there soon, however long the growing takes.
     pub fn opened(&self) -> f32 {
         let of = |(how, _, _): (How, f32, f32), k: f32| match how {
@@ -126,6 +134,7 @@ impl Moved {
                     };
                     pen.also(on, 0.0);
                 }
+                How::Rise if p <= 0.0 => pen.alpha = 0.0,
                 How::Rise => {
                     let [x, y, w, h] = at;
                     pen.also([x - w, y - 6.0, x + 2.0 * w, y + h + 6.0], 0.0);

@@ -14,6 +14,10 @@ Signs. See `icons/mod.md`.
 
 Photographs that come with TCursor. See `photos/mod.md`.
 
+## land
+
+Where there is land on the Earth. See `land/mod.md`.
+
 ## styles
 
 Sets of colours. See `styles/mod.md`.

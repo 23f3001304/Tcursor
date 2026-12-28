@@ -28,6 +28,7 @@ const REST: f32 = 0.3;
 // A drawing in a drawing plays from the moment at which its part comes. One with a camera or a ground of its own
 // fills its box and ends there, and so does one that is cut.
 fn inner(pen: &mut Pen, art: &Art, l: &Live, at: Frame, (cut, round): (bool, f32), t: f32) {
+    let art = &*art.on([at[2], at[3]]);
     let flies = !art.view.is_empty();
     let on = placed(art.size, at, cut);
     let k = on[2] / art.size[0].max(1.0);

@@ -1,6 +1,6 @@
 {
   "say": "", "like": "", "style": "", "svg": "", "size": [1, 1], "fit": "", "hold": "", "font": "",
-  "tones": {}, "data": {}, "parts": [],
+  "tones": {}, "data": {}, "beats": {"*": 0}, "parts": [],
   "behind": {"dark": 0, "soft": 0, "back": 0, "tone": "", "much": 1, "light": 0},
   "view": [{
     "at": 0, "secs": 0, "to": "", "on": [0, 0, 1, 1], "room": 0, "turn": 0, "tip": 0, "flip": 0, "ease": "", "way": "", "drift": 0

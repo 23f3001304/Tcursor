@@ -1,10 +1,12 @@
 use super::*;
+use crate::edit::art::{patched, Art};
 use crate::edit::look::Look;
 use crate::export::gpu::frame::Pixels;
 use crate::export::gpu::stage::{panel, shot, solid, Stage};
 use crate::export::looks::catalog::{catalog, Entry, Place};
 use crate::export::looks::plan::given::Given;
 use crate::export::looks::plan::plan;
+use serde_json::json;
 
 const OUT: (u32, u32) = (320, 180);
 const FROM: u32 = 1000;
@@ -235,3 +237,23 @@ fn the_window_is_drawn_twice_its_size_unless_that_is_too_much() {
 
 #[path = "ready_tests.rs"]
 mod ready;
+
+#[test]
+fn nothing_shows_through_a_full_page_that_moves() {
+    let Some(mut e) = GpuEngine::new(OUT.0, OUT.1) else {
+        return;
+    };
+    let art = json!({"behind": {"tone": "#381016", "much": 1}, "view": [{"at": 0, "drift": 0.01}],
+        "parts": [{"kind": "box", "x": "400 * t", "y": 300, "w": 300, "h": 300, "fill": "accent"}]});
+    let mut look = Given::look("graphic", FROM, FROM + 4000);
+    look.art = Some(Box::new(patched(&Art::default(), &art).unwrap()));
+    let dark = Stage::new(
+        OUT.0,
+        OUT.1,
+        [0, 0, 0, 255],
+        (vec![0; 256 * 144 * 4], 256, 144),
+    );
+    let over = |e: &mut GpuEngine, s: &Stage| drawn(e, s, std::slice::from_ref(&look), FROM + 1500);
+    let [bright, dark] = [&stage(), &dark].map(|s| over(&mut e, s));
+    assert_eq!(apart(&bright, &dark), 0.0);
+}

@@ -10,18 +10,25 @@ use super::shape::signs::{alone, binds, closes, hidden, joins, leads};
 use std::ops::Range;
 
 // How words are set. `track` is the space added after every letter and `leap` the way from one line to
-// the next, both in ems.
+// the next, both in ems. With `even` all figures take as much room as the widest one.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Style {
     pub font: Font,
     pub weight: u16,
     pub track: f32,
     pub leap: f32,
+    pub even: bool,
 }
 
 impl Style {
     pub fn face(&self) -> &'static Face {
         face(self.font, self.weight)
+    }
+
+    // The room of the widest figure when `c` is one and all are to be as wide.
+    fn figure(&self, c: char) -> Option<f32> {
+        let wide = |c: char| self.face().glyph(c).map_or(0.0, |g| g.wide);
+        (self.even && c.is_ascii_digit()).then(|| ('0'..='9').map(wide).fold(0.0, f32::max))
     }
 }
 
@@ -140,10 +147,14 @@ impl Text {
             add.open = false;
         }
         let track = self.style.track;
+        let figure = self.style.figure(c);
         let x = self.open(add).wide + add.was.map_or(0.0, |w| kern(&w, &glyph));
         let x = if add.strung { x - track } else { x };
-        self.stand(glyph, x, glyph.wide + track);
-        (add.was, add.strung) = (Some(glyph), false);
+        let room = figure.unwrap_or(glyph.wide);
+        self.stand(glyph, x, room + track);
+        let own = self.signs.len() - 1;
+        self.signs[own].x = (room - glyph.wide) / 2.0;
+        (add.was, add.strung) = (Some(glyph).filter(|_| figure.is_none()), false);
     }
 
     // The word that grows, or a new one.

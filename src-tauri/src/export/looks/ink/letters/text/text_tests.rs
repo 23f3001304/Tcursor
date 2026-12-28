@@ -6,6 +6,7 @@ const STYLE: Style = Style {
     weight: 780,
     track: 0.0,
     leap: 1.1,
+    even: false,
 };
 
 fn text(words: &str) -> Text {

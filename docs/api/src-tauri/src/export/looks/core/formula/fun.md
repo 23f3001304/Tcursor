@@ -28,13 +28,29 @@ The functions that read a picture at a place: `red`, `green`, `blue`, `lum`, `wo
 
 Four more ask how the letters lie around a place: `ink_edge(x, y, far)` is the distance to their edge, negative inside and at most `far`; `ink_soft(x, y, wide)` how much of them lies around it; `ink_most(x, y, ax, ay)` and `ink_mean(x, y, ax, ay)` the most and the average on the way to a second point. `letter_at(i, u, v)` and `word_hole(x, y)` look at the word of the effect (`made/letters.md`). Only `Formula::seeing` accepts them.
 
+## DRAWING
+
+```rust
+pub const DRAWING: [(&str, Fun, usize, usize); 10] = ..;
+```
+
+The functions that only a formula of a drawing knows. Rows and columns count from 0, and the column may be left out for the first one. `val(row, column)` is a value, also between two of them; `flow` the same on a soft curve that never swings past a value. `upto(row)` adds up all rows before one, `row_at(amount)` is the row an amount falls into when all values lie end to end. `rank(row)` is its place when the largest is first, `ahead(row)` the sum of those before it in that order. `top` and `low` are the largest and smallest of a column. `late(way, place, spread)` lets many marks set off one after the other. `land(east, north)` is 1 on land.
+
+## TABLE
+
+```rust
+pub const TABLE: [(&str, Fun); 6] = ..;
+```
+
+Words without brackets: `rows`, `cols`, `highest`, `lowest`, and `wide` and `high`, the size of the sheet.
+
 ## Fun::looks
 
 ```rust
 pub fn looks(self) -> bool
 ```
 
-Whether the function reads a picture. Such a call is never worked out ahead of time.
+Whether the function reads a picture or a table. Such a call is never worked out ahead of time.
 
 ### Functions for styles
 

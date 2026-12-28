@@ -42,6 +42,14 @@ const PER_MARK: f32 = 0.4;
 
 Seconds to take in a mark of a chart or a counting number.
 
+## FINE
+
+```rust
+const FINE: f32 = 0.026;
+```
+
+Letters lower than this share of the sheet's shorter side are the line with the source, which nobody reads while a film runs.
+
 ## SLIDE
 
 ```rust
@@ -68,7 +76,7 @@ The words of a text without what stands in braces.
 fn load(art: &Art) -> (usize, usize)
 ```
 
-How many words and marks there are: words of texts and of up to 12 rows of each table, and up to 8 marks for each chart. The same text in two parts is read once: something that is typed and then sent. Small writing is looked at and not read word by word. A chart over time counts as 2.
+How many words and marks there are, over all sheets: words of texts, but for the small print, and of up to 12 rows of each table, and up to 8 marks for each chart. The same text in two parts is read once: something that is typed and then sent. Small writing is looked at and not read word by word. A chart over time counts as 2. In a chart with a `focus` only the names of those rows are read.
 
 ## load_of
 

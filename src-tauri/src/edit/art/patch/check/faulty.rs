@@ -1,3 +1,4 @@
+use crate::edit::art::num::Num;
 use crate::edit::art::part::Part;
 use crate::edit::art::row::Row;
 use serde_json::{json, Value};
@@ -59,7 +60,13 @@ pub fn faulty(all: &Value, e: serde_json::Error) -> String {
             Some(format!("\"data.{name}[{i}]\": {ROW}"))
         })
     }
+    fn beat(beats: &Value) -> Option<String> {
+        let bad = |v: &Value| serde_json::from_value::<Num>(v.clone()).is_err();
+        let name = beats.as_object()?.iter().find(|(_, v)| bad(v))?.0;
+        Some(format!("\"beats.{name}\": {}", plain("untagged enum")))
+    }
     first(&all["parts"])
+        .or_else(|| beat(&all["beats"]))
         .or_else(|| row(&all["data"]))
         .unwrap_or(e.to_string())
 }

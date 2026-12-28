@@ -55,7 +55,7 @@ pub struct Part {
     pub draw: Option<Num>,
     pub part: Option<Num>,
     pub points: Vec<Spot>,
-    pub curve: Option<[String; 2]>,
+    pub curve: Vec<String>,
     pub d: String,
     pub into: String,
     pub morph: Option<Num>,
@@ -77,6 +77,7 @@ pub struct Part {
     pub art: Option<Box<Art>>,
     pub shown: Shown,
     pub solid: Solid,
+    pub data: String,
     pub many: Option<Many>,
     pub come: Option<Move>,
     pub go: Option<Move>,
@@ -106,7 +107,7 @@ Paint:
 Shape:
 
 - `points`: the corners of a `line`, at most 400, counted from `x`, `y`. Each of their numbers can move.
-- `curve`: instead of them, two formulas for how far across and how far down, in which `u` goes from 0 at the start of the line to 1 at its end (`export/looks/ink/art/draw/way.md`).
+- `curve`: instead of them, two formulas for how far across and how far down, in which `u` goes from 0 at the start of the line to 1 at its end (`export/looks/ink/art/draw/way.md`). A third one makes it a band: how far down its other edge lies. With a fourth one the last two are the way of that edge across and down.
 - `d`: the outline of a `path`, as in SVG.
 - `into`, `morph`: a second outline and how far `d` has turned into it, 0 to 1.
 - `tips`: what stands at the begin and at the end of a line.
@@ -126,10 +127,19 @@ Words, signs, pictures and charts:
 
 Copies, coming and going, groups:
 
+- `data`: the table that its formulas and those of its parts read. Without it that is the table of `many`, or the first one.
 - `many`: the part again and again.
 - `come`, `go`: how it comes and leaves.
 - `clip`: nothing of a group's parts is seen outside of its box.
 - `parts`: the parts of a group.
+
+## Part::band
+
+```rust
+pub fn band(&self) -> bool
+```
+
+Whether it is a line with two edges and what lies between them.
 
 ## Part::numbers
 

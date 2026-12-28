@@ -1,5 +1,6 @@
 import { actOf, hasDepth, STUFFS, usualDepth } from "../../../../../shared/art/read/solids";
-import type { Part, PartChange, Stuff } from "../../../../../shared/art/types";
+import type { Stuff } from "../../../../../shared/art/depth";
+import type { Part, PartChange } from "../../../../../shared/art/types";
 import type { Asset } from "../../../../../shared/ipc/graphics";
 import { Pick } from "../../../free/parts/Choice";
 import { ByHand } from "../ByHand";

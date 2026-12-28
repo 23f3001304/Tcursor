@@ -129,6 +129,14 @@ pub fn under(&mut self, points: &[P2], ground: f32, p: impl Into<Paint>)
 
 What lies between a line and the ground, as in a chart.
 
+## strip
+
+```rust
+pub fn strip(&mut self, one: &[P2], two: &[P2], p: impl Into<Paint>)
+```
+
+What lies between two edges, whose points lie across from each other. Pieces that follow each other share the way across and leave no gap; only the first and the last one end softly.
+
 ## corner
 
 ```rust

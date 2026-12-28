@@ -1,5 +1,6 @@
+use super::super::super::draw::picked;
 use super::super::super::live::Live;
-use crate::edit::art::part::kinds::{Fill, Kind};
+use crate::edit::art::part::kinds::{Fill, Kind, Shades};
 use crate::edit::art::part::stage::Stuff;
 use crate::edit::art::part::Part;
 use crate::export::looks::solid::Skin;
@@ -25,6 +26,15 @@ pub fn stuff(s: Stuff, mut k: Skin) -> Skin {
 }
 
 pub fn tone(l: &Live, fill: Option<&Fill>, usual: &str) -> ([f32; 3], f32) {
+    if let Some(Fill::Many(Shades {
+        tones,
+        at: Some(at),
+        ..
+    })) = fill
+    {
+        let all: Vec<_> = tones.iter().filter_map(|c| l.tone(c)).collect();
+        return picked(&all, l.num(at));
+    }
     let first = match fill {
         Some(Fill::One(c)) => c.as_str(),
         Some(Fill::Many(s)) => s.tones.first().map_or(usual, String::as_str),

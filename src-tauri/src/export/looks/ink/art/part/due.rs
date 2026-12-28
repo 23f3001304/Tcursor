@@ -1,7 +1,7 @@
 use super::super::live::Live;
 use super::super::places::{frame, Frame};
 use super::moved::Moved;
-use crate::edit::art::part::kinds::{Kind, Lay, Many};
+use crate::edit::art::part::kinds::{Kind, Lay, Many, MAX_COPIES};
 use crate::edit::art::part::moves::{How, Move};
 use crate::edit::art::part::Part;
 use crate::edit::art::ready::icons::filled;
@@ -57,6 +57,15 @@ pub fn laid(m: &Many, i: usize, n: usize, [_, _, w, h]: Frame) -> [f32; 2] {
     }
 }
 
+// The row of every copy, one after the other. Without rows there are as many without one.
+pub fn rowed<'a>(m: &'a Many, rows: &'a [Row]) -> impl Iterator<Item = Option<&'a Row>> + 'a {
+    let bare = if rows.is_empty() { m.n as usize } else { 0 };
+    let own = rows
+        .iter()
+        .flat_map(|r| std::iter::repeat_n(Some(r), m.each(r)));
+    own.chain(std::iter::repeat_n(None, bare))
+}
+
 // Every copy of a part: what it knows, what it takes over, and how far from the first one it stands.
 pub fn copies<'a>(
     p: &'a Part,
@@ -64,6 +73,7 @@ pub fn copies<'a>(
     over: Over<'a>,
     mut each: impl FnMut(&Live<'a>, Over<'a>, [f32; 2]),
 ) {
+    let l = &l.reads(p);
     let Some(m) = &p.many else {
         return each(l, over, [0.0; 2]);
     };
@@ -71,13 +81,13 @@ pub fn copies<'a>(
         true => &[],
         false => l.art.table(&m.data),
     };
-    let n = if rows.is_empty() {
-        m.n as usize
-    } else {
-        rows.len()
-    };
-    for i in 0..n {
-        let own = l.copy(i, rows, n);
+    let n = m.count(rows).min(MAX_COPIES as usize);
+    let mut all = l.over(p, rows);
+    if !m.tone.is_empty() {
+        all.bare = &m.tone;
+    }
+    for (i, row) in rowed(m, rows).take(n).enumerate() {
+        let own = all.copy(i, row, n);
         let (come, go) = (p.come.as_ref().or(over.come), p.go.as_ref().or(over.go));
         let late = Over {
             late: over.late + step(come) * i as f32,
@@ -123,12 +133,19 @@ pub fn due<'a>(p: &'a Part, l: &Live<'a>, over: Over<'a>) -> Due<'a> {
     let moved = Moved::of(come, go, l, over.late, over.soon);
     let said = p.come.as_ref().or(over.come);
     let since = said.map_or(over.since, |m| m.at.secs + over.late);
+    let grown = |moved: &Moved, t: f32| match come.is_some_and(|m| m.how == How::Draw) {
+        true => moved.even,
+        false => ((t - since) / GROWS).clamp(0.0, 1.0),
+    };
+    let mid = Live {
+        t: l.t - l.aside,
+        ..*l
+    };
+    let there = Moved::of(come, go, &mid, over.late, over.soon);
     let live = Live {
         p: moved.p,
-        grown: match come.is_some_and(|m| m.how == How::Draw) {
-            true => moved.even,
-            false => ((l.t - since) / GROWS).clamp(0.0, 1.0),
-        },
+        grown: grown(&moved, l.t),
+        midst: [there.p, grown(&there, mid.t)],
         ..*l
     };
     let inner = Over {

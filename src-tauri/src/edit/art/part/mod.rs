@@ -85,9 +85,10 @@ pub struct Part {
 
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub points: Vec<Spot>,
-    // The way of a line as two formulas, across and down, in which `u` goes from 0 to 1.
-    #[serde(skip_serializing_if = "none")]
-    pub curve: Option<[String; 2]>,
+    // The way of a line as two formulas, across and down, in which `u` goes from 0 to 1. A band has another edge: a third
+    // one is how far down that lies, and with a fourth one the last two are its way across and down.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub curve: Vec<String>,
     #[serde(skip_serializing_if = "usual")]
     pub d: String,
     // Another outline, and how far it has turned into that one.
@@ -137,6 +138,9 @@ pub struct Part {
     #[serde(flatten)]
     pub solid: Solid,
 
+    // The table that its formulas and those of its parts read. Without it that is the one of `many`, or the first one.
+    #[serde(skip_serializing_if = "usual")]
+    pub data: String,
     #[serde(skip_serializing_if = "none")]
     pub many: Option<Many>,
     #[serde(skip_serializing_if = "none")]
@@ -151,6 +155,11 @@ pub struct Part {
 }
 
 impl Part {
+    // A line with two edges and what lies between them.
+    pub fn band(&self) -> bool {
+        self.kind == Kind::Line && self.curve.len() > 2
+    }
+
     // Its numbers with their names and the bounds they are kept in.
     pub fn numbers(&mut self) -> Vec<(&'static str, &mut Num, f32, f32)> {
         const FAR: f32 = super::num::FAR;
@@ -175,12 +184,17 @@ impl Part {
             ("weight", &mut self.weight, 1.0, 1000.0),
             ("play", &mut self.play, 0.0, 100_000.0),
         ];
+        let picked = match &mut self.fill {
+            Some(Fill::Many(s)) => s.at.as_mut(),
+            _ => None,
+        };
         let own = self.shown.numbers().into_iter().chain(self.solid.numbers());
         let there = all.into_iter().chain(own).chain(self.letters.numbers());
         let points = self.points.iter_mut().flat_map(|q| &mut q.0);
         there
             .filter_map(|(key, n, lo, hi)| n.as_mut().map(|n| (key, n, lo, hi)))
             .chain(points.map(|n| ("points", n, -FAR, FAR)))
+            .chain(picked.map(|n| ("fill.at", n, 0.0, 1.0)))
             .collect()
     }
 }

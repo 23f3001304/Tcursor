@@ -77,7 +77,7 @@ fn glyph(n: f32, u: f32, v: f32) -> f32
 ## more
 
 ```rust
-pub fn more(f: Fun, v: [f32; MOST], many: usize) -> f32
+pub fn more(f: Fun, v: [f32; MOST], many: usize) -> Option<f32>
 ```
 
 The functions `work` in `eval.rs` hands on. The picture functions give 0.5 here, because the CPU cannot see the picture.

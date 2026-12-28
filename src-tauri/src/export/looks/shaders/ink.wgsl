@@ -30,7 +30,7 @@ struct I {
   @location(10) @interpolate(flat) own: vec4f,
   @location(11) @interpolate(flat) own2: vec4f,
 };
-const BOX = 0; const LETTER = 1; const ARC = 2; const LINE = 3; const UNDER = 4; const CORNER = 5; const PICTURE = 6; const FILM = 7; const PRINT = 8; const PAPER = 9;
+const BOX = 0; const LETTER = 1; const ARC = 2; const LINE = 3; const UNDER = 4; const CORNER = 5; const PICTURE = 6; const FILM = 7; const PRINT = 8; const PAPER = 9; const STRIP = 10;
 
 @vertex fn vs_ink(@builtin(vertex_index) v: u32, i: Q) -> I {
   let k = min(u.size.x, u.size.y) / 1080.0; let kind = i32(i.to.z + 0.5); let s = i.shape;
@@ -38,6 +38,7 @@ const BOX = 0; const LETTER = 1; const ARC = 2; const LINE = 3; const UNDER = 4;
   if (kind == ARC) { lo = s.xy - s.z; hi = s.xy + s.z; }
   if (kind == UNDER) { hi.y = i.more.x; }
   if (kind == CORNER) { lo = min(lo, i.more.xy); hi = max(hi, i.more.xy); }
+  if (kind == STRIP) { lo = min(lo, min(i.more.xy, i.more.zw)); hi = max(hi, max(i.more.xy, i.more.zw)); }
   let m = (lo + hi) * 0.5; let mw = max(1.0 + dot(i.far.xy, m), 1e-3); let mid = (i.turn.xy * m.x + i.turn.zw * m.y + i.to.xy) / mw;
   let px = 1.5 * max(mw, 1.0) / max(k * vec2f(length(i.turn.xy - mid * i.far.x), length(i.turn.zw - mid * i.far.y)), vec2f(1e-4));
   let room = max(i.edge.y, 0.0) * f32(kind != LETTER) + i.edge.w * 3.0 + px;
@@ -157,6 +158,20 @@ fn corner_(p: vec2f, i: I) -> f32 {
   return max(max(side(p, a, b), side(p, b, c)), side(p, c, a)) * step(way, 0.0) + max(max(-side(p, a, b), -side(p, b, c)), -side(p, c, a)) * step(0.0, way);
 }
 
+// How much of the pixel lies between two edges, from a to b and from c to d. Each piece ends at the ways across, which it
+// shares with its neighbours; at the first and the last one the end is soft.
+fn strip(p: vec2f, i: I, w: f32) -> f32 {
+  let a = i.shape.xy; let b = i.shape.zw; let c = i.more.xy; let d = i.more.zw; let ends = i32(i.edge.x + 0.5);
+  let on = sign(side((b + d) * 0.5, a, c)); let from_ = side(p, a, c) * on; let to_ = side(p, b, d) * on;
+  let first = (ends & 1) == 1; let last = (ends & 2) == 2;
+  // INVARIANT: a pixel on the way across belongs to the one side here and to the other side in the next piece.
+  if ((!first && (from_ < 0.0 || (from_ == 0.0 && on < 0.0))) || (!last && (to_ > 0.0 || (to_ == 0.0 && on > 0.0)))) { return 0.0; }
+  var far = clamp(0.5 + from_ / w, 0.0, 1.0) * f32(first) + f32(!first); far *= clamp(0.5 - to_ / w, 0.0, 1.0) * f32(last) + f32(!last);
+  let ab = distance(a, b) > 1e-4; let cd = distance(c, d) > 1e-4; var up = 1e6; var low = 1e6;
+  if (ab) { up = side(p, a, b) * sign(side((c + d) * 0.5, a, b)); } if (cd) { low = side(p, c, d) * sign(side((a + b) * 0.5, c, d)); }
+  return far * clamp(clamp(0.5 + up / w, 0.0, 1.0) + clamp(0.5 + low / w, 0.0, 1.0) - 1.0, 0.0, 1.0);
+}
+
 // How much of the pixel lies in a box: `dx` and `dy` say how far one pixel goes.
 fn in_box(p: vec2f, half: vec2f, r: f32, dx: vec2f, dy: vec2f, grow: f32) -> f32 {
   let h = half + grow; let round = max(r + grow, 0.0) * step(0.001, r);
@@ -203,7 +218,7 @@ fn paper(i: I, dx: vec2f, dy: vec2f) -> f32 {
     if (max(sx, sy) > 1.04 * min(sx, sy)) { w = clamp(length(slope), min(sx, sy), max(sx, sy)); }
     left = grains(i); if (e.w > 0.0) { c = letter_shade(i.p, i); }
   }
-  if (kind == BOX) {
+  if (kind == STRIP) { c = strip(i.p, i, w); } else if (kind == BOX) {
     let mid = (i.shape.xy + i.shape.zw) * 0.5; let half = (i.shape.zw - i.shape.xy) * 0.5;
     if (e.w > 0.0) { c = soft_box(i.p - mid, half, max(e.x, 0.01), e.w); }
     else { c = in_box(i.p - mid, half, e.x, dx, dy, e.y); if (e.z > -1e5) { c -= in_box(i.p - mid, half, e.x, dx, dy, e.z); } }

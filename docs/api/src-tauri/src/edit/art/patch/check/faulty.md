@@ -6,6 +6,8 @@ Words for a drawing that could not be read at all.
 
 The eases, as the message lists them.
 
+The beats of a drawing are named in the same way, as `beats.sort`.
+
 ## faulty
 
 ```rust

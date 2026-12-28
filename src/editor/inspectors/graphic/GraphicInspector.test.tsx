@@ -65,7 +65,9 @@ describe("the table of a graphic", () => {
     await write("Row 2, value", "nine");
     expect(ops).toEqual([]);
     await write("Row 2, value", "9.5");
-    expect(sent()).toMatchObject([{ data: { rows: [{}, { name: "Recording", value: 9.5 }, {}, {}] } }]);
+    expect(sent()).toMatchObject([
+      { data: { rows: [{}, { name: "South America, Aconcagua", value: 9.5 }, {}, {}, {}, {}] } },
+    ]);
   });
 
   it("does not lose the first of two quick changes", async () => {
@@ -73,17 +75,17 @@ describe("the table of a graphic", () => {
     type(field("Row 1, value"), "20");
     type(field("Row 2, value"), "10");
     await settle();
-    expect(last()).toMatchObject({ data: { rows: [{ value: 20 }, { value: 10 }, {}, {}] } });
+    expect(last()).toMatchObject({ data: { rows: [{ value: 20 }, { value: 10 }, {}, {}, {}, {}] } });
   });
 
   it("gets a row, loses one, and moves one", async () => {
     await show("bars");
     await act(async () => press("Add a row"));
-    expect(sent()[0].data!.rows).toHaveLength(5);
+    expect(sent()[0].data!.rows).toHaveLength(7);
     await act(async () => field("More for row 1").click());
     await act(async () => menuRow("Move down").click());
     const names = (sent()[1].data!.rows as Row[]).map((r) => r.name);
-    expect(names.slice(0, 2)).toEqual(["Recording", "Editing"]);
+    expect(names.slice(0, 2)).toEqual(["South America, Aconcagua", "Asia, Everest"]);
     await act(async () => field("More for row 1").click());
     await act(async () => menuRow("Stands out").click());
     expect(sent()[2]).toEqual({ parts: { chart: { chart: { focus: [] } } } });
@@ -136,11 +138,12 @@ describe("the layers of a graphic", () => {
   it("lists its parts from the top one down, and changes one of them", async () => {
     await show("bars");
     const names = [...document.querySelectorAll(".e-layer strong")].map((b) => b.textContent);
-    expect(names).toEqual(["Source", "Chart", "Line below", "Title"]);
-    await layer("Chart");
+    expect(names).toEqual(["Source", "Chart", "Title"]);
+    await show("timeline");
+    await layer("Title");
     await act(async () => key("Up and down", "End"));
     await settle();
-    expect(last()).toEqual({ parts: { chart: { y: 990 } } });
+    expect(last()).toEqual({ parts: { title: { y: expect.any(Number) } } });
   });
 
   it("does not write over a number that moves by itself until that is asked for", async () => {

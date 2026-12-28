@@ -1,6 +1,6 @@
 use crate::edit::art::num::Num;
 use crate::edit::art::part::Part;
-use crate::edit::art::Art;
+use crate::edit::art::{Art, Fit};
 use crate::export::looks::ink::art::unit;
 
 pub const PAGE: [f32; 2] = [1920.0, 1080.0];
@@ -18,7 +18,11 @@ fn into<'a>(s: Sheet<'a>, out: &mut Vec<Sheet<'a>>) {
     let own = |p: &'a Part| {
         let art = p.art.as_deref()?;
         let [w, h] = [&p.w, &p.h].map(long);
-        let [kw, kh] = [w.map(|w| w / art.size[0]), h.map(|h| h / art.size[1])];
+        let size = match (art.fit, w, h) {
+            (Fit::Page, Some(w), Some(h)) => art.on([w, h]).size,
+            _ => art.size,
+        };
+        let [kw, kh] = [w.map(|w| w / size[0]), h.map(|h| h / size[1])];
         let k = kw.unwrap_or(1.0).min(kh.unwrap_or(f32::MAX));
         let late = p.come.as_ref().map_or(0.0, |m| m.at.secs);
         Some(Sheet {

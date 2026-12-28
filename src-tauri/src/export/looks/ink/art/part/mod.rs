@@ -20,7 +20,7 @@ use pinned::{pinned, plate};
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-const MOST: usize = 9000;
+const MOST: usize = 24_000;
 
 struct Sheet<'a> {
     places: Places<'a>,
@@ -130,7 +130,10 @@ impl<'a> Sheet<'a> {
             return;
         }
         pen.apart(|pen| {
-            let at = frame(p, l);
+            let mut at = frame(p, l);
+            if p.kind == Kind::Words && own.moved.slides() {
+                at = words::room(p, l, at);
+            }
             let mut mid = p
                 .about
                 .unwrap_or([at[0] + at[2] / 2.0, at[1] + at[3] / 2.0]);
@@ -204,7 +207,7 @@ impl<'a> Sheet<'a> {
                 }
             }
             Kind::Solid => {}
-            _ => shape(pen, p, l, &self.places, drawn),
+            _ => shape(pen, p, l, at, &self.places, drawn),
         }
     }
 }

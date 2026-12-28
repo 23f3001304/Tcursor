@@ -1,4 +1,4 @@
-use super::super::kit::{above, Label, Sheet, GAP};
+use super::super::kit::{above, Label, Sheet, GAP, SMALL};
 use crate::edit::words::ink::Side;
 use crate::export::looks::core::space::mix;
 use crate::export::looks::ink::pen::Pen;
@@ -27,7 +27,7 @@ pub fn heat(pen: &mut Pen, s: &Sheet) {
     let hi = above(lo, s.plot.most.unwrap_or(all().fold(f32::MIN, f32::max)));
     let (from, to) = (s.l.ink("card"), s.l.ink("accent"));
     let seen = (s.l.grown * 4.0).min(1.0);
-    let small = s.size.min(cw * 0.4);
+    let small = (s.size * SMALL).min(cw * 0.4);
     let each = (s
         .plot
         .columns
@@ -46,20 +46,14 @@ pub fn heat(pen: &mut Pen, s: &Sheet) {
         .take(columns)
         .step_by(each as usize)
     {
+        let at = [x + left + cw * (c as f32 + 0.5), y + s.size * 0.6];
         let own = Label {
             size: small,
-            tone: s.quiet,
-            alpha: seen,
-            ..s.label(
-                name,
-                [x + left + cw * (c as f32 + 0.5), y + s.size * 0.6],
-                Side::Middle,
-            )
+            ..s.small(name, at, Side::Middle)
         };
         s.put(pen, own);
     }
     let gap = GAP.min(cw.min(ch) * 0.12);
-    let round = (cw.min(ch) * 0.14).min(10.0);
     for (i, r) in s.rows.iter().enumerate() {
         let mid = y + head + ch * (i as f32 + 0.5);
         if names > 0.0 {
@@ -67,14 +61,14 @@ pub fn heat(pen: &mut Pen, s: &Sheet) {
                 tone: s.word(r),
                 alpha: seen,
                 wide: Some(names + 1.0),
-                ..s.label(&r.name, [x + names, mid], Side::Right)
+                ..s.label(&r.name, [x, mid], Side::Left)
             };
             s.put(pen, own);
         }
         for c in 0..columns {
             let q = s.grown(i + c, n + columns - 1);
             let much = ((r.at(c) - lo) / (hi - lo)).clamp(0.0, 1.0);
-            let tone = [0, 1, 2].map(|k| mix(from[k], to[k], 0.1 + 0.9 * much));
+            let tone = [0, 1, 2].map(|k| mix(from[k], to[k], 0.04 + 0.96 * much));
             let at = [x + left + cw * c as f32, mid - ch / 2.0];
             let on = [
                 at[0] + gap / 2.0,
@@ -84,7 +78,7 @@ pub fn heat(pen: &mut Pen, s: &Sheet) {
             ];
             let was = pen.alpha;
             pen.alpha *= q;
-            pen.fill(on, round, tone);
+            pen.fill(on, 0.0, tone);
             let text = s.say(r.at(c));
             let size = s.size.min(ch * 0.5);
             if s.plot.numbers && s.wide(&text, size) + size * 0.5 < cw && ch > size * 1.3 {

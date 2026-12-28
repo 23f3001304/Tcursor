@@ -105,7 +105,8 @@ export function GraphicsPanel({ p }: { p: ShellProps }) {
           {photos.length > 0 && (
             <Shelf of="photos" name="Photos" count={photos.length}>
               <p>
-                They come with TCursor, for you and the AI. A picture model made them, and nobody in them is real.
+                They come with TCursor, for you and the AI. A picture model made them, and nobody in them is
+                real.
               </p>
               <Gallery label="Photos" cards={photos.map(assetThing).map(card)} carry={carry} />
             </Shelf>

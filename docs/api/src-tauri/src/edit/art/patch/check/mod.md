@@ -2,11 +2,15 @@
 
 What is refused after a change, each with a message that names the place and says what may stand there. The AI reads these messages and puts its change right.
 
-Refused: more than `MAX_ALL` parts, groups deeper than `MAX_DEEP`, more than `MAX_LISTS` tables, an unknown style, two parts with one id, an unknown colour, icon, table, part id or font, a formula that cannot be read, a path that cannot be read, a line with fewer than two points, a picture without an asset, a turned body with fewer than two points, a chart or a link in a stage, a movement or joint that a model does not have, and a chart without `chart`, table or focused row.
+Refused: a beat with a name that is taken or that goes around in a circle, too many copies, more than `MAX_ALL` parts, groups deeper than `MAX_DEEP`, more than `MAX_LISTS` tables, an unknown style, two parts with one id, an unknown colour, icon, table, part id or font, a formula that cannot be read, a path that cannot be read, a line with fewer than two points, a picture without an asset, a turned body with fewer than two points, a chart or a link in a stage, a movement or joint that a model does not have, and a chart without `chart`, table or focused row.
 
 Parts inside of anything but a group or a stage are refused too: they would never be seen.
 
 Whether an asset exists is not checked here (`ai/director/ops/build/drawn.md` does that).
+
+## led
+
+Checks of beats, copies and curves. See `led.md`.
 
 ## faulty
 

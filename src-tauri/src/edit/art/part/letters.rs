@@ -45,6 +45,26 @@ impl Default for Star {
     }
 }
 
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Level {
+    Top,
+    #[default]
+    Middle,
+    Bottom,
+}
+
+impl Level {
+    // The share of the height that is left over above the lines.
+    pub fn above(self) -> f32 {
+        match self {
+            Level::Top => 0.0,
+            Level::Middle => 0.5,
+            Level::Bottom => 1.0,
+        }
+    }
+}
+
 // What only counts for words. All of it lies in the part itself when it is written.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(default)]
@@ -60,6 +80,12 @@ pub struct Letters {
     pub space: Option<Num>,
     #[serde(skip_serializing_if = "none")]
     pub leap: Option<f32>,
+    // Where its lines stand in the height it has, or around `y` without one.
+    #[serde(skip_serializing_if = "usual")]
+    pub level: Level,
+    // All figures as wide as each other, for columns of numbers and for one that counts.
+    #[serde(skip_serializing_if = "usual")]
+    pub even: bool,
     #[serde(skip_serializing_if = "none")]
     pub star: Option<Star>,
     // How large the circle is that the words run around, from its middle at x, y. Below 0 they stand on its lower

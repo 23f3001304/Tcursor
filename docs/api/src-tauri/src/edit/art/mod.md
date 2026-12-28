@@ -79,15 +79,23 @@ Whether a value is its default. Such a value is not written to `edit.json`.
 ## Fit
 
 ```rust
-pub enum Fit { Inside, Cover }
+pub enum Fit { Inside, Cover, Page }
 ```
 
-`Inside` leaves room around the sheet: it takes at most 88% of the picture's width and 84% of its height. `Cover` makes the sheet fill the whole picture, and what does not fit is cut off. Written `inside` and `cover`.
+`Inside` leaves room around the sheet: it takes at most 88% of the picture's width and 84% of its height. `Cover` makes the sheet fill the whole picture, and what does not fit is cut off. `Page` fills the picture without cutting anything off: the sheet takes the shape of the picture, with a shorter side of `SHORT` units, and formulas place their parts by `wide` and `high`. Written `inside`, `cover` and `page`.
+
+## SHORT
+
+```rust
+pub const SHORT: f32 = 900.0;
+```
+
+The shorter side of a sheet that takes the shape of the picture.
 
 ## Art
 
 ```rust
-pub struct Art { pub say: String, pub like: String, pub style: String, pub size: [f32; 2], pub fit: Fit, pub hold: Hold, pub font: String, pub tones: BTreeMap<String, String>, pub data: BTreeMap<String, Vec<Row>>, pub parts: Vec<Part>, pub behind: Behind, pub view: Vec<Stop>, pub blur: Option<f32>, pub come: Option<Move>, pub go: Option<Move> }
+pub struct Art { pub say: String, pub like: String, pub style: String, pub size: [f32; 2], pub fit: Fit, pub hold: Hold, pub font: String, pub tones: BTreeMap<String, String>, pub data: BTreeMap<String, Vec<Row>>, pub beats: BTreeMap<String, Num>, pub parts: Vec<Part>, pub behind: Behind, pub view: Vec<Stop>, pub blur: Option<f32>, pub come: Option<Move>, pub go: Option<Move> }
 ```
 
 - `say`: what it shows, in a few words. It is the name of the block on the timeline.
@@ -97,6 +105,7 @@ pub struct Art { pub say: String, pub like: String, pub style: String, pub size:
 - `hold`: `picture` stands still over the video, `window` lies on the recorded window and moves with it.
 - `font`: `rounded`, `classic`, `typewriter` or `poster`. Empty takes the font of the style.
 - `tones`: names for colours, each `#rgb` or `#rrggbb`. A name here wins over the same name of the style.
+- `beats`: numbers with a name that every formula of the drawing knows, at most `MAX_BEATS`. Led by keys they tell its story: all parts that follow one move together. One may build on others.
 - `behind`: what happens to the video behind it: darkened, blurred, pushed back, or covered by a flat ground.
 - `view`: the camera that flies over the sheet (`view.md`). With it the sheet fills the picture, parts of the sheet itself with a `z` stand above or below it, and what moves leaves a streak.
 - `blur`: how much of a frame the shutter is open. Without it half of one when there is a `view`, else nothing.
@@ -109,6 +118,22 @@ pub fn all(&self) -> Vec<&Part>
 ```
 
 Every part in drawing order, each one before the parts inside of it.
+
+## Art::on
+
+```rust
+pub fn on(&self, page: [f32; 2]) -> Cow<'_, Art>
+```
+
+The drawing as it lies on a picture of this size. Only a sheet with the fit `page` changes.
+
+## Art::names
+
+```rust
+pub fn names(&self, along: bool) -> Vec<&str>
+```
+
+What its formulas may name: `NAMES`, or `ALONG` for those along a line or a text, and its beats.
 
 ## Art::table
 

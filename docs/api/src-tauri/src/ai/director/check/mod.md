@@ -10,6 +10,10 @@ What only a free text can do wrong. See `free.md`.
 
 What only a graphic can do wrong. See `drawn.md`.
 
+## example
+
+Sentences of a ready-made graphic that were never changed. See `example.md`.
+
 ## cuts
 
 Edges that meet a page in the middle of a change. See `cuts.md`.

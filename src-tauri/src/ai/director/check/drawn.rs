@@ -8,7 +8,7 @@ use crate::edit::art::part::kinds::Kind;
 use crate::edit::art::part::moves::{How, Move};
 use crate::edit::art::part::Part;
 use crate::edit::art::row::Row;
-use crate::edit::art::Art;
+use crate::edit::art::{Art, Fit, SHORT};
 use crate::edit::look::Look;
 use crate::edit::model::EditDoc;
 use crate::export::looks::ink::art::GROWS;
@@ -17,12 +17,15 @@ use std::collections::BTreeSet;
 // Letters lower than this, in pixels of a picture 1080 high, are not read on a phone or in a small player.
 const LEAST: f32 = 20.0;
 const RESTS: f32 = 1.6;
-const FINE: f32 = 58.0;
+// Letters lower than this, in the same pixels, are looked at and not read word by word.
+const SMALL: f32 = 58.0;
 // A list with more words than this is skimmed.
 const SKIMS: usize = 8;
 // Less than this and even somebody quick has to give up; the guide asks for more.
 const PER_WORD: f32 = 0.3;
 const PER_MARK: f32 = 0.4;
+// Letters lower than this share of the sheet's shorter side name a source. Who wants to read it stops the film.
+const FINE: f32 = 0.026;
 // After this long without any movement a picture is a slide.
 const SLIDE: f32 = 4.5;
 
@@ -55,14 +58,19 @@ fn load_of(&Sheet { art, k, .. }: &Sheet) -> (usize, usize) {
     let (mut words, mut marks) = (0, 0);
     let small = |p: &Part| {
         let size = p.size.as_ref().and_then(Num::fixed);
-        size.is_some_and(|s| s * k < FINE)
+        size.is_some_and(|s| s * k < SMALL)
     };
     let read_of = |small: bool, n: usize| if small { n.div_ceil(3) } else { n };
     // What is typed and then sent, or said again in another colour, is read once.
     let mut read = BTreeSet::new();
+    let short = match art.fit {
+        Fit::Page => SHORT,
+        _ => art.size[0].min(art.size[1]),
+    };
+    let fine = |p: &Part| matches!(p.size, Some(Num::Is(v)) if v < short * FINE);
     for p in art.all() {
         match (p.kind, &p.chart) {
-            (Kind::Words, _) if !read.insert(p.text.as_str()) => {}
+            (Kind::Words, _) if fine(p) || !read.insert(p.text.as_str()) => {}
             (Kind::Words, _) => {
                 words += read_of(small(p), plain(&p.text));
                 marks += p.text.contains('>') as usize;
@@ -74,15 +82,22 @@ fn load_of(&Sheet { art, k, .. }: &Sheet) -> (usize, usize) {
         }
     }
     // The words of a row are as large as the part that says them.
-    let fine = |what: &str| {
+    let tiny = |what: &str| {
         let all = art.all();
         let mut says = all.iter().filter(|p| p.text.contains(what)).peekable();
         says.peek().is_some() && says.all(|p| small(p))
     };
-    let [name, note] = ["{name}", "{note}"].map(fine);
-    let said = |rows: &Vec<Row>| -> usize {
+    let [name, note] = ["{name}", "{note}"].map(tiny);
+    // In a chart that is about some of its rows, the names of the others are not read.
+    let about = |table: &String, r: &Row| {
+        let plots = art.all().into_iter().filter_map(|p| p.chart.as_ref());
+        let mut plots = plots.filter(|c| c.data == *table && !c.focus.is_empty());
+        plots.all(|c| c.focus.contains(&r.name))
+    };
+    let said = |table: &String, rows: &Vec<Row>| -> usize {
         let of = |r: &Row| read_of(name, plain(&r.name)) + read_of(note, plain(&r.note));
-        let all: usize = rows.iter().take(12).map(of).sum();
+        let own = rows.iter().filter(|r| about(table, r));
+        let all: usize = own.take(12).map(of).sum();
         all.min(SKIMS) + all.saturating_sub(SKIMS) / 2
     };
     let axis = |name: &String| {
@@ -93,7 +108,7 @@ fn load_of(&Sheet { art, k, .. }: &Sheet) -> (usize, usize) {
     };
     let tables = art.data.iter().filter(|(name, _)| !axis(name));
     (
-        words + tables.map(|(_, rows)| said(rows)).sum::<usize>(),
+        words + tables.map(|(name, rows)| said(name, rows)).sum::<usize>(),
         marks,
     )
 }
@@ -109,7 +124,7 @@ fn there_of(art: &Art) -> f32 {
         let one = |p: &Part| {
             let n = match &p.many {
                 Some(m) if m.data.is_empty() => m.n as usize,
-                Some(m) => art.table(&m.data).len(),
+                Some(m) => m.count(art.table(&m.data)),
                 None => p.parts.len(),
             };
             let counts = p.kind == Kind::Chart || p.text.contains('>');
@@ -164,7 +179,15 @@ fn settled_of(art: &Art) -> Option<f32> {
             .any(|w| w == "t" || w == "left")
     };
     let stops = art.view.iter().map(|s| s.at.secs + s.secs);
-    let mut last = stops.fold(there_of(art), f32::max);
+    let led = art.beats.values().filter_map(|n| match n {
+        Num::Keys(keys) => keys.last().map(|k| k.at.secs),
+        _ => None,
+    });
+    let alive = |n: &Num| matches!(n, Num::Says(f) if goes_on(f));
+    if art.beats.values().any(alive) {
+        return None;
+    }
+    let mut last = stops.chain(led).fold(there_of(art), f32::max);
     for p in art.all() {
         let races = p.chart.as_ref().is_some_and(|c| c.kind == Chart::Race);
         if races || matches!(p.kind, Kind::Stage | Kind::Picture) {

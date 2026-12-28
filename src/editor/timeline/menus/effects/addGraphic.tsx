@@ -8,7 +8,7 @@ import { wantsWords } from "../../model/lookThings";
 import type { Thing } from "../../model/things";
 import { icon } from "../parts";
 
-const FEW = ["big-number", "stat-row", "bars", "line", "steps", "flow", "bubble"];
+const FEW = ["big-number", "stat-row", "bars", "line", "steps", "flow", "small-share"];
 const MOST_OWN = 4;
 
 // What the user brought stands first. The few are in sight, all the others answer to their name.

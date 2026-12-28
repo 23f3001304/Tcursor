@@ -29,17 +29,22 @@ fn digits(said: &str) -> usize {
         .map_or(0, |(_, d)| d.len().min(4))
 }
 
-// `plain` leaves the commas out, as in a year.
+// `plain` leaves the commas out, as in a year. As many zeros as figures do the same and keep all of these places.
 fn styled(v: f32, how: &str, usual: usize) -> String {
     let how = how.trim();
     if how == "plain" {
         return number(v, 0).replace(',', "");
+    }
+    if how.len() > 1 && how.len() < 9 && how.bytes().all(|b| b == b'0') {
+        return format!("{:0wide$.0}", v, wide = how.len());
     }
     number(v, how.parse().unwrap_or(usual).min(6))
 }
 
 // A text with its braces filled in for this moment: {0>128}, {name}, {note}, {v} and any formula. {{ is a brace.
 pub fn said(text: &str, l: &Live) -> String {
+    // INVARIANT: a moving page is drawn twice, and two different numbers would lie over each other.
+    let l = &l.still();
     let mut out = String::new();
     let row = |f: fn(&Row) -> &str| l.row.map_or("", f).to_string();
     for bit in bits(text) {

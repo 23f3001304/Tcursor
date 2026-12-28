@@ -1,5 +1,5 @@
 use super::line::{link, point, rounded};
-use super::way::way;
+use super::way::{band, way};
 use crate::edit::art::part::kinds::Kind;
 use crate::edit::art::part::Part;
 use crate::edit::art::shape::read::{oval, wedge};
@@ -90,10 +90,16 @@ pub fn outline(p: &Part, l: &Live, places: &Places, fine: f32) -> Vec<Vec<P2>> {
         }
         Kind::Line => {
             let (dx, dy) = (l.or(&p.x, 0.0), l.or(&p.y, 0.0));
-            let line: Vec<P2> = way(p, l).iter().map(|q| [q[0] + dx, q[1] + dy]).collect();
-            match p.curve {
-                Some(_) => vec![line],
-                None => vec![rounded(&line, l.or(&p.round, 0.0))],
+            let on = |q: P2| [q[0] + dx, q[1] + dy];
+            if p.band() {
+                let all = band(p, l, false);
+                let back = all.iter().rev().map(|both| on(both[1]));
+                return vec![all.iter().map(|both| on(both[0])).chain(back).collect()];
+            }
+            let line: Vec<P2> = way(p, l).into_iter().map(on).collect();
+            match p.curve.is_empty() {
+                false => vec![line],
+                true => vec![rounded(&line, l.or(&p.round, 0.0))],
             }
         }
         Kind::Oval => oval([x + w / 2.0, y + h / 2.0], [w / 2.0, h / 2.0]).flat(fine),
@@ -120,7 +126,15 @@ pub fn outline(p: &Part, l: &Live, places: &Places, fine: f32) -> Vec<Vec<P2>> {
 // Where a part that rides on another one's line is now, in the units around it.
 pub fn riding(p: &Part, l: &Live, places: &Places) -> Option<P2> {
     let (on, _, from) = places.get(&p.along)?;
-    let lines = outline(on, l, places, 0.5);
+    // On a band it rides along the first edge.
+    let first = || Part {
+        curve: on.curve[..2].to_vec(),
+        ..Part::clone(on)
+    };
+    let lines = match on.band() {
+        true => outline(&first(), l, places, 0.5),
+        false => outline(on, l, places, 0.5),
+    };
     let own = places.get(&p.id).map_or([0.0; 2], |f| f.2);
     let at = point(lines.first()?, l.or(&p.way, 0.0));
     Some([at[0] + from[0] - own[0], at[1] + from[1] - own[1]])

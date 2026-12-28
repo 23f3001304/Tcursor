@@ -26,6 +26,7 @@ pub fn style(o: &Opts) -> Style {
         weight,
         track,
         leap,
+        even: false,
     }
 }
 
@@ -35,6 +36,7 @@ pub const fn plain(weight: u16, track: f32, leap: f32) -> Style {
         weight,
         track,
         leap,
+        even: false,
     }
 }
 
@@ -43,6 +45,7 @@ pub const HEAD: Style = Style {
     weight: 740,
     track: -0.03,
     leap: 1.1,
+    even: false,
 };
 
 pub const BODY: Style = Style {
@@ -50,6 +53,7 @@ pub const BODY: Style = Style {
     weight: 500,
     track: -0.012,
     leap: 1.26,
+    even: false,
 };
 
 impl Page {

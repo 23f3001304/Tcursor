@@ -18,6 +18,10 @@ pub const ALONG: &[&str; 15] = &[
     "t", "left", "len", "p", "grow", "i", "n", "r", "j", "v", "v2", "v3", "most", "sum", "u",
 ];
 
+// How many numbers of its own a drawing can name, and how many of them can build on one another in a row.
+pub const MAX_BEATS: usize = 16;
+pub const BEATS_DEEP: usize = 5;
+
 pub const MAX_KEYS: usize = 24;
 pub const FAR: f32 = 100_000.0;
 
@@ -79,7 +83,7 @@ impl Num {
         match self {
             Num::Is(v) if !v.is_finite() => Err("it is not a number".into()),
             Num::Is(_) => Ok(()),
-            Num::Says(f) => Formula::read(f, names).map(|_| ()),
+            Num::Says(f) => Formula::drawing(f, names).map(|_| ()),
             Num::Keys(k) if k.is_empty() => Err("it has no values".into()),
             Num::Keys(k) if k.len() > MAX_KEYS => {
                 Err(format!("it has more than {MAX_KEYS} values"))

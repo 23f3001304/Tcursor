@@ -47,3 +47,22 @@ fn every_point_of_a_line_can_move() {
     assert_eq!(at(&p, 0.5)[1], [100.0, 30.0]);
     assert_eq!(at(&p, 2.0)[2], [202.0, 0.0]);
 }
+
+#[test]
+fn both_pages_of_a_moving_frame_have_the_same_points() {
+    let p =
+        part(json!({"kind": "line", "curve": ["u * 1000", "300 * t * t * sin(u * tau * 3 + t)"]}));
+    let art = Art::default();
+    let page = |aside: f32| Live {
+        aside,
+        ..Live::of(&art, 1.0 + aside, 4.0)
+    };
+    let points = |aside: f32| {
+        way(&p, &page(aside))
+            .iter()
+            .map(|q| q[0])
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(points(-0.02), points(0.02));
+    assert_ne!(way(&p, &page(-0.02)), way(&p, &page(0.02)));
+}

@@ -16,7 +16,23 @@ The names, or a message to try a wider word.
 
 ## keys
 
-The keys of the ready-made graphics.
+The keys of the ready-made graphics that are offered.
+
+## ROWS
+
+A table longer than this is told shortened.
+
+## SOME
+
+How many rows of a long table are told.
+
+## few
+
+A row, of whose numbers only the first are told when there are many.
+
+## table
+
+A table as the AI reads it, whole or shortened.
 
 ## said
 

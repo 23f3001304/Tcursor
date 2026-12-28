@@ -4,12 +4,13 @@ What the director looks up only when it writes its own text, effect, graphic or 
 
 ## TOPICS
 
-The twenty-five topics.
+The twenty-six topics.
 
 - How a film is thought out: `films` (what makes a film its own, how one thing turns into the next), `explainers`, `essays`, `shots` (what a video from a recording is built of).
 - How a picture gets good: `craft` (what is built out of what, one set of assets, light, depth, detail, round movement).
 - Texts and effects: `text`, `movement`, `marks`, `texture`, `effects`, `cuts` (which of the change-overs out of rectangles and letters for what), `formulas`.
 - `styles`: the looks that make the picture out of something else (dots, signs, print, screens, drawing, materials, colour, time, light) and the flash cuts.
+- `infographics`: data that proves a sentence and then turns into a second picture: tables, beats, marks that travel.
 - Graphics: `graphics`, `charts`, `drawing`, `letters` (words that are typed or come one by one), `space`, `world` (a story in a room: bodies cut open, labels that hold on, streams, an eye that goes from place to place), `scenes` (film without the recording, the camera over a sheet, the recording inside a graphic).
 - `voice`: how to write a narration, have it said, and set pictures to its words.
 - `sound`: every sound effect and style of music.

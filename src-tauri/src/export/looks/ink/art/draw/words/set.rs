@@ -29,12 +29,18 @@ pub struct Put {
 pub struct Laid {
     pub all: Vec<Put>,
     pub k: f32,
+    pub high: f32,
 }
 
 impl Laid {
     pub fn words(&self) -> usize {
         let last = |p: &Put| p.words.last().map_or(0, |w| w.0 + 1);
         self.all.iter().map(last).max().unwrap_or(0)
+    }
+
+    // How high all lines are together, with the room around each of them.
+    pub fn high(&self) -> f32 {
+        self.high / self.k
     }
 
     pub fn wide(&self) -> f32 {
@@ -100,7 +106,8 @@ pub fn laid(w: &Line, k: f32) -> Laid {
     if least * much < size * 0.999 {
         blocks = set(least * much);
     }
-    let mut top = -high(&blocks) / 2.0;
+    let high = high(&blocks);
+    let mut top = -high / 2.0;
     let mut said = 0;
     let put = |block: Block| {
         let mid = top + block.high / 2.0;
@@ -115,7 +122,7 @@ pub fn laid(w: &Line, k: f32) -> Laid {
         }
     };
     let all = blocks.into_iter().map(put).collect();
-    Laid { all, k }
+    Laid { all, k, high }
 }
 
 // How wide these words are at this size.

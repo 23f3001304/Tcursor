@@ -13,10 +13,11 @@ use crate::edit::art::part::moves::{How, Move};
 use crate::edit::art::part::Part;
 use crate::edit::words::ink::{Face, Side};
 use crate::edit::words::motion::Ease;
-use crate::export::looks::ink::art::live::{leaving, Live};
+use crate::export::looks::ink::art::live::come::leaving;
+use crate::export::looks::ink::art::live::Live;
 use crate::export::looks::ink::art::part::due::Over;
 use crate::export::looks::ink::art::part::moved::Moved;
-use crate::export::looks::ink::art::places::{frame, size};
+use crate::export::looks::ink::art::places::{frame, size, Frame};
 use crate::export::looks::ink::free::act::ease::ease;
 use crate::export::looks::ink::free::set::style;
 use crate::export::looks::ink::letters::fonts::cut::Axes;
@@ -79,7 +80,10 @@ fn laid(p: &Part, l: &Live, k: f32) -> Laid {
     });
     let line = Line {
         text: &text,
-        style: style(&cut),
+        style: Style {
+            even: p.letters.even,
+            ..style(&cut)
+        },
         size: size(p, l),
         side,
         wide: p.w.as_ref().map(|n| l.num(n)),
@@ -118,6 +122,20 @@ pub fn long(p: &Part, l: &Live) -> f32 {
     laid(p, l, 1.0).wide()
 }
 
+// How far below `y` the middle of the lines is.
+fn lower(p: &Part, l: &Live, all: &Laid) -> f32 {
+    let above = p.letters.level.above();
+    p.h.as_ref().map_or(0.0, |n| l.num(n)) * above + all.high() * (0.5 - above)
+}
+
+// The box that the words really take, with all lines that they were broken into.
+pub fn room(p: &Part, l: &Live, at: Frame) -> Frame {
+    let all = laid(p, l, 1.0);
+    let high = all.high();
+    let top = l.or(&p.y, 0.0) + lower(p, l, &all) - high / 2.0;
+    [at[0], top, at[2].max(all.wide()), high]
+}
+
 // How far the felt pen has come. It is gone with the last of the words.
 fn marked(s: &Star, l: &Live, over: &Over) -> Option<(Paint, f32)> {
     let (tone, much) = l.tone(&s.mark).filter(|_| !s.mark.is_empty())?;
@@ -137,8 +155,7 @@ pub fn part(pen: &mut Pen, p: &Part, l: &Live, own: Paint, (moved, over): (&Move
         Side::Middle => w / 2.0,
         Side::Right => w,
     };
-    let down = p.h.as_ref().map_or(0.0, |n| l.num(n)) / 2.0;
-    let at = [l.or(&p.x, 0.0) + right, l.or(&p.y, 0.0) + down];
+    let at = [l.or(&p.x, 0.0) + right, l.or(&p.y, 0.0) + lower(p, l, &all)];
     let star = p.letters.star.as_ref();
     let fill = star.and_then(|s| s.fill.as_ref());
     let blurs = |m: Option<&Move>| m.is_some_and(|m| m.how == How::Soft);

@@ -13,6 +13,8 @@ use kit::Sheet;
 
 pub fn draw(pen: &mut Pen, p: &Part, l: &Live, at: Frame) {
     let Some(plot) = &p.chart else { return };
+    // INVARIANT: a moving page is drawn twice, and two different numbers would lie over each other.
+    let l = &l.still();
     let s = Sheet::of(p, plot, l, at);
     if s.rows.is_empty() || at[2] < 1.0 || at[3] < 1.0 {
         return;

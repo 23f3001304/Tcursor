@@ -140,3 +140,37 @@ fn a_graphic_in_a_graphic_is_read_with_it_and_its_letters_are_as_small_as_they_l
     };
     assert!(!small(900.0) && small(250.0));
 }
+
+#[test]
+fn a_sentence_about_the_rows_of_the_example_is_named_until_it_is_changed() {
+    let art = |parts: Value| {
+        json!([{"do": "graphic", "from": 1, "to": 8, "like": "bars",
+            "art": {"data": {"rows": [["Editing", 14], ["Zooming", 6]]}, "parts": parts}}])
+    };
+    let left = |parts: Value| {
+        let all = found(art(parts)).into_iter();
+        all.filter(|l| l.contains("the example"))
+            .collect::<Vec<_>>()
+    };
+    let old = left(json!({}));
+    assert!(old.len() == 1 && old[0].contains("title") && old[0].contains("source"));
+    let half = left(json!({"title": {"text": "Editing takes the most time"}}));
+    assert!(half.len() == 1 && !half[0].contains("title"), "{half:?}");
+    let own = json!({"title": {"text": "Editing takes the most time"}, "source": null});
+    assert!(left(own).is_empty());
+}
+
+#[test]
+fn small_print_and_the_names_a_chart_is_not_about_are_not_read() {
+    let art = |focus: Value| {
+        let rows = json!([["Asia, Everest", 8849], ["Europe, Elbrus", 5642]]);
+        let chart = json!({"kind": "bars", "data": "rows", "focus": focus});
+        let art = json!({"fit": "page", "data": {"rows": rows}, "parts": [
+            {"kind": "words", "text": "Asia is higher", "size": 80},
+            {"kind": "words", "text": "The highest mountains of two continents", "size": 22},
+            {"kind": "chart", "chart": chart}]});
+        load(&patched(&Art::default(), &art).unwrap())
+    };
+    assert_eq!(art(json!([])), (7, 2));
+    assert_eq!(art(json!(["Asia, Everest"])), (5, 2));
+}

@@ -72,6 +72,14 @@ pub fn blurs(&self) -> bool
 
 Whether it ever is blurred.
 
+## Moved::slides
+
+```rust
+pub fn slides(&self) -> bool
+```
+
+Whether it slides behind an edge now, which must lie where the words really are.
+
 ## Moved::opened
 
 ```rust

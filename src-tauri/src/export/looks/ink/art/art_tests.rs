@@ -1,4 +1,5 @@
-use super::live::{leaving, Live};
+use super::live::come::leaving;
+use super::live::Live;
 use super::part::sheet;
 use super::{fading, hidden, lasts};
 use crate::edit::art::{patched, Art};

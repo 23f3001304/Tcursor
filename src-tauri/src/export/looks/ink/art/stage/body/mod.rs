@@ -106,7 +106,7 @@ pub fn bodies(p: &Part, l: &Live, places: &Places, ask: Ask) -> Bodies {
             let size = [w, h, deep].map(|v| v - 2.0 * s);
             vec![(ball(0.5), Place::sized(size))]
         }),
-        Kind::Path if !hollow(p) => {
+        Kind::Path | Kind::Line if !hollow(p) && (p.kind == Kind::Path || p.band()) => {
             let edge = round.unwrap_or(deep * 0.12);
             pulled(&edges(), mid, k, deep, edge)
         }

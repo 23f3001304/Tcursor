@@ -1,3 +1,4 @@
+use crate::edit::art::num::Num;
 use crate::edit::art::part::kinds::MAX_COPIES;
 use crate::edit::art::part::Part;
 use crate::edit::art::row::MAX_ROWS;
@@ -49,6 +50,11 @@ fn tidy_part(p: &mut Part, taken: &mut HashSet<String>) {
         .filter(|d| d.iter().all(|v| v.is_finite() && *v > 0.0));
     short(&mut p.text, MAX_TEXT);
     p.points.truncate(MAX_POINTS);
+    let whole = |n: &Num| n.fixed().is_none_or(f32::is_finite);
+    p.points.retain(|p| p.0.iter().all(whole));
+    if let Some(e) = &mut p.solid.eye {
+        e.tidy();
+    }
     p.parts.iter_mut().for_each(|p| tidy_part(p, taken));
 }
 

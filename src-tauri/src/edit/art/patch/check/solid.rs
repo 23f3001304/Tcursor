@@ -1,5 +1,7 @@
+use super::Sheet;
 use crate::edit::art::part::film::{film, SIGN};
 use crate::edit::art::part::kinds::Kind;
+use crate::edit::art::part::stage::copy;
 use crate::edit::art::part::Part;
 use crate::shelf::{asset, drawing};
 
@@ -18,6 +20,54 @@ pub fn paper(p: &Part, deep: u8) -> Option<String> {
         }
         _ => p.parts.iter().find_map(|q| paper(q, deep)),
     }
+}
+
+fn holds(p: &Part, name: &str) -> bool {
+    let id = copy(name).0;
+    p.parts.iter().any(|q| q.id == id || holds(q, id))
+}
+
+// Whether everything exists that the space around a part speaks of.
+pub fn space(sheet: &Sheet, p: &Part) -> Result<(), String> {
+    let s = &p.solid;
+    let at = |key: &str, e: String| format!("\"{}.{key}\": {e}", p.id);
+    if let Some(c) = &s.cut {
+        sheet.colour(&c.fill).map_err(|e| at("cut.fill", e))?;
+    }
+    if s.stream.is_some() && p.along.is_empty() {
+        let why = "it needs \"along\": the id of a line or a path to ride on";
+        return Err(at("stream", why.into()));
+    }
+    if let Some(pin) = &s.pin {
+        for (key, tone) in [("pin.line", &pin.line), ("pin.plate", &pin.plate)] {
+            sheet.colour(tone).map_err(|e| at(key, e))?;
+        }
+        let all = sheet.art.all();
+        let mut stages = all
+            .iter()
+            .enumerate()
+            .filter(|(_, q)| q.kind == Kind::Stage);
+        let Some((nth, _)) = stages.find(|(_, q)| q.id == pin.to || holds(q, &pin.to)) else {
+            let why = format!("there is no stage with a part \"{}\"", pin.to);
+            return Err(at("pin.to", why));
+        };
+        let within = all.iter().any(|q| q.kind == Kind::Stage && holds(q, &p.id));
+        if within || all.iter().position(|q| q.id == p.id) < Some(nth) {
+            let why = "only what lies flat on the sheet can be pinned. Put it after the stage";
+            return Err(at("pin", why.into()));
+        }
+    }
+    let Some(e) = &s.eye else { return Ok(()) };
+    let views = e.views.iter().map(|v| ("eye.views.on", &v.on));
+    for (key, id) in [("eye.on", &e.on), ("eye.sharp", &e.sharp)]
+        .into_iter()
+        .chain(views)
+    {
+        if !id.is_empty() && *id != p.id && !holds(p, id) {
+            return Err(at(key, format!("there is no part \"{id}\" in it")));
+        }
+    }
+    Ok(())
 }
 
 // Whether a model has the movement and the parts that are asked of it.

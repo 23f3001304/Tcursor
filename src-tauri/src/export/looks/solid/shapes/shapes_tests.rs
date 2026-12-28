@@ -1,5 +1,5 @@
 use super::super::model::is_closed;
-use super::super::place::{cross, dot, long, sub};
+use super::super::place::{cross, dot, long, sub, Place};
 use super::super::scene::Mesh;
 use super::*;
 use ab_glyph::{Font, FontRef, OutlineCurve, Point};
@@ -58,6 +58,16 @@ fn round_ones() -> Vec<(&'static str, Arc<Mesh>)> {
         ("ring", ring(0.4, 0.1)),
         ("turned", turned(&line, true)),
         ("turned with edges", turned(&line, false)),
+        ("bent card", bent([1.0, 0.6, 0.02], 0.05, 90.0)),
+        ("bent out", bent([1.0, 0.6, 0.04], 0.0, -200.0)),
+        (
+            "with a wall",
+            walled(
+                &cube([1.0, 0.6, 0.4], 0.1),
+                &cube([0.9, 0.5, 0.3], 0.05),
+                Place::STILL,
+            ),
+        ),
         ("along", tube_along(&way, [0.1, 0.02], false)),
         (
             "along and back",

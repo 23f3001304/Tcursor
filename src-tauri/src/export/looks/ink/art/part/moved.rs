@@ -32,6 +32,11 @@ impl Moved {
         }
     }
 
+    // How much of its way in and out it has made.
+    pub fn there(&self) -> f32 {
+        self.come.1.clamp(0.0, 1.0) * self.go.1.clamp(0.0, 1.0)
+    }
+
     pub fn drawn(&self) -> f32 {
         let of = |(how, p, _): (How, f32, f32)| if how == How::Draw { p } else { 1.0 };
         of(self.come) * of(self.go)

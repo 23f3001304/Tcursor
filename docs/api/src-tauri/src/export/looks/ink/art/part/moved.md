@@ -21,7 +21,12 @@ How far a part travels when `Move.far` is not set.
 ## Moved
 
 ```rust
-pub struct Moved { come: (How, f32, f32), go: (How, f32, f32), pub p: f32, pub even: f32 }
+pub struct Moved {
+    come: (How, f32, f32),
+    go: (How, f32, f32),
+    pub p: f32,
+    pub even: f32,
+}
 ```
 
 For each way: what it is, how far it is (1 is all there) and how far it travels. `p` is how far the part has come in, `even` the same without the curve.
@@ -29,6 +34,14 @@ For each way: what it is, how far it is (1 is all there) and how far it travels.
 ## Moved::of
 
 The state of a part's ways at this moment, with its delays.
+
+## Moved::there
+
+```rust
+pub fn there(&self) -> f32
+```
+
+How much of its way in and out a part has made, 0 to 1.
 
 ## Moved::drawn
 
@@ -89,7 +102,7 @@ A lean over the top and around the side, in degrees, with perspective.
 ## Moved::body
 
 ```rust
-pub fn body(&self, at: Frame) -> (Place, f32)
+pub fn body(&self, [_, _, _, h]: Frame) -> (Place, f32)
 ```
 
 The same ways for a body in a room: where it stands around its own middle, with y up, and how much of it is there. `spin` turns around the upright axis, and `wipe` only fades.

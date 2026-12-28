@@ -155,13 +155,14 @@ impl Model {
         let thing = |b: &Body| match &b.bones {
             Some((joints, pull)) => Thing {
                 mesh: Arc::new(pose::bent(&b.mesh, joints, pull, &places)),
-                place: Place::STILL,
                 skin: b.skin.clone(),
+                ..Thing::default()
             },
             None => Thing {
                 mesh: b.mesh.clone(),
                 place: places[b.part],
                 skin: b.skin.clone(),
+                then: None,
             },
         };
         self.bodies.iter().map(thing).collect()

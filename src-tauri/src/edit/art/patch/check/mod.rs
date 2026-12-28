@@ -15,7 +15,7 @@ use crate::export::looks::core::formula::Formula;
 use std::collections::HashSet;
 
 pub use faulty::faulty;
-use solid::{figure, paper};
+use solid::{figure, paper, space};
 
 const FONTS: [&str; 6] = [
     "rounded",
@@ -151,6 +151,7 @@ impl Sheet<'_> {
         if !p.into.is_empty() {
             read(&p.into).map_err(at("into"))?;
         }
+        space(self, p)?;
         match p.kind {
             Kind::Path => drop(read(&p.d).map_err(at("d"))?),
             Kind::Line => match &p.curve {

@@ -54,7 +54,7 @@ pub struct Part {
     pub soft: Option<Num>,
     pub draw: Option<Num>,
     pub part: Option<Num>,
-    pub points: Vec<[Num; 2]>,
+    pub points: Vec<Spot>,
     pub curve: Option<[String; 2]>,
     pub d: String,
     pub into: String,

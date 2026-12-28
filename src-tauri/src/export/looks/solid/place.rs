@@ -145,6 +145,18 @@ impl Place {
         [0, 1, 2].map(|r| [0, 1, 2].map(|c| all[c][r] * way))
     }
 
+    // The way back. Something without any width stays flat.
+    pub fn undone(&self) -> Place {
+        let [x, y, z, at] = [0, 1, 2, 3].map(|c| self.column(c));
+        let rows = [cross(y, z), cross(z, x), cross(x, y)];
+        let all = dot(x, rows[0]);
+        let k = if all.abs() > 1e-30 { 1.0 / all } else { 0.0 };
+        Place(rows.map(|r| {
+            let r = by(r, k);
+            [r[0], r[1], r[2], -dot(r, at)]
+        }))
+    }
+
     // Left and right are swapped, and with them the outside and the inside.
     pub fn mirrored(&self) -> bool {
         dot(self.column(0), cross(self.column(1), self.column(2))) < 0.0

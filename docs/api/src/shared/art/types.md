@@ -53,18 +53,26 @@ One row of a table. `more` has the numbers of the other columns.
 ## Stuff
 
 ```ts
-export type Stuff = "matte" | "clay" | "glossy" | "metal" | "glass" | "glow"
+export type Stuff = "matte" | "clay" | "glossy" | "metal" | "glass" | "glow" | "screen"
 ```
 
 What a thing with depth is made of.
 
+## Look
+
+```ts
+export interface Look extends Seen { at: number; secs: number; ease?; size? }
+```
+
+One place that the eye goes to: it sets off at second `at` and is there `secs` later. `size` is how much of the stage that fills which it looks at.
+
 ## Eye
 
 ```ts
-export interface Eye { turn?; tip?; roll?; zoom?; near?; x?; y?; z? }
+export interface Eye extends Seen { focus?; sharp?; far?; views?; drift? }
 ```
 
-Where a stage is looked at from: `turn` goes around it, `tip` over it, `near` is how strong the perspective is, and x, y, z the point it looks at.
+Where a stage is looked at from: `turn` goes around it, `tip` over it, `near` is how strong the perspective is, and x, y, z the point it looks at, or `on` the id of a part. `focus` makes soft what is nearer or further than the part `sharp`. `views` are the places that it goes to, and `drift` is how much it moves by itself.
 
 ## Part
 
@@ -72,7 +80,7 @@ Where a stage is looked at from: `turn` goes around it, `tip` over it, `near` is
 export interface Part { id?: string; kind: PartKind; ... }
 ```
 
-One part of the drawing with its place, its colours and what it shows. A group has parts of its own, and `many` makes copies of them, one for every row of a table. The parts of a stage are bodies: `deep` is how thick one is, `stuff` its material, and `act` the movement of a 3D file. A stage has its `eye`, its light and maybe a floor.
+One part of the drawing with its place, its colours and what it shows. A group has parts of its own, and `many` makes copies of them, one for every row of a table. The parts of a stage are bodies: `deep` is how thick one is, `stuff` its material, and `act` the movement of a 3D file. A stage has its `eye`, its light and maybe a floor. `cut` opens a body, `apart` moves the parts of a group away from each other, `stream` lets copies ride along a line, and `pin` lets a flat part hold on to a spot in a stage.
 
 ## Behind
 

@@ -1,5 +1,6 @@
 pub mod due;
 pub mod moved;
+mod pinned;
 
 use super::cam::Cam;
 use super::chart;
@@ -7,7 +8,7 @@ use super::draw::{paint, paper, riding, shape, sign, words};
 use super::live::Live;
 use super::picture::picture;
 use super::places::{frame, Frame, Places};
-use super::stage::{self, stage};
+use super::stage::{self, stage, Held};
 use crate::edit::art::part::kinds::{Fill, Kind};
 use crate::edit::art::part::moves::Move;
 use crate::edit::art::part::Part;
@@ -15,6 +16,9 @@ use crate::export::looks::ink::pen::turn::{after, undo, Turn};
 use crate::export::looks::ink::pen::Pen;
 use due::{copies, due, lined, queue, Over};
 use moved::{leaned, pen_size, Moved};
+use pinned::{pinned, plate};
+use std::cell::RefCell;
+use std::collections::HashMap;
 
 const MOST: usize = 9000;
 
@@ -23,6 +27,8 @@ struct Sheet<'a> {
     // What lies above or below the sheet is seen from the camera by itself: the camera, the page it draws on, and how
     // all of the drawing is moved.
     apart: Option<(Cam, Turn, Turn)>,
+    // The stages that were drawn, when something holds on to what is in one.
+    held: Option<RefCell<HashMap<&'a str, Held>>>,
 }
 
 // `page` is the size of what the camera of the drawing fills, whose middle is where the pen is.
@@ -55,6 +61,7 @@ pub fn sheet<'a>(
     let s = Sheet {
         places,
         apart: cam.map(|c| (c, on, whole)),
+        held: (l.art.all().iter().any(|p| p.solid.pin.is_some())).then(Default::default),
     };
     if pen.alpha > 0.002 {
         s.many(pen, &l.art.parts, l, over);
@@ -74,7 +81,14 @@ impl<'a> Sheet<'a> {
                 pen.apart(|pen| {
                     pen.belongs(nth, i);
                     i += 1;
-                    pen.shift(x, y);
+                    match (&p.solid.pin, &self.held) {
+                        (Some(pin), Some(held)) => {
+                            if !pinned(pen, p, pin, l, over, &held.borrow()) {
+                                return;
+                            }
+                        }
+                        _ => pen.shift(x, y),
+                    }
                     self.one(pen, p, l, over);
                 });
             });
@@ -173,6 +187,7 @@ impl<'a> Sheet<'a> {
             Kind::Words => {
                 let usual = Fill::One("ink".into());
                 let fill = p.fill.as_ref().unwrap_or(&usual);
+                plate(pen, p, l);
                 if let Some(c) = paint(l, fill, at) {
                     words::part(pen, p, l, c, (moved, inner));
                 }
@@ -180,8 +195,13 @@ impl<'a> Sheet<'a> {
             Kind::Icon => sign(pen, p, l, drawn),
             Kind::Chart => chart::draw(pen, p, l, at),
             Kind::Picture => picture(pen, p, l, at, l.t - inner.since),
-            Kind::Stage => stage(pen, p, l, at, inner, &self.places),
             Kind::Paper => paper(pen, p, l),
+            Kind::Stage => {
+                let drawn = stage(pen, p, l, at, inner, &self.places);
+                if let (Some(h), Some(held)) = (drawn, &self.held) {
+                    held.borrow_mut().insert(&p.id, h);
+                }
+            }
             Kind::Solid => {}
             _ => shape(pen, p, l, &self.places, drawn),
         }

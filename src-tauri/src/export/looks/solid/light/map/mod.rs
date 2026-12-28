@@ -1,6 +1,5 @@
 mod spare;
 
-use super::super::draw::view::Corner;
 use super::super::place::{cross, dot, unit, P3};
 use super::super::scene::Mesh;
 use super::tone::log2;
@@ -17,8 +16,9 @@ pub struct Map {
     levels: Vec<Vec<[f32; 4]>>,
 }
 
+// Something that throws a shadow, with the places of its corners.
 pub struct Caster<'a> {
-    pub corners: &'a [Corner],
+    pub corners: Vec<P3>,
     pub mesh: &'a Mesh,
     pub alpha: f32,
     pub mirrored: bool,
@@ -45,8 +45,8 @@ impl Map {
         let axes = [u, cross(way, u), way];
         let mut spots: Vec<P3> = spare(0, [0.0; 3]);
         let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
-        for c in casters.iter().flat_map(|c| c.corners) {
-            let p = axes.map(|a| dot(a, c.at));
+        for c in casters.iter().flat_map(|c| &c.corners) {
+            let p = axes.map(|a| dot(a, *c));
             for i in 0..3 {
                 lo[i] = lo[i].min(p[i]);
                 hi[i] = hi[i].max(p[i]);
@@ -95,7 +95,7 @@ impl Map {
         }
     }
 
-    fn one(&self, level: usize, x: f32, y: f32) -> [f32; 4] {
+    fn one(&self, level: usize, x: f32, y: f32) -> [f32; 3] {
         let s = self.side >> level;
         let small = 1.0 / (1usize << level) as f32;
         let at = |v: f32| (v * small + 0.5).clamp(0.0, s as f32 + 0.999);
@@ -111,17 +111,17 @@ impl Map {
             (1.0 - fx) * fy,
             fx * fy,
         ];
-        [0, 1, 2, 3].map(|c| a[0][c] * k[0] + a[1][c] * k[1] + b[0][c] * k[2] + b[1][c] * k[3])
+        [0, 1, 2].map(|c| a[0][c] * k[0] + a[1][c] * k[1] + b[0][c] * k[2] + b[1][c] * k[3])
     }
 
     // What lies in a window `wide` spots wide around x, y.
-    fn window(&self, wide: f32, x: f32, y: f32) -> [f32; 4] {
+    fn window(&self, wide: f32, x: f32, y: f32) -> [f32; 3] {
         let last = self.levels.len() - 1;
         let level = log2((wide * 0.5).max(1.0)).min(last as f32);
         let l = (level as usize).min(last.saturating_sub(1));
         let t = level - l as f32;
         let (a, b) = (self.one(l, x, y), self.one((l + 1).min(last), x, y));
-        [0, 1, 2, 3].map(|c| a[c] + (b[c] - a[c]) * t)
+        [0, 1, 2].map(|c| a[c] + (b[c] - a[c]) * t)
     }
 
     // How much of the lamp a point sees, from 0 to 1. `spread` is how wide the lamp is, as a share
@@ -155,7 +155,7 @@ impl Map {
 }
 
 // How much of a window lies behind `deep` or is empty, and how far away what stands before it is.
-fn share([cover, one, two, _]: [f32; 4], deep: f32) -> (f32, f32) {
+fn share([cover, one, two]: [f32; 3], deep: f32) -> (f32, f32) {
     if cover < 1e-4 {
         return (1.0, 0.0);
     }

@@ -20,6 +20,7 @@ use crate::export::looks::plan::haze::{DARKEST, SOFTEST};
 pub use area::area;
 use live::Live;
 pub use part::due::GROWS;
+use std::collections::HashMap;
 
 // How much of the picture's width and height a drawing takes at the most.
 const ROOM: [f32; 2] = [0.88, 0.84];
@@ -123,6 +124,12 @@ pub fn ink(pen: &mut Pen, n: &Now, _: &State) {
     let open = art.blur.unwrap_or(usual) * n.dt;
     if open <= 0.0 {
         return drawn(pen, art, n, 0.0);
+    }
+    if art.all().iter().any(|p| stage::solid(p)) {
+        let mut scout = pen.scout();
+        scout.apart(|pen| drawn(pen, art, n, -open / 2.0));
+        drawn(&mut scout, art, n, open / 2.0);
+        (pen.seen, pen.drawn) = (scout.seen, HashMap::new());
     }
     pen.apart(|pen| drawn(pen, art, n, -open / 2.0));
     pen.again = Some(pen.many());

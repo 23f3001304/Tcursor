@@ -1,12 +1,14 @@
-# src-tauri/src/export/looks/ink/art/stage/skin.rs
+# src-tauri/src/export/looks/ink/art/stage/cast/skin.rs
 
 ## stuff
 
 ```rust
-pub fn stuff(s: Stuff, k: Skin) -> Skin
+pub fn stuff(s: Stuff, mut k: Skin) -> Skin
 ```
 
 Sets how rough, how metallic and how lacquered a skin is. `glass` also lets 62% of the light through, and `glow` shines by itself.
+
+`screen` is glossy and shows its colours in any light.
 
 ## tone
 

@@ -1,4 +1,5 @@
 use crate::edit::art::num::ALONG;
+use crate::edit::art::part::spot::Spot;
 use crate::edit::art::part::Part;
 use crate::export::looks::core::formula::known;
 use crate::export::looks::core::space::P2;
@@ -35,7 +36,7 @@ pub fn way(p: &Part, l: &Live) -> Vec<P2> {
         return p
             .points
             .iter()
-            .map(|q| q.each_ref().map(|n| l.num(n)))
+            .map(|Spot([x, y, _])| [l.num(x), l.num(y)])
             .collect();
     };
     let (Some(x), Some(y)) = (known(x, ALONG), known(y, ALONG)) else {

@@ -142,7 +142,7 @@ The flat colour over the whole picture, with `behind.much` as its share. A full 
 pub fn ink(pen: &mut Pen, n: &Now, _: &State)
 ```
 
-Draws one frame, twice when the shutter is open for a while (`Art::blur`). A drawing that lies on the picture with `fit` `inside` makes room for the captions that are on during the block.
+Draws one frame, twice when the shutter is open for a while (`Art::blur`). A drawing that lies on the picture with `fit` `inside` makes room for the captions that are on during the block. When there is anything solid in it, a pen that scouts goes over both times first, so that a stage gets one picture for them.
 
 ## OPEN
 

@@ -32,6 +32,20 @@ impl Stuff {
             clear: s.alpha < 0.995 || (s.holes && s.picture.is_some()),
         }
     }
+
+    // How much the way of the surface may differ over a few pixels, as a cosine, for its colour to go evenly
+    // between them.
+    pub fn even(&self) -> f32 {
+        let rough = 0.05 + 0.95 * self.rough;
+        let wide = 0.06
+            + if self.coat > 0.0 {
+                0.005
+            } else {
+                rough * rough * 1.25
+            };
+        let much = wide * if self.metal > 0.1 { 0.2 } else { 0.6 };
+        1.0 - much.min(0.12).powi(2) / 2.0
+    }
 }
 
 const GREY: P3 = [0.2126, 0.7152, 0.0722];

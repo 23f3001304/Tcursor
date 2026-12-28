@@ -12,10 +12,30 @@ pub struct Set<'a> {
     pub studio: Studio,
     pub stuff: Vec<Stuff>,
     pub size: [usize; 2],
+    pub window: Window,
 }
 ```
 
 Everything a tile needs to know.
+
+## Window
+
+```rust
+pub struct Window {
+    pub from: [usize; 2],
+    pub of: [usize; 2],
+}
+```
+
+A part of a larger picture: which pixel of that is its first one, and how large all of it is.
+
+## Window::border
+
+```rust
+pub fn border(&self, [x, y]: [usize; 2]) -> f32
+```
+
+1 inside the whole picture, down to 0 at its border.
 
 ## Id
 
@@ -24,6 +44,18 @@ pub type Id = [u32; 2];
 ```
 
 A face of a thing.
+
+## Layer
+
+```rust
+pub struct Layer {
+    pub pixels: Vec<u8>,
+    pub deep: Vec<f32>,
+    pub shine: Vec<(usize, Vec<P3>)>,
+}
+```
+
+What was drawn of a slice of the scene: its pixels, how deep the nearest thing in each of them is, when it is not all of the scene, and the light that shines out of it, by tiles.
 
 ## picture
 
@@ -43,3 +75,13 @@ The size is at most 8192 pixels a side. The bytes are the same on every run and 
 - `a_spot_of_the_scene_is_found_on_the_picture`
 - `a_scene_without_any_sense_still_gives_a_picture`
 - `nothing_jumps_while_a_scene_turns_slowly`
+
+With a `focus` the scene is drawn in three slices (`soft/mod.md`).
+
+## part
+
+```rust
+pub fn part(scene: &Scene, w: usize, h: usize, window: Window) -> Vec<u8>
+```
+
+`w` times `h` pixels of a larger picture, the same as they are in that.

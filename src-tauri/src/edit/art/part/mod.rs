@@ -3,6 +3,7 @@ pub mod film;
 pub mod kinds;
 pub mod letters;
 pub mod moves;
+pub mod spot;
 pub mod stage;
 
 use super::num::Num;
@@ -14,6 +15,7 @@ use kinds::{Fill, Kind, Many, Paper, Tip, Way};
 use letters::Letters;
 use moves::Move;
 use serde::{Deserialize, Serialize};
+use spot::Spot;
 use stage::Solid;
 
 fn none<T>(v: &Option<T>) -> bool {
@@ -82,7 +84,7 @@ pub struct Part {
     pub part: Option<Num>,
 
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub points: Vec<[Num; 2]>,
+    pub points: Vec<Spot>,
     // The way of a line as two formulas, across and down, in which `u` goes from 0 to 1.
     #[serde(skip_serializing_if = "none")]
     pub curve: Option<[String; 2]>,
@@ -172,7 +174,7 @@ impl Part {
         ];
         let own = self.shown.numbers().into_iter().chain(self.solid.numbers());
         let there = all.into_iter().chain(own).chain(self.letters.numbers());
-        let points = self.points.iter_mut().flatten();
+        let points = self.points.iter_mut().flat_map(|q| &mut q.0);
         there
             .filter_map(|(key, n, lo, hi)| n.as_mut().map(|n| (key, n, lo, hi)))
             .chain(points.map(|n| ("points", n, -FAR, FAR)))

@@ -4,7 +4,7 @@ use crate::export::looks::ink::art::part::sheet;
 use crate::export::looks::ink::pen::{Ink, Page, Pen};
 use serde_json::{json, Value};
 
-fn art(parts: Value) -> Art {
+pub fn art(parts: Value) -> Art {
     patched(
         &Art::default(),
         &json!({ "size": [1600, 900], "parts": parts }),
@@ -12,9 +12,9 @@ fn art(parts: Value) -> Art {
     .unwrap()
 }
 
-fn drawn(art: &Art, t: f32) -> Ink {
+pub fn drawn(art: &Art, t: f32) -> Ink {
     let mut pen = Pen::new(Page::of(
-        [640.0, 360.0],
+        [1920.0, 1080.0],
         [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
     ));
     let still = Default::default();
@@ -24,7 +24,7 @@ fn drawn(art: &Art, t: f32) -> Ink {
 }
 
 // How much there is to see in the picture of a stage, and where its middle is.
-fn seen(art: &Art, t: f32) -> (f32, [f32; 2]) {
+pub fn seen(art: &Art, t: f32) -> (f32, [f32; 2]) {
     let ink = drawn(art, t);
     let p = &ink.atlas.pictures;
     let w = p.size.0.max(1) as usize;

@@ -63,7 +63,9 @@ pub struct Pen {
     pub own: Option<Arc<Own>>,
     pub mark: u32,
     pub again: Option<usize>,
-    pub sizes: HashMap<u32, [usize; 2]>,
+    pub scouts: bool,
+    pub seen: HashMap<u32, [f32; 4]>,
+    pub drawn: HashMap<u32, (Window, [usize; 2])>,
     quads: Vec<Quad>,
     marks: Vec<u32>,
     letters: Vec<(u32, Key)>,
@@ -73,7 +75,15 @@ pub struct Pen {
 
 Draws. `at`, `alpha` and `clip` are the current place, opacity and clip, `emoji` says how emoji are filled, `dust` how far letters are eaten away (0 to 1), and `stuff` with `own` the texture of the letters and its code. `far` is how far from the edge of a letter something will be drawn, in ems, so large letters can be kept with that much surroundings; 0 is right for drawing close to the edge. They may be changed directly.
 
-A page that moves is drawn twice: `again` is where the second time begins, `mark` whom the next quads belong to, and `sizes` the pixels of pictures that must be the same both times.
+A page that moves is drawn twice: `again` is where the second time begins, and `mark` whom the next quads belong to. Pictures that are slow to draw must be the same both times: a pen that `scouts` only finds out what is `seen` of them at either time, in parts of their box, and `drawn` keeps which pixels were made.
+
+## scout
+
+```rust
+pub fn scout(&self) -> Pen
+```
+
+An empty page that stands as this one does, to find out what will be seen on it.
 
 ## new
 

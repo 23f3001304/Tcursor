@@ -63,6 +63,7 @@ fn every_drawing_in_the_guide_can_be_drawn() {
         "drawing",
         "letters",
         "space",
+        "world",
         "scenes",
         "films",
         "explainers",

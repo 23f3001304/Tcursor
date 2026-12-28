@@ -2,6 +2,8 @@
 
 A scene is film without the recording: only the ground of the video, and what you put on it. It is where a film asks its question, explains something the screen cannot show, puts one sentence on the whole picture, or says goodbye. A film may be all scenes, with the recording as a picture inside of them.
 
+A new film may have no recording at all: then there is one scene to begin with, and nothing else to look at.
+
 The op {"do": "scene", "secs": 4, "at": 0} puts four seconds in front of the recording, "at": 12.4 in front of that moment, and without `at` they are the end. The recording stops there and goes on after it. The answer names the scene and its seconds, such as 24 to 28: a graphic, a text or an effect for it goes exactly there, from its first second to its last. One graphic that fills the picture ({"behind": {"tone": "ground", "much": 1}}) and lives as long as the scene is the usual way. Change `secs` with change, the place with move_clip. {"do": "dissolve", "id": the scene, "secs": 0.4} lets the picture before it melt into it, on the clip after it lets it melt into the recording. A change-over from list_looks (place cut) works at its ends as at any cut. Two scenes that touch cut hard: a graphic that goes on over both does not notice.
 
 Zooms, layouts and marks are about the recording and do nothing in a scene. There the camera belongs to the graphic.

@@ -124,6 +124,7 @@ pub fn run() {
             export::preview::preprocess::join_segments,
             commands::set_capturable,
             session::project::commands::open_project,
+            session::project::commands::new_film,
             session::project::commands::list_recent_projects,
             session::project::recover::recover_takes,
             session::project::commands::get_launch_project,

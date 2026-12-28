@@ -180,7 +180,7 @@ export function Hud({ onEdit }: { onEdit?: (folder: string) => Promise<void> }) 
                   }}
                 />
               )}
-              {page === "recordings" && <RecordingsPage onOpen={opener.open} onBrowse={opener.browse} />}
+              {page === "recordings" && <RecordingsPage opener={opener} />}
               {page === "settings" && settings && (
                 <SettingsPage
                   settings={settings}

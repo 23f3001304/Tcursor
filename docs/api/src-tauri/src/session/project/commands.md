@@ -104,6 +104,15 @@ Opens a native file-picker filtered to `*.tcursor`, resolves the picked file to 
 - `src/lib/ipc.ts` (`openProject`) - the TS wrapper.
 - `src/hud/Hud.tsx` (`openExistingProject`) - calls it from the HUD's "Open Project" button, then `onEdit`s the returned folder.
 
+## new_film
+
+```rust
+#[tauri::command]
+pub async fn new_film() -> Result<String, String>
+```
+
+Makes a film without a recording in a folder `film-` and the time beside the recordings, records it in the recents list and gives the folder. See `blank.md`.
+
 ## list_recent_projects
 
 ```rust

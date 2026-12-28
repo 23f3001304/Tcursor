@@ -10,6 +10,14 @@ pub fn is_scene(&self, c: &Clip) -> bool
 
 Whether a clip has no recording. Never true while the length of the recording is not known.
 
+## only_scenes
+
+```rust
+pub fn only_scenes(&self) -> bool
+```
+
+Whether the film shows nothing of a recording: it has clips and all of them are scenes.
+
 ## with_scenes
 
 ```rust

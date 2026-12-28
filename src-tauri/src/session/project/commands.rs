@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::session::paths::{takes_dir, ProjectPaths};
+use crate::session::project::blank::blank;
 use crate::session::project::manifest::ProjectManifest;
 use crate::session::project::recents::{self, Recent};
 
@@ -43,6 +44,18 @@ pub async fn open_project(app: tauri::AppHandle) -> Result<String, String> {
     let folder = folder_from_manifest_path(&path)?;
     recents::touch(&folder);
     Ok(folder)
+}
+
+#[tauri::command]
+pub async fn new_film() -> Result<String, String> {
+    let made = tauri::async_runtime::spawn_blocking(|| {
+        let folder = takes_dir().join(format!("film-{}", recents::now_unix_ms()));
+        blank(&folder)?;
+        let folder = folder.to_string_lossy().into_owned();
+        recents::touch(&folder);
+        Ok(folder)
+    });
+    made.await.map_err(|e| e.to_string())?
 }
 
 #[tauri::command]

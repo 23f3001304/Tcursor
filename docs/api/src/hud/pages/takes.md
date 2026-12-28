@@ -8,7 +8,7 @@ How a recording is named on the Recordings page.
 export const takenAt: (t: RecentProject) => number
 ```
 
-When it was recorded. A folder TCursor named itself (`rec-` and the time) says so; any other falls back to when it was last opened.
+When it was recorded. A folder TCursor named itself (`rec-` or `film-` and the time) says so; any other falls back to when it was last opened.
 
 ## friendlyDate
 
@@ -32,4 +32,4 @@ export function lengthOf(ms: number | null | undefined): string
 export function wordsOf(t: RecentProject, now?: number, locale?: string): { title: string; note: string }
 ```
 
-The two lines of a row. A recording nobody named is titled by its date; one with a name keeps it and has the date under it.
+The two lines of a row. A recording nobody named is titled by its date; one with a name keeps it and has the date under it. A film without a recording is called Film, with the date under it.

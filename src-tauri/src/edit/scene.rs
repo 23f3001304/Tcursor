@@ -9,6 +9,11 @@ impl EditDoc {
         self.clip_ms > 0 && c.src_in_ms >= self.clip_ms
     }
 
+    // A film that shows nothing of a recording: everything in it is drawn.
+    pub fn only_scenes(&self) -> bool {
+        !self.clips.is_empty() && self.clips.iter().all(|c| self.is_scene(c))
+    }
+
     // How long the recording and its scenes are together, when the recording is that long.
     pub fn with_scenes(&self, recorded_ms: u32) -> u32 {
         let scenes = self.clips.iter().filter(|c| self.is_scene(c));

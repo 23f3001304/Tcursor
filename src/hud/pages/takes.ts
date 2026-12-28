@@ -1,8 +1,8 @@
 import type { RecentProject } from "../../shared/ipc";
 
-const OWN_NAME = /^rec-(\d{13})$/;
+const OWN_NAME = /^(rec|film)-(\d{13})$/;
 
-export const takenAt = (t: RecentProject): number => Number(OWN_NAME.exec(t.name)?.[1] ?? t.opened_unix_ms);
+export const takenAt = (t: RecentProject): number => Number(OWN_NAME.exec(t.name)?.[2] ?? t.opened_unix_ms);
 
 export function friendlyDate(ms: number, now = Date.now(), locale?: string): string {
   const [then, today] = [new Date(ms), new Date(now)];
@@ -31,6 +31,8 @@ export function lengthOf(ms: number | null | undefined): string {
 export function wordsOf(t: RecentProject, now?: number, locale?: string): { title: string; note: string } {
   const date = friendlyDate(takenAt(t), now, locale);
   const length = lengthOf(t.duration_ms);
-  if (OWN_NAME.test(t.name)) return { title: date, note: length };
+  const own = OWN_NAME.exec(t.name)?.[1];
+  if (own === "rec") return { title: date, note: length };
+  if (own) return { title: "Film", note: date };
   return { title: t.name, note: [date, length].filter(Boolean).join(" · ") };
 }

@@ -1,0 +1,255 @@
+[
+  {
+    "key": "silver",
+    "name": "Silver",
+    "group": "colour",
+    "secs": 4,
+    "say": "Hard and pale, as if the silver had been left in the film.",
+    "made": {
+      "on": "picture",
+      "come": 0.5,
+      "go": 0.5,
+      "ease": "smooth",
+      "knobs": [
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 1.3,
+          "at": 0.9
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "y1 = bright; o1 = if(y1 < 0.5, 2 * y1 * y1, 1 - 2 * (1 - y1) * (1 - y1)); k1 = much; c1 = 1 - 0.62 * k1; y2 = mix(y1, o1, 0.8 * k1)",
+            "red": "y2 + (red - y1) * c1 + 0.006 * k1",
+            "green": "y2 + (green - y1) * c1 + 0.008 * k1",
+            "blue": "y2 + (blue - y1) * c1 + 0.014 * k1",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "split-tone",
+    "name": "Split tone",
+    "group": "colour",
+    "secs": 4,
+    "say": "One colour in the shadows, another in the lights.",
+    "made": {
+      "on": "picture",
+      "come": 0.5,
+      "go": 0.5,
+      "ease": "smooth",
+      "tones": [
+        "#0e5a78",
+        "#ffb36b"
+      ],
+      "knobs": [
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 2,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "y1 = bright; d1 = (1 - smoothstep(0, 0.62, y1)) * much; l1 = smoothstep(0.38, 1, y1) * much; a0 = (tone_red(0) + tone_green(0) + tone_blue(0)) / 3; b0 = (tone_red(1) + tone_green(1) + tone_blue(1)) / 3",
+            "red": "red + (tone_red(0) - a0) * d1 * 0.42 + (tone_red(1) - b0) * l1 * 0.3",
+            "green": "green + (tone_green(0) - a0) * d1 * 0.42 + (tone_green(1) - b0) * l1 * 0.3",
+            "blue": "blue + (tone_blue(0) - a0) * d1 * 0.42 + (tone_blue(1) - b0) * l1 * 0.3",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "cross-colour",
+    "name": "Wrong chemicals",
+    "group": "colour",
+    "secs": 4,
+    "say": "Green in the lights and blue in the shadows, from film in the wrong bath.",
+    "made": {
+      "on": "picture",
+      "come": 0.5,
+      "go": 0.5,
+      "ease": "smooth",
+      "knobs": [
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 1.4,
+          "at": 0.85
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "k1 = much; a1 = red * red * (3 - 2 * red); a2 = green * green * (3 - 2 * green); a3 = blue * 0.72 + 0.13",
+            "red": "mix(red, a1 * 1.04 - 0.02, k1)",
+            "green": "mix(green, mix(green, a2, 0.75) * 1.05, k1)",
+            "blue": "mix(blue, a3, k1)",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "solar",
+    "name": "Turned lights",
+    "group": "colour",
+    "secs": 4,
+    "say": "The brightest parts turn around and go dark, with a bright rim between.",
+    "made": {
+      "on": "picture",
+      "come": 0.4,
+      "go": 0.4,
+      "ease": "smooth",
+      "knobs": [
+        {
+          "key": "turn1",
+          "name": "Turns at",
+          "from": 0.5,
+          "to": 1,
+          "at": 0.62
+        },
+        {
+          "key": "colour",
+          "name": "Colour",
+          "from": 0,
+          "to": 2,
+          "at": 0.9
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "q1 = turn1; a1 = 1 - abs(red / q1 - 1); a2 = 1 - abs(green / q1 - 1); a3 = 1 - abs(blue / q1 - 1); y1 = (a1 + a2 + a3) / 3; c1 = colour; ",
+            "red": "clamp(y1 + (a1 - y1) * c1)",
+            "green": "clamp(y1 + (a2 - y1) * c1)",
+            "blue": "clamp(y1 + (a3 - y1) * c1)",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "negative",
+    "name": "Negative",
+    "group": "colour",
+    "secs": 4,
+    "say": "Light and dark trade places, with the colours turned or kept.",
+    "made": {
+      "on": "picture",
+      "come": 0.3,
+      "go": 0.3,
+      "ease": "smooth",
+      "knobs": [
+        {
+          "key": "kept1",
+          "name": "Colours",
+          "from": 0,
+          "to": 1,
+          "at": 1,
+          "names": [
+            "Turned",
+            "Kept"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "y1 = bright; y2 = 1 - y1; k1 = kept1",
+            "red": "mix(1 - red, y2 + (red - y1), k1)",
+            "green": "mix(1 - green, y2 + (green - y1), k1)",
+            "blue": "mix(1 - blue, y2 + (blue - y1), k1)",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "night-turn",
+    "name": "Night and day",
+    "group": "colour",
+    "secs": 4,
+    "say": "Light gets dark and dark gets light, while every colour keeps its own. For interfaces, not for photos.",
+    "made": {
+      "on": "picture",
+      "come": 0.8,
+      "go": 0.6,
+      "ease": "smooth",
+      "knobs": [
+        {
+          "key": "soft",
+          "name": "Softer",
+          "from": 0,
+          "to": 2,
+          "at": 1
+        },
+        {
+          "key": "glow1",
+          "name": "Glow",
+          "from": 0,
+          "to": 3,
+          "at": 0.6
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "y1 = 1 - bright * 2; o1 = 0.05; r1 = red(x, y, o1); r2 = green(x, y, o1); r3 = blue(x, y, o1); s2 = max(r1, max(r2, r3)) - min(r1, min(r2, r3)); q1 = smoothstep(0.2, 0.7, s2) * glow1 * 0.28 * step(0, y1 * -1 + 0.6)",
+            "red": "mix(0.5, clamp(red + y1), 1 - soft * 0.16) * (1 - soft * 0.04) + r1 * q1 - 0.02 * soft",
+            "green": "mix(0.5, clamp(green + y1), 1 - soft * 0.16) * (1 - soft * 0.035) + r2 * q1 - 0.018 * soft",
+            "blue": "mix(0.5, clamp(blue + y1), 1 - soft * 0.16) + r3 * q1 - 0.01 * soft",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "infrared",
+    "name": "Infrared",
+    "group": "colour",
+    "secs": 4,
+    "say": "Green turns to deep pink, as in films that see heat. For nature, not for interfaces.",
+    "made": {
+      "on": "picture",
+      "come": 0.5,
+      "go": 0.5,
+      "ease": "smooth",
+      "knobs": [
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 1,
+          "at": 0.95
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "g1 = (green - max(red, blue)) / max(green, 0.05); k1 = smoothstep(0.005, 0.1, g1) * smoothstep(0.03, 0.12, green) * much; y1 = bright; q1 = clamp(y1 * 1.35 + 0.1)",
+            "red": "mix(red, q1 * 1.02, k1)",
+            "green": "mix(green, q1 * 0.3, k1)",
+            "blue": "mix(blue, q1 * 0.5, k1)",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  }
+]

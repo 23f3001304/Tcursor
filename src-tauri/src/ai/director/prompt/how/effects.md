@@ -1,6 +1,6 @@
 # effects
 
-The op `effect` lays an effect of your own on the video. Begin with a ready-made one where it is near what you want: list_looks with changes, stage, print, glass or space says what there is, with the sliders of each. `like` takes it, `set` moves its sliders, `made` changes anything about it. Or write a new one in `made`. An effect for letters goes into the op `text`, as its `made`.
+The op `effect` lays an effect of your own on the video. Begin with a ready-made one where it is near what you want: list_looks with changes, stage, glass or space says what there is, with the sliders of each; how_to styles tells about dots, signs, print, screens, drawing, materials, colour, time, light and flash cuts. `like` takes it, `set` moves its sliders, `made` changes anything about it. Or write a new one in `made`. An effect for letters goes into the op `text`, as its `made`.
 
 What makes an effect good: it has a cause that can be seen (a click, a cut, the pointer, a new page), the part that moves fast takes less than half a second, then everything holds still. One strong idea, few colours, no decoration. Nothing that has to be read may be bent, and nothing may flash more than three times in a second.
 

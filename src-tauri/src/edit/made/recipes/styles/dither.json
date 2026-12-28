@@ -1,0 +1,726 @@
+[
+  {
+    "key": "dithered",
+    "name": "Dithered",
+    "group": "dither",
+    "secs": 4,
+    "say": "Two colours whose dots make every shade, on whole pixels. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.5,
+      "go": 0.4,
+      "ease": "even",
+      "tones": [
+        "#16181d",
+        "#f1ede2"
+      ],
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Dot size",
+          "from": 0.001,
+          "to": 0.02,
+          "at": 0.0028
+        },
+        {
+          "key": "pattern",
+          "name": "Pattern",
+          "from": 0,
+          "to": 4,
+          "at": 0,
+          "names": [
+            "Weave",
+            "Squares",
+            "Checks",
+            "Sand",
+            "Lines"
+          ]
+        },
+        {
+          "key": "levels",
+          "name": "Steps",
+          "from": 1,
+          "to": 6,
+          "at": 1
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 3,
+          "at": 1.25
+        },
+        {
+          "key": "lighter",
+          "name": "Lighter",
+          "from": -0.5,
+          "to": 0.5,
+          "at": 0
+        },
+        {
+          "key": "where",
+          "name": "Where",
+          "from": 0,
+          "to": 2,
+          "at": 0,
+          "names": [
+            "Everywhere",
+            "Only the dark",
+            "Only the light"
+          ]
+        },
+        {
+          "key": "hold",
+          "name": "Sticks to",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "The screen",
+            "The window"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "ox = if(hold > 0.5, win_x, w * -0.5); oy = if(hold > 0.5, win_y, -0.5); c1 = if(hold > 0.5, size * zoom, max(round(size / one_px), 1) * one_px); gx = floor((x - ox) / c1); gy = floor((y - oy) / c1); qx = (gx + 0.5) * c1 + ox; qy = (gy + 0.5) * c1 + oy; th = if(pattern < 0.5, dither(gx, gy) + 1 / 128, if(pattern < 1.5, floor(dither(gx, gy) * 16) / 16 + 1 / 32, if(pattern < 2.5, floor(dither(gx, gy) * 4) / 4 + 1 / 8, if(pattern < 3.5, blue_noise(gx, gy), (mod(gy * 3, 8) + 0.5) / 8)))); l1 = lum(qx, qy, c1 * 0.7); l2 = l1 + (l1 - lum(qx, qy, c1 * 5)) * 0.9; l3 = (l2 - 0.5) * contrast + 0.5 + lighter; n1 = floor(levels + 0.5); m1 = if(where < 0.5, 1, if(where < 1.5, 1 - smoothstep(0.42, 0.62, lum(x, y, 0.02)), smoothstep(0.5, 0.7, lum(x, y, 0.02)))); d1 = clamp(floor(clamp(l3) * n1 + th) / n1)",
+            "tone": "d1",
+            "paint": "1",
+            "show": "m1 * step(0.5, p * 1.5 + blue_noise(gx, gy) - 0.5)",
+            "clean": "hold"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "sand",
+    "name": "Sand",
+    "group": "dither",
+    "secs": 4,
+    "say": "The picture keeps its colours and turns to fine sand.",
+    "made": {
+      "on": "picture",
+      "come": 0.4,
+      "go": 0.4,
+      "ease": "even",
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Grain size",
+          "from": 0.001,
+          "to": 0.012,
+          "at": 0.0019
+        },
+        {
+          "key": "levels",
+          "name": "Steps",
+          "from": 1,
+          "to": 8,
+          "at": 2
+        },
+        {
+          "key": "colour",
+          "name": "Colour",
+          "from": 0,
+          "to": 2.5,
+          "at": 1.4
+        },
+        {
+          "key": "loose",
+          "name": "Coloured grains",
+          "from": 0,
+          "to": 1,
+          "at": 0
+        },
+        {
+          "key": "alive",
+          "name": "Movement",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "Still",
+            "Alive"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "c1 = max(round(size / one_px), 1) * one_px; gx = floor((x + w * 0.5) / c1); gy = floor((y + 0.5) / c1); qx = (gx + 0.5) * c1 - w * 0.5; qy = (gy + 0.5) * c1 - 0.5; f1 = if(alive > 0.5, floor(t * 12), 0); n1 = floor(levels + 0.5); b1 = blue_noise(gx + rand(f1, 1) * 128, gy + rand(f1, 2) * 128); b2 = blue_noise(gx + 41 + rand(f1, 3) * 128, gy + 17); b3 = blue_noise(gx + 83, gy + 59 + rand(f1, 4) * 128); r1 = red(qx, qy, c1 * 0.6); r2 = green(qx, qy, c1 * 0.6); r3 = blue(qx, qy, c1 * 0.6); y1 = lum(qx, qy, c1 * 0.6); one1 = 1 - loose",
+            "red": "floor(clamp(mix(y1, r1, colour)) * n1 + b1) / n1",
+            "green": "floor(clamp(mix(y1, r2, colour)) * n1 + mix(b1, b2, loose)) / n1",
+            "blue": "floor(clamp(mix(y1, r3, colour)) * n1 + mix(b1, b3, loose)) / n1",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "few-colours",
+    "name": "Few colours",
+    "group": "dither",
+    "secs": 4,
+    "say": "Only the colours you choose, mixed by their dots. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.5,
+      "go": 0.4,
+      "ease": "even",
+      "tones": [
+        "#14213d",
+        "#2a7f9e",
+        "#e4572e",
+        "#f3b61f",
+        "#f7f1e1"
+      ],
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Dot size",
+          "from": 0.001,
+          "to": 0.02,
+          "at": 0.0028
+        },
+        {
+          "key": "pattern",
+          "name": "Pattern",
+          "from": 0,
+          "to": 4,
+          "at": 0,
+          "names": [
+            "Weave",
+            "Squares",
+            "Checks",
+            "Sand",
+            "Lines"
+          ]
+        },
+        {
+          "key": "dots",
+          "name": "Mixing",
+          "from": 0,
+          "to": 1,
+          "at": 1
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 2.5,
+          "at": 1.1
+        },
+        {
+          "key": "colour",
+          "name": "Colour",
+          "from": 0,
+          "to": 3,
+          "at": 1.5
+        },
+        {
+          "key": "where",
+          "name": "Where",
+          "from": 0,
+          "to": 2,
+          "at": 0,
+          "names": [
+            "Everywhere",
+            "Only the dark",
+            "Only the light"
+          ]
+        },
+        {
+          "key": "hold",
+          "name": "Sticks to",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "The screen",
+            "The window"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "ox = if(hold > 0.5, win_x, w * -0.5); oy = if(hold > 0.5, win_y, -0.5); c1 = if(hold > 0.5, size * zoom, max(round(size / one_px), 1) * one_px); gx = floor((x - ox) / c1); gy = floor((y - oy) / c1); qx = (gx + 0.5) * c1 + ox; qy = (gy + 0.5) * c1 + oy; th = if(pattern < 0.5, dither(gx, gy) + 1 / 128, if(pattern < 1.5, floor(dither(gx, gy) * 16) / 16 + 1 / 32, if(pattern < 2.5, floor(dither(gx, gy) * 4) / 4 + 1 / 8, if(pattern < 3.5, blue_noise(gx, gy), (mod(gy * 3, 8) + 0.5) / 8)))); r1 = red(qx, qy, c1 * 0.7); r2 = green(qx, qy, c1 * 0.7); r3 = blue(qx, qy, c1 * 0.7); y1 = lum(qx, qy, c1 * 0.7); y2 = (y1 - 0.5) * contrast + 0.5 + (y1 - lum(qx, qy, c1 * 5)) * 0.6; t1 = nearest_tone(clamp(y2 + (r1 - y1) * colour), clamp(y2 + (r2 - y1) * colour), clamp(y2 + (r3 - y1) * colour), mix(0.5, th, dots)); m1 = if(where < 0.5, 1, if(where < 1.5, 1 - smoothstep(0.42, 0.62, lum(x, y, 0.02)), smoothstep(0.5, 0.7, lum(x, y, 0.02))))",
+            "tone": "t1",
+            "paint": "1",
+            "show": "m1 * step(0.5, p * 1.5 + blue_noise(gx, gy) - 0.5)",
+            "clean": "hold"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "bright-bits",
+    "name": "Bright bits",
+    "group": "dither",
+    "secs": 4,
+    "say": "Red, green and blue each on or off: eight loud colours. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.4,
+      "go": 0.4,
+      "ease": "even",
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Dot size",
+          "from": 0.001,
+          "to": 0.02,
+          "at": 0.0037
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 3,
+          "at": 1.2
+        },
+        {
+          "key": "colour",
+          "name": "Colour",
+          "from": 0,
+          "to": 4,
+          "at": 2
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "c1 = max(round(size / one_px), 1) * one_px; gx = floor((x + w * 0.5) / c1); gy = floor((y + 0.5) / c1); qx = (gx + 0.5) * c1 - w * 0.5; qy = (gy + 0.5) * c1 - 0.5; y1 = lum(qx, qy, c1 * 0.6); y0 = y1 - lum(qx, qy, c1 * 5); r1 = red(qx, qy, c1 * 0.6); r2 = green(qx, qy, c1 * 0.6); r3 = blue(qx, qy, c1 * 0.6); th = floor(dither(gx, gy) * 16) / 16 + 1 / 32; g1 = contrast",
+            "red": "step(1, ((y1 + (r1 - y1) * colour) - 0.5) * g1 + 0.5 + y0 * 0.8 + th)",
+            "green": "step(1, ((y1 + (r2 - y1) * colour) - 0.5) * g1 + 0.5 + y0 * 0.8 + th)",
+            "blue": "step(1, ((y1 + (r3 - y1) * colour) - 0.5) * g1 + 0.5 + y0 * 0.8 + th)",
+            "show": "step(0.5, p * 1.5 + blue_noise(gx, gy) - 0.5)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "spiral-lines",
+    "name": "Spiral lines",
+    "group": "dither",
+    "secs": 4,
+    "say": "One line that winds around a point and gets thicker where it is dark. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.9,
+      "go": 0.5,
+      "ease": "out",
+      "tones": [
+        "#f3eee3",
+        "#12151c"
+      ],
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Line width",
+          "from": 0.005,
+          "to": 0.04,
+          "at": 0.0095
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 3,
+          "at": 1.3
+        },
+        {
+          "key": "way",
+          "name": "Lines",
+          "from": 0,
+          "to": 1,
+          "at": 1,
+          "names": [
+            "Rings",
+            "Spiral"
+          ]
+        },
+        {
+          "key": "centre",
+          "name": "Around",
+          "from": 0,
+          "to": 2,
+          "at": 0,
+          "names": [
+            "The middle",
+            "The pointer",
+            "The chosen area"
+          ]
+        },
+        {
+          "key": "turn",
+          "name": "Turning",
+          "from": -2,
+          "to": 2,
+          "at": 0
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "sx = if(centre < 0.5, 0, if(centre < 1.5, px, ax)); sy = if(centre < 0.5, 0, if(centre < 1.5, py, ay)); dx1 = x - sx; dy1 = y - sy; d1 = length(dx1, dy1); a1 = atan2(dy1, dx1) / tau; f1 = d1 / size + if(way > 0.5, a1, 0) - t * turn; l1 = lum(x, y, size * 0.55); l2 = l1 + (lum(x, y, size * 0.18) - lum(x, y, size * 1.4)) * 0.9; l3 = clamp((l2 - 0.5) * contrast + 0.5); w1 = mix(0.96, 0.08, l3); e1 = abs(fract(f1) - 0.5) * 2; aa = max(one_px * 1.6 / size, 0.02); on1 = smoothstep(1 - w1 - aa, 1 - w1 + aa, e1); r9 = p * 1.6",
+            "tone": "on1",
+            "paint": "1",
+            "show": "smoothstep(0, 0.08, r9 - d1)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "dark-dots",
+    "name": "Dark dots",
+    "group": "dither",
+    "secs": 4,
+    "say": "The picture stays as it is and dots of one colour lie in its dark parts only.",
+    "made": {
+      "on": "picture",
+      "come": 0.5,
+      "go": 0.5,
+      "ease": "smooth",
+      "tones": [
+        "#ff5b2e"
+      ],
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Dot size",
+          "from": 0.001,
+          "to": 0.02,
+          "at": 0.0037
+        },
+        {
+          "key": "pattern",
+          "name": "Pattern",
+          "from": 0,
+          "to": 4,
+          "at": 0,
+          "names": [
+            "Weave",
+            "Squares",
+            "Checks",
+            "Sand",
+            "Lines"
+          ]
+        },
+        {
+          "key": "reach",
+          "name": "Reach",
+          "from": 0.1,
+          "to": 1,
+          "at": 0.42
+        },
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 1,
+          "at": 0.42
+        },
+        {
+          "key": "turned",
+          "name": "In",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "The dark",
+            "The light"
+          ]
+        },
+        {
+          "key": "hold",
+          "name": "Sticks to",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "The screen",
+            "The window"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "ox = if(hold > 0.5, win_x, w * -0.5); oy = if(hold > 0.5, win_y, -0.5); c1 = if(hold > 0.5, size * zoom, max(round(size / one_px), 1) * one_px); gx = floor((x - ox) / c1); gy = floor((y - oy) / c1); qx = (gx + 0.5) * c1 + ox; qy = (gy + 0.5) * c1 + oy; th = if(pattern < 0.5, dither(gx, gy) + 1 / 128, if(pattern < 1.5, floor(dither(gx, gy) * 16) / 16 + 1 / 32, if(pattern < 2.5, floor(dither(gx, gy) * 4) / 4 + 1 / 8, if(pattern < 3.5, blue_noise(gx, gy), (mod(gy * 3, 8) + 0.5) / 8)))); l1 = lum(qx, qy, 0.02); l2 = if(turned > 0.5, 1 - l1, l1); a1 = 1 - smoothstep(reach - 0.42, reach + 0.12, l2); d1 = abs(lum(x, y) - lum(x, y, 0.012)); a2 = a1 * (1 - smoothstep(0.03, 0.12, d1) * 0.9)",
+            "paint": "step(1 - a2 * p * much + 0.001, th)",
+            "show": "1",
+            "clean": "hold"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "dots-around",
+    "name": "Dots around it",
+    "group": "dither",
+    "secs": 4,
+    "say": "The area you chose, or the place at the pointer, stays as it is, everything around it falls apart into dots.",
+    "made": {
+      "on": "picture",
+      "come": 0.7,
+      "go": 0.5,
+      "ease": "out",
+      "tones": [
+        "#101217"
+      ],
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Dot size",
+          "from": 0.001,
+          "to": 0.02,
+          "at": 0.0037
+        },
+        {
+          "key": "pattern",
+          "name": "Pattern",
+          "from": 0,
+          "to": 4,
+          "at": 0,
+          "names": [
+            "Weave",
+            "Squares",
+            "Checks",
+            "Sand",
+            "Lines"
+          ]
+        },
+        {
+          "key": "reach",
+          "name": "Reach",
+          "from": 0.05,
+          "to": 1.2,
+          "at": 0.42
+        },
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 1,
+          "at": 1
+        },
+        {
+          "key": "hold",
+          "name": "Sticks to",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "The screen",
+            "The window"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "ox = if(hold > 0.5, win_x, w * -0.5); oy = if(hold > 0.5, win_y, -0.5); c1 = if(hold > 0.5, size * zoom, max(round(size / one_px), 1) * one_px); gx = floor((x - ox) / c1); gy = floor((y - oy) / c1); qx = (gx + 0.5) * c1 + ox; qy = (gy + 0.5) * c1 + oy; th = if(pattern < 0.5, dither(gx, gy) + 1 / 128, if(pattern < 1.5, floor(dither(gx, gy) * 16) / 16 + 1 / 32, if(pattern < 2.5, floor(dither(gx, gy) * 4) / 4 + 1 / 8, if(pattern < 3.5, blue_noise(gx, gy), (mod(gy * 3, 8) + 0.5) / 8)))); all1 = step(ww * 0.98, aw); g1 = box(qx - if(all1, px, ax), qy - if(all1, py, ay), if(all1, 0.2, aw * 0.5), if(all1, 0.14, ah * 0.5), 0.02); f1 = clamp(g1 / max(reach, 0.001)); a1 = f1 * much * p",
+            "paint": "step(1 - a1 + 0.001, th)",
+            "show": "1",
+            "clean": "hold"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "dot-glow",
+    "name": "Dot glow",
+    "group": "dither",
+    "secs": 6,
+    "say": "A slow light of dots on the ground behind the window.",
+    "made": {
+      "on": "picture",
+      "come": 0.8,
+      "go": 0.6,
+      "ease": "smooth",
+      "tones": [
+        "#0d0f14",
+        "#2b2f8f",
+        "#ff5b2e",
+        "#ffd9a8"
+      ],
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Dot size",
+          "from": 0.001,
+          "to": 0.02,
+          "at": 0.0037
+        },
+        {
+          "key": "scale",
+          "name": "Size of the light",
+          "from": 0.6,
+          "to": 5,
+          "at": 1.7
+        },
+        {
+          "key": "speed",
+          "name": "Speed",
+          "from": 0,
+          "to": 4,
+          "at": 1
+        },
+        {
+          "key": "rise",
+          "name": "From below",
+          "from": -1.5,
+          "to": 1.5,
+          "at": 0.7
+        },
+        {
+          "key": "place",
+          "name": "Where",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "Behind the window",
+            "Over everything"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "c1 = max(round(size / one_px), 1) * one_px; gx = floor((x + w * 0.5) / c1); gy = floor((y + 0.5) / c1); qx = (gx + 0.5) * c1; qy = (gy + 0.5) * c1; th = dither(gx, gy) + 1 / 128; n1 = fbm(qx * scale + t * speed * 0.12, qy * scale * 1.6 - t * speed * 0.09); n2 = fbm(qx * scale * 0.7 - t * speed * 0.07 + 9 + n1 * 1.6, qy * scale + n1 * 1.6); l1 = clamp((n2 - 0.36) * 2.4 + (qy - 0.55) * rise); l2 = clamp(l1 * p); d1 = clamp(floor(l2 * 3 + th) / 3); o1 = if(place > 0.5, 1, smoothstep(-one_px, one_px, edge))",
+            "tone": "d1",
+            "paint": "o1",
+            "show": "smoothstep(0, 0.25, p)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "dot-ripple",
+    "name": "Dot ripple",
+    "group": "dither",
+    "secs": 6,
+    "best": 0.07,
+    "say": "Every click sends out a ring of dots.",
+    "made": {
+      "on": "picture",
+      "come": 0,
+      "go": 0,
+      "tones": [
+        "#ff5b2e"
+      ],
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Dot size",
+          "from": 0.001,
+          "to": 0.02,
+          "at": 0.0046
+        },
+        {
+          "key": "reach",
+          "name": "Reach",
+          "from": 0.1,
+          "to": 1.5,
+          "at": 0.6
+        },
+        {
+          "key": "secs",
+          "name": "Seconds",
+          "from": 0.3,
+          "to": 2.5,
+          "at": 1
+        },
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 1,
+          "at": 0.95
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "c1 = max(round(size / one_px), 1) * one_px; gx = floor((x + w * 0.5) / c1); gy = floor((y + 0.5) / c1); qx = (gx + 0.5) * c1 - w * 0.5; qy = (gy + 0.5) * c1 - 0.5; th = dither(gx, gy) + 1 / 128; d1 = length(qx - cx, qy - cy); e1 = clamp(ca / secs); r1 = out(e1) * reach; f1 = clamp(1 - (r1 - d1) / (reach * 0.55)) * step(d1, r1) * (1 - e1) * (1 - e1); a1 = f1 * much * step(ca, secs)",
+            "paint": "step(1 - a1 + 0.001, th)",
+            "show": "1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "dots-over",
+    "name": "Dots over",
+    "group": "dither",
+    "secs": 1,
+    "best": 0.45,
+    "say": "The next clip comes through dot by dot.",
+    "made": {
+      "on": "cut",
+      "come": 0,
+      "go": 0,
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Dot size",
+          "from": 0.001,
+          "to": 0.04,
+          "at": 0.0075
+        },
+        {
+          "key": "pattern",
+          "name": "Pattern",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "Weave",
+            "Sand"
+          ]
+        },
+        {
+          "key": "from1",
+          "name": "From",
+          "from": 0,
+          "to": 4,
+          "at": 1,
+          "names": [
+            "Everywhere",
+            "The left",
+            "Below",
+            "The middle",
+            "The dark first"
+          ]
+        },
+        {
+          "key": "soft",
+          "name": "Width of the edge",
+          "from": 0.1,
+          "to": 1.5,
+          "at": 0.7
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "c1 = max(round(size / one_px), 1) * one_px; gx = floor((x + w * 0.5) / c1); gy = floor((y + 0.5) / c1); qx = (gx + 0.5) * c1 - w * 0.5; qy = (gy + 0.5) * c1 - 0.5; th = if(pattern < 0.5, dither(gx, gy) + 1 / 128, blue_noise(gx, gy)); d1 = if(from1 < 0.5, 0.5, if(from1 < 1.5, qx / w + 0.5, if(from1 < 2.5, 0.5 - qy, if(from1 < 3.5, length(qx, qy) / length(w * 0.5, 0.5), lum(qx, qy, c1))))); e1 = ease(k); a1 = clamp((e1 * (1 + soft) - d1 * if(from1 < 0.5, 0, 1)) / if(from1 < 0.5, 1 + soft, soft))",
+            "next": "step(th, a1 * 1.001 - 0.0005)"
+          }
+        }
+      ]
+    }
+  }
+]

@@ -20,11 +20,13 @@ fn every_example_works_as_it_is_written() {
             words::patched(&Words::default(), &v).unwrap_or_else(|e| panic!("{about}: {v}: {e}"));
         }
     }
-    let all = examples("effects");
-    assert!(all.len() > 3);
-    for v in all {
-        let m = made::patched(&Made::default(), &v).unwrap_or_else(|e| panic!("{v}: {e}"));
-        assert!(!m.parts.is_empty() && !m.name.is_empty());
+    for about in ["effects", "styles"] {
+        let all = examples(about);
+        assert!(all.len() > 3, "{about}");
+        for v in all {
+            let m = made::patched(&Made::default(), &v).unwrap_or_else(|e| panic!("{v}: {e}"));
+            assert!(!m.parts.is_empty() && !m.name.is_empty());
+        }
     }
 }
 
@@ -70,6 +72,7 @@ fn every_function_and_every_name_is_explained() {
         assert!(known || text.contains(&format!("{name},")), "{name}");
     }
     let text = part("effects").unwrap();
+    assert!(part("styles").unwrap().contains("`flash`"));
     for name in made::names::EVERY.iter().chain(&made::names::POINT) {
         assert!(text.contains(&format!("`{name}`")), "{name}");
     }
@@ -80,5 +83,32 @@ fn every_function_and_every_name_is_explained() {
     for name in words::marks::MARK {
         let known = words::own::PLAY.contains(&name);
         assert!(known || marks.contains(&format!("`{name}`")), "{name}");
+    }
+}
+
+// Whoever reads which look fits a moment has to be able to take it.
+#[test]
+fn the_styles_name_only_looks_that_exist() {
+    let text = part("styles").unwrap();
+    let known = made::recipes::ready();
+    let groups = [
+        "dither", "signs", "print", "signal", "drawn", "surface", "colour", "time", "shine",
+        "through", "flash",
+    ];
+    for g in groups {
+        assert!(known.groups.iter().any(|k| k.key == g), "{g}");
+        assert!(text.contains(&format!("- {g}: ")), "{g}");
+        assert!(
+            known
+                .all
+                .iter()
+                .any(|r| r.group == g && text.contains(&r.key)),
+            "{g}"
+        );
+    }
+    let said = text.split(|c: char| !(c.is_ascii_lowercase() || c == '-'));
+    let said = said.filter(|w| w.contains('-') && !w.starts_with('-') && !w.ends_with('-'));
+    for word in said {
+        assert!(made::recipes::named(word).is_some(), "{word}");
     }
 }

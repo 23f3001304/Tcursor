@@ -1,0 +1,498 @@
+[
+  {
+    "key": "colour-signs",
+    "name": "Colour signs",
+    "group": "signs",
+    "secs": 4,
+    "say": "The picture written in signs, each in the colour that was there. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.7,
+      "go": 0.5,
+      "ease": "even",
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Sign size",
+          "from": 0.008,
+          "to": 0.06,
+          "at": 0.015
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 3,
+          "at": 1.3
+        },
+        {
+          "key": "under",
+          "name": "Picture under it",
+          "from": 0,
+          "to": 1,
+          "at": 0.3
+        },
+        {
+          "key": "turned",
+          "name": "Signs for",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "The light parts",
+            "The dark parts"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "o1 = max(round(size / 8 / one_px), 1) * one_px; cw = o1 * 6; ch = o1 * 8; ux = (x + w * 0.5) / cw; uy = (y + 0.5) / ch; gx = floor(ux); gy = floor(uy); qx = (gx + 0.5) * cw - w * 0.5; qy = (gy + 0.5) * ch - 0.5; fu = fract(ux); fv = fract(uy); l0 = lum(qx, qy, cw * 0.55); pv = mix(0.5, lum(0, 0, 0.5), 0.65); l1 = (l0 - pv) * contrast + pv + (l0 - lum(qx, qy, cw * 3)) * 0.9; l2 = pow(clamp(if(turned > 0.5, 1 - l1, l1)), 0.72); b1 = mix(1, 0.9 / max(l0, 0.1), 0.6); i1 = step(rand(gx, gy) * 0.85, p * 1.0001 - 0.0001); g1 = glyph(l2, fu, fv); k1 = under * 0.6 + 0.02",
+            "red": "mix(red * k1, clamp(red(qx, qy, cw * 0.55) * b1), g1)",
+            "green": "mix(green * k1, clamp(green(qx, qy, cw * 0.55) * b1), g1)",
+            "blue": "mix(blue * k1 + 0.008, clamp(blue(qx, qy, cw * 0.55) * b1), g1)",
+            "show": "i1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "edge-signs",
+    "name": "Drawn in signs",
+    "group": "signs",
+    "secs": 4,
+    "say": "Signs for the shades, and slashes and bars wherever an edge runs. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.7,
+      "go": 0.5,
+      "ease": "even",
+      "tones": [
+        "#0c1210",
+        "#9ff5c4"
+      ],
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Sign size",
+          "from": 0.008,
+          "to": 0.06,
+          "at": 0.015
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 3,
+          "at": 1.2
+        },
+        {
+          "key": "edges",
+          "name": "Edges from",
+          "from": 0.02,
+          "to": 0.6,
+          "at": 0.09
+        },
+        {
+          "key": "fill1",
+          "name": "Shades",
+          "from": 0,
+          "to": 1,
+          "at": 0.55
+        },
+        {
+          "key": "own",
+          "name": "Colours",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "One colour",
+            "From the picture"
+          ]
+        },
+        {
+          "key": "under",
+          "name": "Picture under it",
+          "from": 0,
+          "to": 1,
+          "at": 0
+        },
+        {
+          "key": "turned",
+          "name": "Signs for",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "The light parts",
+            "The dark parts"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "o1 = max(round(size / 8 / one_px), 1) * one_px; cw = o1 * 6; ch = o1 * 8; ux = (x + w * 0.5) / cw; uy = (y + 0.5) / ch; gx = floor(ux); gy = floor(uy); qx = (gx + 0.5) * cw - w * 0.5; qy = (gy + 0.5) * ch - 0.5; fu = fract(ux); fv = fract(uy); l0 = lum(qx, qy, cw * 0.55); pv = mix(0.5, lum(0, 0, 0.5), 0.65); l1 = (l0 - pv) * contrast + pv + (l0 - lum(qx, qy, cw * 3)) * 0.9; l2 = pow(clamp(if(turned > 0.5, 1 - l1, l1)), 0.72); b1 = mix(1, 0.9 / max(l0, 0.1), 0.6); i1 = step(rand(gx, gy) * 0.85, p * 1.0001 - 0.0001); e0 = edge_much(qx, qy, cw * 0.4); a0 = edge_way(qx, qy, cw * 0.5); a1 = floor(a0 / (pi / 4) + 0.5) * pi / 4; n1 = cw * -1.1 * sin(a1); n2 = cw * 1.1 * cos(a1); e1 = e0 * step(edge_much(qx + n1, qy + n2, cw * 0.4), e0 * 1.001) * step(edge_much(qx - n1, qy - n2, cw * 0.4), e0 * 0.999); ex = (floor(fu * 6) + 0.5) / 6 - 0.5; ey = (floor(fv * 8) + 0.5) / 8 - 0.5; s1 = step(abs(ex * 6 * sin(a1) - ey * 8 * cos(a1)), 0.71) * step(abs(ey), 0.45) * step(abs(ex), 0.45); g1 = if(e1 > edges, s1, glyph(l2 * fill1, fu, fv)); k1 = under * 0.6; c1 = clamp(own)",
+            "tone": "g1",
+            "paint": "max(g1 * (1 - c1), 1 - max(g1, k1))",
+            "gain": "if(g1 > 0.5, b1 * 1.25, 1)",
+            "x": "if(g1 * own > 0.5, qx, x)",
+            "y": "if(g1 * own > 0.5, qy, y)",
+            "show": "i1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "terminal",
+    "name": "Terminal",
+    "group": "signs",
+    "secs": 4,
+    "say": "Glowing signs of one colour on a black screen. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.8,
+      "go": 0.4,
+      "ease": "even",
+      "tones": [
+        "#030706",
+        "#5dff9b"
+      ],
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Sign size",
+          "from": 0.008,
+          "to": 0.06,
+          "at": 0.017
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 3,
+          "at": 1.35
+        },
+        {
+          "key": "glow1",
+          "name": "Glow",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        },
+        {
+          "key": "turned",
+          "name": "Signs for",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "The light parts",
+            "The dark parts"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "o1 = max(round(size / 8 / one_px), 1) * one_px; cw = o1 * 6; ch = o1 * 8; ux = (x + w * 0.5) / cw; uy = (y + 0.5) / ch; gx = floor(ux); gy = floor(uy); qx = (gx + 0.5) * cw - w * 0.5; qy = (gy + 0.5) * ch - 0.5; fu = fract(ux); fv = fract(uy); l0 = lum(qx, qy, cw * 0.55); pv = mix(0.5, lum(0, 0, 0.5), 0.65); l1 = (l0 - pv) * contrast + pv + (l0 - lum(qx, qy, cw * 3)) * 0.9; l2 = pow(clamp(if(turned > 0.5, 1 - l1, l1)), 0.72); i1 = step(rand(gx, gy) * 0.85, p * 1.0001 - 0.0001); g1 = glyph(l2, fu, fv) * (0.42 + 0.58 * l2); s1 = 1 - 0.22 * step(0.5, fract((y + 0.5) / o1 * 0.5)); h1 = lum(x, y, cw * 2.2); h2 = if(turned > 0.5, 1 - h1, h1); t1 = g1 * s1 * (0.96 + 0.04 * noise(t * 9)); b1 = step(fu, 0.834) * step(fv, 0.875) * step(0.9995, rand(gx + floor(t * 2) * 13, gy))",
+            "tone": "clamp(t1 + b1)",
+            "paint": "1",
+            "glow": "h2 * h2 * 0.16 * glow1",
+            "show": "i1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "number-field",
+    "name": "Number field",
+    "group": "signs",
+    "secs": 4,
+    "say": "A field of digits. They are bright where the picture is, and some of them count on. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.8,
+      "go": 0.5,
+      "ease": "even",
+      "tones": [
+        "#07090d",
+        "#2b4a6a",
+        "#f2f6fa"
+      ],
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Digit size",
+          "from": 0.008,
+          "to": 0.06,
+          "at": 0.018
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 3,
+          "at": 1.35
+        },
+        {
+          "key": "rate",
+          "name": "Change",
+          "from": 0,
+          "to": 12,
+          "at": 2.5
+        },
+        {
+          "key": "kind",
+          "name": "Digits",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "All ten",
+            "Only 0 and 1"
+          ]
+        },
+        {
+          "key": "under",
+          "name": "Picture under it",
+          "from": 0,
+          "to": 1,
+          "at": 0
+        },
+        {
+          "key": "turned",
+          "name": "Signs for",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "The light parts",
+            "The dark parts"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "o1 = max(round(size / 8 / one_px), 1) * one_px; cw = o1 * 6; ch = o1 * 8; ux = (x + w * 0.5) / cw; uy = (y + 0.5) / ch; gx = floor(ux); gy = floor(uy); qx = (gx + 0.5) * cw - w * 0.5; qy = (gy + 0.5) * ch - 0.5; fu = fract(ux); fv = fract(uy); l0 = lum(qx, qy, cw * 0.55); pv = mix(0.5, lum(0, 0, 0.5), 0.65); l1 = (l0 - pv) * contrast + pv + (l0 - lum(qx, qy, cw * 3)) * 0.9; l2 = pow(clamp(if(turned > 0.5, 1 - l1, l1)), 0.72); i1 = step(rand(gx, gy) * 0.85, p * 1.0001 - 0.0001); f1 = floor(t * rate * (0.4 + rand(gx, gy + 7)) + rand(gx, gy) * 10); n1 = floor(rand(gx * 1.7 + f1 * 3.1, gy) * if(kind > 0.5, 2, 10)); g1 = char_at(n1, fu, fv); q1 = step(0.985, rand(gx + f1 * 5, gy + 3)) * 0.25",
+            "tone": "clamp(0.12 + 0.88 * l2 + q1) * g1",
+            "paint": "1 - under * 0.7 * (1 - g1)",
+            "show": "i1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "falling-signs",
+    "name": "Falling signs",
+    "group": "signs",
+    "secs": 5,
+    "say": "Columns of signs run down over the picture and light it as they pass. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.8,
+      "go": 0.6,
+      "ease": "even",
+      "tones": [
+        "#050807",
+        "#2fb36b",
+        "#eafff2"
+      ],
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Sign size",
+          "from": 0.008,
+          "to": 0.06,
+          "at": 0.018
+        },
+        {
+          "key": "speed",
+          "name": "Speed",
+          "from": 0.1,
+          "to": 3,
+          "at": 1
+        },
+        {
+          "key": "long",
+          "name": "Length",
+          "from": 0.1,
+          "to": 1.2,
+          "at": 0.5
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 3,
+          "at": 1.2
+        },
+        {
+          "key": "under",
+          "name": "Picture under it",
+          "from": 0,
+          "to": 1,
+          "at": 0.12
+        },
+        {
+          "key": "turned",
+          "name": "Signs for",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "The light parts",
+            "The dark parts"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "o1 = max(round(size / 8 / one_px), 1) * one_px; cw = o1 * 6; ch = o1 * 8; ux = (x + w * 0.5) / cw; uy = (y + 0.5) / ch; gx = floor(ux); gy = floor(uy); qx = (gx + 0.5) * cw - w * 0.5; qy = (gy + 0.5) * ch - 0.5; fu = fract(ux); fv = fract(uy); l0 = lum(qx, qy, cw * 0.55); pv = mix(0.5, lum(0, 0, 0.5), 0.65); l1 = (l0 - pv) * contrast + pv + (l0 - lum(qx, qy, cw * 3)) * 0.9; l2 = pow(clamp(if(turned > 0.5, 1 - l1, l1)), 0.72); rows = 1 / ch; v1 = (0.35 + 0.65 * rand(gx, 5)) * speed; h1 = fract(t * v1 * 0.32 + rand(gx, 9)) * 1.7; d1 = h1 - gy / rows; a1 = step(0, d1) * exp(d1 * -1 / long); f1 = floor(t * 8 * rand(gx, gy) + rand(gy, gx) * 9); n1 = floor(rand(gx + f1 * 3, gy + 1) * 36); g1 = char_at(n1, fu, fv); e1 = step(0, d1) * step(d1, 1.01 / rows); z1 = g1 * clamp(a1 * (0.25 + 1.1 * l2) + e1 * 0.9)",
+            "tone": "clamp(z1 * 0.8 + e1 * g1 * 0.3)",
+            "paint": "clamp((1 - under) + z1)",
+            "glow": "a1 * l2 * 0.1",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "plus-grid",
+    "name": "Plus signs",
+    "group": "signs",
+    "secs": 4,
+    "say": "A grid of small plus signs that grow where it is light. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.7,
+      "go": 0.5,
+      "ease": "smooth",
+      "tones": [
+        "#0e1116",
+        "#ff6a3d",
+        "#fff1e0"
+      ],
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Grid",
+          "from": 0.006,
+          "to": 0.06,
+          "at": 0.015
+        },
+        {
+          "key": "thick",
+          "name": "Thickness",
+          "from": 0.05,
+          "to": 0.4,
+          "at": 0.2
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 3,
+          "at": 1.3
+        },
+        {
+          "key": "own",
+          "name": "Colours",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "Yours",
+            "From the picture"
+          ]
+        },
+        {
+          "key": "turned",
+          "name": "Signs for",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "The light parts",
+            "The dark parts"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "c1 = max(round(size / one_px), 5) * one_px; ux = (x + w * 0.5) / c1; uy = (y + 0.5) / c1; gx = floor(ux); gy = floor(uy); qx = (gx + 0.5) * c1 - w * 0.5; qy = (gy + 0.5) * c1 - 0.5; l0 = lum(qx, qy, c1 * 0.5); pv = mix(0.5, lum(0, 0, 0.5), 0.65); l1 = (l0 - pv) * contrast + pv + (l0 - lum(qx, qy, c1 * 3)) * 0.8; l2 = pow(clamp(if(turned > 0.5, 1 - l1, l1)), 0.8); s1 = clamp(p * 1.7 - 0.7 * rand(gx, gy)); r1 = l2 * out(s1) * 0.5 * c1; b0 = max(round(c1 * thick / one_px), 1) * 0.5 * one_px; dx1 = abs(x - qx); dy1 = abs(y - qy); on1 = max(fill(max(dx1 - r1, dy1 - b0)), fill(max(dx1 - b0, dy1 - r1))) * step(0.03, l2); k1 = clamp(own)",
+            "x": "mix(x, qx, k1 * on1)",
+            "y": "mix(y, qy, k1 * on1)",
+            "gain": "mix(1, 1 + 0.5 * k1, on1)",
+            "tone": "on1 * (0.45 + 0.55 * l2)",
+            "paint": "max(on1 * (1 - k1), 1 - on1)",
+            "show": "smoothstep(0, 0.2, p)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "block-shades",
+    "name": "Block shades",
+    "group": "signs",
+    "secs": 4,
+    "say": "Full, dark, half and light blocks in the few colours of an old terminal. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.6,
+      "go": 0.4,
+      "ease": "even",
+      "tones": [
+        "#0b0d12",
+        "#3b6fd4",
+        "#d8443c",
+        "#e8b23a",
+        "#4fae6a",
+        "#e9e6dd"
+      ],
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Block size",
+          "from": 0.008,
+          "to": 0.06,
+          "at": 0.015
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 3,
+          "at": 1.3
+        },
+        {
+          "key": "colour",
+          "name": "Colour",
+          "from": 0,
+          "to": 3,
+          "at": 1.3
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "o1 = max(round(size / 8 / one_px), 1) * one_px; cw = o1 * 4; ch = o1 * 8; gx = floor((x + w * 0.5) / cw); gy = floor((y + 0.5) / ch); qx = (gx + 0.5) * cw - w * 0.5; qy = (gy + 0.5) * ch - 0.5; ox = floor((x + w * 0.5) / o1); oy = floor((y + 0.5) / o1); l0 = lum(qx, qy, ch * 0.4); l1 = clamp((l0 - 0.5) * contrast + 0.5 + (l0 - lum(qx, qy, ch * 2)) * 0.8); f1 = floor(l1 * 4 + 0.5) / 4; th = floor(dither(ox, oy) * 4) / 4 + 0.125; r1 = red(qx, qy, ch * 0.4); r2 = green(qx, qy, ch * 0.4); r3 = blue(qx, qy, ch * 0.4); m1 = max(max(r1, r2), max(r3, 0.08)); s1 = colour; t1 = nearest_tone(clamp(0.9 + (r1 / m1 - 1) * s1), clamp(0.9 + (r2 / m1 - 1) * s1), clamp(0.9 + (r3 / m1 - 1) * s1)); on1 = step(th, f1)",
+            "tone": "t1 * on1",
+            "paint": "1",
+            "show": "step(rand(gx, gy) * 0.85, p * 1.0001 - 0.0001)"
+          }
+        }
+      ]
+    }
+  }
+]

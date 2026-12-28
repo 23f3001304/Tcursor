@@ -4,6 +4,17 @@ import groups from "../../../src-tauri/src/edit/made/recipes/groups.json";
 import print from "../../../src-tauri/src/edit/made/recipes/print.json";
 import space from "../../../src-tauri/src/edit/made/recipes/space.json";
 import stage from "../../../src-tauri/src/edit/made/recipes/stage.json";
+import colour from "../../../src-tauri/src/edit/made/recipes/styles/colour.json";
+import dither from "../../../src-tauri/src/edit/made/recipes/styles/dither.json";
+import drawn from "../../../src-tauri/src/edit/made/recipes/styles/drawn.json";
+import flash from "../../../src-tauri/src/edit/made/recipes/styles/flash.json";
+import printed from "../../../src-tauri/src/edit/made/recipes/styles/print.json";
+import shine from "../../../src-tauri/src/edit/made/recipes/styles/shine.json";
+import signal from "../../../src-tauri/src/edit/made/recipes/styles/signal.json";
+import signs from "../../../src-tauri/src/edit/made/recipes/styles/signs.json";
+import surface from "../../../src-tauri/src/edit/made/recipes/styles/surface.json";
+import through from "../../../src-tauri/src/edit/made/recipes/styles/through.json";
+import time from "../../../src-tauri/src/edit/made/recipes/styles/time.json";
 import type from "../../../src-tauri/src/edit/made/recipes/type.json";
 import light from "../../../src-tauri/src/edit/made/recipes/words/light.json";
 import material from "../../../src-tauri/src/edit/made/recipes/words/material.json";
@@ -30,6 +41,17 @@ export const READY = [
   cuts,
   stage,
   print,
+  dither,
+  signs,
+  printed,
+  signal,
+  drawn,
+  surface,
+  colour,
+  time,
+  shine,
+  through,
+  flash,
   glass,
   space,
   type,

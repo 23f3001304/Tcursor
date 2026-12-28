@@ -1,0 +1,505 @@
+[
+  {
+    "key": "four-inks",
+    "name": "Four inks",
+    "group": "print",
+    "secs": 4,
+    "say": "Blue, red, yellow and black dots at their own angles, as in a real print.",
+    "made": {
+      "on": "picture",
+      "come": 0.4,
+      "go": 0.4,
+      "ease": "out",
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Dot size",
+          "from": 0.003,
+          "to": 0.04,
+          "at": 0.0075
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 2.5,
+          "at": 1.1
+        },
+        {
+          "key": "miss",
+          "name": "Misprint",
+          "from": 0,
+          "to": 0.02,
+          "at": 0.0012
+        },
+        {
+          "key": "sharp",
+          "name": "Sharp letters",
+          "from": 0,
+          "to": 1,
+          "at": 0.9
+        },
+        {
+          "key": "tooth",
+          "name": "Paper",
+          "from": 0,
+          "to": 2,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "pp = 1 + (fbm(x * 9, y * 9) - 0.5) * 0.05 * tooth + (noise(x * 420, y * 420) - 0.5) * 0.07 * tooth + (noise(x * 60 + 5, y * 340) - 0.5) * 0.05 * tooth; r1 = size * mix(0.75, 0.04, sharp); fine = one_px / size * 0.7; v1 = red(x, y, r1); v2 = green(x - miss, y + miss * 0.5, r1); v3 = blue(x + miss * 0.6, y + miss, r1); y1 = lum(x, y, r1); g1 = contrast; i1 = (1 - (y1 + (v1 - y1) * 1.25) - 0.5) * g1 + 0.5; i2 = (1 - (y1 + (v2 - y1) * 1.25) - 0.5) * g1 + 0.5; i3 = (1 - (y1 + (v3 - y1) * 1.25) - 0.5) * g1 + 0.5; i0 = clamp((min(i1, min(i2, i3)) - 0.35) * 1.45); a0 = smoothstep(-0.06 - fine, 0.06 + fine, (i1 - i0 * 0.55) - 0.5 + 0.25 * (cos(rot_x(x, y, 1.309) / size * tau) + cos(rot_y(x, y, 1.309) / size * tau))); b0 = smoothstep(-0.06 - fine, 0.06 + fine, (i2 - i0 * 0.55) - 0.5 + 0.25 * (cos(rot_x(x, y, 0.262) / size * tau) + cos(rot_y(x, y, 0.262) / size * tau))); d0 = smoothstep(-0.06 - fine, 0.06 + fine, (i3 - i0 * 0.55) - 0.5 + 0.25 * (cos(rot_x(x, y, 0) / size * tau) + cos(rot_y(x, y, 0) / size * tau))); e0 = smoothstep(-0.06 - fine, 0.06 + fine, i0 - 0.5 + 0.25 * (cos(rot_x(x, y, 0.785) / size * tau) + cos(rot_y(x, y, 0.785) / size * tau))); q1 = 1 - e0 * 0.9",
+            "red": "0.972 * pp * (1 - a0 * 0.98) * (1 - b0 * 0.08) * (1 - d0 * 0.01) * q1",
+            "green": "0.956 * pp * (1 - a0 * 0.36) * (1 - b0 * 0.93) * (1 - d0 * 0.07) * q1",
+            "blue": "0.918 * pp * (1 - a0 * 0.08) * (1 - b0 * 0.42) * (1 - d0 * 0.95) * q1",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "line-screen",
+    "name": "Line screen",
+    "group": "print",
+    "secs": 4,
+    "say": "Every shade is a line that gets thicker or thinner. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.5,
+      "go": 0.4,
+      "ease": "out",
+      "tones": [
+        "#f4efe4",
+        "#1b2a49"
+      ],
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Line width",
+          "from": 0.003,
+          "to": 0.04,
+          "at": 0.0082
+        },
+        {
+          "key": "turn",
+          "name": "Angle",
+          "from": -90,
+          "to": 90,
+          "at": -45
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 3,
+          "at": 1.35
+        },
+        {
+          "key": "wave",
+          "name": "Waves",
+          "from": 0,
+          "to": 3,
+          "at": 0
+        },
+        {
+          "key": "sharp",
+          "name": "Sharp letters",
+          "from": 0,
+          "to": 1,
+          "at": 0.85
+        },
+        {
+          "key": "tooth",
+          "name": "Paper",
+          "from": 0,
+          "to": 2,
+          "at": 0.8
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "pp = 1 + (fbm(x * 9, y * 9) - 0.5) * 0.05 * tooth + (noise(x * 420, y * 420) - 0.5) * 0.07 * tooth + (noise(x * 60 + 5, y * 340) - 0.5) * 0.05 * tooth; a1 = turn * pi / 180; d1 = rot_y(x, y, a1); l1 = lum(x, y, size * mix(0.8, 0.06, sharp)); l2 = lum(x, y, size * 2.5); f1 = (d1 + (l2 - 0.5) * wave * size * 3) / size; i1 = clamp((0.5 - l1) * contrast + 0.5); fine = one_px / size; h1 = 0.5 + 0.5 * cos(f1 * tau); on1 = smoothstep(-0.09 - fine * 1.6, 0.09 + fine * 1.6, i1 * 1.12 - 0.06 - 1 + h1)",
+            "tone": "on1",
+            "paint": "1",
+            "gain": "1",
+            "show": "p",
+            "lift": "(pp - 1) * 0.8"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "engraved",
+    "name": "Engraved",
+    "group": "print",
+    "secs": 4,
+    "say": "Fine lines that bend over the shapes and cross in the dark, as on money.",
+    "made": {
+      "on": "picture",
+      "come": 0.6,
+      "go": 0.4,
+      "ease": "out",
+      "tones": [
+        "#f1ecdc",
+        "#12352f"
+      ],
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Line width",
+          "from": 0.003,
+          "to": 0.02,
+          "at": 0.0062
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 3,
+          "at": 1.35
+        },
+        {
+          "key": "bend1",
+          "name": "Bending",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        },
+        {
+          "key": "tooth",
+          "name": "Paper",
+          "from": 0,
+          "to": 2,
+          "at": 0.8
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "pp = 1 + (fbm(x * 9, y * 9) - 0.5) * 0.05 * tooth + (noise(x * 420, y * 420) - 0.5) * 0.07 * tooth + (noise(x * 60 + 5, y * 340) - 0.5) * 0.05 * tooth; r1 = size * 0.12; l1 = lum(x, y, r1); l2 = lum(x, y, size * 3.5); l3 = clamp((l1 - 0.5) * contrast + 0.5); a1 = 0.5; u1 = rot_x(x, y, a1); v1 = rot_y(x, y, a1); f1 = (v1 + (l2 - 0.5) * bend1 * 0.035 + sin(u1 * 7) * 0.006 * bend1) / size; f2 = (rot_y(x, y, -0.62) - (l2 - 0.5) * bend1 * 0.03) / size; f3 = rot_y(x, y, 1.4) / size; fine = one_px / size * 1.7; t1 = abs(fract(f1) - 0.5) * 2; t2 = abs(fract(f2) - 0.5) * 2; t3 = abs(fract(f3) - 0.5) * 2; w1 = clamp((0.94 - l3) * 0.95, 0, 0.8); w2 = clamp((0.52 - l3) * 1.25, 0, 0.62); w3 = clamp((0.24 - l3) * 1.6, 0, 0.5); o1 = 1 - smoothstep(w1 - fine, w1 + fine, t1); o2 = (1 - smoothstep(w2 - fine, w2 + fine, t2)) * step(0.02, w2); o3 = (1 - smoothstep(w3 - fine, w3 + fine, t3)) * step(0.02, w3); on1 = max(o1 * step(0.015, w1), max(o2, o3))",
+            "tone": "on1",
+            "paint": "1",
+            "lift": "(pp - 1) * 0.8",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "riso",
+    "name": "Riso print",
+    "group": "print",
+    "secs": 4,
+    "say": "Three bright inks laid over each other in grain, never quite in place.",
+    "made": {
+      "on": "picture",
+      "come": 0.4,
+      "go": 0.4,
+      "ease": "out",
+      "tones": [
+        "#0b5cd6",
+        "#ff4c8b",
+        "#ffd400"
+      ],
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Grain size",
+          "from": 0.001,
+          "to": 0.01,
+          "at": 0.0019
+        },
+        {
+          "key": "miss",
+          "name": "Misprint",
+          "from": 0,
+          "to": 0.02,
+          "at": 0.0028
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 3,
+          "at": 1.3
+        },
+        {
+          "key": "uneven",
+          "name": "Uneven ink",
+          "from": 0,
+          "to": 1,
+          "at": 0.6
+        },
+        {
+          "key": "tooth",
+          "name": "Paper",
+          "from": 0,
+          "to": 2,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "pp = 1 + (fbm(x * 9, y * 9) - 0.5) * 0.05 * tooth + (noise(x * 420, y * 420) - 0.5) * 0.07 * tooth + (noise(x * 60 + 5, y * 340) - 0.5) * 0.05 * tooth; o1 = max(round(size / one_px), 1) * one_px; gx = floor((x + w * 0.5) / o1); gy = floor((y + 0.5) / o1); r1 = o1 * 0.5; m1 = miss; v1 = red(x + m1, y - m1 * 0.4, r1); v2 = green(x - m1 * 0.7, y + m1, r1); v3 = blue(x + m1 * 0.3, y + m1 * 0.8, r1); i1 = (0.5 - v1) * contrast + 0.5; i2 = (0.5 - v2) * contrast + 0.5; i3 = (0.5 - v3) * contrast + 0.5; f1 = 1 - uneven * smoothstep(0.42, 0.8, fbm(x * 5 + 3, y * 5)) * 0.35; k1 = smoothstep(-0.12, 0.12, i1 * f1 - blue_noise(gx, gy)); k2 = smoothstep(-0.12, 0.12, i2 * f1 - blue_noise(gx + 37, gy + 71)); k3 = smoothstep(-0.12, 0.12, i3 - blue_noise(gx + 90, gy + 13)); c1 = k1 * 0.93; c2 = k2 * 0.93; c3 = k3 * 0.9",
+            "red": "0.965 * pp * mix(1, tone_red(0), c1) * mix(1, tone_red(1), c2) * mix(1, tone_red(2), c3)",
+            "green": "0.95 * pp * mix(1, tone_green(0), c1) * mix(1, tone_green(1), c2) * mix(1, tone_green(2), c3)",
+            "blue": "0.915 * pp * mix(1, tone_blue(0), c1) * mix(1, tone_blue(1), c2) * mix(1, tone_blue(2), c3)",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "newsprint",
+    "name": "Newsprint",
+    "group": "print",
+    "secs": 4,
+    "say": "Coarse grey dots on cheap paper, with the other side of the page shining through. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.4,
+      "go": 0.4,
+      "ease": "out",
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Dot size",
+          "from": 0.003,
+          "to": 0.03,
+          "at": 0.0068
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 2.5,
+          "at": 1.25
+        },
+        {
+          "key": "back",
+          "name": "From the back",
+          "from": 0,
+          "to": 2,
+          "at": 1
+        },
+        {
+          "key": "colour",
+          "name": "Colour",
+          "from": 0,
+          "to": 1,
+          "at": 0
+        },
+        {
+          "key": "sharp",
+          "name": "Sharp letters",
+          "from": 0,
+          "to": 1,
+          "at": 0.9
+        },
+        {
+          "key": "tooth",
+          "name": "Paper",
+          "from": 0,
+          "to": 2,
+          "at": 1.4
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "pp = 1 + (fbm(x * 9, y * 9) - 0.5) * 0.05 * tooth + (noise(x * 420, y * 420) - 0.5) * 0.07 * tooth + (noise(x * 60 + 5, y * 340) - 0.5) * 0.05 * tooth; r1 = size * mix(0.8, 0.06, sharp); fine = one_px / size * 0.7; l1 = lum(x, y, r1); i1 = (0.5 - l1) * contrast + 0.44; ax1 = rot_x(x, y, 0.785) / size; ay1 = rot_y(x, y, 0.785) / size; h1 = 0.5 + 0.25 * (cos(ax1 * tau) + cos(ay1 * tau)); g1 = (noise(x * 300, y * 300) - 0.5) * 0.5; on1 = smoothstep(-0.1 - fine, 0.1 + fine, i1 - 1 + h1 + g1 * 0.35) * (0.86 + g1 * 0.24); b1 = smoothstep(0.35, 0.75, 1 - lum(0.13 - x, y + 0.04, 0.006)) * back * 0.13; q1 = 0.94 * pp * (1 - b1) * (1 - smoothstep(0.3, 1.1, length(x / w * 1.7, y * 1.7)) * 0.07); k1 = 1 - on1; s1 = colour * 0.75; y1 = max(lum(x, y, size * 1.5), 0.05); t1 = 0.55 + 0.45 * red(x, y, size * 1.5) / y1; t2 = 0.55 + 0.45 * green(x, y, size * 1.5) / y1; t3 = 0.55 + 0.45 * blue(x, y, size * 1.5) / y1",
+            "red": "q1 * mix(0.13, 0.925, k1) * mix(1, clamp(t1, 0.4, 1.06), s1)",
+            "green": "q1 * mix(0.125, 0.9, k1) * mix(1, clamp(t2, 0.4, 1.06), s1)",
+            "blue": "q1 * mix(0.13, 0.835, k1) * mix(1, clamp(t3, 0.4, 1.06), s1)",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "stamped-ink",
+    "name": "Stamped",
+    "group": "print",
+    "secs": 4,
+    "say": "One ink, pressed on by hand: full at the rim, thin where the rubber did not touch.",
+    "made": {
+      "on": "picture",
+      "come": 0.12,
+      "go": 0.3,
+      "ease": "out",
+      "tones": [
+        "#f3ede0",
+        "#c8321f"
+      ],
+      "knobs": [
+        {
+          "key": "lighter",
+          "name": "Less ink",
+          "from": -0.4,
+          "to": 0.4,
+          "at": 0.06
+        },
+        {
+          "key": "worn",
+          "name": "Worn",
+          "from": 0,
+          "to": 2,
+          "at": 0.6
+        },
+        {
+          "key": "tooth",
+          "name": "Paper",
+          "from": 0,
+          "to": 2,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "pp = 1 + (fbm(x * 9, y * 9) - 0.5) * 0.05 * tooth + (noise(x * 420, y * 420) - 0.5) * 0.07 * tooth + (noise(x * 60 + 5, y * 340) - 0.5) * 0.05 * tooth; l1 = lum(x, y, one_px); l4 = lum(x, y, 0.05); n1 = fbm(x * 55, y * 55); n2 = fbm(x * 13 + 4, y * 13); th = mix(0.5, l4, 0.55) + lighter * -1 + (n1 - 0.5) * worn * 0.35; a1 = smoothstep(th + 0.035, th - 0.035, l1); s1 = smoothstep(th + 0.02, th - 0.25, lum(x, y, 0.006)); h1 = 1 - worn * smoothstep(0.5, 0.72, noise(x * 230, y * 230) * 0.45 + n2 * 0.75) * (0.4 + 0.6 * s1) ; k1 = a1 * h1 * (0.8 + 0.2 * (1 - s1))",
+            "tone": "clamp(k1)",
+            "paint": "1",
+            "lift": "(pp - 1) * 0.8",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "screen-print",
+    "name": "Screen print",
+    "group": "print",
+    "secs": 4,
+    "say": "A few flat colours, each through its own screen and a little out of place. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.3,
+      "go": 0.3,
+      "ease": "out",
+      "tones": [
+        "#1d2433",
+        "#d9472b",
+        "#f0b429",
+        "#f6edd9"
+      ],
+      "knobs": [
+        {
+          "key": "colours",
+          "name": "Colours",
+          "from": 2,
+          "to": 5,
+          "at": 4
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 3,
+          "at": 1.2
+        },
+        {
+          "key": "miss",
+          "name": "Misprint",
+          "from": 0,
+          "to": 0.02,
+          "at": 0.0022
+        },
+        {
+          "key": "rough1",
+          "name": "Rough edges",
+          "from": 0,
+          "to": 2,
+          "at": 0.8
+        },
+        {
+          "key": "soft",
+          "name": "Smoother",
+          "from": 0,
+          "to": 3,
+          "at": 0.5
+        },
+        {
+          "key": "tooth",
+          "name": "Paper",
+          "from": 0,
+          "to": 2,
+          "at": 0.8
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "pp = 1 + (fbm(x * 9, y * 9) - 0.5) * 0.05 * tooth + (noise(x * 420, y * 420) - 0.5) * 0.07 * tooth + (noise(x * 60 + 5, y * 340) - 0.5) * 0.05 * tooth; n1 = (fbm(x * 90, y * 90) - 0.5) * rough1 * 0.12; m1 = floor(colours + 0.5); r1 = soft * 0.004 + one_px * 0.5; l1 = (lum(x, y, r1) - 0.5) * contrast + 0.5; l2 = (lum(x + miss, y - miss * 0.6, r1) - 0.5) * contrast + 0.5; l3 = (lum(x - miss * 0.8, y - miss, r1) - 0.5) * contrast + 0.5; e1 = 0.02 + soft * 0.01; s1 = smoothstep(1 / m1 - e1, 1 / m1 + e1, l1 + n1); s2 = smoothstep(2 / m1 - e1, 2 / m1 + e1, l2 + n1) * step(2.5, m1); s3 = smoothstep(3 / m1 - e1, 3 / m1 + e1, l3 + n1) * step(3.5, m1); s4 = smoothstep(4 / m1 - e1, 4 / m1 + e1, l1 + n1) * step(4.5, m1); q1 = max(max(s1, s2 * 2), max(s3 * 3, s4 * 4)) / max(m1 - 1, 1)",
+            "tone": "q1",
+            "paint": "1",
+            "lift": "(pp - 1) * 0.7",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "receipt",
+    "name": "Receipt",
+    "group": "print",
+    "secs": 5,
+    "say": "Printed line by line on a strip of thin paper by a small heat printer. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 1.4,
+      "go": 0.5,
+      "ease": "even",
+      "tones": [
+        "#f6f5f0",
+        "#2b2c33"
+      ],
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Dot size",
+          "from": 0.001,
+          "to": 0.01,
+          "at": 0.0028
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 3,
+          "at": 1.3
+        },
+        {
+          "key": "paper1",
+          "name": "Paper width",
+          "from": 0.4,
+          "to": 2.4,
+          "at": 2.4
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "o1 = max(round(size / one_px), 1) * one_px; wide = min(w * 0.5, 0.5 * paper1); in1 = step(abs(x), wide); half1 = step(len * 0.5, t); feed = mix(p, 1, half1) * 1.12; off1 = into(1 - p) * half1; y0 = y + off1 * 1.04; gx = floor((x + w * 0.5) / o1); gy = floor((y0 + 0.5) / o1); qx = (gx + 0.5) * o1 - w * 0.5; qy = (gy + 0.5) * o1 - 0.5; l0 = lum(qx, qy, o1 * 0.6); l1 = (l0 - 0.5) * contrast + 0.58 + (l0 - lum(qx, qy, o1 * 5)) * 0.9; on1 = step(l1, blue_noise(gx, gy) * 0.98); s1 = 1 - 0.13 * step(0.6, rand(gx, 3)) - 0.1 * noise(y0 * 40, 2); done = step((gy + 1) * o1, floor(feed * 60) / 60); h1 = 1 - 0.05 * (1 - cos(x / max(wide, 0.01) * 1.4)) + (fbm(x * 4, y0 * 30) - 0.5) * 0.02; edge1 = smoothstep(0, 0.012, wide - abs(x))",
+            "tone": "on1 * done * s1 * 0.93",
+            "paint": "1",
+            "gain": "1",
+            "lift": "(h1 - 1) * 1.2 - (1 - edge1) * 0.02",
+            "show": "in1 * step(0.001, p) * step(y0, 0.5)"
+          }
+        }
+      ]
+    }
+  }
+]

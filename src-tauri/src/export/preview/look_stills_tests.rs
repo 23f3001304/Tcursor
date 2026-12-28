@@ -102,3 +102,10 @@ fn draw_every_card() {
         all as usize / names.len()
     );
 }
+
+#[test]
+fn the_camera_moves_only_for_a_look_that_shows_what_was_there_before() {
+    let moves = |key: &str| card::card(key).expect(key).moves;
+    assert!(moves("made/trail"));
+    assert!(!moves("made/paper"));
+}

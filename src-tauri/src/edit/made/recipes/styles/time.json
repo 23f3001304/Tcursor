@@ -1,0 +1,454 @@
+[
+  {
+    "key": "trail",
+    "name": "Trail",
+    "group": "time",
+    "secs": 4,
+    "say": "What moves leaves its last moments behind, fading one after the other.",
+    "made": {
+      "on": "picture",
+      "come": 0.3,
+      "go": 0.3,
+      "ease": "smooth",
+      "past": 1.4,
+      "knobs": [
+        {
+          "key": "long",
+          "name": "Length",
+          "from": 0.1,
+          "to": 1.4,
+          "at": 0.7
+        },
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 1,
+          "at": 1
+        },
+        {
+          "key": "dark1",
+          "name": "Trails of",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "Light things",
+            "Dark things"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "red": "mix(red, abs(dark1 - max(max(max(max(max(max(abs(dark1 - red), abs(dark1 - past_red(x, y, long * 0.14)) * 0.86), abs(dark1 - past_red(x, y, long * 0.28)) * 0.72), abs(dark1 - past_red(x, y, long * 0.43)) * 0.58), abs(dark1 - past_red(x, y, long * 0.57)) * 0.45), abs(dark1 - past_red(x, y, long * 0.72)) * 0.32), abs(dark1 - past_red(x, y, long * 0.88)) * 0.2)), much * p)",
+            "green": "mix(green, abs(dark1 - max(max(max(max(max(max(abs(dark1 - green), abs(dark1 - past_green(x, y, long * 0.14)) * 0.86), abs(dark1 - past_green(x, y, long * 0.28)) * 0.72), abs(dark1 - past_green(x, y, long * 0.43)) * 0.58), abs(dark1 - past_green(x, y, long * 0.57)) * 0.45), abs(dark1 - past_green(x, y, long * 0.72)) * 0.32), abs(dark1 - past_green(x, y, long * 0.88)) * 0.2)), much * p)",
+            "blue": "mix(blue, abs(dark1 - max(max(max(max(max(max(abs(dark1 - blue), abs(dark1 - past_blue(x, y, long * 0.14)) * 0.86), abs(dark1 - past_blue(x, y, long * 0.28)) * 0.72), abs(dark1 - past_blue(x, y, long * 0.43)) * 0.58), abs(dark1 - past_blue(x, y, long * 0.57)) * 0.45), abs(dark1 - past_blue(x, y, long * 0.72)) * 0.32), abs(dark1 - past_blue(x, y, long * 0.88)) * 0.2)), much * p)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "colour-echo",
+    "name": "Colour echo",
+    "group": "time",
+    "secs": 4,
+    "say": "Red now, green a moment ago and blue before that: whatever moves falls apart into colours.",
+    "made": {
+      "on": "picture",
+      "come": 0.15,
+      "go": 0.2,
+      "ease": "smooth",
+      "past": 0.8,
+      "knobs": [
+        {
+          "key": "late",
+          "name": "How late",
+          "from": 0.02,
+          "to": 0.4,
+          "at": 0.1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "red": "mix(red, past_red(x, y, 0), p)",
+            "green": "mix(green, past_green(x, y, late), p)",
+            "blue": "mix(blue, past_blue(x, y, late * 2), p)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "step-print",
+    "name": "Step printing",
+    "group": "time",
+    "secs": 4,
+    "say": "Few pictures a second, each one held and melted into the next.",
+    "made": {
+      "on": "picture",
+      "come": 0.01,
+      "go": 0.01,
+      "ease": "even",
+      "past": 0.75,
+      "knobs": [
+        {
+          "key": "rate",
+          "name": "Pictures a second",
+          "from": 3,
+          "to": 12,
+          "at": 6
+        },
+        {
+          "key": "melt1",
+          "name": "Melting",
+          "from": 0.05,
+          "to": 1,
+          "at": 0.6
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "s1 = 1 / rate; a1 = mod(t, s1); f1 = a1 / s1; m1 = smoothstep(1 - melt1, 1, f1) * 0.5",
+            "red": "mix(past_red(x, y, a1 * p), past_red(x, y, (a1 + s1) * p), 0.5 - m1 * melt1)",
+            "green": "mix(past_green(x, y, a1 * p), past_green(x, y, (a1 + s1) * p), 0.5 - m1 * melt1)",
+            "blue": "mix(past_blue(x, y, a1 * p), past_blue(x, y, (a1 + s1) * p), 0.5 - m1 * melt1)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "stutter",
+    "name": "Stutter",
+    "group": "time",
+    "secs": 1.5,
+    "say": "A short piece plays again and again before the film goes on.",
+    "made": {
+      "on": "picture",
+      "come": 0,
+      "go": 0,
+      "past": 2.4,
+      "knobs": [
+        {
+          "key": "piece",
+          "name": "Length of the piece",
+          "from": 0.08,
+          "to": 0.5,
+          "at": 0.24
+        },
+        {
+          "key": "times",
+          "name": "Times",
+          "from": 1,
+          "to": 6,
+          "at": 4
+        },
+        {
+          "key": "push",
+          "name": "Closer each time",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "n1 = min(floor(t / piece), floor(times + 0.5)); b1 = step(n1, times - 0.5); a1 = b1 * n1 * piece; e1 = smoothstep(0.03, 0, mod(t, piece)) * step(0.5, n1) * b1",
+            "ago": "a1",
+            "x": "x * (1 - 0.018 * n1 * push * b1)",
+            "y": "y * (1 - 0.018 * n1 * push * b1)",
+            "split_x": "e1 * 0.012 * push"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "long-exposure",
+    "name": "Long exposure",
+    "group": "time",
+    "secs": 4,
+    "say": "Light stays where it was and burns into the picture.",
+    "made": {
+      "on": "picture",
+      "come": 0.5,
+      "go": 0.3,
+      "ease": "smooth",
+      "past": 2,
+      "knobs": [
+        {
+          "key": "long",
+          "name": "How long",
+          "from": 0.1,
+          "to": 2,
+          "at": 1
+        },
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 1,
+          "at": 0.9
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "q1 = much * p",
+            "red": "mix(red, max((past_red(x, y, long * 0.0) + past_red(x, y, long * 0.125) + past_red(x, y, long * 0.25) + past_red(x, y, long * 0.375) + past_red(x, y, long * 0.5) + past_red(x, y, long * 0.625) + past_red(x, y, long * 0.75) + past_red(x, y, long * 0.875) + past_red(x, y, long * 1.0)) / 9, max(past_red(x, y, long * 0.2), max(past_red(x, y, long * 0.5), past_red(x, y, long * 0.9))) * 0.82), q1)",
+            "green": "mix(green, max((past_green(x, y, long * 0.0) + past_green(x, y, long * 0.125) + past_green(x, y, long * 0.25) + past_green(x, y, long * 0.375) + past_green(x, y, long * 0.5) + past_green(x, y, long * 0.625) + past_green(x, y, long * 0.75) + past_green(x, y, long * 0.875) + past_green(x, y, long * 1.0)) / 9, max(past_green(x, y, long * 0.2), max(past_green(x, y, long * 0.5), past_green(x, y, long * 0.9))) * 0.82), q1)",
+            "blue": "mix(blue, max((past_blue(x, y, long * 0.0) + past_blue(x, y, long * 0.125) + past_blue(x, y, long * 0.25) + past_blue(x, y, long * 0.375) + past_blue(x, y, long * 0.5) + past_blue(x, y, long * 0.625) + past_blue(x, y, long * 0.75) + past_blue(x, y, long * 0.875) + past_blue(x, y, long * 1.0)) / 9, max(past_blue(x, y, long * 0.2), max(past_blue(x, y, long * 0.5), past_blue(x, y, long * 0.9))) * 0.82), q1)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "time-strips",
+    "name": "Time strips",
+    "group": "time",
+    "secs": 4,
+    "say": "Upright strips, each a moment later than the one before.",
+    "made": {
+      "on": "picture",
+      "come": 0.4,
+      "go": 0.4,
+      "ease": "smooth",
+      "past": 2,
+      "knobs": [
+        {
+          "key": "strips",
+          "name": "Strips",
+          "from": 2,
+          "to": 24,
+          "at": 9
+        },
+        {
+          "key": "long",
+          "name": "From first to last",
+          "from": 0.1,
+          "to": 2,
+          "at": 0.9
+        },
+        {
+          "key": "from1",
+          "name": "Now is",
+          "from": 0,
+          "to": 2,
+          "at": 0,
+          "names": [
+            "On the left",
+            "On the right",
+            "In the middle"
+          ]
+        },
+        {
+          "key": "line1",
+          "name": "Lines between",
+          "from": 0,
+          "to": 1,
+          "at": 0.4
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "n1 = floor(strips + 0.5); a1 = u * n1; i1 = floor(a1); q1 = if(from1 < 0.5, i1, if(from1 < 1.5, n1 - 1 - i1, abs(i1 - (n1 - 1) * 0.5) * 2)) / max(n1 - 1, 1); d1 = (abs(fract(a1 + 0.5) - 0.5)) / n1 * w; g1 = fill(d1 - 0.0007) * line1 * p",
+            "ago": "q1 * long * p",
+            "gain": "1 - g1 * 0.6"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "slit-scan",
+    "name": "Slit scan",
+    "group": "time",
+    "secs": 4,
+    "say": "Every row of the picture comes from another moment, so what moves bends like rubber.",
+    "made": {
+      "on": "picture",
+      "come": 0.4,
+      "go": 0.4,
+      "ease": "smooth",
+      "past": 2,
+      "knobs": [
+        {
+          "key": "long",
+          "name": "From first to last",
+          "from": 0.1,
+          "to": 2,
+          "at": 0.8
+        },
+        {
+          "key": "way",
+          "name": "Time runs",
+          "from": 0,
+          "to": 3,
+          "at": 0,
+          "names": [
+            "Down",
+            "Up",
+            "Across",
+            "From the middle"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "q1 = if(way < 0.5, v, if(way < 1.5, 1 - v, if(way < 2.5, u, length(x, y) * 1.1)))",
+            "ago": "clamp(q1) * long * p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "speed-smear",
+    "name": "Speed smear",
+    "group": "time",
+    "secs": 4,
+    "say": "What moves is drawn out behind itself, what rests stays sharp.",
+    "made": {
+      "on": "picture",
+      "come": 0.15,
+      "go": 0.15,
+      "ease": "smooth",
+      "past": 0.6,
+      "knobs": [
+        {
+          "key": "long",
+          "name": "How long",
+          "from": 0.05,
+          "to": 0.6,
+          "at": 0.26
+        },
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 1,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "y1 = (past_lum(x, y, long * 0.0) + past_lum(x, y, long * 0.167) + past_lum(x, y, long * 0.333) + past_lum(x, y, long * 0.5) + past_lum(x, y, long * 0.667) + past_lum(x, y, long * 0.833) + past_lum(x, y, long * 1.0)) / 7; d1 = smoothstep(0.015, 0.09, abs(lum(x, y, 0.002) - y1)) * much * p",
+            "red": "mix(red, (past_red(x, y, long * 0.0) + past_red(x, y, long * 0.125) + past_red(x, y, long * 0.25) + past_red(x, y, long * 0.375) + past_red(x, y, long * 0.5) + past_red(x, y, long * 0.625) + past_red(x, y, long * 0.75) + past_red(x, y, long * 0.875) + past_red(x, y, long * 1.0)) / 9, d1)",
+            "green": "mix(green, (past_green(x, y, long * 0.0) + past_green(x, y, long * 0.125) + past_green(x, y, long * 0.25) + past_green(x, y, long * 0.375) + past_green(x, y, long * 0.5) + past_green(x, y, long * 0.625) + past_green(x, y, long * 0.75) + past_green(x, y, long * 0.875) + past_green(x, y, long * 1.0)) / 9, d1)",
+            "blue": "mix(blue, (past_blue(x, y, long * 0.0) + past_blue(x, y, long * 0.125) + past_blue(x, y, long * 0.25) + past_blue(x, y, long * 0.375) + past_blue(x, y, long * 0.5) + past_blue(x, y, long * 0.625) + past_blue(x, y, long * 0.75) + past_blue(x, y, long * 0.875) + past_blue(x, y, long * 1.0)) / 9, d1)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "freeze-line",
+    "name": "Freeze and outline",
+    "group": "time",
+    "secs": 2,
+    "say": "The film stops, turns to one colour around what you chose, and a line is drawn around it.",
+    "made": {
+      "on": "picture",
+      "come": 0.25,
+      "go": 0.2,
+      "ease": "out",
+      "past": 3,
+      "tones": [
+        "#ff5b2e"
+      ],
+      "knobs": [
+        {
+          "key": "thick",
+          "name": "Line width",
+          "from": 0.3,
+          "to": 4,
+          "at": 1.4
+        },
+        {
+          "key": "round1",
+          "name": "Round corners",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        },
+        {
+          "key": "grey1",
+          "name": "Grey around it",
+          "from": 0,
+          "to": 1,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "g1 = box(x - ax, y - ay, aw * 0.5 + 0.008, ah * 0.5 + 0.008, round1 * 0.03); f1 = out(clamp(t / 0.5)); o1 = smoothstep(one_px, one_px * -1, g1); a1 = atan2((y - ay) / max(ah, 0.01), (x - ax) / max(aw, 0.01)) / tau + 0.5; d1 = fill(abs(g1) - 0.0022 * thick) * step(a1, f1 * 1.001); y1 = bright; q1 = (1 - o1) * p * grey1",
+            "ago": "min(t, len - 0.12) * step(0.02, t)",
+            "red": "mix(mix(red, y1 * 0.62 + 0.03, q1), tone_red(0), d1 * p)",
+            "green": "mix(mix(green, y1 * 0.62 + 0.032, q1), tone_green(0), d1 * p)",
+            "blue": "mix(mix(blue, y1 * 0.62 + 0.04, q1), tone_blue(0), d1 * p)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "what-moved",
+    "name": "What moved",
+    "group": "time",
+    "secs": 4,
+    "say": "Everything rests in grey, and only what is moving gets its colour and a glow.",
+    "made": {
+      "on": "picture",
+      "come": 0.4,
+      "go": 0.4,
+      "ease": "smooth",
+      "past": 0.6,
+      "tones": [
+        "#ff8a3c"
+      ],
+      "knobs": [
+        {
+          "key": "reach",
+          "name": "How much counts",
+          "from": 0.3,
+          "to": 4,
+          "at": 1.5
+        },
+        {
+          "key": "dim1",
+          "name": "Darker rest",
+          "from": 0,
+          "to": 1,
+          "at": 0.5
+        },
+        {
+          "key": "glow1",
+          "name": "Glow",
+          "from": 0,
+          "to": 3,
+          "at": 0.8
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "d0 = max(abs(red - past_red(x, y, 0.16)), max(abs(green - past_green(x, y, 0.16)), abs(blue - past_blue(x, y, 0.16)))); e1 = max(abs(lum(x + 0.01, y + 0.004) - past_lum(x + 0.01, y + 0.004, 0.2)), max(abs(lum(x - 0.004, y + 0.01) - past_lum(x - 0.004, y + 0.01, 0.2)), max(abs(lum(x - 0.01, y - 0.004) - past_lum(x - 0.01, y - 0.004, 0.2)), abs(lum(x + 0.004, y - 0.01) - past_lum(x + 0.004, y - 0.01, 0.2))))); e2 = max(abs(lum(x + 0.019, y - 0.01) - past_lum(x + 0.019, y - 0.01, 0.2)), max(abs(lum(x + 0.01, y + 0.019) - past_lum(x + 0.01, y + 0.019, 0.2)), max(abs(lum(x - 0.019, y + 0.01) - past_lum(x - 0.019, y + 0.01, 0.2)), abs(lum(x - 0.01, y - 0.019) - past_lum(x - 0.01, y - 0.019, 0.2))))); d2 = max(d0, max(e1, e2 * 0.7)); k1 = smoothstep(0.03, 0.16, d0 * reach); k2 = smoothstep(0.05, 0.5, d2 * reach) * 0.55; y1 = bright * mix(1, 0.55, dim1); q1 = 1 - k1",
+            "red": "mix(red, mix(red, y1, q1), p) + tone_red(0) * k2 * glow1 * p * 0.5",
+            "green": "mix(green, mix(green, y1, q1), p) + tone_green(0) * k2 * glow1 * p * 0.5",
+            "blue": "mix(blue, mix(blue, y1, q1), p) + tone_blue(0) * k2 * glow1 * p * 0.5"
+          }
+        }
+      ]
+    }
+  }
+]

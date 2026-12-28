@@ -218,7 +218,8 @@ fn the_floor_goes_on_to_the_edge_of_the_page_with_the_ground_of_its_drawing() {
             &mut pen,
             &Live::of(&art, 2.0, 8.0),
             None,
-            &Default::default(),
+            (None, &Default::default()),
+            Default::default(),
         );
         let ink = pen.done();
         let p = &ink.atlas.pictures;

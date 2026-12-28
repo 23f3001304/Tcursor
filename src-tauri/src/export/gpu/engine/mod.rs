@@ -1,3 +1,4 @@
+pub mod alone;
 mod lane;
 pub mod looks;
 mod overlay;
@@ -96,7 +97,15 @@ impl GpuEngine {
         }
     }
 
-    fn load(&mut self, enc: &mut wgpu::CommandEncoder, f: &FrameIn, u: &Uniforms, least: u32) {
+    // `face`: how many smaller copies of the webcam are needed besides those of its own panel, if any.
+    fn load(
+        &mut self,
+        enc: &mut wgpu::CommandEncoder,
+        f: &FrameIn,
+        u: &Uniforms,
+        least: u32,
+        face: Option<u32>,
+    ) {
         let dims = (f.screen.w, f.screen.h);
         let live = u.live_levels().max(least);
         let mut wanted = vec![(LIVE, dims, f.screen.px, live)];
@@ -106,8 +115,9 @@ impl GpuEngine {
         if let Some(o) = f.span.filter(|o| o.live < 0.999) {
             wanted.push((SPAN, dims, o.px, u.span_levels().max(least)));
         }
-        if let Some(c) = f.webcam.filter(|_| u.shape[3] > 0.001) {
-            wanted.push((CAM, (c.w, c.h), c.px, u.cam_levels()));
+        if let Some(c) = f.webcam.filter(|_| u.shape[3] > 0.001 || face.is_some()) {
+            let levels = u.cam_levels().max(face.unwrap_or(1));
+            wanted.push((CAM, (c.w, c.h), c.px, levels));
         }
         for (at, dims, px, levels) in wanted {
             self.picture(at, dims);
@@ -181,7 +191,7 @@ impl FrameEngine for GpuEngine {
             Some(l) => self.with_looks(&mut enc, f, l),
             None => {
                 let u = Uniforms::of(f, self.dims.0, self.dims.1);
-                self.load(&mut enc, f, &u, 1);
+                self.load(&mut enc, f, &u, 1, None);
                 self.bindings();
                 self.overlay
                     .load(&self.device, &self.queue, f.layers, false);

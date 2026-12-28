@@ -154,8 +154,8 @@ fn the_sliders_begin_at_what_a_look_does_to_the_picture_behind_it() {
     for e in words {
         let k = Given::look(&e.key, 1000, 1000 + (e.secs * 1000.0) as u32);
         let u = &with_words(k)[0].u.0;
-        let dark = u[row::KNOB][3] / told::DARKEST;
-        let soft = u[row::RECT2][2] / OUT[1] / told::SOFTEST;
+        let dark = u[row::KNOB][3] / haze::DARKEST;
+        let soft = u[row::RECT2][2] / OUT[1] / haze::SOFTEST;
         let said = e.behind.unwrap_or_default();
         let near = |a: f32, b: f32| (a.min(1.0) - b).abs() < 0.03;
         if !near(dark, said.dark) || !near(soft, said.soft) {

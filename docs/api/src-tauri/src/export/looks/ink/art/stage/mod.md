@@ -84,7 +84,7 @@ The floor, when the part has one. Without `y` it is under the lowest thing.
 
 ## pixels
 
-As many pixels as the box takes on the page, at most `SHARP` on a side and `MOST` in all.
+As many pixels as the box takes on the page, at most `SHARP` on a side and `MOST` in all. A page that is drawn twice for one frame gets the same size both times.
 
 ## shown
 

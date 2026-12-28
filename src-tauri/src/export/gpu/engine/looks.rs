@@ -1,76 +1,27 @@
+use super::alone::{face_numbers, window_dims, window_numbers};
 use super::planes::Planes;
 use super::uniforms::Uniforms;
-use super::{GpuEngine, FORMAT, LIVE};
+use super::{GpuEngine, CAM, FORMAT, LIVE};
 use crate::export::gpu::device::{entry_pipeline, pass, texture};
 use crate::export::gpu::frame::{FrameIn, LooksIn, Nv12};
 use crate::export::looks::gpu::pipes::HDR;
 use crate::export::looks::gpu::rooms::Reg;
 use crate::export::looks::gpu::{Chain, Sources};
-use crate::export::scene::{Panel, Scene};
-use crate::export::types::{Camera, RectF};
 use wgpu::{BlendState, BufferUsages, CommandEncoder, TextureUsages, TextureView};
-
-const MOST: u32 = 4096;
 
 // What the engine needs for looks only, made when the first one comes.
 pub struct LookPass {
     chain: Chain,
     camera: wgpu::RenderPipeline,
     numbers: wgpu::Buffer,
+    // The same for the webcam's picture, which goes to the card together with the window.
+    face: wgpu::Buffer,
     still: Planes,
     spare: Option<((u32, u32), TextureView)>,
 }
 
-// The window as a picture of its own: twice the recording's size where that is not too big, so a
-// window that comes close stays as sharp as the flat one.
-pub fn window_dims((w, h): (u32, u32), stills: usize) -> (u32, u32) {
-    let (w, h) = (w.max(1), h.max(1));
-    if stills == 0 && w.max(h) * 2 <= MOST {
-        return (w * 2, h * 2);
-    }
-    let k = (MOST as f32 / w.max(h) as f32).min(1.0);
-    let of = |v: u32| ((v as f32 * k).round() as u32).max(1);
-    (of(w), of(h))
-}
-
-// The same scene with nothing but the window, which fills all of `dims`.
-pub fn only_window(scene: &Scene, (w, h): (u32, u32)) -> (Scene, Camera) {
-    let (w, h) = (w as f32, h as f32);
-    let panel = |alpha| Panel {
-        rect: RectF {
-            x: 0.0,
-            y: 0.0,
-            w,
-            h,
-        },
-        radius: 0.0,
-        alpha,
-        ring_px: 0.0,
-        ring_color: [0; 3],
-    };
-    let scene = Scene {
-        screen: panel(1.0),
-        camera: panel(0.0),
-        src: scene.src,
-    };
-    let cam = Camera {
-        cx: w / 2.0,
-        cy: h / 2.0,
-        scale: 1.0,
-    };
-    (scene, cam)
-}
-
-fn window_numbers(f: &FrameIn, dims: (u32, u32)) -> Uniforms {
-    let (scene, cam) = only_window(f.scene, dims);
-    let alone = FrameIn {
-        scene: &scene,
-        cam,
-        webcam: None,
-        looks: None,
-        ..*f
-    };
-    Uniforms::of(&alone, dims.0, dims.1)
+fn layers_of(l: &LooksIn) -> usize {
+    l.stills.len() + l.plan.face as usize
 }
 
 impl GpuEngine {
@@ -78,6 +29,14 @@ impl GpuEngine {
         let source = include_str!("../shaders/composite.wgsl");
         let over = Some(BlendState::PREMULTIPLIED_ALPHA_BLENDING);
         let device = &self.device;
+        let numbers = |label| {
+            device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some(label),
+                size: std::mem::size_of::<Uniforms>() as u64,
+                usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            })
+        };
         LookPass {
             chain: Chain::new(device, &self.queue, self.dims),
             camera: entry_pipeline(
@@ -88,12 +47,8 @@ impl GpuEngine {
                 HDR,
                 over,
             ),
-            numbers: device.create_buffer(&wgpu::BufferDescriptor {
-                label: Some("window"),
-                size: std::mem::size_of::<Uniforms>() as u64,
-                usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
-                mapped_at_creation: false,
-            }),
+            numbers: numbers("window"),
+            face: numbers("webcam"),
             still: Planes::new(device, &self.mipper, (2, 2)),
             spare: None,
         }
@@ -135,6 +90,7 @@ impl GpuEngine {
         let alone = window_numbers(f, dims);
         let u = Uniforms::of(f, ow, oh);
         looks.chain.begin();
+        let face = l.plan.face.then(|| face_numbers(f, dims)).flatten();
         if l.plan.window {
             self.stills(f, l, looks, dims);
         }
@@ -147,12 +103,16 @@ impl GpuEngine {
             } else {
                 1
             },
+            face.as_ref().map(Uniforms::live_levels),
         );
         self.bindings();
         self.overlay
             .load(&self.device, &self.queue, f.layers, l.plan.hand);
         if l.plan.window {
             self.window(enc, l, looks, dims, &alone);
+        }
+        if let Some(u) = &face {
+            self.face(enc, l, looks, dims, u);
         }
         let sea = looks.chain.sea(enc, &l.plan.seas, &self.bg_view);
         let wall = sea.as_deref().unwrap_or(&self.bg_view);
@@ -193,7 +153,7 @@ impl GpuEngine {
             let t = texture(&self.device, "look spare", dims, 1, FORMAT, usage);
             looks.spare = Some((dims, t.create_view(&Default::default())));
         }
-        let top = looks.chain.window(dims, l.stills.len()).top(0);
+        let top = looks.chain.window(dims, layers_of(l)).top(0);
         let spare = looks.spare.as_ref().map_or(top, |s| &s.1);
         // The last effect has to end on the window's own picture.
         let onto = |left: usize| if left % 2 == 0 { top } else { spare };
@@ -206,11 +166,30 @@ impl GpuEngine {
         looks.chain.window_done(enc, 0);
     }
 
+    fn face(
+        &self,
+        enc: &mut CommandEncoder,
+        l: &LooksIn,
+        looks: &mut LookPass,
+        dims: (u32, u32),
+        u: &Uniforms,
+    ) {
+        self.queue
+            .write_buffer(&looks.face, 0, bytemuck::bytes_of(u));
+        let with = self.binding(&self.bg_view, &self.pictures[CAM], &looks.face);
+        let layer = l.stills.len() + 1;
+        let room = looks.chain.window(dims, layers_of(l));
+        // A still that lay there before is gone.
+        room.stills.truncate(l.stills.len());
+        self.compose(enc, &with, room.top(layer));
+        looks.chain.window_done(enc, layer);
+    }
+
     // INVARIANT: each still goes to the card in a submission of its own. They share one set of
     // numbers and one staging lane with nothing else in between.
     fn stills(&mut self, f: &FrameIn, l: &LooksIn, looks: &mut LookPass, dims: (u32, u32)) {
         for (i, s) in l.stills.iter().enumerate() {
-            let room = looks.chain.window(dims, l.stills.len());
+            let room = looks.chain.window(dims, layers_of(l));
             let key = (s.key, f.scene.src);
             if room.stills.get(i) == Some(&key) {
                 continue;
@@ -238,7 +217,7 @@ impl GpuEngine {
             self.queue
                 .write_buffer(&looks.numbers, 0, bytemuck::bytes_of(&u));
             let with = self.binding(&self.bg_view, &looks.still, &looks.numbers);
-            let onto = looks.chain.window(dims, l.stills.len()).top(i + 1);
+            let onto = looks.chain.window(dims, layers_of(l)).top(i + 1);
             self.compose(&mut enc, &with, onto);
             looks.chain.window_done(&mut enc, i + 1);
             self.queue.submit([enc.finish()]);

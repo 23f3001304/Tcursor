@@ -8,6 +8,10 @@ The way of one frame:
 2. The sheet is scaled and centred on the page, or on the window when `hold` is `window`.
 3. `part::sheet` draws the parts, each for this moment (`live.md`).
 
+## cam
+
+The camera over the sheet. See `cam/mod.md`.
+
 ## area
 
 The room a drawing takes. See `area.md`.
@@ -138,4 +142,20 @@ The flat colour over the whole picture, with `behind.much` as its share. A full 
 pub fn ink(pen: &mut Pen, n: &Now, _: &State)
 ```
 
-Draws one frame. A drawing that lies on the picture with `fit` `inside` makes room for the captions that are on during the block.
+Draws one frame, twice when the shutter is open for a while (`Art::blur`). A drawing that lies on the picture with `fit` `inside` makes room for the captions that are on during the block.
+
+## OPEN
+
+```rust
+const OPEN: f32 = 0.5;
+```
+
+How much of a frame the shutter is open when a drawing has a camera.
+
+## drawn
+
+```rust
+fn drawn(pen: &mut Pen, art: &Art, n: &Now, aside: f32)
+```
+
+The drawing as it is `aside` seconds beside the middle of the frame.

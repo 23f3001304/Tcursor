@@ -1,4 +1,5 @@
 pub mod chart;
+pub mod film;
 pub mod kinds;
 pub mod moves;
 pub mod stage;
@@ -7,6 +8,7 @@ use super::num::Num;
 use super::usual;
 use crate::edit::words::ink::Side;
 use chart::Plot;
+use film::Shown;
 use kinds::{Fill, Kind, Many, Tip, Way};
 use moves::Move;
 use serde::{Deserialize, Serialize};
@@ -109,13 +111,15 @@ pub struct Part {
 
     #[serde(skip_serializing_if = "usual")]
     pub icon: String,
-    // Something from the shelf, and the second of its movement; without that it plays from when it comes.
+    // Something from the shelf or of the recording, and the second of its movement; without that it plays from when it comes.
     #[serde(skip_serializing_if = "usual")]
     pub asset: String,
     #[serde(skip_serializing_if = "none")]
     pub play: Option<Num>,
     #[serde(skip_serializing_if = "none")]
     pub chart: Option<Plot>,
+    #[serde(flatten)]
+    pub shown: Shown,
     #[serde(flatten)]
     pub solid: Solid,
 
@@ -156,7 +160,8 @@ impl Part {
             ("size", &mut self.size, 0.0, 4000.0),
             ("play", &mut self.play, 0.0, 100_000.0),
         ];
-        let there = all.into_iter().chain(self.solid.numbers());
+        let own = self.shown.numbers().into_iter().chain(self.solid.numbers());
+        let there = all.into_iter().chain(own);
         there
             .filter_map(|(key, n, lo, hi)| n.as_mut().map(|n| (key, n, lo, hi)))
             .collect()

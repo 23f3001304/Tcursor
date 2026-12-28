@@ -1,10 +1,27 @@
 use super::pipes::SHEET;
 use super::rooms::Reg;
 use super::Chain;
-use crate::export::gpu::device::{texture, write_rect};
+use crate::export::gpu::device::{bind, pass, texture, write_rect};
 use crate::export::looks::ink::pen::{Atlas, Ink};
 use wgpu::util::DeviceExt;
-use wgpu::{CommandEncoder, TextureUsages};
+use wgpu::{BindingResource, CommandEncoder, RenderPass, TextureUsages, TextureView};
+
+fn clear<'e>(enc: &'e mut CommandEncoder, on: &TextureView) -> RenderPass<'e> {
+    enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+        label: Some("look ink"),
+        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+            view: on,
+            resolve_target: None,
+            ops: wgpu::Operations {
+                load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+                store: wgpu::StoreOp::Store,
+            },
+        })],
+        depth_stencil_attachment: None,
+        timestamp_writes: None,
+        occlusion_query_set: None,
+    })
+}
 
 impl Chain {
     // Words and shapes, drawn on a sheet of their own for the pass that lays them over the picture. `small`
@@ -31,31 +48,59 @@ impl Chain {
                 contents: bytemuck::cast_slice(&ink.quads),
                 usage: wgpu::BufferUsages::VERTEX,
             });
-        let mut p = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-            label: Some("look ink"),
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: &sheet.one[0],
-                resolve_target: None,
-                ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
-                    store: wgpu::StoreOp::Store,
-                },
-            })],
-            depth_stencil_attachment: None,
-            timestamp_writes: None,
-            occlusion_query_set: None,
-        });
-        if !ink.quads.is_empty() {
-            p.set_pipeline(&pipe);
-            p.set_bind_group(0, &main, &[]);
-            p.set_vertex_buffer(0, quads.slice(..));
-            p.draw(0..6, 0..ink.quads.len() as u32);
+        let draw = |enc: &mut CommandEncoder, from: usize, to: usize| {
+            let mut p = clear(enc, &sheet.one[0]);
+            if to > from {
+                p.set_pipeline(&pipe);
+                p.set_bind_group(0, &main, &[]);
+                p.set_vertex_buffer(0, quads.slice(..));
+                p.draw(0..6, from as u32..to as u32);
+            }
+        };
+        match ink.shots[..] {
+            [] => draw(enc, 0, 0),
+            [all] => draw(enc, 0, all),
+            _ => self.smear(enc, &ink.shots, &sheet, &draw),
         }
-        drop(p);
         if small {
             sheet.shrink(enc, &mut self.pipes);
         }
         Some(sheet)
+    }
+
+    // The mean of all the pictures that a shutter sees one after the other. INVARIANT: they are added up where there is
+    // room for fractions, or every one of them would be rounded.
+    fn smear(
+        &mut self,
+        enc: &mut CommandEncoder,
+        shots: &[usize],
+        sheet: &Reg,
+        draw: &dyn Fn(&mut CommandEncoder, usize, usize),
+    ) {
+        let Some(add) = self.pipes.add() else { return };
+        let sum = self.rooms.take(&self.pipes, &self.sampler);
+        let from = vec![
+            BindingResource::TextureView(&sheet.one[0]),
+            BindingResource::Sampler(&self.sampler),
+        ];
+        let from = bind(&self.device, &self.pipes.copying, from);
+        let part = 1.0 / shots.len() as f64;
+        clear(enc, &sum.one[0]);
+        for (i, end) in shots.iter().enumerate() {
+            draw(enc, if i == 0 { 0 } else { shots[i - 1] }, *end);
+            let mut p = pass(enc, "look shot", &sum.one[0], true);
+            p.set_pipeline(&add);
+            p.set_blend_constant(wgpu::Color {
+                r: part,
+                g: part,
+                b: part,
+                a: part,
+            });
+            p.set_bind_group(0, &from, &[]);
+            p.draw(0..3, 0..1);
+        }
+        self.copy(enc, &sum.one[0], &sheet.one[0], SHEET);
+        self.rooms.give(sum);
     }
 
     fn letters(&mut self, a: &Atlas) {

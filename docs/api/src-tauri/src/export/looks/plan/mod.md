@@ -25,10 +25,10 @@ pub struct Step { pub draw: Draw, pub u: Box<U>, pub ink: Option<Ink>, pub own: 
 ## Plan
 
 ```rust
-pub struct Plan { pub steps: Vec<Step>, pub window: bool, pub hand: bool, pub seas: Vec<Box<U>>, pub stills: Vec<u32>, pub cut: Option<u32> }
+pub struct Plan { pub steps: Vec<Step>, pub window: bool, pub hand: bool, pub seas: Vec<Box<U>>, pub stills: Vec<u32>, pub face: bool, pub cut: Option<u32> }
 ```
 
-`window` says the window is needed as its own picture, `hand` that the steps paint the pointer so it must not be drawn again, `cut` where the live change-over starts. `seas` are the moving seas, each drawn over the one before. `stills` is one list for all looks; each finds its own by `Told::stills`.
+`window` says the window is needed as its own picture, also for a drawing that shows it, `face` that a drawing shows the webcam, `hand` that the steps paint the pointer so it must not be drawn again, `cut` where the live change-over starts. `seas` are the moving seas, each drawn over the one before. `stills` is one list for all looks; each finds its own by `Told::stills`.
 
 ## STILLS
 
@@ -76,4 +76,4 @@ Gathers the clicks around the middle while the window has flown away, as far as 
 fn stills(told: &mut [Told]) -> Vec<u32>
 ```
 
-Puts the stills of all looks into one list. Looks with the same ones share them, and a look that no longer fits uses the first ones.
+Puts the stills of all looks into one list, and the moments that drawings show. Looks with the same ones share them, and a look that no longer fits uses the first ones.

@@ -86,6 +86,7 @@ impl Given<'_> {
             captions: &self.captions,
             lines: [0.0; 2],
             webcam: self.webcam,
+            face: self.webcam.then_some((1280, 720)),
         }
     }
 

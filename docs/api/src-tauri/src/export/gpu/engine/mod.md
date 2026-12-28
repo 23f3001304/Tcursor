@@ -31,10 +31,10 @@ Recreates a picture's planes when its size changes, and drops the bind group.
 ## GpuEngine::load
 
 ```rust
-fn load(&mut self, enc: &mut wgpu::CommandEncoder, f: &FrameIn, u: &Uniforms, least: u32)
+fn load(&mut self, enc: &mut wgpu::CommandEncoder, f: &FrameIn, u: &Uniforms, least: u32, face: Option<u32>)
 ```
 
-Uploads only what this frame shows: an outgoing picture only while its weight is under 0.999, the webcam only while its panel is visible, the background only when `bg_rev` changed. Writes the uniforms. The screen pictures get at least `least` mip levels.
+Uploads only what this frame shows: an outgoing picture only while its weight is under 0.999, the webcam only while its panel is visible or a drawing shows it (`face` is how many mip levels that takes), the background only when `bg_rev` changed. Writes the uniforms. The screen pictures get at least `least` mip levels.
 
 ## GpuEngine::binding
 

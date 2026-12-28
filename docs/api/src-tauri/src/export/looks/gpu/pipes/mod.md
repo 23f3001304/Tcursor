@@ -106,14 +106,6 @@ pub fn ink(&mut self, own: Option<&Own>) -> Option<Pipe>
 
 Draws words and shapes as one instance per `Quad`, with the text's own texture code if it has one.
 
-## Pipes::copy
-
-```rust
-pub fn copy(&mut self, fs: &'static str, to: TextureFormat) -> Option<Pipe>
-```
-
-A copy or shrink pass. `fs_soft` comes from the down shader, every other entry from the copy shader.
-
 ## Pipe
 
 ```rust

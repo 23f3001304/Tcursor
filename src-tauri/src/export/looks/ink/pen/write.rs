@@ -134,7 +134,7 @@ impl Pen {
 
     // Keeps a letter in the atlas, whether it is drawn at this moment or not. An emoji is kept as a picture and
     // as a shape; `picture` says which of them the key is for.
-    fn keep(&mut self, glyph: Glyph, px: f32, picture: bool) -> Key {
+    pub(super) fn keep(&mut self, glyph: Glyph, px: f32, picture: bool) -> Key {
         let shape = Cell {
             glyph,
             grain: grain(px),

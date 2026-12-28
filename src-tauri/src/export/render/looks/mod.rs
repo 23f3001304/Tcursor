@@ -165,6 +165,7 @@ impl FrameRenderer {
             captions: &self.captions,
             lines: captionlayout::room(&self.settings.captions),
             webcam: webcam && pose.scene.camera.alpha > 0.001,
+            face: webcam.then_some((self.webcam.0, self.webcam.1)),
         };
         let plan = plan(&moment, &self.looks.list, before)?;
         let stills = self.stills_of(&plan.stills);

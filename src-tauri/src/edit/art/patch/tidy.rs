@@ -1,7 +1,7 @@
 use crate::edit::art::part::kinds::MAX_COPIES;
 use crate::edit::art::part::Part;
 use crate::edit::art::row::MAX_ROWS;
-use crate::edit::art::{Art, MAX_SAY, SIDES};
+use crate::edit::art::{view, Art, MAX_SAY, SIDES};
 use std::collections::HashSet;
 
 pub const MAX_TEXT: usize = 400;
@@ -34,6 +34,7 @@ fn tidy_part(p: &mut Part, taken: &mut HashSet<String>) {
             0.0
         };
     }
+    p.shown.tidy();
     for m in [&mut p.come, &mut p.go].into_iter().flatten() {
         m.tidy();
     }
@@ -69,6 +70,11 @@ pub fn tidy(art: &mut Art) {
     for m in [&mut art.come, &mut art.go].into_iter().flatten() {
         m.tidy();
     }
+    view::tidy(&mut art.view);
+    art.blur = art
+        .blur
+        .filter(|v| v.is_finite())
+        .map(|v| v.clamp(0.0, 1.0));
     let b = &mut art.behind;
     for v in [&mut b.dark, &mut b.soft, &mut b.back, &mut b.much] {
         *v = if v.is_finite() {

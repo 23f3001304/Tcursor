@@ -30,7 +30,7 @@ struct I {
   @location(10) @interpolate(flat) own: vec4f,
   @location(11) @interpolate(flat) own2: vec4f,
 };
-const BOX = 0; const LETTER = 1; const ARC = 2; const LINE = 3; const UNDER = 4; const CORNER = 5; const PICTURE = 6;
+const BOX = 0; const LETTER = 1; const ARC = 2; const LINE = 3; const UNDER = 4; const CORNER = 5; const PICTURE = 6; const FILM = 7; const PRINT = 8;
 
 @vertex fn vs_ink(@builtin(vertex_index) v: u32, i: Q) -> I {
   let k = min(u.size.x, u.size.y) / 1080.0; let kind = i32(i.to.z + 0.5); let s = i.shape;
@@ -79,6 +79,48 @@ fn picture(i: I, dx: vec2f, dy: vec2f) -> vec4f {
     sum += textureSampleLevel(hand_t, samp, clamp(at_, i.more.xy + 0.5, i.more.zw - 0.5) / size, 0.0);
   }
   return sum / (n * n);
+}
+// What lies `at_` in a picture's own units: a picture from the atlas, or one of the recording, whose whole box is in `more`.
+fn from_atlas(i: I, at_: vec2f) -> vec4f {
+  let k = (i.more.zw - i.more.xy) / (i.shape.zw - i.shape.xy);
+  return textureSampleLevel(hand_t, samp, clamp(i.more.xy + (at_ - i.shape.xy) * k, i.more.xy + 0.5, i.more.zw - 0.5) / vec2f(textureDimensions(hand_t)), 0.0);
+}
+fn from_film(i: I, at_: vec2f, dx: vec2f, dy: vec2f) -> vec4f {
+  let size = i.more.zw - i.more.xy; let nth = i32(i.kind.y + 0.5);
+  let c = textureSampleGrad(apps, samp, clamp((at_ - i.more.xy) / size, vec2f(0.0), vec2f(1.0)), nth, dx / size, dy / size);
+  if (nth == 0 && u.shade.z > 0.5) { return c; } return vec4f(c.rgb, 1.0);
+}
+// The same out of focus: many points in a disc around it.
+fn hazy(i: I, at_: vec2f, dx: vec2f, dy: vec2f, r: f32) -> vec4f {
+  var sum = vec4f(0.0); let wide = r * 0.34; let gx = dx + normalize(dx + 1e-9) * wide; let gy = dy + normalize(dy + 1e-9) * wide;
+  for (var n = 0; n < 40; n++) {
+    let a = f32(n) * 2.3999632; let to_ = at_ + vec2f(cos(a), sin(a)) * r * sqrt((f32(n) + 0.5) / 40.0);
+    if (i32(i.kind.x + 0.5) == FILM) { sum += from_film(i, to_, gx, gy); } else { sum += from_atlas(i, to_); }
+  }
+  return sum / 40.0;
+}
+// A picture in its box, in other colours if it is wanted, and as an old television shows it.
+fn print(i: I, dx: vec2f, dy: vec2f) -> vec4f {
+  let b = i.own2; let mid = (b.xy + b.zw) * 0.5; let half = (b.zw - b.xy) * 0.5; let film = i32(i.kind.x + 0.5) == FILM; let tube = i.own.x;
+  var j = i; var cover = 1.0; var glow = vec3f(1.0);
+  if (half.x > 0.0) {
+    if (tube > 0.0) {
+      let v = (i.p - mid) / half; let bent = v * (1.0 + tube * vec2f(0.045, 0.07) * v.yx * v.yx); let least = min(half.x, half.y);
+      cover = in_box(bent * half, half, max(i.edge.z, least * 0.17 * tube), dx, dy, 0.0);
+      j.p = mid + half * v * (1.0 + tube * 0.10 * dot(v, v)) / (1.0 + tube * 0.13);
+      let row_ = least / 90.0; let fine = clamp(1.6 - length(dy) / row_ * 1.4, 0.0, 1.0);
+      let lines = 1.0 - tube * 0.30 * fine * (0.5 + 0.5 * cos(i.p.y / row_ * 3.14159));
+      let cells = 1.0 + tube * 0.16 * fine * cos(vec3f(0.0, 2.094, 4.188) + i.p.x / row_ * 4.2);
+      let dark = 1.0 - tube * 0.62 * smoothstep(0.55, 1.45, length(bent)); let shine = tube * 0.10 * smoothstep(0.9, 0.0, length(v - vec2f(-0.45, -0.62)));
+      glow = cells * (lines * dark * (1.0 + 0.16 * tube)) + shine * 0.4;
+    } else { cover = in_box(i.p - mid, half, i.edge.z, dx, dy, 0.0); }
+  }
+  if (cover <= 0.0) { return vec4f(0.0); }
+  var c = vec4f(0.0);
+  if (i.edge.w > 0.0) { c = hazy(j, j.p, dx, dy, i.edge.w * 1.7); } else if (film) { c = from_film(j, j.p, dx * 0.8, dy * 0.8); } else { c = picture(j, dx, dy); }
+  if (film) { cover *= in_box(j.p - (i.more.xy + i.more.zw) * 0.5, (i.more.zw - i.more.xy) * 0.5, 0.0, dx, dy, 0.0); }
+  let two = mix(tone(i.tones.x), tone(i.tones.y), smoothstep(0.02, 0.96, lum(c.rgb / max(c.a, 1e-4)))) * c.a;
+  return vec4f(mix(c.rgb, two, i.edge.y) * tone(i.tones.z) * glow, c.a) * cover;
 }
 // The shadow of a letter: the letter seen through many small blurs around the point.
 fn letter_shade(p: vec2f, i: I) -> f32 {
@@ -133,6 +175,7 @@ fn in_box(p: vec2f, half: vec2f, r: f32, dx: vec2f, dy: vec2f, grow: f32) -> f32
   if (kind == LETTER) { d = letter(i.p, i); }
   // A letter that is squeezed has wider pixels in one direction than in the other.
   let slope = vec2f(dpdx(d), dpdy(d)); let sx = length(vec2f(dx.x, dy.x)); let sy = length(vec2f(dx.y, dy.y));
+  if (kind == FILM || kind == PRINT) { return print(i, dx, dy) * paint(i).a * in_box(q, i.half, i.along.w, qx, qy, 0.0); }
   if (kind == PICTURE) { return picture(i, dx, dy) * grains(i) * paint(i).a * in_box(q, i.half, i.along.w, qx, qy, 0.0); }
   if (kind == LETTER) {
     if (max(sx, sy) > 1.04 * min(sx, sy)) { w = clamp(length(slope), min(sx, sy), max(sx, sy)); }

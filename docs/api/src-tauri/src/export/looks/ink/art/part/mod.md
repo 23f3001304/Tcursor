@@ -22,19 +22,27 @@ When this many quads are drawn, the rest of the drawing is left out.
 
 ## Sheet
 
-The places of all parts, for links and riders.
+The places of all parts, for links, riders and the camera, and what is needed to see parts above or below the sheet by themselves.
 
 ## sheet
 
 ```rust
-pub fn sheet<'a>(pen: &mut Pen, l: &Live<'a>, come: Option<&'a Move>, go: &'a Move)
+pub fn sheet<'a>(pen: &mut Pen, l: &Live<'a>, page: Option<[f32; 2]>, come: Option<&'a Move>, go: &'a Move)
 ```
 
-Draws the whole drawing.
+Draws the whole drawing. `page` is what its camera fills, with the pen in the middle; without it the camera is not used.
 
 ## Sheet::many
 
 Several parts, each with its delay.
+
+## Sheet::raised
+
+```rust
+fn raised(&self, pen: &mut Pen, p: &Part, l: &Live) -> bool
+```
+
+Moves the pen to the height `z` of a part that lies on the sheet itself. No when the camera is past it.
 
 ## Sheet::one
 

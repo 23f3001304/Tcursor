@@ -1,4 +1,5 @@
 use super::shared::{moves_window, share, Shared};
+use crate::edit::art::part::film::Film;
 use crate::export::looks::catalog::Place;
 use crate::export::looks::core::space::{mix, P2};
 use crate::export::looks::plan::draft::Draft;
@@ -160,8 +161,12 @@ pub fn draw(d: &mut Draft, c: &Cast, before: bool, webcam: bool) {
     let own = c.takes().last().map_or(1.0, |v| v * c.alpha);
     // INVARIANT: the pointer is painted once. A single shape does it itself. When the window's picture
     // is needed more than once, the pointer is painted on that picture and nowhere else.
-    let on_picture = n > 1 || (n == 1 && own < 1.0 && c.with(&[]).posed);
-    if on_picture {
+    // A drawing that shows the window shows the pointer on it too.
+    let films = |t: &&Told| t.shows.contains(&Film::Screen);
+    let filmed = c.alpha >= 0.001 && c.rest.iter().any(films);
+    let posed = c.with(&[]).posed;
+    let on_picture = n > 1 || (n == 1 && own < 1.0 && posed) || (filmed && (n == 1 || posed));
+    if on_picture || filmed {
         let all = d.all;
         let role = Role {
             pen: true,
@@ -178,7 +183,7 @@ pub fn draw(d: &mut Draft, c: &Cast, before: bool, webcam: bool) {
         let look = t.live.look;
         look.made.is_some() || look.art.is_some() || covers(look)
     };
-    let free = c.alpha >= 0.001 && n == 0;
+    let free = c.alpha >= 0.001 && n == 0 && !on_picture;
     let first = free
         && (lies
             .iter()

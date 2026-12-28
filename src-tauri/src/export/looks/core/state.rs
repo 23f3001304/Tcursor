@@ -1,4 +1,5 @@
 use super::clock::Clock;
+use super::films::Films;
 use super::opts::Opts;
 use super::space::{Pose, P2};
 use crate::edit::art::Art;
@@ -35,6 +36,10 @@ pub struct Now<'a> {
     pub free: Option<&'a Words>,
     // The drawing of a graphic.
     pub art: Option<&'a Art>,
+    // What a drawing can show of the recording.
+    pub films: Films<'a>,
+    // How long a frame is, in seconds.
+    pub dt: f32,
 }
 
 #[derive(Clone, Debug, PartialEq)]

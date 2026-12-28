@@ -1,5 +1,5 @@
 use crate::export::fx::fx_state::{self, FxState};
-use crate::export::gpu::engine::looks::{only_window, window_dims};
+use crate::export::gpu::engine::alone::{only_window, window_dims};
 use crate::export::render::fx_step::Sight;
 use crate::export::render::{FramePose, FrameRenderer};
 use crate::export::types::{Camera, FramePoint};

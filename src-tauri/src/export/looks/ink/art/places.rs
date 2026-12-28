@@ -1,4 +1,5 @@
 use super::live::Live;
+use crate::edit::art::part::film::film;
 use crate::edit::art::part::kinds::Kind;
 use crate::edit::art::part::Part;
 use crate::edit::art::shape::read::read;
@@ -42,7 +43,10 @@ pub fn frame(p: &Part, l: &Live) -> Frame {
         Kind::Stage => or(l.art.size[0], l.art.size[1]),
         Kind::Picture | Kind::Solid => {
             // With one side given, the other follows from its proportions.
-            let own = asset(&p.asset).map_or([1.0; 2], |a| a.size.map(|v| v.max(1.0)));
+            let own = match film(&p.asset) {
+                Some(f) => l.films.size(f),
+                None => asset(&p.asset).map_or([1.0; 2], |a| a.size.map(|v| v.max(1.0))),
+            };
             let k = 400.0 / own[0].max(own[1]);
             match (&p.w, &p.h) {
                 (Some(w), None) => {
@@ -133,9 +137,9 @@ pub struct Places<'a> {
 impl<'a> Places<'a> {
     pub fn of(l: &Live<'a>) -> Places<'a> {
         let mut out = Places::default();
-        // Only links and what rides on a line ask for it.
+        // Only links, what rides on a line and the camera ask for it.
         let asks = |p: &&Part| p.kind == Kind::Link || !p.along.is_empty();
-        if l.art.all().iter().any(asks) {
+        if !l.art.view.is_empty() || l.art.all().iter().any(asks) {
             out.walk(&l.art.parts, l, [0.0; 2]);
         }
         out

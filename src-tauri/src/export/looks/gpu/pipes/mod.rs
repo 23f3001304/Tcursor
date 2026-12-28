@@ -1,4 +1,5 @@
 mod build;
+mod copies;
 
 use crate::export::gpu::device::{buffer_entry, layout, tex_entry, FORMAT};
 use crate::export::looks::ink::pen::own::Own;
@@ -244,30 +245,6 @@ impl Pipes {
                     blend: Some(BlendState::PREMULTIPLIED_ALPHA_BLENDING),
                     deep: None,
                     quads: true,
-                },
-            ))
-        })
-    }
-
-    pub fn copy(&mut self, fs: &'static str, to: TextureFormat) -> Option<Pipe> {
-        let source = if fs == "fs_soft" {
-            shaders::DOWN
-        } else {
-            shaders::COPY
-        };
-        let entry = if fs == "fs_soft" { "fs" } else { fs };
-        self.get(format!("{fs} {to:?}"), |p| {
-            Some(build(
-                &p.device,
-                Spec {
-                    source: source.to_string(),
-                    vs: "vs",
-                    fs: entry,
-                    layouts: &[&p.copying],
-                    target: to,
-                    blend: None,
-                    deep: None,
-                    quads: false,
                 },
             ))
         })

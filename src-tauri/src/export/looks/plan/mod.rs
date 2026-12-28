@@ -2,12 +2,14 @@ pub mod clicks;
 mod draft;
 #[cfg(test)]
 pub(crate) mod given;
+pub mod haze;
 pub mod live;
 pub mod numbers;
 mod spoken;
 pub mod told;
 mod window;
 
+use crate::edit::art::part::film::Film;
 use crate::edit::look::Look;
 use crate::export::looks::catalog::Place;
 use crate::export::looks::core::space::{mix, mix2, times, P2};
@@ -79,6 +81,8 @@ pub struct Plan {
     // The wallpaper is a moving sea, or several, each over the one before it.
     pub seas: Vec<Box<U>>,
     pub stills: Vec<u32>,
+    // The webcam is needed as a picture of its own.
+    pub face: bool,
     // Where the live change-over starts on the output clock.
     pub cut: Option<u32>,
 }
@@ -161,11 +165,14 @@ fn follow(told: &mut [Told], win: P2) {
 fn stills(told: &mut [Told]) -> Vec<u32> {
     let mut all: Vec<u32> = Vec::new();
     for t in told.iter_mut() {
-        let own = &t.live.look.stills;
+        let own = match t.moments.is_empty() {
+            true => &t.live.look.stills,
+            false => &t.moments,
+        };
         if own.is_empty() {
             continue;
         }
-        let there = all.windows(own.len()).position(|w| w == own);
+        let there = all.windows(own.len()).position(|w| w == own.as_slice());
         let room = all.len() + own.len() <= STILLS;
         let at = there.unwrap_or(if room { all.len() } else { 0 });
         if there.is_none() && room {
@@ -173,6 +180,7 @@ fn stills(told: &mut [Told]) -> Vec<u32> {
         }
         t.stills = [at, own.len()];
     }
+    told.iter_mut().for_each(|t| t.last = all.len() + 1);
     all
 }
 
@@ -216,12 +224,16 @@ pub fn plan(m: &Moment, looks: &[Look], before: bool) -> Option<Plan> {
         _ => false,
     };
     let clip = |t: &Told| t.place() == Place::Cut;
+    // Only what is drawn in this frame counts: before a change-over there are no drawings.
+    let shows = |t: &Told| !before && !t.shows.is_empty();
+    let face = |t: &Told| !before && t.shows.contains(&Film::Cam);
     let seas = told.iter().filter(|t| t.state.sea.is_some());
     let seas: Vec<_> = seas.collect();
     let whole = seas.iter().rposition(|t| t.show() >= 1.0).unwrap_or(0);
     let seas = seas[whole..].iter();
     Some(Plan {
-        window: d.steps.iter().any(section),
+        window: d.steps.iter().any(section) || told.iter().any(shows),
+        face: m.face.is_some() && told.iter().any(face),
         hand: d.steps.iter().any(|s| s.pen),
         seas: seas.map(|t| Box::new(numbers::sea(&d.geo, t))).collect(),
         cut: told.iter().find(|t| clip(t)).map(|t| t.live.look.start_ms),

@@ -7,16 +7,19 @@ pub mod row;
 pub mod shape;
 pub mod svg;
 mod tone;
+pub mod view;
 
 pub use patch::patched;
 pub use tone::Tone;
 
 use super::words::place::{Behind, Hold};
+use part::film::{film, Film, MAX_MOMENTS, SIGN};
 use part::moves::Move;
 use part::Part;
 use row::Row;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use view::Stop;
 
 // The look that shows a drawing of its own: a chart, a diagram, a figure, whatever its parts make.
 pub const GRAPHIC: &str = "graphic";
@@ -67,6 +70,12 @@ pub struct Art {
     pub parts: Vec<Part>,
     #[serde(skip_serializing_if = "usual")]
     pub behind: Behind,
+    // The camera that flies over the sheet. With it the sheet fills the picture, and things move with a soft streak.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub view: Vec<Stop>,
+    // How much of a frame the shutter is open. Without it that is half of one when there is a camera, else nothing.
+    #[serde(skip_serializing_if = "usual")]
+    pub blur: Option<f32>,
     // How all of it comes and goes. Without `go` it fades at its end.
     #[serde(skip_serializing_if = "usual")]
     pub come: Option<Move>,
@@ -88,6 +97,8 @@ impl Default for Art {
             data: BTreeMap::new(),
             parts: Vec::new(),
             behind: Behind::default(),
+            view: Vec::new(),
+            blur: None,
             come: None,
             go: None,
         }
@@ -115,10 +126,37 @@ impl Art {
         own.or_else(first).map_or(&[], |rows| rows)
     }
 
+    // What it shows of the recording, also in the drawings from the shelf that lie in it.
+    pub fn films(&self) -> Vec<Film> {
+        fn into(art: &Art, deep: u8, out: &mut Vec<Film>) {
+            for p in art.all().iter().filter(|p| !p.asset.is_empty()) {
+                if let Some(f) = film(&p.asset) {
+                    if !out.contains(&f) {
+                        out.push(f);
+                    }
+                } else if let Some(own) = crate::shelf::drawing(&p.asset).filter(|_| deep > 0) {
+                    into(&own, deep - 1, out);
+                }
+            }
+        }
+        let mut out = Vec::new();
+        into(self, 3, &mut out);
+        out
+    }
+
+    // The moments of the recording among them.
+    pub fn moments(&self) -> Vec<u32> {
+        let all = self.films().into_iter().filter_map(|f| match f {
+            Film::Moment(ms) => Some(ms),
+            _ => None,
+        });
+        all.take(MAX_MOMENTS).collect()
+    }
+
     // The pictures and models it uses.
     pub fn assets(&self) -> Vec<&str> {
         let mut out: Vec<&str> = self.all().iter().map(|p| p.asset.as_str()).collect();
-        out.retain(|a| !a.is_empty());
+        out.retain(|a| !a.is_empty() && !a.starts_with(SIGN));
         out.sort_unstable();
         out.dedup();
         out

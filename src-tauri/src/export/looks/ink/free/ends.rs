@@ -6,7 +6,7 @@ use crate::edit::words::Words;
 use crate::export::looks::core::space::{smooth, Pose, FLAT};
 use crate::export::looks::core::state::{Card, Now, State};
 use crate::export::looks::ink::kit::rnd;
-use crate::export::looks::plan::told::{DARKEST, SOFTEST};
+use crate::export::looks::plan::haze::{DARKEST, SOFTEST};
 
 const KINDS: usize = 12;
 const LONG_AGO: f32 = 99.0;

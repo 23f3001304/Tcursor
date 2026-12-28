@@ -102,12 +102,14 @@ fn floor(s: &Solid, l: &Live, root: &Place, cast: &Cast) -> Option<Ground> {
 }
 
 // How many pixels the picture gets: as many as it takes on the page, so that none of them is drawn twice.
-fn pixels(pen: &Pen, [_, _, w, h]: Frame) -> [usize; 2] {
+// A page that is drawn twice for one frame shows the same picture both times.
+fn pixels(pen: &mut Pen, [_, _, w, h]: Frame) -> [usize; 2] {
     let k = pen.grows() * pen.page.k;
     let (w, h) = (w * k, h * k);
     let most = (SHARP / w.max(h)).min((MOST / (w * h).max(1.0)).sqrt());
     let k = most.min(1.0);
-    [w, h].map(|v| (v * k).round().max(1.0) as usize)
+    let own = [w, h].map(|v| (v * k).round().max(1.0) as usize);
+    *pen.sizes.entry(pen.mark).or_insert(own)
 }
 
 fn shown(pen: &mut Pen, cast: Cast, s: &Solid, l: &Live, v: &View, root: &Place, alpha: f32) {
@@ -142,6 +144,7 @@ pub fn stage<'a>(
     inner: Over<'a>,
     places: &Places<'a>,
 ) {
+    let l = &l.still();
     let [x, y, w, h] = at;
     if w < 1.0 || h < 1.0 {
         return;
@@ -168,6 +171,7 @@ pub fn stage<'a>(
 // A body without a stage, seen a little from the side and from above.
 pub fn single<'a>(pen: &mut Pen, p: &'a Part, l: &Live<'a>, over: Over<'a>, places: &Places<'a>) {
     let at = frame(p, l);
+    let l = &l.still();
     let [x, y, w, h] = at;
     if w < 1.0 || h < 1.0 {
         return;

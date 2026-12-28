@@ -1,3 +1,4 @@
+use crate::edit::art::part::film::{film, SIGN};
 use crate::edit::art::part::kinds::Kind;
 use crate::edit::art::part::Part;
 use crate::shelf::{asset, drawing};
@@ -21,6 +22,12 @@ pub fn paper(p: &Part, deep: u8) -> Option<String> {
 
 // Whether a model has the movement and the parts that are asked of it.
 pub fn figure(p: &Part) -> Result<(), String> {
+    if p.asset.starts_with(SIGN) && film(&p.asset).is_none() {
+        return Err(format!(
+            "\"{}.asset\": \"{}\" is no picture of the recording. There are @screen, @cam and a moment by its second, as @12.5",
+            p.id, p.asset
+        ));
+    }
     let s = &p.solid;
     if s.act.is_empty() && s.joints.is_empty() {
         return Ok(());

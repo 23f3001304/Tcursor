@@ -61,6 +61,7 @@ Words, signs, pictures and charts:
 - `icon`: the name of a sign. `row` takes the one of the copy's row.
 - `asset`: the id of something on the shelf. `play`: the second of its movement. Without it, it plays from when the part comes.
 - `chart`: what a chart shows.
+- `shown`: what a picture shows, its tint and its marks (`film.md`), flat in the part.
 - `solid`: the keys of stages and solid things (`stage.md`), flat in the part.
 
 Copies, coming and going, groups:

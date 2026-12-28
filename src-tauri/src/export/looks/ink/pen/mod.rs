@@ -1,14 +1,17 @@
 mod drawn;
+mod ink;
 pub mod own;
 pub mod page;
 pub mod paint;
+pub mod print;
 pub mod shapes;
+mod shots;
 pub mod turn;
 pub mod write;
 
-use super::atlas::{sheet, Cell, Key};
+use super::atlas::{Cell, Key};
 use crate::edit::stand::Stand;
-use bytemuck::{Pod, Zeroable};
+pub use ink::{Atlas, Ink, Pictures, Quad};
 use own::Own;
 use page::OPEN;
 pub use page::{Clip, Page};
@@ -17,39 +20,6 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use turn::{after, flat, put, Turn, STILL};
 use write::Emoji;
-
-// One drawn thing for the graphics card, as `ink.wgsl` reads it: thirteen vec4 per instance. The
-// last two are for letters with a texture of their own.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Pod, Zeroable, PartialEq)]
-pub struct Quad(pub [[f32; 4]; 13]);
-
-// Emoji with their colours: RGBA, the opacity in the colours. Empty when there are none.
-#[derive(Default)]
-pub struct Pictures {
-    pub size: (u32, u32),
-    pub data: Vec<u8>,
-}
-
-// The letters as a distance field, one byte per texel. Two atlases with one id are the same.
-pub struct Atlas {
-    pub id: u32,
-    pub size: (u32, u32),
-    pub data: Vec<u8>,
-    pub pictures: Pictures,
-}
-
-impl Atlas {
-    pub fn bytes(&self) -> usize {
-        self.data.len() + self.pictures.data.len()
-    }
-}
-
-pub struct Ink {
-    pub quads: Vec<Quad>,
-    pub atlas: Arc<Atlas>,
-    pub own: Option<Arc<Own>>,
-}
 
 // How a shape is filled: from `inner` to `outer` units outside its edge, softened by `soft`.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -95,7 +65,14 @@ pub struct Pen {
     // code that belongs to it.
     pub stuff: [[f32; 4]; 2],
     pub own: Option<Arc<Own>>,
+    // Whom the next things belong to, for a page that is drawn twice.
+    pub mark: u32,
+    // Where the second time begins: the page as it is when the shutter opens, then as it is when it closes.
+    pub again: Option<usize>,
+    // The size in pixels that a picture was made at, by whom it belongs to.
+    pub sizes: HashMap<u32, [usize; 2]>,
     quads: Vec<Quad>,
+    marks: Vec<u32>,
     letters: Vec<(u32, Key)>,
     cells: HashMap<Key, Cell>,
 }
@@ -112,55 +89,24 @@ impl Pen {
             far: 0.0,
             stuff: [[0.0; 4]; 2],
             own: None,
+            mark: 0,
+            again: None,
+            sizes: HashMap::new(),
             quads: Vec::new(),
+            marks: Vec::new(),
             letters: Vec::new(),
             cells: HashMap::new(),
-        }
-    }
-
-    // Letters get their place in the atlas here, when all of them are known.
-    pub fn done(mut self) -> Ink {
-        if self.quads.is_empty() {
-            let atlas = Atlas {
-                id: 0,
-                size: (1, 1),
-                data: vec![0],
-                pictures: Pictures::default(),
-            };
-            return Ink {
-                quads: self.quads,
-                atlas: Arc::new(atlas),
-                own: self.own,
-            };
-        }
-        let sheet = sheet(&self.cells);
-        for (quad, key) in self.letters {
-            let q = &mut self.quads[quad as usize].0;
-            let Some(p) = sheet.at.get(&key) else {
-                q[5..7].fill([0.0; 4]);
-                continue;
-            };
-            let [x, y, size, _] = q[2];
-            let f = p.frame.map(|v| v * size);
-            q[2] = [x + f[0], y + f[1], x + f[2], y + f[3]];
-            q[3] = p.on;
-            q[1][3] = 2.0 * p.reach * size;
-        }
-        Ink {
-            quads: self.quads,
-            atlas: sheet.atlas.clone(),
-            own: self.own,
         }
     }
 
     // Draws with its own place, opacity, clip and way of emoji; they are as before when it is done.
     pub fn apart(&mut self, draw: impl FnOnce(&mut Pen)) {
         let was = (
-            self.at, self.alpha, self.clip, self.emoji, self.dust, self.stuff,
+            self.at, self.alpha, self.clip, self.emoji, self.dust, self.stuff, self.mark,
         );
         draw(self);
         (
-            self.at, self.alpha, self.clip, self.emoji, self.dust, self.stuff,
+            self.at, self.alpha, self.clip, self.emoji, self.dust, self.stuff, self.mark,
         ) = was;
     }
 
@@ -177,6 +123,17 @@ impl Pen {
     // How many things are drawn so far.
     pub fn many(&self) -> usize {
         self.quads.len()
+    }
+
+    // The same for one of the two times.
+    pub fn once(&self) -> usize {
+        self.many() - self.again.unwrap_or(0)
+    }
+
+    // Part `nth` of whatever is being drawn, in its copy `i`.
+    pub fn belongs(&mut self, nth: usize, i: usize) {
+        let own = (nth as u32) << 12 | (i as u32 & 0xfff);
+        self.mark = (self.mark ^ own.wrapping_add(1)).wrapping_mul(0x0100_0193);
     }
 
     pub fn shift(&mut self, x: f32, y: f32) {
@@ -237,6 +194,7 @@ impl Pen {
             return;
         }
         let g = p.along();
+        self.marks.push(self.mark);
         self.quads.push(Quad([
             [m[0], m[1], m[2], m[3]],
             [m[4], m[5], kind, 0.0],

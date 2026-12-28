@@ -3,6 +3,7 @@ use crate::edit::art::part::moves::{How, Move};
 use crate::edit::art::row::Row;
 use crate::edit::art::{Art, Tone};
 use crate::edit::words::motion::Ease;
+use crate::export::looks::core::films::Films;
 use crate::export::looks::core::formula::known;
 use crate::export::looks::core::space::mix;
 use crate::export::looks::ink::free::act::ease::ease;
@@ -27,6 +28,9 @@ pub struct Live<'a> {
     pub sum: f32,
     // How many drawings this one lies in.
     pub deep: u8,
+    pub films: Films<'a>,
+    // How far from the middle of the frame this moment is, in seconds: a page that moves is drawn twice.
+    pub aside: f32,
 }
 
 fn led(keys: &[Key], t: f32, len: f32) -> f32 {
@@ -64,6 +68,17 @@ impl<'a> Live<'a> {
             most: 0.0,
             sum: 0.0,
             deep: 0,
+            films: Films::default(),
+            aside: 0.0,
+        }
+    }
+
+    // The middle of the frame, for what is slow to draw and must not be drawn twice.
+    pub fn still(&self) -> Live<'a> {
+        Live {
+            t: self.t - self.aside,
+            aside: 0.0,
+            ..*self
         }
     }
 

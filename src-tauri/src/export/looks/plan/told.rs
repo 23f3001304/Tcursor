@@ -1,10 +1,12 @@
 use super::clicks::Click;
 use super::live::Live;
 use super::spoken::spoken;
+use crate::edit::art::part::film::Film;
 use crate::edit::captions::Caption;
 use crate::export::coordmap::to_panel;
 use crate::export::looks::catalog::Place;
 use crate::export::looks::core::clock::Clock;
+use crate::export::looks::core::films::Films;
 use crate::export::looks::core::opts::Opts;
 use crate::export::looks::core::space::{mix, smooth, soft, P2};
 use crate::export::looks::core::state::{Hit, Now, Spoken, State};
@@ -15,11 +17,6 @@ use crate::export::types::{Camera, FramePoint};
 pub const HIT_SECS: f32 = 2.6;
 const HITS: usize = 4;
 const TAKE_IN: f32 = 0.4;
-const HAZE: f32 = 0.7;
-const HAZY: [&str; 3] = ["business", "text", "letters"];
-// What a free text can do to the picture at the most.
-pub const DARKEST: f32 = 0.85;
-pub const SOFTEST: f32 = 0.03;
 
 // What the renderer knows about one output frame.
 #[derive(Clone, Copy)]
@@ -39,6 +36,8 @@ pub struct Moment<'a> {
     // How much of the height captions take at the top and at the bottom.
     pub lines: [f32; 2],
     pub webcam: bool,
+    // The size of the webcam's picture, whether the scene shows it or not.
+    pub face: Option<(u32, u32)>,
 }
 
 impl Moment<'_> {
@@ -71,7 +70,7 @@ pub struct Told<'a> {
     pub state: State,
     pub hits: Vec<Hit>,
     clicks: Vec<Hit>,
-    room: [f32; 4],
+    pub(super) room: [f32; 4],
     units: Units,
     clock: Clock,
     pointer: P2,
@@ -84,6 +83,13 @@ pub struct Told<'a> {
     lines: [f32; 2],
     // Which of the frame's stills are its own: the first one, and how many.
     pub stills: [usize; 2],
+    // What a drawing shows of the recording, and its moments.
+    pub shows: Vec<Film>,
+    pub moments: Vec<u32>,
+    face: Option<[f32; 2]>,
+    dt: f32,
+    // Where the webcam's picture lies among all of them.
+    pub last: usize,
 }
 
 impl<'a> Told<'a> {
@@ -118,6 +124,11 @@ impl<'a> Told<'a> {
             words: spoken(m.captions, from, live.len),
             lines: m.lines,
             stills: [0, 0],
+            shows: look.art.as_ref().map_or(Vec::new(), |a| a.films()),
+            moments: look.art.as_ref().map_or(Vec::new(), |a| a.moments()),
+            face: m.face.map(|(w, h)| [w as f32, h as f32]),
+            last: 1,
+            dt: m.dt,
             units,
         };
         told.state = (gear.tell)(&told.now());
@@ -126,46 +137,6 @@ impl<'a> Told<'a> {
             told.hits = own;
         }
         told
-    }
-
-    // Ready-made words are moved, and the picture behind them does what the user wants instead of what the look
-    // does by itself.
-    fn stands(&mut self) {
-        let s = self.live.look.stand;
-        if self.hazes() {
-            let [soft, dark] = self.haze();
-            self.state.b = s.dark.map_or(self.state.b, |_| dark);
-            self.state.blur = s.soft.map_or(self.state.blur, |_| soft);
-        }
-        if let Some(pose) = self.state.stand.as_mut() {
-            let [l, t, r, b] = self.room;
-            pose.x += s.at[0] * (r - l);
-            pose.y += s.at[1] * (b - t);
-            pose.rz += s.turn;
-            pose.grow *= s.size;
-        }
-    }
-
-    // Whether it blurs and darkens the picture behind its words by itself.
-    pub fn hazes(&self) -> bool {
-        HAZY.contains(&self.live.gear.fx) || HAZY.contains(&self.live.gear.mesh)
-    }
-
-    // How much of that the user wants: blur in picture heights, and dark.
-    pub fn haze(&self) -> [f32; 2] {
-        let s = self.live.look.stand;
-        let e = smooth(self.live.edge(HAZE), 0.0, 1.0);
-        [
-            SOFTEST * s.soft.unwrap_or(0.0) * e,
-            DARKEST * s.dark.unwrap_or(0.0) * e,
-        ]
-    }
-
-    // How much of its words can be seen, and how bright they are.
-    pub fn seen(&self) -> [f32; 2] {
-        let s = &self.live.look.stand;
-        let ink = self.live.look.words.as_ref().map(|w| &w.ink);
-        ink.map_or([s.alpha, s.light], |i| [i.alpha, i.light])
     }
 
     pub fn now(&self) -> Now<'_> {
@@ -192,6 +163,14 @@ impl<'a> Told<'a> {
             },
             free: self.live.look.words.as_deref(),
             art: self.live.look.art.as_deref(),
+            films: Films {
+                window: self.units.win,
+                face: self.face,
+                moments: &self.moments,
+                first: 1 + self.stills[0],
+                last: self.last,
+            },
+            dt: self.dt,
         }
     }
 

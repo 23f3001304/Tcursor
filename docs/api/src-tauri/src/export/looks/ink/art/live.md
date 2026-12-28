@@ -5,10 +5,10 @@ What a part knows about the moment it is drawn for: the time, how far it has com
 ## Live
 
 ```rust
-pub struct Live<'a> { pub art: &'a Art, pub t: f32, pub len: f32, pub p: f32, pub grown: f32, pub i: usize, pub n: usize, pub j: usize, pub chance: f32, pub row: Option<&'a Row>, pub most: f32, pub sum: f32, pub deep: u8 }
+pub struct Live<'a> { pub art: &'a Art, pub t: f32, pub len: f32, pub p: f32, pub grown: f32, pub i: usize, pub n: usize, pub j: usize, pub chance: f32, pub row: Option<&'a Row>, pub most: f32, pub sum: f32, pub deep: u8, pub films: Films<'a>, pub aside: f32 }
 ```
 
-`t` and `len` are seconds. `p` is how far the part has come in, `grown` how far its bars have risen and its numbers counted, both 0 to 1. `deep` counts how many drawings this one lies in.
+`t` and `len` are seconds. `p` is how far the part has come in, `grown` how far its bars have risen and its numbers counted, both 0 to 1. `deep` counts how many drawings this one lies in. `films` are the pictures of the recording it can show. `aside` is how far this moment is from the middle of the frame.
 
 ## led
 
@@ -29,6 +29,14 @@ pub fn copy(&self, i: usize, rows: &'a [Row], n: usize) -> Live<'a>
 ```
 
 The same for copy `i` of `n`. `j` becomes the number of the copy around it. With rows, `row`, `most` and `sum` are those of the table. Without rows they stay as they were. `r` follows from `i` and `j`, so it is the same in every frame.
+
+## Live::still
+
+```rust
+pub fn still(&self) -> Live<'a>
+```
+
+The middle of the frame, for pictures that are slow to draw and must not be drawn twice.
 
 ## Live::say
 

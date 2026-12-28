@@ -54,6 +54,38 @@ fn light_falls_on_the_webcam_and_a_tilt_does_not_move_it() {
     assert!(window < webcam && webcam < sun, "{all:?}");
 }
 
+fn drawing(parts: serde_json::Value) -> Look {
+    let mut look = Given::look("graphic", 1000, 6000);
+    let change = serde_json::json!({ "parts": parts });
+    let art = crate::edit::art::patched(&Default::default(), &change).unwrap();
+    look.art = Some(Box::new(art));
+    look
+}
+
+fn films(assets: &[&str], webcam: bool, before: bool) -> Option<Plan> {
+    let parts: Vec<_> = assets
+        .iter()
+        .map(|a| serde_json::json!({"kind": "picture", "asset": a}))
+        .collect();
+    let s = scene(1920.0, 1080.0);
+    let mut given = Given::new(&s, (1920, 1080), (1280, 720));
+    given.webcam = webcam;
+    plan(&given.at(3000), &[drawing(parts.into())], before)
+}
+
+#[test]
+fn a_drawing_brings_the_pictures_of_the_recording_that_it_shows() {
+    let p = films(&["@screen", "@cam", "@2.5", "@7", "@2.5"], true, false).unwrap();
+    assert!(p.window && p.face);
+    assert_eq!(p.stills, [2500, 7000]);
+    let p = films(&["@cam"], false, false).unwrap();
+    assert!(!p.face, "there is no webcam");
+    let p = films(&[], true, false).unwrap();
+    assert!(!p.window && !p.face && p.stills.is_empty());
+    let left = films(&["@screen", "@cam"], true, true).unwrap();
+    assert!(!left.face, "what a change-over leaves has no drawings");
+}
+
 #[test]
 fn what_a_change_over_leaves_has_no_change_over_light_or_words_in_it() {
     let cut = &catalog()

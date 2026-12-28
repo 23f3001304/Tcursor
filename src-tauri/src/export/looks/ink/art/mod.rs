@@ -1,4 +1,5 @@
 mod area;
+mod cam;
 mod chart;
 mod draw;
 mod live;
@@ -15,7 +16,7 @@ use crate::export::looks::core::state::{Now, State};
 use crate::export::looks::ink::pen::paint::Paint;
 use crate::export::looks::ink::pen::turn::{after, of, STILL};
 use crate::export::looks::ink::pen::Pen;
-use crate::export::looks::plan::told::{DARKEST, SOFTEST};
+use crate::export::looks::plan::haze::{DARKEST, SOFTEST};
 pub use area::area;
 use live::Live;
 pub use part::due::GROWS;
@@ -113,8 +114,23 @@ fn ground(pen: &mut Pen, art: &Art, much: f32) {
     });
 }
 
+// A camera that flies over the sheet needs a shutter. `blur` says how long it is open, as a part of a frame.
+const OPEN: f32 = 0.5;
+
 pub fn ink(pen: &mut Pen, n: &Now, _: &State) {
     let Some(art) = n.art else { return };
+    let usual = if art.view.is_empty() { 0.0 } else { OPEN };
+    let open = art.blur.unwrap_or(usual) * n.dt;
+    if open <= 0.0 {
+        return drawn(pen, art, n, 0.0);
+    }
+    pen.apart(|pen| drawn(pen, art, n, -open / 2.0));
+    pen.again = Some(pen.many());
+    drawn(pen, art, n, open / 2.0);
+}
+
+// The drawing as it is so many seconds beside the middle of the frame.
+fn drawn(pen: &mut Pen, art: &Art, n: &Now, aside: f32) {
     let b = &art.behind;
     let much = if b.hides() {
         hidden(b, (n.c.run, n.c.len), n.open)
@@ -123,7 +139,8 @@ pub fn ink(pen: &mut Pen, n: &Now, _: &State) {
     };
     ground(pen, art, much);
     let (mut page, [w, h]) = (pen.page.size, art.size);
-    if art.hold == Hold::Picture && art.fit == Fit::Inside {
+    let flies = !art.view.is_empty();
+    if art.hold == Hold::Picture && art.fit == Fit::Inside && !flies {
         let [top, low] = n.lines.map(|part| part * page[1]);
         pen.shift(0.0, top);
         page[1] -= top + low;
@@ -135,15 +152,22 @@ pub fn ink(pen: &mut Pen, n: &Now, _: &State) {
         pen.at = after(&pen.at, &of(&times(&pen.page.on_window, &on)));
         page = n.win.map(|v| v * k);
     }
-    let k = unit(art, page);
     pen.shift(page[0] / 2.0, page[1] / 2.0);
-    pen.scale(k, k);
-    pen.shift(-w / 2.0, -h / 2.0);
+    if !flies {
+        let k = unit(art, page);
+        pen.scale(k, k);
+        pen.shift(-w / 2.0, -h / 2.0);
+    }
     let len = lasts(b, n.c.len, n.open);
-    let live = Live::of(art, n.c.run, len);
+    let live = Live {
+        films: n.films,
+        aside,
+        ..Live::of(art, (n.c.run + aside).max(0.0), len)
+    };
     let fade = fading(len);
     let go = art.go.as_ref().unwrap_or(&fade);
-    part::sheet(pen, &live, art.come.as_ref(), go);
+    let page = flies.then_some(page);
+    part::sheet(pen, &live, page, art.come.as_ref(), go);
 }
 
 #[cfg(test)]

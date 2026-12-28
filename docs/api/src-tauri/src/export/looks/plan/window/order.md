@@ -76,7 +76,7 @@ The whole frame: the redrawn scene or the shapes, the looks on the window, the p
 
 When the window has no shape and a written effect, a flat ground or a graphic is among the looks, the pointer is painted before them, so they treat it like the rest of the window.
 
-The pointer is painted once. A single shape does it itself. When the window's picture is needed more than once, it is painted on that picture and nowhere else.
+The pointer is painted once. A single shape does it itself. When the window's picture is needed more than once, it is painted on that picture and nowhere else. A drawing that shows the window (`@screen`) needs it there too: a flat window then gets it both on its picture and by itself, because the scene around the drawing does not use that picture.
 
 ### Behaviours
 

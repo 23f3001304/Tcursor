@@ -79,7 +79,7 @@ pub enum Fit { Inside, Cover }
 ## Art
 
 ```rust
-pub struct Art { pub say: String, pub like: String, pub style: String, pub size: [f32; 2], pub fit: Fit, pub hold: Hold, pub font: String, pub tones: BTreeMap<String, String>, pub data: BTreeMap<String, Vec<Row>>, pub parts: Vec<Part>, pub behind: Behind, pub come: Option<Move>, pub go: Option<Move> }
+pub struct Art { pub say: String, pub like: String, pub style: String, pub size: [f32; 2], pub fit: Fit, pub hold: Hold, pub font: String, pub tones: BTreeMap<String, String>, pub data: BTreeMap<String, Vec<Row>>, pub parts: Vec<Part>, pub behind: Behind, pub view: Vec<Stop>, pub blur: Option<f32>, pub come: Option<Move>, pub go: Option<Move> }
 ```
 
 - `say`: what it shows, in a few words. It is the name of the block on the timeline.
@@ -90,6 +90,8 @@ pub struct Art { pub say: String, pub like: String, pub style: String, pub size:
 - `font`: `rounded`, `classic`, `typewriter` or `poster`. Empty takes the font of the style.
 - `tones`: names for colours, each `#rgb` or `#rrggbb`. A name here wins over the same name of the style.
 - `behind`: what happens to the video behind it: darkened, blurred, pushed back, or covered by a flat ground.
+- `view`: the camera that flies over the sheet (`view.md`). With it the sheet fills the picture, parts of the sheet itself with a `z` stand above or below it, and what moves leaves a streak.
+- `blur`: how much of a frame the shutter is open. Without it half of one when there is a `view`, else nothing.
 - `come`, `go`: how all of it comes and goes (`part/moves.md`). Without `go` it fades out at its end.
 
 ## Art::all
@@ -115,3 +117,19 @@ pub fn assets(&self) -> Vec<&str>
 ```
 
 The ids of everything it takes from the shelf, sorted, each once. A drawing on the shelf that uses others is not followed here (`shelf/brought.md` does).
+
+## Art::films
+
+```rust
+pub fn films(&self) -> Vec<Film>
+```
+
+What the drawing shows of the recording, each once, also in drawings from the shelf that lie in it.
+
+## Art::moments
+
+```rust
+pub fn moments(&self) -> Vec<u32>
+```
+
+The moments among them, at most `MAX_MOMENTS`. They become stills of the look.

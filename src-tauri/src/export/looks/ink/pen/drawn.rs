@@ -2,10 +2,6 @@ use super::paint::Paint;
 use super::{Edge, Pen, FILL};
 use crate::export::looks::core::space::P2;
 use crate::export::looks::ink::letters::fonts::drawn::drawn;
-use crate::export::looks::ink::letters::fonts::pictured::{pictured, sharp};
-use crate::export::looks::ink::letters::fonts::Glyph;
-use crate::shelf::Image;
-use std::sync::Arc;
 
 // A shape is kept like a letter that is so many ems large: fine enough for its corners, or coarse and with a
 // wide edge for its shadow.
@@ -13,37 +9,6 @@ const FINE: f32 = 4.0;
 const WIDE: f32 = 1.0;
 
 impl Pen {
-    // How much larger things get here than they are said to be.
-    pub fn grows(&self) -> f32 {
-        let m = &self.at;
-        (m[0] * m[3] - m[1] * m[2]).abs().sqrt()
-    }
-
-    // A whole picture over this box: left, top, width and height. `name` stands for what can be seen in it.
-    pub fn image(&mut self, name: &str, of: Arc<Image>, on: [f32; 4], alpha: f32) {
-        self.lay(pictured(name, of), on, alpha);
-    }
-
-    // One that has as many pixels as it takes here.
-    pub fn sharp(&mut self, name: &str, of: Arc<Image>, on: [f32; 4], alpha: f32) {
-        self.lay(sharp(name, of), on, alpha);
-    }
-
-    fn lay(&mut self, glyph: Glyph, [x, y, w, h]: [f32; 4], alpha: f32) {
-        let k = self.grows().max(1e-4);
-        if w <= 0.0 || h <= 0.0 || glyph.empty() {
-            return;
-        }
-        let was = (self.at, self.dust);
-        self.dust = 0.0;
-        self.shift(x, y);
-        // The grain follows the size on the page. A box of other proportions stretches the picture.
-        let em = w / glyph.ink[2];
-        self.scale(1.0 / k, h / (glyph.ink[3] * em) / k);
-        self.sole(glyph, em * k, 0.0, FILL, Paint::from([1.0; 3]).thin(alpha));
-        (self.at, self.dust) = was;
-    }
-
     // An outline that is filled; it goes around holes the other way. A soft edge or one further out is for its
     // shadow or its light.
     pub fn shape(&mut self, lines: &[Vec<P2>], e: Edge, p: impl Into<Paint>) {

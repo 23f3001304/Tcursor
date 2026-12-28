@@ -1,6 +1,7 @@
 pub mod due;
 mod moved;
 
+use super::cam::Cam;
 use super::chart;
 use super::draw::{paint, riding, shape, sign, words};
 use super::live::Live;
@@ -10,7 +11,7 @@ use super::stage::{self, stage};
 use crate::edit::art::part::kinds::{Fill, Kind};
 use crate::edit::art::part::moves::Move;
 use crate::edit::art::part::Part;
-use crate::export::looks::ink::pen::turn::after;
+use crate::export::looks::ink::pen::turn::{after, undo, Turn};
 use crate::export::looks::ink::pen::Pen;
 use due::{copies, due, lined, queue, Over};
 use moved::{leaned, pen_size, Moved};
@@ -19,12 +20,26 @@ const MOST: usize = 9000;
 
 struct Sheet<'a> {
     places: Places<'a>,
+    // What lies above or below the sheet is seen from the camera by itself: the camera, the page it draws on, and how
+    // all of the drawing is moved.
+    apart: Option<(Cam, Turn, Turn)>,
 }
 
-pub fn sheet<'a>(pen: &mut Pen, l: &Live<'a>, come: Option<&'a Move>, go: &'a Move) {
-    let s = Sheet {
-        places: Places::of(l),
-    };
+// `page` is the size of what the camera of the drawing fills, whose middle is where the pen is.
+pub fn sheet<'a>(
+    pen: &mut Pen,
+    l: &Live<'a>,
+    page: Option<[f32; 2]>,
+    come: Option<&'a Move>,
+    go: &'a Move,
+) {
+    let places = Places::of(l);
+    let on = pen.at;
+    let cam = page.and_then(|page| Cam::of(l, &places, page));
+    if let Some((to, _)) = cam.as_ref().and_then(|c| c.on(0.0)) {
+        pen.at = after(&on, &to);
+    }
+    let still = pen.at;
     let [w, h] = l.art.size;
     // All of it moves as one; with `each` the parts follow one another instead.
     let whole = |m: &&Move| m.each <= 0.0;
@@ -36,6 +51,11 @@ pub fn sheet<'a>(pen: &mut Pen, l: &Live<'a>, come: Option<&'a Move>, go: &'a Mo
     let was = pen.alpha;
     let moved = Moved::of(come.filter(whole), Some(go).filter(whole), l, 0.0, 0.0);
     moved.apply(pen, [0.0, 0.0, w, h], [w / 2.0, h / 2.0]);
+    let whole = after(&undo(&still), &pen.at);
+    let s = Sheet {
+        places,
+        apart: cam.map(|c| (c, on, whole)),
+    };
     if pen.alpha > 0.002 {
         s.many(pen, &l.art.parts, l, over);
     }
@@ -44,18 +64,44 @@ pub fn sheet<'a>(pen: &mut Pen, l: &Live<'a>, come: Option<&'a Move>, go: &'a Mo
 
 impl<'a> Sheet<'a> {
     fn many(&self, pen: &mut Pen, parts: &'a [Part], l: &Live<'a>, over: Over<'a>) {
-        for (p, over) in queue(parts, over) {
+        for (nth, (p, over)) in queue(parts, over).enumerate() {
+            let was = (pen.at, pen.alpha);
+            if !self.raised(pen, p, l) {
+                continue;
+            }
+            let mut i = 0;
             copies(p, l, over, |l, over, [x, y]| {
                 pen.apart(|pen| {
+                    pen.belongs(nth, i);
+                    i += 1;
                     pen.shift(x, y);
                     self.one(pen, p, l, over);
                 });
             });
+            (pen.at, pen.alpha) = was;
         }
     }
 
+    // Moves the pen to the height of a part that lies on the sheet itself. No when the camera is past it.
+    fn raised(&self, pen: &mut Pen, p: &Part, l: &Live) -> bool {
+        let Some((cam, on, whole)) = &self.apart else {
+            return true;
+        };
+        let own = l.art.parts.as_ptr_range().contains(&(p as *const Part));
+        let z = l.or(&p.solid.z, 0.0);
+        if !own || z == 0.0 || matches!(p.kind, Kind::Solid | Kind::Stage) {
+            return true;
+        }
+        let Some((to, there)) = cam.on(z) else {
+            return false;
+        };
+        pen.at = after(&after(on, &to), whole);
+        pen.alpha *= there;
+        true
+    }
+
     fn one(&self, pen: &mut Pen, p: &'a Part, l: &Live<'a>, over: Over<'a>) {
-        if pen.many() > MOST {
+        if pen.once() > MOST {
             return;
         }
         // A body turns in space and not like a sheet of paper, so a camera of its own looks at it.

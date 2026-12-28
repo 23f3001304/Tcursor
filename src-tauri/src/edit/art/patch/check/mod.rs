@@ -224,5 +224,14 @@ pub fn check(art: &Art) -> Result<(), String> {
             sheet.row(r).map_err(at)?;
         }
     }
+    for (i, s) in art
+        .view
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| !s.to.is_empty())
+    {
+        let at = |e| format!("\"view\", stop {}: {e}", i + 1);
+        sheet.id(&s.to).map_err(at)?;
+    }
     all.into_iter().try_for_each(|p| sheet.part(p))
 }

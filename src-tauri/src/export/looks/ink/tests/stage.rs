@@ -120,6 +120,8 @@ impl Shot<'_> {
         let now = Now {
             c: Clock::new(self.run, self.len, g.long, g.mid),
             open: (false, false),
+            films: Default::default(),
+            dt: 1.0 / 60.0,
             s: self.s,
             o: Opts::new(e, &self.set),
             win: units.win,

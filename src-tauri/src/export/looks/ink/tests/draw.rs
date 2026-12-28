@@ -101,11 +101,12 @@ pub fn pixels(ink: &Ink, (w, h): (u32, u32)) -> Option<Vec<u8>> {
             rows_per_image: None,
         };
         queue.write_texture(tex.as_image_copy(), data, layout, size(w, h));
-        tex.create_view(&Default::default())
+        tex
     };
+    let seen = |t: Texture| t.create_view(&Default::default());
     let a = &ink.atlas;
-    let atlas = kept(a.size, &a.data, 1, TextureFormat::R8Unorm);
-    let pictures = match a.pictures.data.is_empty() {
+    let atlas = seen(kept(a.size, &a.data, 1, TextureFormat::R8Unorm));
+    let pictures = seen(match a.pictures.data.is_empty() {
         true => kept((1, 1), &[0; 4], 4, TextureFormat::Rgba8Unorm),
         false => kept(
             a.pictures.size,
@@ -113,7 +114,13 @@ pub fn pixels(ink: &Ink, (w, h): (u32, u32)) -> Option<Vec<u8>> {
             4,
             TextureFormat::Rgba8Unorm,
         ),
-    };
+    });
+    // One small layer in place of the recording.
+    let film = kept((1, 1), &[0, 0, 0, 255], 4, TextureFormat::Rgba8Unorm);
+    let film = film.create_view(&TextureViewDescriptor {
+        dimension: Some(TextureViewDimension::D2Array),
+        ..Default::default()
+    });
     let used = TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_SRC;
     let sheet = texture(&device, "sheet", (w, h), 1, TextureFormat::Rgba8Unorm, used);
     let samp = linear_sampler(&device);
@@ -133,6 +140,10 @@ pub fn pixels(ink: &Ink, (w, h): (u32, u32)) -> Option<Vec<u8>> {
             BindGroupEntry {
                 binding: 2,
                 resource: BindingResource::TextureView(&atlas),
+            },
+            BindGroupEntry {
+                binding: 3,
+                resource: BindingResource::TextureView(&film),
             },
             BindGroupEntry {
                 binding: 4,

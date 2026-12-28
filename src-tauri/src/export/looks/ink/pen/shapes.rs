@@ -10,6 +10,8 @@ const LINE: f32 = 3.0;
 const UNDER: f32 = 4.0;
 const CORNER: f32 = 5.0;
 pub(super) const PICTURE: f32 = 6.0;
+pub(super) const FILM: f32 = 7.0;
+pub(super) const PRINT: f32 = 8.0;
 
 // x, y, width and height as the four edges of a box.
 pub fn sized(x: f32, y: f32, w: f32, h: f32) -> [f32; 4] {

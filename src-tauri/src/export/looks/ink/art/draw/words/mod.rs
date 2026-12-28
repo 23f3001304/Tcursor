@@ -100,7 +100,7 @@ pub fn long(p: &Part, l: &Live) -> f32 {
 // How far the felt pen has come. It is gone with the last of the words.
 fn marked(s: &Star, l: &Live, over: &Over) -> Option<(Paint, f32)> {
     let (tone, much) = l.tone(&s.mark).filter(|_| !s.mark.is_empty())?;
-    let q = (l.t - over.since - s.at) / s.secs.max(1e-3);
+    let q = (l.t - over.since - s.at.secs) / s.secs.max(1e-3);
     let left = over.go.map_or(1.0, |m| leaving(m, l.len - l.t, over.soon));
     let on = ease(Ease::Smooth, q.clamp(0.0, 1.0));
     Some((Paint::from(tone).thin(much * left), on))

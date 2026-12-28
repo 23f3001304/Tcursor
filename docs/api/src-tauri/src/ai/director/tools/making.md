@@ -53,10 +53,15 @@ As in `{"say": "a wooden toy car", "like": ["a-wooden-toy-car-5e6f7a8b"]}`.
 ## Making
 
 ```rust
-pub struct Making
+pub struct Making {
+    pub bench: Option<Bench>,
+    pub watch: Watch,
+    pub count: usize,
+    pub said: usize,
+}
 ```
 
-What a run needs for it: the folders, somebody who hears the progress, and how many were made.
+What a run needs for it: the folders, somebody who hears the progress, how many were made, and how many paragraphs were said.
 
 ## size
 

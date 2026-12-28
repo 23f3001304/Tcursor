@@ -27,7 +27,7 @@ The file to play and the wave of each block.
 fn map_of(doc: &EditDoc, paths: &ProjectPaths) -> TimeMap
 ```
 
-The clock of the project.
+The clock of the project, with its scenes.
 
 ## heard
 

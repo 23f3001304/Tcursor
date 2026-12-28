@@ -122,7 +122,7 @@ pub fn due<'a>(p: &'a Part, l: &Live<'a>, over: Over<'a>) -> Due<'a> {
     // What it says itself counts from its own time, late or not.
     let moved = Moved::of(come, go, l, over.late, over.soon);
     let said = p.come.as_ref().or(over.come);
-    let since = said.map_or(over.since, |m| m.at + over.late);
+    let since = said.map_or(over.since, |m| m.at.secs + over.late);
     let live = Live {
         p: moved.p,
         grown: match come.is_some_and(|m| m.how == How::Draw) {

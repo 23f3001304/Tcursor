@@ -8,7 +8,7 @@ The names and descriptions. See `says.md`.
 
 ## BlockKind
 
-What a block is: zoom, cut, speed, clip, layout, text, caption, look, mark, camera, sound or music. A look is an effect from the catalogue (a free text and a written effect are looks too), a mark is one of the four that point at or hide a part of the screen, camera is a move of the webcam. The op `sound` makes both sounds and music, but they are counted and cleared apart. `text` is the older text block.
+What a block is: zoom, cut, speed, clip, layout, text, caption, look, mark, camera, sound, music or voice. A look is an effect from the catalogue (a free text and a written effect are looks too), a mark is one of the four that point at or hide a part of the screen, camera is a move of the webcam. The op `sound` makes both sounds and music, and the tool `speak` makes voices, but they are counted and cleared apart. `text` is the older text block.
 
 ## BlockKind::words
 

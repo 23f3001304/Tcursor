@@ -85,7 +85,7 @@ Graphics that are on, in the finished video, for less than the time to come and 
 ## settled
 
 ```rust
-fn settled(art: &Art) -> Option<f32>
+pub fn settled(art: &Art) -> Option<f32>
 ```
 
 When nothing moves in it any more: the last arrival, the last flight of its camera and the last key of its numbers. `None` for one that goes on moving: a formula with the time in it, a race, a stage with depth, and pictures, which may be moving ones.

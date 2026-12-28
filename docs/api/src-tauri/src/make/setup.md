@@ -18,21 +18,43 @@ pub enum Models
 
 Off, on this computer or at Tripo.
 
+## Voices
+
+```rust
+pub enum Voices {
+    Windows,
+}
+```
+
+Who speaks.
+
 ## Choice
 
 ```rust
-pub struct Choice
+pub struct Choice {
+    pub pictures: Pictures,
+    pub models: Models,
+    pub voices: Voices,
+    pub voice: String,
+    pub folder: Option<PathBuf>,
+}
 ```
 
-What is kept in the file. Without a file: pictures on this computer, 3D models off, the usual folder.
+What is kept in the file. Without a file: pictures on this computer, 3D models off, the voices of Windows, the usual folder. `voice` is the one that speaks when a request names none.
 
 ## Change
 
 ```rust
-pub struct Change
+pub struct Change {
+    pub pictures: Option<Pictures>,
+    pub models: Option<Models>,
+    pub voices: Option<Voices>,
+    pub voice: Option<String>,
+    pub folder: Option<PathBuf>,
+}
 ```
 
-Only what changes.
+Only what changes. The voice is forgotten when somebody else speaks.
 
 ## Choice::with
 
@@ -105,3 +127,11 @@ pub fn has(&self, pack: &fetch::Pack) -> bool
 ```
 
 Whether all of a pack is there.
+
+## Bench::voices
+
+```rust
+pub fn voices(&self) -> PathBuf
+```
+
+Where everything that was said is kept.

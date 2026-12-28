@@ -1,5 +1,6 @@
 use super::super::num::Num;
 use super::super::usual;
+use super::super::when::When;
 use super::kinds::Fill;
 use super::stage::Bound;
 use crate::export::looks::ink::letters::fonts::cut::{SLANT, WIDTH};
@@ -25,7 +26,7 @@ pub struct Star {
     pub fill: Option<Fill>,
     #[serde(skip_serializing_if = "usual")]
     pub mark: String,
-    pub at: f32,
+    pub at: When,
     pub secs: f32,
 }
 
@@ -38,7 +39,7 @@ impl Default for Star {
             size: 1.0,
             fill: None,
             mark: String::new(),
-            at: 0.4,
+            at: When::from(0.4),
             secs: 0.6,
         }
     }
@@ -85,7 +86,7 @@ impl Letters {
             };
             keep(&mut s.stretch, WIDTH[0], WIDTH[1]);
             s.size = within(s.size, 0.3, 3.0, 1.0);
-            s.at = within(s.at, 0.0, 600.0, 0.0);
+            s.at.tidy(0.0, 600.0);
             s.secs = within(s.secs, 0.0, 60.0, 0.0);
         }
     }

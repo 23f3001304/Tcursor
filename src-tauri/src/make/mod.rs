@@ -7,6 +7,7 @@ pub mod mark;
 mod online;
 pub mod setup;
 mod text;
+pub mod voice;
 pub mod watch;
 
 use serde::{Deserialize, Serialize};

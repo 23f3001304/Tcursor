@@ -1,7 +1,7 @@
 mod says;
 
 pub use says::{area, line, name_of};
-use says::{look_more, mark_more, mark_name, music_more, num, own, sound_more};
+use says::{look_more, mark_more, mark_name, music_more, num, own, sound_more, speech_more};
 
 use crate::edit::model::{EditDoc, ZoomTarget};
 use crate::export::looks::catalog::entry;
@@ -24,6 +24,7 @@ pub enum BlockKind {
     Camera,
     Sound,
     Music,
+    Voice,
 }
 
 impl BlockKind {
@@ -42,6 +43,7 @@ impl BlockKind {
             Self::Camera => ("camera", "camera"),
             Self::Sound => ("sound", "sounds"),
             Self::Music => ("sound", "music"),
+            Self::Voice => ("sound", "narration"),
         }
     }
 }
@@ -224,6 +226,7 @@ pub fn blocks(doc: &EditDoc) -> Vec<Block> {
             (s.start_ms, s.end_ms)
         };
         let (kind, name, more) = match s.music.as_deref() {
+            None if s.is_speech() => (BlockKind::Voice, "Voice", speech_more(s)),
             Some(m) => {
                 let name = catalog::style(&m.style).map_or("Music", |e| &e.name);
                 (BlockKind::Music, name, music_more(s, m))

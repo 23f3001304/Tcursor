@@ -31,10 +31,17 @@ Written in lower case, `fade` by default. `up`, `down`, `left`, `right` name the
 ## Move
 
 ```rust
-pub struct Move { pub how: How, pub at: f32, pub secs: f32, pub ease: Option<Ease>, pub each: f32, pub far: Option<f32> }
+pub struct Move {
+    pub how: How,
+    pub at: When,
+    pub secs: f32,
+    pub ease: Option<Ease>,
+    pub each: f32,
+    pub far: Option<f32>,
+}
 ```
 
-- `at`: when it sets off, in seconds: after the start for `come`, before the end for `go`.
+- `at`: when it sets off, in seconds: after the start for `come`, before the end for `go`. It may be a word of the narration (`edit/art/when.md`).
 - `secs`: how long it takes, 0.5 by default.
 - `ease`: the curve. Without it, one that fits `how` (`export/looks/ink/art/live.md`).
 - `each`: with a value above 0 the parts of a group, the words of a text or the copies of a part, follow one another by so many seconds. On the whole drawing its parts follow one another.

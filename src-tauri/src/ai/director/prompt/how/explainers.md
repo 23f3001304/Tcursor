@@ -4,7 +4,7 @@ An explainer answers one question that somebody really has. Read films first.
 
 Its order: the question, or something odd that everybody has seen (2 to 5 s). Why it is not simple, or what goes wrong without it. How it works, in three to five steps, each built on the one before. What follows from it. Then the first picture again, now understood.
 
-Write the text first, spoken or on the screen: short sentences, one thought in each, no word that has not been explained. Then one picture for each sentence, and it does what the sentence says at the moment it is said. If a picture would fit the sentence before just as well, it is decoration.
+Write the text first, spoken or on the screen: short sentences, one thought in each, no word that has not been explained. A voice carries it best: read voice, let speak say the text, and set every picture to its word. Then one picture for each sentence, and it does what the sentence says at the moment it is said. If a picture would fit the sentence before just as well, it is decoration.
 
 - One thing goes through the whole film: a letter that travels, a drop, a coin, a message. The viewer follows IT, and never has to look for the place again.
 - One colour for the thing the film is about, one for what stands against it, everything else pale. A colour keeps its meaning to the end.

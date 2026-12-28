@@ -1,4 +1,5 @@
 use crate::edit::art::usual;
+use crate::edit::art::when::When;
 use crate::edit::words::motion::Ease;
 use serde::{Deserialize, Serialize};
 
@@ -32,7 +33,7 @@ pub enum How {
 #[serde(default)]
 pub struct Move {
     pub how: How,
-    pub at: f32,
+    pub at: When,
     pub secs: f32,
     #[serde(skip_serializing_if = "usual")]
     pub ease: Option<Ease>,
@@ -47,7 +48,7 @@ impl Default for Move {
     fn default() -> Self {
         Move {
             how: How::Fade,
-            at: 0.0,
+            at: When::default(),
             secs: 0.5,
             ease: None,
             each: 0.0,
@@ -59,7 +60,7 @@ impl Default for Move {
 impl Move {
     pub fn tidy(&mut self) {
         let within = |v: f32, hi: f32| if v.is_finite() { v.clamp(0.0, hi) } else { 0.0 };
-        self.at = within(self.at, 600.0);
+        self.at.tidy(0.0, 600.0);
         self.secs = within(self.secs, 60.0);
         self.each = within(self.each, 10.0);
         self.far = self.far.filter(|v| v.is_finite());

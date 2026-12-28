@@ -1,6 +1,6 @@
 # src-tauri/src/edit/ops/sounds.rs
 
-The ops on sounds: `AddSound`, `UpdateSound`, `RemoveSound` and `ClearSounds`. What the editor and the AI send is checked here, so a sound in the project can always be made.
+The ops on sounds: `AddSound`, `UpdateSound`, `RemoveSound`, `SplitSpeech`, `CaptionSpeech` and `ClearSounds`. What the editor and the AI send is checked here, so a sound in the project can always be made.
 
 ## MOST_GAIN
 
@@ -35,10 +35,11 @@ pub struct SoundChange {
     pub whole: Option<bool>,
     pub layer: Option<u32>,
     pub music: Option<Value>,
+    pub speech: Option<Box<Speech>>,
 }
 ```
 
-What can be changed. A field that is missing stays as it is. `music` is laid over the music that is there, and `null` in it lets the style choose again.
+What can be changed. A field that is missing stays as it is. `music` is laid over the music that is there, and `null` in it lets the style choose again. `speech` puts something new in the place of what was said.
 
 ## number
 
@@ -80,6 +81,14 @@ fn change(s: &mut SoundItem, with: SoundChange, dur: u32)
 
 Changes a sound. Music never becomes an effect.
 
+## without_place
+
+```rust
+fn without_place(with: SoundChange) -> SoundChange
+```
+
+A change without its times and its speech, for the parts of it that every sound has.
+
 ## taken
 
 ```rust
@@ -91,10 +100,10 @@ The rows that are in use, for effects or for music.
 ## add
 
 ```rust
-fn add(doc: &mut EditDoc, kind: String, start_ms: u32, end_ms: u32, with: SoundChange)
+fn add(doc: &mut EditDoc, kind: String, start_ms: u32, end_ms: u32, mut with: SoundChange)
 ```
 
-Adds one. An unknown kind or style adds nothing.
+Adds one. An unknown kind or style adds nothing. With `speech` it adds something that was said.
 
 ## apply_sound
 

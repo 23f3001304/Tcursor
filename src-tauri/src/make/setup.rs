@@ -24,11 +24,22 @@ pub enum Models {
     Tripo,
 }
 
+// Who speaks.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Voices {
+    #[default]
+    Windows,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(default)]
 pub struct Choice {
     pub pictures: Pictures,
     pub models: Models,
+    pub voices: Voices,
+    // The name of the voice that speaks when nothing else is said.
+    pub voice: String,
     // The folder the user picked for what is fetched. `None` is the usual one.
     pub folder: Option<PathBuf>,
 }
@@ -38,12 +49,20 @@ pub struct Choice {
 pub struct Change {
     pub pictures: Option<Pictures>,
     pub models: Option<Models>,
+    pub voices: Option<Voices>,
+    pub voice: Option<String>,
     pub folder: Option<PathBuf>,
 }
 
 impl Choice {
+    // INVARIANT: a voice belongs to the one who speaks, so another speaker begins with its own first voice.
     pub fn with(self, c: Change) -> Self {
+        let same = c.voices.is_none_or(|v| v == self.voices);
         Self {
+            voice: c
+                .voice
+                .unwrap_or(if same { self.voice } else { String::new() }),
+            voices: c.voices.unwrap_or(self.voices),
             pictures: c.pictures.unwrap_or(self.pictures),
             models: c.models.unwrap_or(self.models),
             folder: c.folder.or(self.folder),
@@ -99,6 +118,11 @@ impl Bench {
             Some(picked) => picked.join(FOLDER),
             None => self.own.join(FOLDER),
         }
+    }
+
+    // Everything that was ever said.
+    pub fn voices(&self) -> PathBuf {
+        self.own.join("voices")
     }
 
     pub fn has(&self, pack: &fetch::Pack) -> bool {

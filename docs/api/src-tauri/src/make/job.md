@@ -77,7 +77,7 @@ Whether something is being made, also by another TCursor.
 ## Room
 
 ```rust
-struct Room(PathBuf)
+pub struct Room(PathBuf);
 ```
 
 A folder for the files in between, removed with everything in it when it is dropped.
@@ -85,10 +85,18 @@ A folder for the files in between, removed with everything in it when it is drop
 ## Room::new
 
 ```rust
-fn new() -> Result<Self, String>
+pub fn new() -> Result<Self, String>
 ```
 
 A new empty one in the temp folder.
+
+## Room::path
+
+```rust
+pub fn path(&self) -> &Path
+```
+
+Where it lies.
 
 ## straight
 

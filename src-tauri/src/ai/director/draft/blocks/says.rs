@@ -95,6 +95,12 @@ pub fn sound_more(s: &SoundItem) -> String {
     heard(s, out)
 }
 
+pub fn speech_more(s: &SoundItem) -> String {
+    let own = s.speech.as_deref();
+    let of = own.map(|own| format!("{} says \"{}\"", own.of.voice, own.text()));
+    heard(s, of.into_iter().collect())
+}
+
 // The way the model writes it: moments in seconds.
 pub fn music_more(s: &SoundItem, m: &Music) -> String {
     let secs = |ms: u32| ms as f64 / 1000.0;

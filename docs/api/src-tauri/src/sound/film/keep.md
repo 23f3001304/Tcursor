@@ -71,6 +71,14 @@ fn piece(folder: &Path, ask: &Ask, used: &mut Vec<String>) -> Result<Stereo, Str
 
 A piece of music, from its file when it is there.
 
+## said
+
+```rust
+fn said(folder: &Path, own: &Said) -> Result<Stereo, String>
+```
+
+What was said, from the project or still from the folder of the user. Music goes down under it as it does under the voice of the recording.
+
 ## drop_old
 
 ```rust

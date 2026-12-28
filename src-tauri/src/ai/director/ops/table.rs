@@ -21,16 +21,27 @@ const ASPECTS: [&str; 5] = [
     "square_1x1",
     "classic_4x3",
 ];
-pub const CLEARS: [&str; 12] = [
-    "zooms", "cuts", "speeds", "layouts", "texts", "graphics", "captions", "looks", "marks",
-    "camera", "sounds", "music",
+pub const CLEARS: [&str; 13] = [
+    "zooms",
+    "cuts",
+    "speeds",
+    "layouts",
+    "texts",
+    "graphics",
+    "captions",
+    "looks",
+    "marks",
+    "camera",
+    "sounds",
+    "music",
+    "narration",
 ];
 
 pub(super) const FROM: Field = must("from", Kind::At, "");
 pub(super) const TO: Field = must("to", Kind::At, "");
 pub(super) const LAYER: Field = may("layer", Kind::Count(20), "The row. A higher row wins.");
 
-pub static OPS: [OpSpec; 24] = [
+pub static OPS: [OpSpec; 25] = [
     OpSpec {
         name: "zoom",
         say: "Go closer to a thing, stay on it, and go back out before `to`. A zoom that starts where another one ends is reached directly, without going out in between.",
@@ -151,6 +162,11 @@ pub static OPS: [OpSpec; 24] = [
         name: "caption",
         say: "A subtitle: what is being said. For anything else use text.",
         fields: &[FROM, TO, must("text", Kind::Words(300), "")],
+    },
+    OpSpec {
+        name: "captions",
+        say: "Subtitles for all that speak said, from its own words. They take the place of the ones that are there.",
+        fields: &[],
     },
     OpSpec {
         name: "look",

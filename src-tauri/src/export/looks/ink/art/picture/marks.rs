@@ -15,7 +15,7 @@ const LEAST: f32 = 0.05;
 // How far the marks of this kind have come, 0 to 1.
 pub fn come(p: &Part, l: &Live, kind: Marks) -> f32 {
     let all = p.shown.marks.iter().filter(|m| m.kind == kind);
-    let one = |m: &Mark| soft(((l.t - m.at) / m.secs.max(LEAST)).clamp(0.0, 1.0));
+    let one = |m: &Mark| soft(((l.t - m.at.secs) / m.secs.max(LEAST)).clamp(0.0, 1.0));
     all.map(one).fold(0.0, f32::max)
 }
 
@@ -76,7 +76,7 @@ pub fn draw(
     lay: &dyn Fn(&mut Pen, &Print),
 ) {
     for m in &p.shown.marks {
-        let t = l.t - m.at;
+        let t = l.t - m.at.secs;
         if t <= 0.0 {
             continue;
         }

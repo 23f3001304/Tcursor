@@ -46,7 +46,7 @@ pub struct Heard {
 fn map_of(doc: &EditDoc, paths: &ProjectPaths) -> TimeMap {
     let long = true_duration_ms(paths);
     let long = if long == 0 { doc.clip_ms } else { long };
-    TimeMap::build(&doc.trim, &doc.cuts, &doc.speed, &doc.clips, long)
+    TimeMap::of(doc, long)
 }
 
 pub(crate) fn heard(paths: &ProjectPaths) -> Result<Heard, String> {

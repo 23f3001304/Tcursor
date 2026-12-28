@@ -74,7 +74,8 @@ features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_
 # The SAME `windows` package as above, at the version windows-capture builds against, under a
 # second name. NOT a second dependency: cargo unifies both entries onto the one 0.61.3 crate
 # instance windows-capture already compiles, so nothing extra is downloaded or linked. Every feature
-# listed here is one it already enables, except Media_Ocr, which reads the words in a picture.
+# listed here is one it already enables, except Media_Ocr, which reads the words in a picture, and
+# Media_SpeechSynthesis, the voices of Windows.
 #
 # It has to be a direct entry because the D3D11 device, context and texture a WGC frame carries
 # are 0.61's types, not 0.58's: two versions of the same interface are distinct Rust types, so
@@ -84,7 +85,7 @@ features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_
 [dependencies.wgc-windows]
 package = "windows"
 version = "0.61"
-features = ["Foundation", "Foundation_Collections", "Graphics_DirectX_Direct3D11", "Graphics_Imaging", "Media_Core", "Media_MediaProperties", "Media_Ocr", "Media_Transcoding", "Storage", "Storage_Streams", "Win32_Foundation", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_System_WinRT_Direct3D11"]
+features = ["Foundation", "Foundation_Collections", "Graphics_DirectX_Direct3D11", "Graphics_Imaging", "Media_Core", "Media_MediaProperties", "Media_Ocr", "Media_SpeechSynthesis", "Media_Transcoding", "Storage", "Storage_Streams", "Win32_Foundation", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_System_WinRT_Direct3D11"]
 
 
 # Dev builds default to opt-level 0, which makes the export/preview pixel paths (33MB/frame

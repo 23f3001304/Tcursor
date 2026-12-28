@@ -13,7 +13,7 @@ fn change(pictures: Option<Pictures>, models: Option<Models>) -> Change {
     Change {
         pictures,
         models,
-        folder: None,
+        ..Change::default()
     }
 }
 

@@ -45,7 +45,10 @@ The bound of places and angles.
 ## Raw
 
 ```rust
-enum Raw { Eased(f32, f32, Ease), Plain(f32, f32) }
+enum Raw {
+    Eased(When, f32, Ease),
+    Plain(When, f32),
+}
 ```
 
 A key as JSON has it: `[at, to]` or `[at, to, ease]`.
@@ -53,10 +56,14 @@ A key as JSON has it: `[at, to]` or `[at, to, ease]`.
 ## Key
 
 ```rust
-pub struct Key { pub at: f32, pub to: f32, pub ease: Ease }
+pub struct Key {
+    pub at: When,
+    pub to: f32,
+    pub ease: Ease,
+}
 ```
 
-The value `to` at the second `at`. A negative `at` counts from the end of the block. `ease` is the shape of the way that leads to this key, `smooth` when it is not given. A `smooth` key is written without it.
+The value `to` at the second `at`. A negative `at` counts from the end of the block. `ease` is the shape of the way that leads to this key, `smooth` when it is not given. A `smooth` key is written without it. `at` may be a word of the narration, see `when.md`.
 
 ## Num
 

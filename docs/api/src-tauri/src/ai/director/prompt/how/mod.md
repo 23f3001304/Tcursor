@@ -4,11 +4,12 @@ What the director looks up only when it writes its own text, effect, graphic or 
 
 ## TOPICS
 
-The nineteen topics.
+The twenty topics.
 
 - How a film is thought out: `films` (what makes a film its own, how one thing turns into the next), `explainers`, `essays`, `shots` (what a video from a recording is built of).
 - Texts and effects: `text`, `movement`, `marks`, `texture`, `effects`, `cuts` (which of the change-overs out of rectangles and letters for what), `formulas`.
 - Graphics: `graphics`, `charts`, `drawing`, `letters` (words that are typed or come one by one), `space`, `scenes` (film without the recording, the camera over a sheet, the recording inside a graphic).
+- `voice`: how to write a narration, have it said, and set pictures to its words.
 - `sound`: every sound effect and style of music.
 - `assets`: making pictures and 3D models of its own.
 

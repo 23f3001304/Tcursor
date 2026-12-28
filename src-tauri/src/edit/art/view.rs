@@ -1,4 +1,5 @@
 use super::usual;
+use super::when::When;
 use crate::edit::words::motion::Ease;
 use serde::{Deserialize, Serialize};
 
@@ -19,7 +20,7 @@ pub enum Way {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Stop {
-    pub at: f32,
+    pub at: When,
     pub secs: f32,
     #[serde(skip_serializing_if = "usual")]
     pub to: String,
@@ -46,7 +47,7 @@ pub struct Stop {
 impl Default for Stop {
     fn default() -> Self {
         Stop {
-            at: 0.0,
+            at: When::default(),
             secs: 0.9,
             to: String::new(),
             on: None,
@@ -75,7 +76,7 @@ pub fn tidy(all: &mut Vec<Stop>) {
         }
     };
     for s in all.iter_mut() {
-        s.at = within(s.at, 0.0, 600.0);
+        s.at.tidy(0.0, 600.0);
         s.secs = within(s.secs, 0.0, 60.0);
         s.room = s.room.map(|v| within(v, -0.4, 0.45));
         s.turn = within(s.turn, -720.0, 720.0);
@@ -85,5 +86,5 @@ pub fn tidy(all: &mut Vec<Stop>) {
         s.on =
             s.on.filter(|b| b.iter().all(|v| v.is_finite()) && b[2] > 0.0 && b[3] > 0.0);
     }
-    all.sort_by(|a, b| a.at.total_cmp(&b.at));
+    all.sort_by(|a, b| a.at.secs.total_cmp(&b.at.secs));
 }

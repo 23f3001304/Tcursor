@@ -2,7 +2,7 @@
 
 Somebody speaks, and the picture shows what they speak about. The speaker carries the film; about half of the time something else is seen. Read films first, for the family of pictures and the joins.
 
-Rhythm: the speaker for 3 to 6 s, an insert for 2 to 7 s, hard cuts nearly everywhere. In the first 90 s an insert every 4 to 5 s, later calmer. The speaker is seen in two sizes, wide and close, changed at the beginning of a sentence: a zoom on the face without a move (`move_in` 0). Speech decides everything: an insert begins on the word that names it, up to 0.1 s before, and ends when the thought does. Captions tell when a word is said.
+Rhythm: the speaker for 3 to 6 s, an insert for 2 to 7 s, hard cuts nearly everywhere. In the first 90 s an insert every 4 to 5 s, later calmer. The speaker is seen in two sizes, wide and close, changed at the beginning of a sentence: a zoom on the face without a move (`move_in` 0). Without a speaker the tool speak is the voice, see voice. Speech decides everything: an insert begins on the word that names it, up to 0.1 s before, and ends when the thought does. Captions tell when a word is said.
 
 What an insert shows, by what is said:
 

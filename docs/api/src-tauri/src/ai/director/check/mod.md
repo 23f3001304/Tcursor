@@ -38,6 +38,10 @@ Times. See `pace.md`.
 
 What zooms really show. See `zooms.md`.
 
+## voice
+
+What can go wrong with a narration. See `voice.md`.
+
 ## MOST_LINES
 
 Lines of one kind that are written out before the rest is only counted.

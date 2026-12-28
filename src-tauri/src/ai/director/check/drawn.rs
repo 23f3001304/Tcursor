@@ -92,15 +92,15 @@ fn there(art: &Art) -> f32 {
                 true => m.secs.max(GROWS),
                 false => m.secs,
             };
-            let of = |m: &Move| m.at + secs(m) + m.each * (n.max(1) - 1) as f32;
+            let of = |m: &Move| m.at.secs + secs(m) + m.each * (n.max(1) - 1) as f32;
             let pen = p.letters.star.as_ref().filter(|s| !s.mark.is_empty());
             let own = late + p.come.as_ref().map_or(0.0, of);
-            let own = pen.map_or(own, |s| own.max(late + s.at + s.secs));
+            let own = pen.map_or(own, |s| own.max(late + s.at.secs + s.secs));
             own.max(last(&p.parts, art, late))
         };
         parts.iter().map(one).fold(late, f32::max)
     }
-    let whole = art.come.as_ref().map_or(0.0, |m| m.at + m.secs);
+    let whole = art.come.as_ref().map_or(0.0, |m| m.at.secs + m.secs);
     whole.max(last(&art.parts, art, 0.0))
 }
 
@@ -127,12 +127,12 @@ pub fn too_short(doc: &EditDoc, clock: &Clock) -> Vec<String> {
 }
 
 // When its numbers have stopped changing. Nothing for a drawing that goes on moving by itself.
-fn settled(art: &Art) -> Option<f32> {
+pub fn settled(art: &Art) -> Option<f32> {
     let goes_on = |f: &str| {
         f.split(|c: char| !c.is_alphanumeric())
             .any(|w| w == "t" || w == "left")
     };
-    let stops = art.view.iter().map(|s| s.at + s.secs);
+    let stops = art.view.iter().map(|s| s.at.secs + s.secs);
     let mut last = stops.fold(there(art), f32::max);
     for p in art.all() {
         let races = p.chart.as_ref().is_some_and(|c| c.kind == Chart::Race);
@@ -142,7 +142,7 @@ fn settled(art: &Art) -> Option<f32> {
         for (_, n, _, _) in p.clone().numbers() {
             match n {
                 Num::Says(f) if goes_on(f) => return None,
-                Num::Keys(keys) => last = keys.iter().map(|k| k.at).fold(last, f32::max),
+                Num::Keys(keys) => last = keys.iter().map(|k| k.at.secs).fold(last, f32::max),
                 _ => {}
             }
         }

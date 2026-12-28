@@ -1,76 +1,7 @@
 use crate::make::clean::Pixels;
-use crate::make::fetch::{self, Pack};
-use crate::make::setup::Bench;
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Duration;
-
-// A place of its own for one test, gone afterwards.
-pub struct Place(pub Bench, PathBuf);
-
-impl Place {
-    pub fn new(name: &str) -> Self {
-        let root = std::env::temp_dir().join(format!("tcursor-make-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let bench = Bench {
-            own: root.join("own"),
-            shelf: root.join("assets"),
-            takes: root.join("takes"),
-        };
-        std::fs::create_dir_all(&bench.takes).unwrap();
-        std::fs::create_dir_all(&bench.shelf).unwrap();
-        crate::shelf::also(&root);
-        Self(bench, root)
-    }
-
-    // Everything is there: weights of the right length that hold nothing, and programs that run the test
-    // below instead of a model.
-    pub fn with(self, pack: &Pack) -> Self {
-        let folder = self.0.folder();
-        for f in pack.files {
-            let to = folder.join(f.to);
-            if f.zip() {
-                let dir = to.join("bin");
-                std::fs::create_dir_all(&dir).unwrap();
-                std::fs::write(to.join("from.txt"), f.sha256).unwrap();
-                let name = match f.to {
-                    fetch::SD => "sd-cli",
-                    fetch::VISION => "vision-cli",
-                    _ => "trellis-cli",
-                };
-                let own = std::env::current_exe().unwrap();
-                let line = format!(
-                    "@\"{}\" --ignored --exact --nocapture --test-threads=1 make::fake::program -- {name} %*\r\n@exit /b %errorlevel%\r\n",
-                    own.display()
-                );
-                std::fs::write(dir.join(format!("{name}.cmd")), line).unwrap();
-            } else {
-                std::fs::create_dir_all(to.parent().unwrap()).unwrap();
-                sparse(&to, f.bytes);
-            }
-        }
-        self
-    }
-}
-
-// So long, and without taking room on the disk.
-fn sparse(file: &Path, bytes: u64) {
-    drop(std::fs::File::create(file).unwrap());
-    let set = crate::process::proc::ffcmd("fsutil")
-        .args(["sparse", "setflag"])
-        .arg(file)
-        .stdout(std::process::Stdio::null())
-        .status();
-    assert!(set.is_ok_and(|s| s.success()));
-    let made = std::fs::OpenOptions::new().write(true).open(file).unwrap();
-    made.set_len(bytes).unwrap();
-}
-
-impl Drop for Place {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.1);
-    }
-}
 
 // What a fake painter answers: a red ball with a hole on a ground like the one that is asked for.
 pub fn ball(w: usize, h: usize, seed: u32) -> Pixels {
@@ -86,14 +17,14 @@ pub fn ball(w: usize, h: usize, seed: u32) -> Pixels {
     })
 }
 
-fn said(line: &str) {
+pub fn said(line: &str) {
     let mut out = std::io::stdout();
     let _ = out.write_all(line.as_bytes());
     let _ = out.flush();
 }
 
 // INVARIANT: takes only what the real program takes, so a wrong name of an option fails here too.
-fn options(args: &[String], pairs: &[&str], flags: &[&str]) -> Vec<(String, String)> {
+pub fn options(args: &[String], pairs: &[&str], flags: &[&str]) -> Vec<(String, String)> {
     let (mut out, mut at) = (Vec::new(), 0);
     while at < args.len() {
         let name = args[at].as_str();
@@ -111,7 +42,7 @@ fn options(args: &[String], pairs: &[&str], flags: &[&str]) -> Vec<(String, Stri
     out
 }
 
-fn sd(args: &[String]) {
+pub fn sd(args: &[String]) {
     let pairs = [
         "--diffusion-model",
         "--vae",
@@ -179,7 +110,7 @@ fn sd(args: &[String]) {
 }
 
 // A cut that is easily told from our own: the ball comes out blue.
-fn vision(args: &[String]) {
+pub fn vision(args: &[String]) {
     assert_eq!(args[0], "birefnet");
     let all = options(&args[1..], &["-m", "-i", "-o", "--composite"], &[]);
     let one = |n: &str| all.iter().find(|(k, _)| k == n).unwrap().1.clone();
@@ -235,7 +166,7 @@ pub fn triangle() -> Vec<u8> {
     parts.concat()
 }
 
-fn trellis(args: &[String]) {
+pub fn trellis(args: &[String]) {
     let pairs = ["--image", "--output", "--models", "--res", "--seed"];
     let all = options(args, &pairs, &["--require-gpu"]);
     let one = |n: &str| all.iter().find(|(k, _)| k == n).unwrap().1.clone();
@@ -260,21 +191,4 @@ fn trellis(args: &[String]) {
     said("[6/7] texture SLAT flow + PBR decode\n[7/7] write\n");
     std::fs::write(one("--output"), triangle()).unwrap();
     said("done in 0.1 s\n");
-}
-
-// Not a test. It is what the .cmd files above start.
-#[test]
-#[ignore]
-fn program() {
-    let args: Vec<String> = std::env::args().collect();
-    let at = args
-        .iter()
-        .position(|a| a == "--")
-        .expect("only for the fake engines");
-    let own = &args[at + 1..];
-    match own[0].as_str() {
-        "sd-cli" => sd(&own[1..]),
-        "vision-cli" => vision(&own[1..]),
-        _ => trellis(&own[1..]),
-    }
 }

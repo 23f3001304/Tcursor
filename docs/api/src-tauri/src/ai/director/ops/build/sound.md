@@ -137,3 +137,13 @@ pub fn change(a: &Args, id: &str, f: &Facts) -> Result<EditOp, String>
 ```
 
 Moves or changes one. Music that gets times of its own no longer goes with the whole video.
+
+## SOUND_ONLY
+
+```rust
+const SOUND_ONLY: [&str; 8] = [
+    "at", "secs", "pitch", "strength", "kind", "take", "whole", "music",
+];
+```
+
+The fields that something that was said does not have.

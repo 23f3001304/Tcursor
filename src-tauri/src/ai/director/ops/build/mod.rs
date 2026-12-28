@@ -119,6 +119,7 @@ pub fn build(v: &Value, f: &Facts) -> Ops {
         "graphic" => drawn::graphic(&a),
         "sound" => sound::sound(&a, f),
         "caption" => words::caption(&a),
+        "captions" => words::captions(f),
         "look" => looks::look(&a),
         "mix" => looks::mix(&a),
         "mark" => looks::mark(&a),
@@ -212,7 +213,7 @@ fn change(v: &Value, b: &Block, f: &Facts) -> Ops {
             "op": "update_speed", "id": id, "start_ms": start_ms, "end_ms": end_ms,
             "factor": a.num("times"),
         })),
-        BlockKind::Sound | BlockKind::Music => sound::change(&a, id, f),
+        BlockKind::Sound | BlockKind::Music | BlockKind::Voice => sound::change(&a, id, f),
         BlockKind::Clip => scenes::change(&a, b),
     };
     Ok(vec![op?])
@@ -230,7 +231,7 @@ fn remove(b: &Block) -> Result<EditOp, String> {
         BlockKind::Look => "remove_look",
         BlockKind::Mark => "remove_effect",
         BlockKind::Camera => "remove_camera_move",
-        BlockKind::Sound | BlockKind::Music => "remove_sound",
+        BlockKind::Sound | BlockKind::Music | BlockKind::Voice => "remove_sound",
     };
     edit(json!({"op": op, "id": b.id}))
 }

@@ -39,7 +39,7 @@ fn a_picture_is_made_shown_and_can_be_used_by_its_id() {
     w.making = Making {
         bench: Some(p.0.clone()),
         watch: Watch::new(move |n| seen.lock().unwrap().push(n), Arc::default()),
-        count: 0,
+        ..Making::default()
     };
     let given =
         json!({"say": "one red ring", "kind": "object", "shape": "square", "seed": 920_001});

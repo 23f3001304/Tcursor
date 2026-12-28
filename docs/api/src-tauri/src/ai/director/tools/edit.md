@@ -56,7 +56,7 @@ Works out the framing for a zoom op with `on` (and `tight`), which `build` then 
 
 ## one
 
-One op: built, applied, and taken back if nothing of the video would be left. An op that changes nothing is refused, because the AI would take a silent answer for a success.
+One op: built, applied, and taken back if nothing of the video would be left, or if a moment of its drawing waits for a word that nobody says there. An op that changes nothing is refused, because the AI would take a silent answer for a success.
 
 ## made
 

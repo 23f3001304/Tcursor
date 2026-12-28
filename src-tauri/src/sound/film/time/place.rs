@@ -1,5 +1,6 @@
 use super::clock::FilmClock;
 use crate::edit::sound::SoundItem;
+use crate::edit::speech::Speech;
 use crate::sound::catalog::{effect, Entry};
 
 // A sound at its place in the film, in seconds. It can begin before the first picture.
@@ -58,12 +59,29 @@ fn music<'a>(s: &'a SoundItem, clock: &FilmClock) -> Option<Placed<'a>> {
     })
 }
 
+// INVARIANT: speech keeps its own pace whatever the picture does. When its beginning was cut out of the film it sets
+// off where the picture goes on.
+fn speech<'a>(s: &'a SoundItem, own: &Speech, clock: &FilmClock) -> Vec<Placed<'a>> {
+    let mut all = clock.places(s.start_ms);
+    if all.is_empty() {
+        let shown = clock.spans(s.start_ms, s.end_ms);
+        all.extend(shown.first().map(|a| a.0));
+    }
+    let secs = own.long_ms() as f64 / 1000.0;
+    all.into_iter()
+        .map(|at| Placed { item: s, at, secs })
+        .collect()
+}
+
 pub fn placed<'a>(sounds: &'a [SoundItem], clock: &FilmClock) -> Vec<Placed<'a>> {
     let heard = sounds.iter().filter(|s| !s.muted && s.gain > 0.0);
     heard
         .flat_map(|s| {
             if s.is_music() {
                 return music(s, clock).into_iter().collect();
+            }
+            if let Some(own) = s.speech.as_deref() {
+                return speech(s, own, clock);
             }
             effect(&s.kind).map_or_else(Vec::new, |e| effects(s, e, clock))
         })

@@ -1,3 +1,4 @@
+use super::adapter::adapter;
 use std::sync::{Arc, OnceLock};
 
 pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Bgra8Unorm;
@@ -14,23 +15,6 @@ struct DeviceCore {
 fn device_core() -> Option<&'static DeviceCore> {
     static CORE: OnceLock<Option<DeviceCore>> = OnceLock::new();
     CORE.get_or_init(open).as_ref()
-}
-
-// Asking every backend at once also starts the slowest ones, which takes over a second.
-fn adapter() -> Option<wgpu::Adapter> {
-    [wgpu::Backends::VULKAN, wgpu::Backends::PRIMARY]
-        .into_iter()
-        .find_map(|backends| {
-            let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
-                backends,
-                flags: wgpu::InstanceFlags::empty(),
-                ..Default::default()
-            });
-            pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-                power_preference: wgpu::PowerPreference::HighPerformance,
-                ..Default::default()
-            }))
-        })
 }
 
 fn open() -> Option<DeviceCore> {

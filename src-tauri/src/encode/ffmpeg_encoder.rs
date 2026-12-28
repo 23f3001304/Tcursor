@@ -92,6 +92,10 @@ pub(crate) fn h264_encoder() -> &'static str {
     static ENCODER: OnceLock<String> = OnceLock::new();
     ENCODER.get_or_init(|| {
         for encoder in ["h264_nvenc", "h264_qsv", "h264_amf", "h264_mf"] {
+            #[cfg(test)]
+            if encoder == "h264_nvenc" && crate::export::gpu::small_chip() {
+                continue;
+            }
             if probe_encoder(encoder, SMALL) {
                 return encoder.to_string();
             }

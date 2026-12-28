@@ -1,5 +1,5 @@
 use crate::ai::director::eyes::Frame;
-use crate::ai::screen::Screen;
+use crate::ai::screen::{Screen, Sort};
 
 // A picture of a recorded screen, red first, three bytes a point.
 #[derive(Clone, Copy)]
@@ -15,6 +15,45 @@ const NEAR: i32 = 5;
 const ALIKE: i32 = 14;
 // A side is where the picture changes by this much on the whole.
 const LEAST: i64 = 12;
+
+// A page has at least so many surfaces, and this much of it has one plain colour. Photos have next to nothing of that.
+const PAGE: usize = 5;
+const PLAIN: f32 = 0.3;
+// So many times wider than high is a bar, not a card.
+const BAR: f32 = 8.0;
+// Shares of the picture this close are the same.
+const SAME: f32 = 0.004;
+
+fn near(a: f32, b: f32) -> bool {
+    (a - b).abs() < SAME
+}
+
+// Whether there is another one like it above or below: the row of a list is a thing of its own.
+fn is_row(all: &[[f32; 4]], [x, y, w, h]: [f32; 4]) -> bool {
+    let like = |o: &[f32; 4]| near(o[0], x) && near(o[2], w) && near(o[3], h) && !near(o[1], y);
+    all.iter().any(like)
+}
+
+// The smallest of the surfaces at a place. The head or the foot of a card is the card, but the page is nobody's card.
+fn under(all: &[[f32; 4]], [x, y]: [f32; 2]) -> Option<[f32; 4]> {
+    const WHOLE: f32 = 0.6;
+    let has = |[l, t, w, h]: &[f32; 4]| (*l..=l + w).contains(&x) && (*t..=t + h).contains(&y);
+    let mut here: Vec<_> = all
+        .iter()
+        .filter(|a| has(a) && a[2] * a[3] < WHOLE)
+        .collect();
+    here.sort_by(|a, b| (a[2] * a[3]).total_cmp(&(b[2] * b[3])));
+    let mut here = here.into_iter().copied();
+    let mut got = here.next()?;
+    for o in here {
+        let same = near(o[0], got[0]) && near(o[2], got[2]);
+        let end = near(o[1], got[1]) || near(o[1] + o[3], got[1] + got[3]);
+        if same && end && !is_row(all, got) {
+            got = o;
+        }
+    }
+    Some(got)
+}
 
 fn apart(a: [i32; 3], b: [i32; 3]) -> i32 {
     (0..3).map(|i| (a[i] - b[i]).abs()).sum()
@@ -64,11 +103,69 @@ impl Sight<'_> {
         [x * fw, y * fh, (x + w) * fw, (y + h) * fh].map(|v| v.round() as i32)
     }
 
+    // Every card, button and picture on it, with exact sides.
+    fn surfaces(&self) -> Vec<[f32; 4]> {
+        let found = Screen::of(&self.frame(), &[]).things.into_iter();
+        let found = found.filter(|t| t.sort != Sort::Words).map(|t| t.at);
+        found.map(|a| self.exact([a.x, a.y, a.w, a.h])).collect()
+    }
+
+    // How much of it has the same colour as what is around it.
+    fn plain(&self) -> f32 {
+        const ACROSS: i32 = 320;
+        let step = (self.w / ACROSS).max(1);
+        let near = (step / 2).max(1);
+        let same = |x: i32, y: i32| {
+            let own = self.at(x, y);
+            let to = [(near, 0), (0, near), (-near, 0)];
+            to.map(|(a, b)| apart(own, self.at(x + a, y + b)))
+                .iter()
+                .sum::<i32>()
+                <= 3
+        };
+        let some = |n: i32| (step..n - step).step_by(step as usize);
+        let all = some(self.h).flat_map(|y| some(self.w).map(move |x| (x, y)));
+        let (on, of) = all.fold((0, 0), |(on, of), (x, y)| (on + same(x, y) as i32, of + 1));
+        on as f32 / of.max(1) as f32
+    }
+
+    // The surfaces of a page or a program. None for a photo or a film.
+    fn page(&self) -> Option<Vec<[f32; 4]>> {
+        if self.plain() < PLAIN {
+            return None;
+        }
+        Some(self.surfaces()).filter(|all| all.len() >= PAGE)
+    }
+
+    pub fn is_page(&self) -> bool {
+        self.page().is_some()
+    }
+
     // The card, the button or the picture at a place, as shares of the picture.
-    pub fn under(&self, [x, y]: [f32; 2]) -> Option<[f32; 4]> {
-        let found = Screen::of(&self.frame(), &[]);
-        let at = found.at(x, y)?.at;
-        Some(self.exact([at.x, at.y, at.w, at.h]))
+    pub fn under(&self, at: [f32; 2]) -> Option<[f32; 4]> {
+        under(&self.surfaces(), at)
+    }
+
+    // The same for a page only, and without a bar that stands alone: that is the head of a window whose body has no
+    // clear edge.
+    pub fn on_page(&self, at: [f32; 2]) -> Option<[f32; 4]> {
+        let all = self.page()?;
+        let got = under(&all, at)?;
+        (!self.is_bar(got) || is_row(&all, got)).then(|| self.with_head(&all, got))
+    }
+
+    fn is_bar(&self, [_, _, w, h]: [f32; 4]) -> bool {
+        w * self.w as f32 > h * self.h as f32 * BAR
+    }
+
+    // A window with the bar that lies on top of it. One from side to side is the head of the page.
+    fn with_head(&self, all: &[[f32; 4]], [x, y, w, h]: [f32; 4]) -> [f32; 4] {
+        const SIDE_TO_SIDE: f32 = 0.95;
+        let on_top = |o: &&[f32; 4]| near(o[0], x) && near(o[2], w) && near(o[1] + o[3], y);
+        match all.iter().filter(on_top).find(|o| self.is_bar(**o)) {
+            Some(o) if w < SIDE_TO_SIDE => [x, o[1], w, y + h - o[1]],
+            _ => [x, y, w, h],
+        }
     }
 
     // The same box with its sides where the picture has them, when they are only a few points away.

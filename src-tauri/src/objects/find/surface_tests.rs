@@ -82,3 +82,67 @@ fn a_box_without_round_corners_has_none() {
     let plain = [700.0 / 1280.0, 400.0 / 720.0, 0.1, 0.1];
     assert_eq!(s.corners(plain), 0.0, "there is no box");
 }
+
+const NAV: [f32; 4] = [0.0, 0.0, 0.2, 1.0];
+const WINDOW: [f32; 4] = [0.3, 0.1, 0.5, 0.6];
+
+#[test]
+fn the_foot_of_a_card_is_the_card() {
+    let foot = [0.3, 0.6, 0.5, 0.1];
+    let all = [NAV, WINDOW, foot, [0.0, 0.0, 1.0, 1.0]];
+    assert_eq!(under(&all, [0.4, 0.65]), Some(WINDOW));
+    assert_eq!(under(&all, [0.1, 0.5]), Some(NAV));
+    assert_eq!(under(&all, [0.9, 0.9]), None, "the page itself");
+}
+
+#[test]
+fn a_row_of_a_list_is_a_thing_of_its_own() {
+    let row = |n: usize| [0.3, 0.1 + 0.2 * n as f32, 0.5, 0.2];
+    let all = [WINDOW, row(0), row(1), row(2)];
+    assert_eq!(under(&all, [0.4, 0.15]), Some(row(0)));
+    assert!(is_row(&all, row(2)) && !is_row(&all, WINDOW));
+}
+
+// Two windows, a list and a button on a plain ground. `noise` is how rough all of it is.
+fn desk(noise: i32) -> Vec<u8> {
+    let boxes: [([i32; 4], u8); 7] = [
+        ([200, 100, 500, 40], 60),
+        ([200, 140, 500, 300], 30),
+        ([760, 100, 400, 120], 250),
+        ([760, 240, 400, 60], 210),
+        ([760, 320, 400, 60], 210),
+        ([760, 400, 400, 60], 210),
+        ([760, 520, 160, 70], 40),
+    ];
+    let one = |i: i32| {
+        let (x, y) = (i % W, i / W);
+        let on = |b: &&([i32; 4], u8)| {
+            let [l, t, w, h] = b.0;
+            (l..l + w).contains(&x) && (t..t + h).contains(&y)
+        };
+        let tone = boxes.iter().find(on).map_or(150, |b| b.1) as i32;
+        [(tone + (x * 7 + y * 13) % 17 * noise / 8).min(255) as u8; 3]
+    };
+    (0..W * H).flat_map(one).collect()
+}
+
+#[test]
+fn only_a_page_has_surfaces_to_click_on() {
+    let sight = |px| Sight { px, w: W, h: H };
+    let at = |x: f32, y: f32| [x / W as f32, y / H as f32];
+    let (plain, rough) = (desk(0), desk(8));
+    let s = sight(&plain);
+    assert!(s.is_page() && !sight(&rough).is_page());
+    assert_eq!(sight(&rough).on_page(at(840.0, 550.0)), None);
+    let px = |r: Option<[f32; 4]>| {
+        let [x, y, w, h] = r.unwrap();
+        [x * 1280.0, y * 720.0, w * 1280.0, h * 720.0].map(|v| v.round() as i32)
+    };
+    assert_eq!(px(s.on_page(at(840.0, 550.0))), [760, 520, 160, 70]);
+    assert_eq!(px(s.on_page(at(900.0, 350.0))), [760, 320, 400, 60]);
+    assert_eq!(
+        px(s.on_page(at(400.0, 300.0))),
+        [200, 100, 500, 340],
+        "with its head"
+    );
+}

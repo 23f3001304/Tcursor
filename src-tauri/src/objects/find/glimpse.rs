@@ -21,27 +21,55 @@ pub struct Glimpse {
 pub struct How {
     // Only the sides of what the screen shows can be found: the models are not there.
     pub plain: bool,
-    // Read the exact sides of a box and how round its corners are off the picture.
+    // Somebody has just pointed there: a click on a card is the card, and the exact sides of a box and how round its
+    // corners are are read off the picture.
     pub corners: bool,
+}
+
+// Whether this is one click on the recorded screen. A second one says that the first did not find the right thing.
+fn one_click(o: &Object) -> Option<[f32; 2]> {
+    match o.points[..] {
+        [[x, y, on]] if o.kind == Kind::Thing && o.rect.is_none() && on > 0.5 => Some([x, y]),
+        _ => None,
+    }
 }
 
 // A card or a button of the recorded screen needs no model: its sides are where the picture changes.
 fn read_off(o: &mut Object, how: How, s: Sight) -> Result<()> {
     let on = o.points.iter().rev().find(|p| p[2] > 0.5);
-    if let Some(p) = on.filter(|_| how.plain && o.kind == Kind::Thing) {
-        let found = s.under([p[0], p[1]]);
-        o.rect =
+    let found = match (o.kind, how.plain, on) {
+        (Kind::Thing, true, Some(p)) => {
+            let found = s.under([p[0], p[1]]);
             Some(found.ok_or_else(|| {
                 anyhow!("Nothing with a clear edge is there. Draw a box around it.")
-            })?);
-        o.kind = Kind::Box;
-        o.points = Vec::new();
+            })?)
+        }
+        _ => one_click(o).and_then(|at| s.on_page(at)),
+    };
+    if found.is_some() {
+        (o.kind, o.rect, o.points) = (Kind::Box, found, Vec::new());
     }
     if let (Kind::Box, Some(rect), true) = (o.kind, o.rect, how.corners) {
         let rect = s.exact(rect);
         (o.rect, o.round) = (Some(rect), s.corners(rect));
     }
     Ok(())
+}
+
+type Picture = ((u32, u32), Vec<u8>);
+
+fn picture(paths: &ProjectPaths, o: &Object, look: Look) -> Result<Picture> {
+    let roll = Roll::open(paths, o, look)?;
+    let mut rgb = Vec::new();
+    let at = nth_at(o.at_ms.min(roll.all_ms.saturating_sub(1)));
+    roll.run(at, at, &mut |_, px| {
+        rgb = px.to_vec();
+        Ok(false)
+    })?;
+    match rgb.is_empty() {
+        true => Err(anyhow!("There is no picture at that moment.")),
+        false => Ok((roll.size, rgb)),
+    }
 }
 
 // What an object looks like in the one picture where somebody points at it.
@@ -53,38 +81,32 @@ pub fn glimpse(
     eyes: impl FnOnce(Ask) -> Result<Box<dyn Eyes>, String>,
 ) -> Result<Glimpse, String> {
     let work = || -> Result<Glimpse> {
-        let by_sides = o.of == Of::Screen && (how.plain || o.kind == Kind::Box);
-        let look = if by_sides { Look::Sharp } else { Look::Colour };
-        let roll = Roll::open(paths, o, look)?;
-        let size = (roll.size.0 as usize, roll.size.1 as usize);
-        let mut rgb = Vec::new();
-        let at = nth_at(o.at_ms.min(roll.all_ms.saturating_sub(1)));
-        roll.run(at, at, &mut |_, px| {
-            rgb = px.to_vec();
-            Ok(false)
-        })?;
-        if rgb.is_empty() {
-            return Err(anyhow!("There is no picture at that moment."));
-        }
-        w.check().map_err(|e| anyhow!(e))?;
         let mut o = o.clone();
-        if by_sides {
-            let (w, h) = (roll.size.0 as i32, roll.size.1 as i32);
+        let (mut size, mut rgb) = ((0, 0), Vec::new());
+        let clicked = how.corners && one_click(&o).is_some();
+        if o.of == Of::Screen && (how.plain || o.kind == Kind::Box || clicked) {
+            (size, rgb) = picture(paths, &o, Look::Sharp)?;
+            let (w, h) = (size.0 as i32, size.1 as i32);
             read_off(&mut o, how, Sight { px: &rgb, w, h })?;
         }
+        if rgb.is_empty() || o.kind != Kind::Box {
+            (size, rgb) = picture(paths, &o, Look::Colour)?;
+        }
+        w.check().map_err(|e| anyhow!(e))?;
+        let all = (size.0 as usize, size.1 as usize);
         let shape = match (o.kind, o.rect) {
-            (Kind::Box, Some(rect)) => boxed(rect, o.round, size),
+            (Kind::Box, Some(rect)) => boxed(rect, o.round, all),
             _ => {
-                let mut eyes = eyes(Ask::of(&o, roll.size)).map_err(|e| anyhow!(e))?;
+                let mut eyes = eyes(Ask::of(&o, size)).map_err(|e| anyhow!(e))?;
                 match eyes.look(&rgb, true).map_err(|e| anyhow!(e))? {
-                    Told::There(mask) => edge::whole(&rgb, size, &mask),
-                    Told::Nothing => vec![0; size.0 * size.1],
+                    Told::There(mask) => edge::whole(&rgb, all, &mask),
+                    Told::Nothing => vec![0; all.0 * all.1],
                 }
             }
         };
         Ok(Glimpse {
             object: o,
-            size: roll.size,
+            size,
             rgb,
             shape,
         })

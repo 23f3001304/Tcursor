@@ -1,5 +1,5 @@
-use super::names::{with, CORNER, EVERY, ON_SHEET, POINT, SEEN};
-use super::parts::{Given, Part, Stage};
+use super::names::{everywhere, with, CORNER, EVERY, ON_SHEET, POINT, SEEN, WORD};
+use super::parts::{for_words, of_letters, Given, Part, Stage};
 use super::{Made, MAX_KNOBS, MAX_PASSES};
 use crate::export::looks::core::formula::{Formula, FUNS, PICTURE};
 
@@ -149,20 +149,27 @@ fn read(
 }
 
 pub fn read_part(m: &Made, nth: usize) -> Result<ReadPart, String> {
-    let knobs = m.knob_keys();
+    let (knobs, every) = (m.knob_keys(), everywhere(m));
     let way = format!("part {}", nth + 1);
     match &m.parts[nth] {
         Part::Pixels(p) => {
-            let place = with(&[&EVERY, &POINT], &knobs);
+            let place = with(&[&every, &POINT], &knobs);
             read(&way, (place, &SEEN), &p.with, &p.formulas())
         }
         Part::Sheets(s) => {
-            let place = with(&[&EVERY, &CORNER], &knobs);
+            // The letters lie on a sheet of their own, which only pixels can look at.
+            let own = |f: &&str| of_letters(f) || (m.word.is_some() && for_words(f));
+            if m.parts[nth].formulas().iter().any(own) {
+                return Err(format!(
+                    "The sheets of {way} cannot look at letters: use a part with \"pixels\"."
+                ));
+            }
+            let place = with(&[&every, &CORNER], &knobs);
             let seen = with(&[&ON_SHEET, &SEEN], &[]);
             let all: Vec<Given> = s.places().into_iter().chain(s.colours()).collect();
             let out = read(&way, (place, &seen), &s.with, &all)?;
             // These are worked out once for a frame, where there is no sheet and no corner yet.
-            read(&way, (with(&[&EVERY], &knobs), &[]), "", &s.frame())?;
+            read(&way, (with(&[&every], &knobs), &[]), "", &s.frame())?;
             Ok(out)
         }
     }
@@ -173,13 +180,28 @@ pub fn read_frame(m: &Made, nth: usize) -> Vec<Option<Formula>> {
     let Part::Sheets(s) = &m.parts[nth] else {
         return Vec::new();
     };
-    let names = with(&[&EVERY], &m.knob_keys());
+    let names = with(&[&everywhere(m)], &m.knob_keys());
     let one = |f: &Given| {
         (!f.1.trim().is_empty())
             .then(|| Formula::read(f.1, &names).ok())
             .flatten()
     };
     s.frame().iter().map(one).collect()
+}
+
+fn check_word(m: &Made) -> Result<(), String> {
+    let asks = |p: &Part| p.formulas().iter().any(|f| of_letters(f));
+    let why = match &m.word {
+        None if m.parts.iter().any(asks) => {
+            "\"letter_at\" and \"word_hole\" need a word: {\"word\": {\"text\": \"Go\"}}."
+        }
+        Some(w) if w.text.trim().is_empty() => "its \"word\" has no \"text\".",
+        Some(_) if m.on_words() => {
+            "an effect on the words of a text cannot have a \"word\" of its own."
+        }
+        _ => return Ok(()),
+    };
+    Err(why.into())
 }
 
 // Whether the whole effect can be worked out. If not, which formula is wrong and why, in words that a
@@ -196,7 +218,9 @@ pub fn check(m: &Made) -> Result<(), String> {
     if m.knobs.len() > MAX_KNOBS {
         return Err(format!("an effect has at most {MAX_KNOBS} knobs."));
     }
-    let all = with(&[&EVERY, &POINT, &SEEN, &CORNER, &ON_SHEET], &[]);
+    check_word(m)?;
+    let own: &[&str] = if m.word.is_some() { &WORD } else { &[] };
+    let all = with(&[&EVERY, own, &POINT, &SEEN, &CORNER, &ON_SHEET], &[]);
     let mut taken: Vec<String> = all.into_iter().map(String::from).collect();
     for k in &m.knobs {
         free(&k.key, &taken).map_err(|why| format!("A knob has no good key: {why}."))?;

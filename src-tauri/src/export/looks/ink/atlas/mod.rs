@@ -1,4 +1,5 @@
 pub mod draw;
+pub mod hole;
 pub mod spot;
 
 use super::letters::fonts::cut::CUT_BITS;

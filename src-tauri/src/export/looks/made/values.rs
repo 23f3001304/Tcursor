@@ -1,4 +1,4 @@
-use super::Drawn;
+use super::{letters, Drawn};
 use crate::edit::made::names::EVERY;
 use crate::edit::made::parts::{Of, Part};
 use crate::edit::made::{Made, On};
@@ -156,6 +156,7 @@ fn every(t: &Told, m: &Made, eye: &Eye) -> [f32; EVERY.len()] {
         win_x,
         win_y,
         t.live.look.words.as_ref().map_or(1.0, |w| w.ink.light),
+        1.0 / out[1],
     ]
 }
 
@@ -239,6 +240,8 @@ pub fn numbers(u: &mut U, t: &Told, m: &Made, nth: usize, d: &Drawn, eye: Eye) {
         all[at("aw")] = wide * c.abs() + high * s.abs();
         all[at("ah")] = wide * s.abs() + high * c.abs();
     }
+    let word = letters::laid(m, eye.geo.units.out);
+    word.iter().for_each(|w| w.about(&mut all));
     u.0[row::SIZE][2] = all[0];
     for (i, c) in m
         .tones
@@ -253,6 +256,7 @@ pub fn numbers(u: &mut U, t: &Told, m: &Made, nth: usize, d: &Drawn, eye: Eye) {
     for (i, v) in all.iter().enumerate() {
         u.0[row::PTS + TONES + i / 4][i % 4] = *v;
     }
+    all.extend(word.iter().flat_map(|w| w.tell(u)));
     let (from, to) = t.live.open;
     u.0[row::PTS + BARE][3] = from as u8 as f32 + 2.0 * to as u8 as f32;
     u.0[row::PTS + GROUND][3] = m.ground;

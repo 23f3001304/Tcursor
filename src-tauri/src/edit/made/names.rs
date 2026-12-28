@@ -1,3 +1,5 @@
+use super::Made;
+
 // What the formulas of an effect can count with. Lengths are in picture heights, so an effect looks the same
 // at every size; y goes down; times are in seconds.
 
@@ -7,8 +9,9 @@
 // (100 when there was none), the click before that, how many there were, the middle and the size of the
 // chosen area (the box of the words on a text, else the whole window when none is chosen), the size of the
 // window, how far the camera zooms, the number of the picture, how round the window's corners are, how large
-// the letters of a text are set, the middle of the window, and the brightness of the text (1 as usual).
-pub const EVERY: [&str; 31] = [
+// the letters of a text are set, the middle of the window, the brightness of the text (1 as usual), and the size
+// of a pixel.
+pub const EVERY: [&str; 32] = [
     "t",
     "left",
     "len",
@@ -40,7 +43,21 @@ pub const EVERY: [&str; 31] = [
     "win_x",
     "win_y",
     "text_light",
+    "one_px",
 ];
+
+// Known only to an effect with a word of its own: how many letters it has, the middle and half the size of the
+// largest hole in it (as in an O; without one, a dot or the widest place of its ink), and the middle and the
+// radius of the largest circle in its ink. The chosen area is then the box of the word, which lies in the middle
+// of the picture.
+pub const WORD: [&str; 8] = [
+    "word_n", "hole_x", "hole_y", "hole_w", "hole_h", "stem_x", "stem_y", "stem_r",
+];
+
+pub fn everywhere(m: &Made) -> Vec<&'static str> {
+    let own: &[&str] = if m.word.is_some() { &WORD } else { &[] };
+    with(&[&EVERY, own], &[])
+}
 
 // A point of the picture: its place from the middle, the same from 0 to 1 from the top left, where it lies
 // on the window from 0 to 1, how far it is from the edge of the window and from the edge of the chosen

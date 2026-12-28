@@ -65,6 +65,13 @@ export interface Knob {
   at: number;
 }
 
+// A word whose letters the formulas of an effect use as shapes.
+export interface Word {
+  text: string;
+  font: string;
+  weight: number;
+}
+
 // An effect somebody wrote: a person, the AI, or a ready-made one that was opened. The engine leaves out
 // what is as usual.
 export interface Made {
@@ -80,9 +87,12 @@ export interface Made {
   fps?: number;
   // How much there is of the flat ground that some effects lay under their sheets.
   ground?: number;
+  word?: Word | null;
   parts: Part[];
 }
 
 // Laid over an effect: a list takes the place of the old one, `null` puts something back, and `like` begins
-// again from a ready-made one.
-export type MadeChange = { [K in keyof Made]?: Made[K] | null };
+// again from a ready-made one. A part of the word leaves the rest of it as it is.
+export type MadeChange = { [K in keyof Omit<Made, "word">]?: Made[K] | null } & {
+  word?: Partial<Word> | null;
+};

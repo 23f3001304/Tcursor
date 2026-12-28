@@ -47,7 +47,7 @@ fn part(v: f32, most: f32) -> f32
 ## work
 
 ```rust
-fn work(f: Fun, v: [f32; 6], many: usize) -> f32
+fn work(f: Fun, v: [f32; MOST], many: usize) -> f32
 ```
 
 One function call. `many` is how many values were written, which changes `atan`, `clamp` and `fill`. Functions not listed here are in `more.rs`.

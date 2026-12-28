@@ -49,6 +49,7 @@ const PICTURE: NameGroup = {
     ["win_x", "the middle of the window, across"],
     ["win_y", "the middle of the window, down"],
     ["text_light", "how bright the text is set, 1 as usual"],
+    ["one_px", "the size of a pixel"],
   ],
 };
 const SEEN: NameGroup = {
@@ -72,6 +73,20 @@ const POINT: NameGroup = {
     ["wy", "down the window, 0 to 1"],
     ["edge", "how far from the edge of the window"],
     ["near", "how far from the edge of your box"],
+  ],
+};
+// Only for an effect that has a word.
+export const WORD_NAMES: NameGroup = {
+  name: "The word",
+  names: [
+    ["word_n", "how many letters it has"],
+    ["hole_x", "the middle of its largest hole, across"],
+    ["hole_y", "the middle of that hole, down"],
+    ["hole_w", "half as wide as that hole"],
+    ["hole_h", "half as high as that hole"],
+    ["stem_x", "where its strokes are widest, across"],
+    ["stem_y", "where they are widest, down"],
+    ["stem_r", "how much room there is, from that middle"],
   ],
 };
 const CORNER: NameGroup = {
@@ -114,6 +129,8 @@ export const MADE_FUNCTIONS: readonly string[] = [
   "cells(x, y)",
   "cell(x, y)",
   "glyph(full, u, v)",
+  "one_of(i, a, b, c)",
+  "shuffled(i, n)",
 ];
 // What a picture shows at another place, softened when a third value is given.
 export const LOOKING: readonly string[] = [
@@ -127,4 +144,6 @@ export const LOOKING: readonly string[] = [
   "ink_soft(x, y, wide)",
   "ink_most(x, y, ax, ay)",
   "ink_mean(x, y, ax, ay)",
+  "letter_at(i, u, v)",
+  "word_hole(x, y)",
 ];

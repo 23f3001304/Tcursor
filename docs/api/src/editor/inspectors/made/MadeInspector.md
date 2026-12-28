@@ -14,7 +14,7 @@ export interface MadePageProps extends LookPageProps { picked: readonly Look[]; 
 export function MadeInspector(p: MadePageProps): JSX.Element | null
 ```
 
-From the top: what it does, a line to describe a change, its sliders and colours, the flat colour behind it (`parts/behind/Background.md`), its place, how it comes and goes, on for the whole video or its times, another one to start from, its formulas, and keep, reset and remove.
+From the top: what it does, a line to describe a change, its word if it has one (`fields/OwnWord.md`), its sliders and colours, the flat colour behind it (`parts/behind/Background.md`), its place, how it comes and goes, on for the whole video or its times, another one to start from, its formulas, and keep, reset and remove.
 
 - Only what its formulas listen to is there: the strength with `s`, the place with `ax` or `near`, coming and going with `p`.
 - With several picked, a change reaches all of them. The sliders stay when they are the same ones. What belongs to one alone is hidden.
@@ -23,6 +23,7 @@ From the top: what it does, a line to describe a change, its sliders and colours
 
 - `says what it does and shows its sliders with the values they have`
 - `shows only what its formulas listen to`
+- `writes the word of an effect in letters of its own`
 - `has no whole video and no times for a change-over`
 - `asks the AI for a change`
 - `starts from another one, or goes back to how it was`

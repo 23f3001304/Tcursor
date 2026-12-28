@@ -40,6 +40,14 @@ export const MAX_LONG = 4000;
 
 Letters in one formula. All of these are cut off in Rust too.
 
+## MAX_WORD
+
+```ts
+export const MAX_WORD = 24;
+```
+
+The most characters of the word of an effect.
+
 ## lookOf
 
 ```ts

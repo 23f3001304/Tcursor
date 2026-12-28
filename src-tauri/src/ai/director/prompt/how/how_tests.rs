@@ -70,7 +70,12 @@ fn every_function_and_every_name_is_explained() {
         assert!(known || text.contains(&format!("{name},")), "{name}");
     }
     let text = part("effects").unwrap();
-    for name in made::names::EVERY.iter().chain(&made::names::POINT) {
+    let own = &made::names::WORD;
+    for name in made::names::EVERY
+        .iter()
+        .chain(&made::names::POINT)
+        .chain(own)
+    {
         assert!(text.contains(&format!("`{name}`")), "{name}");
     }
     let [movement, marks] = ["movement", "marks"].map(|a| part(a).unwrap());

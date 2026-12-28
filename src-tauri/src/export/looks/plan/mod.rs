@@ -7,6 +7,7 @@ pub mod numbers;
 mod spoken;
 pub mod told;
 mod window;
+mod written;
 
 use crate::edit::look::Look;
 use crate::export::looks::catalog::Place;

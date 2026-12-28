@@ -1,5 +1,5 @@
 use super::eval::rand;
-use super::fun::Fun;
+use super::fun::{Fun, MOST};
 
 // The width of an edge when a formula says nothing about it. A shader knows how large a pixel is.
 const FINE: f32 = 0.001;
@@ -35,12 +35,12 @@ fn snap(x: f32) -> f32 {
     }
 }
 
-fn boxed([x, y, w, h, r, _]: [f32; 6]) -> f32 {
+fn boxed([x, y, w, h, r, ..]: [f32; MOST]) -> f32 {
     let (qx, qy) = (x.abs() - w + r, y.abs() - h + r);
     qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - r
 }
 
-fn seg([x, y, ax, ay, bx, by]: [f32; 6]) -> f32 {
+fn seg([x, y, ax, ay, bx, by, ..]: [f32; MOST]) -> f32 {
     let (px, py, dx, dy) = (x - ax, y - ay, bx - ax, by - ay);
     let k = ((px * dx + py * dy) / (dx * dx + dy * dy).max(1e-9)).clamp(0.0, 1.0);
     (px - dx * k).hypot(py - dy * k)
@@ -84,7 +84,33 @@ fn glyph(n: f32, u: f32, v: f32) -> f32 {
     (bits >> ((row % 4) * 5 + col) & 1) as f32
 }
 
-pub fn more(f: Fun, v: [f32; 6], many: usize) -> f32 {
+fn one_of(v: &[f32]) -> f32 {
+    let n = (v.len() - 1) as f32;
+    let i = (v[0] + 0.5).floor();
+    v[1 + (i - n * (i / n).floor()) as usize]
+}
+
+// INVARIANT: every step below only swaps the numbers below `1 << bits`, so each place is taken once. A number
+// that lands behind the last place is swapped again until it does not.
+fn shuffled(i: f32, n: f32) -> f32 {
+    let n = (n + 0.5).floor().clamp(1.0, 65536.0) as u32;
+    let i = (i + 0.5).floor();
+    let mut x = (i - n as f32 * (i / n as f32).floor()) as u32 % n;
+    let bits = (32 - (n - 1).leading_zeros()).max(1);
+    let (all, half) = ((1u32 << bits) - 1, bits.div_ceil(2));
+    for _ in 0..64 {
+        for k in [2654435769u32, 1597334677, 3812015801] {
+            x = (x.wrapping_mul(k).wrapping_add(k >> 7)) & all;
+            x ^= x >> half;
+        }
+        if x < n {
+            break;
+        }
+    }
+    x as f32 / (n - 1).max(1) as f32
+}
+
+pub fn more(f: Fun, v: [f32; MOST], many: usize) -> f32 {
     let [a, b, c, ..] = v;
     match f {
         Fun::Out => out(a),
@@ -99,6 +125,8 @@ pub fn more(f: Fun, v: [f32; 6], many: usize) -> f32 {
         Fun::Cells => cells(a, b)[0],
         Fun::Cell => cells(a, b)[1],
         Fun::Glyph => glyph(a, b, c),
+        Fun::OneOf => one_of(&v[..many]),
+        Fun::Shuffled => shuffled(a, b),
         // Nobody can see the picture from here.
         _ => 0.5,
     }

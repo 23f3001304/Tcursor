@@ -14,7 +14,7 @@ import {
   usesTones,
   wholeMade,
 } from "./made";
-import { LOOKING, MADE_FUNCTIONS, PIXEL_NAMES, SHEET_NAMES } from "./names";
+import { LOOKING, MADE_FUNCTIONS, PIXEL_NAMES, SHEET_NAMES, WORD_NAMES } from "./names";
 import { TEXT_GROUPS } from "../words/recipes";
 import { madeOf, madeStill, READY, READY_GROUPS, readyFor, readyOf } from "./recipes";
 import type { Made } from "./types";
@@ -105,6 +105,7 @@ describe("the help for formulas", () => {
     const has = (...sets: string[]) => new Set(sets.flatMap((s) => list(names, s)));
     expect(new Set(said(PIXEL_NAMES))).toEqual(has("EVERY", "POINT", "SEEN"));
     expect(new Set(said(SHEET_NAMES))).toEqual(has("EVERY", "CORNER", "ON_SHEET", "SEEN"));
+    expect(new Set(said([WORD_NAMES]))).toEqual(has("WORD"));
   });
 
   it("lists every function, with one name for those that have two", () => {

@@ -5,6 +5,7 @@ pub mod parts;
 mod patch;
 pub mod recipes;
 mod tidy;
+mod word;
 
 use super::words::motion::Ease;
 use parts::{Of, Part, Pixels, Sheets};
@@ -14,6 +15,7 @@ use std::collections::BTreeMap;
 use crate::edit::look::LookValue;
 pub use patch::patched;
 pub use tidy::tidy;
+pub use word::Word;
 
 pub const MAX_KNOBS: usize = 8;
 pub const MAX_TONES: usize = 6;
@@ -85,7 +87,7 @@ impl Knob {
 // An effect that somebody wrote instead of picking it: a person, a model, or a ready-made one that was
 // opened. `like` is the ready-made one it began with. It comes in within `come` seconds and leaves within
 // `go`; with `fps` its own clock goes in steps, as in drawn animation. `ground` is how much of a flat ground
-// under its sheets there is.
+// under its sheets there is, and `word` a word whose letters its formulas can use.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Made {
@@ -106,6 +108,8 @@ pub struct Made {
     pub fps: f32,
     #[serde(skip_serializing_if = "all_of_it")]
     pub ground: f32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub word: Option<Word>,
     pub parts: Vec<Part>,
 }
 
@@ -131,6 +135,7 @@ impl Default for Made {
             ease: Ease::Smooth,
             fps: 0.0,
             ground: 1.0,
+            word: None,
             parts: Vec::new(),
         }
     }

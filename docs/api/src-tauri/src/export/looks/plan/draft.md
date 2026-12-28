@@ -85,10 +85,10 @@ Adds one step for each part of a written effect, in order: a mesh for sheets (`m
 ## Draft::write
 
 ```rust
-fn write(&mut self, t: &Told)
+fn write(&mut self, t: &Told, own: Option<&Words>)
 ```
 
-Gives the last step the words and shapes of its look.
+Gives the last step the words and shapes of its look (`written.md`).
 
 ## Draft::on_window
 

@@ -3,12 +3,12 @@ use super::numbers::own::{haze, members, TOGETHER};
 use super::numbers::{numbers, row, Geo, Role, U};
 use super::told::Told;
 use super::window::shared::Shared;
+use super::written::written;
 use super::{Draw, Step};
 use crate::edit::made::parts::Of;
 use crate::edit::words::Words;
 use crate::export::looks::catalog::Place;
-use crate::export::looks::core::state::Now;
-use crate::export::looks::ink::pen::{Page, Pen};
+use crate::export::looks::ink::pen::Page;
 use crate::export::looks::made::{self, Eye, GLASS, MADE};
 use crate::export::looks::story::gear::{Shares, PLAIN};
 
@@ -145,16 +145,7 @@ impl Draft {
 
     // `own` takes the place of the look's text.
     fn write(&mut self, t: &Told, own: Option<&Words>) {
-        let ink = t.live.gear.ink.map(|write| {
-            let mut pen = Pen::new(self.page);
-            if t.state.stand.is_none() {
-                pen.stand(&t.live.look.stand);
-            }
-            let now = t.now();
-            let free = own.or(now.free);
-            write(&mut pen, &Now { free, ..now }, &t.state);
-            pen.done()
-        });
+        let ink = written(t, own, self.page, self.geo.units.out);
         let step = self.steps.last_mut().expect("just added");
         step.ink = ink;
         step.two = t.place() == Place::Cut;

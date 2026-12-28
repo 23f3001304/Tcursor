@@ -16,6 +16,9 @@ export const onOf = (look: string): On | undefined => KINDS.find((on) => lookOf(
 // Whether a look is an effect of its own, which the catalogue only knows by the place it lies on.
 export const isMade = (look: string): boolean => onOf(look) !== undefined;
 
+// The most letters a word of an effect has.
+export const MAX_WORD = 24;
+
 const PLAIN: Required<Omit<Made, "like">> = {
   name: "My effect",
   say: "",
@@ -27,6 +30,7 @@ const PLAIN: Required<Omit<Made, "like">> = {
   ease: "smooth",
   fps: 0,
   ground: 1,
+  word: null,
   parts: [],
 };
 
@@ -60,7 +64,9 @@ export function usesName(m: Pick<Made, "parts"> | undefined, ...names: string[])
 export const hasGround = (m: Pick<Made, "parts">): boolean =>
   m.parts.some((p) => isSheets(p) && p.sheets.under === "tone");
 export const usesStrength = (m: Made | undefined): boolean => usesName(m, "s");
-export const usesPlace = (m: Made | undefined): boolean => usesName(m, "ax", "ay", "aw", "ah", "near");
+// A word of its own is the place it is about.
+export const usesPlace = (m: Made | undefined): boolean =>
+  !m?.word && usesName(m, "ax", "ay", "aw", "ah", "near");
 export const usesStills = (m: Made): boolean => m.parts.some((p) => isSheets(p) && p.sheets.of === "stills");
 export const usesTones = (m: Made): boolean =>
   !!m.tones?.length ||

@@ -1,4 +1,11 @@
-import { IconChevronLeft, IconFolder, IconMinus, IconSettings, IconX } from "@tabler/icons-react";
+import {
+  IconChevronLeft,
+  IconFolder,
+  IconMinus,
+  IconPointerBolt,
+  IconSettings,
+  IconX,
+} from "@tabler/icons-react";
 import { Btn } from "../../editor/controls/Controls";
 
 const LINE = { size: 18, stroke: 1.8 };
@@ -6,6 +13,7 @@ const LINE = { size: 18, stroke: 1.8 };
 export function CardHead({
   title,
   onBack,
+  onDemo,
   onRecordings,
   onSettings,
   onMinimize,
@@ -13,6 +21,7 @@ export function CardHead({
 }: {
   title: string;
   onBack?: () => void;
+  onDemo: () => void;
   onRecordings: () => void;
   onSettings: () => void;
   onMinimize: () => void;
@@ -24,6 +33,7 @@ export function CardHead({
       <h1 data-tauri-drag-region>{title}</h1>
       {!onBack && (
         <>
+          <Btn label="Let TCursor record a demo" icon={<IconPointerBolt {...LINE} />} onClick={onDemo} />
           <Btn label="Recordings" icon={<IconFolder {...LINE} />} onClick={onRecordings} />
           <Btn label="Settings" icon={<IconSettings {...LINE} />} onClick={onSettings} />
           <i />

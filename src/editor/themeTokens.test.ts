@@ -30,10 +30,12 @@ const SHEETS = [
   "editor/stage/stage.css",
   "editor/timeline/add/add.css",
   "editor/timeline/timeline.css",
+  "hud/demo/demo.css",
   "hud/hud.css",
   "hud/pages/pages.css",
   "hud/preview/preview.css",
   "hud/take/take.css",
+  "shared/asks/asks.css",
   "shared/wave.css",
 ];
 

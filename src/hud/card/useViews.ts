@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { SheetSize } from "../window/hudSize";
 
-export type Page = "home" | "screens" | "recordings" | "settings";
+export type Page = "home" | "screens" | "recordings" | "settings" | "demo";
 export type SourceView = "rows" | "screen" | "camera" | "mic";
 
 export const sheetSize = (view: SourceView | null): SheetSize =>

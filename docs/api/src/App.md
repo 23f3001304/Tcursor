@@ -37,7 +37,7 @@ Then the cold-start file association: calls `getLaunchProject()`; a non-null fol
 **Render.**
 A ternary -- no `AnimatePresence` here. `Editor` receives `folder` and `onClose`. `Hud` receives `onEdit`, which is `openEditor`. When `view.v` is `"hud"` the `Editor` is fully unmounted; its local state (playback position, selection, doc) is discarded when the user goes back to the HUD.
 
-The editor branch renders a fragment: `<Editor>` **and** `<InterfaceEffects />` (`src/editor/effects/InterfaceEffects.tsx`), the editor's click-ripple overlay.
+The editor branch renders a fragment: `<Editor>`, `<InterfaceEffects />` (`src/editor/effects/InterfaceEffects.tsx`), the editor's click-ripple overlay, and `<Asks />` (`src/shared/asks/Asks.tsx`), the questions of an AI.
 
 *Why it mounts here and not inside the editor.* It is separate from the editor's tree and portals itself into the `.editor` element, so it gets the editor's colour variables; see [InterfaceEffects](editor/effects/InterfaceEffects.md).
 

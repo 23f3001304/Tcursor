@@ -10,6 +10,7 @@ pub mod ids;
 pub mod looks;
 pub mod metrics;
 pub mod motion;
+pub mod objects;
 pub mod region;
 pub mod settle;
 pub mod smart_zoom;

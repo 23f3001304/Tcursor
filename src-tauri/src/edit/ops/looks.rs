@@ -4,6 +4,7 @@ use crate::edit::art::{self, GRAPHIC};
 use crate::edit::look::{Look, LookValue, DEFAULT_STRENGTH, MAX_STILLS};
 use crate::edit::made::{self, is_made, recipes, Made};
 use crate::edit::model::EditDoc;
+use crate::edit::object::Only;
 use crate::edit::ops::api::EditOp;
 use crate::edit::ops::effects::clamp_rect;
 use crate::edit::ops::ids::next_look_id;
@@ -58,6 +59,12 @@ pub struct LookChange {
         deserialize_with = "crate::edit::ops::arrangement::double_option"
     )]
     pub stand: Option<Option<serde_json::Value>>,
+    // The object it is for. `null` lets it work on everything again.
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::edit::ops::arrangement::double_option"
+    )]
+    pub only: Option<Option<Only>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub layer: Option<u32>,
 }
@@ -151,6 +158,9 @@ fn change(k: &mut Look, with: LookChange, dur: u32) {
         Some(None) => k.stand = Stand::default(),
         None => {}
     }
+    if let Some(o) = with.only {
+        k.only = o.map(Only::tidy);
+    }
     if let Some(p) = with.parts {
         k.parts = p.into_iter().filter_map(clamp_rect).collect();
         k.parts.truncate(MAX_PARTS);
@@ -164,10 +174,18 @@ fn change(k: &mut Look, with: LookChange, dur: u32) {
     }
 }
 
+// An effect cannot be for an object that is not in the project.
+fn known(doc: &EditDoc, mut with: LookChange) -> LookChange {
+    let there = |o: &Only| doc.objects.iter().any(|k| k.id == o.object);
+    with.only = with.only.filter(|o| o.as_ref().is_none_or(there));
+    with
+}
+
 fn add(doc: &mut EditDoc, look: String, start_ms: u32, end_ms: u32, with: LookChange) {
     if entry(&look).is_none() {
         return;
     }
+    let with = known(doc, with);
     let dur = dur_bound(doc);
     let (start_ms, end_ms) = (start_ms.min(dur), end_ms.min(dur));
     let whole = with.whole == Some(true);
@@ -194,6 +212,7 @@ fn add(doc: &mut EditDoc, look: String, start_ms: u32, end_ms: u32, with: LookCh
         made: None,
         art: None,
         stand: Stand::default(),
+        only: None,
         layer,
     };
     let with = LookChange {
@@ -238,7 +257,7 @@ pub fn apply_look(doc: &mut EditDoc, op: EditOp) {
             with,
         } => add(doc, look, start_ms, end_ms, with),
         EditOp::UpdateLook { id, with } => {
-            let dur = dur_bound(doc);
+            let (with, dur) = (known(doc, with), dur_bound(doc));
             if let Some(k) = doc.looks.iter_mut().find(|k| k.id == id) {
                 change(k, with, dur);
             }

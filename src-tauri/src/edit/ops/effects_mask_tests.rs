@@ -40,6 +40,7 @@ fn update(
             rect,
             strength,
             roundness,
+            object: None,
         },
     );
 }
@@ -121,6 +122,7 @@ fn a_rect_is_ignored_on_a_spotlight_and_mode_and_radius_on_a_mask() {
             rect: None,
             strength: None,
             roundness: None,
+            object: None,
         },
     );
     let e = &mask.effects[0];

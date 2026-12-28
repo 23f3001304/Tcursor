@@ -133,3 +133,27 @@ pub fn moments(&self) -> Vec<u32>
 ```
 
 The moments among them, at most `MAX_MOMENTS`. They become stills of the look.
+
+## Art::pictures
+
+```rust
+fn pictures(&self, deep: u8, each: &mut impl FnMut(Film, &Part))
+```
+
+Goes through every part that shows a picture of the recording, also in the drawings from the shelf that lie in it, as far down as `DEEP`.
+
+## Art::forget
+
+```rust
+pub fn forget(&mut self, object: &str)
+```
+
+Every picture that showed only this object shows all of itself again. Used when the object is removed.
+
+## Art::cut_outs
+
+```rust
+pub fn cut_outs(&self) -> Vec<(Film, String)>
+```
+
+The objects it cuts out of the recording, each with the picture it is cut out of. The renderer has to have their shapes ready.

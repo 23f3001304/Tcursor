@@ -119,6 +119,9 @@ pub struct Shown {
     pub see: Option<See>,
     #[serde(skip_serializing_if = "none")]
     pub tint: Option<Tint>,
+    // The object of the recording that is left of it. Nothing is around it then.
+    #[serde(skip_serializing_if = "usual")]
+    pub only: String,
     // How much it looks like an old television, 0 to 1.
     #[serde(skip_serializing_if = "none")]
     pub tube: Option<Num>,

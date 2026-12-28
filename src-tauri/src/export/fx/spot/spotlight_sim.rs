@@ -126,6 +126,7 @@ mod tests {
             rect: None,
             strength: None,
             roundness: None,
+            object: None,
         }
     }
 

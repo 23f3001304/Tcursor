@@ -1,5 +1,6 @@
 use super::art::Art;
 use super::made::Made;
+use super::object::Only;
 use super::stand::Stand;
 use super::words::Words;
 use serde::{Deserialize, Serialize};
@@ -48,6 +49,9 @@ pub struct Look {
     pub art: Option<Box<Art>>,
     #[serde(default, skip_serializing_if = "Stand::is_usual")]
     pub stand: Stand,
+    // The one object it is for, or that it leaves out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub only: Option<Only>,
     #[serde(default)]
     pub layer: u32,
 }

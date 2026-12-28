@@ -35,6 +35,7 @@ pub struct EffectRegion {
     pub rect: Option<[f32; 4]>,
     pub strength: Option<f32>,
     pub roundness: Option<f32>,
+    pub object: Option<String>,
 }
 ```
 
@@ -47,6 +48,8 @@ An editable effect region on the timeline: Spotlight, plus the three mask kinds.
 - `feather` - *Spotlight: its own soft edge. Masks: reused for the same purpose - the mask's soft edge width, a fraction of output height for a Highlight and of the recording's height for a Blur or Pixelate. A Highlight's edge is centred on the rect's outline; a Blur or Pixelate's lies wholly OUTSIDE it (`veil::Cover::at`), so the whole rect is covered. Absent = 0.010 (`DEFAULT_MASK_FEATHER`).*
 - `fade_in_ms`, `fade_out_ms` - *a Spotlight or Highlight fades INSIDE its region (`spotlight_sim::region_alpha`). A Blur or Pixelate ramps OUTSIDE it - up over `fade_in_ms` before `start_ms`, down over `fade_out_ms` after `end_ms` - and the ramp scales the blur radius or the pixel cell, so the whole region is at full strength (`privacy::strength_at`).*
 - `dim` - *Spotlight: max darkness outside the beam. Highlight (the mask kind): reused for the same purpose - how dark everything outside the rect goes. Absent = the global `clickfx.spotlight_dim` either way.*
+
+- `object` - *Spotlight: the object that stays lit (`object.md`), wherever the pointer is. Everything else gets darker. Absent = it follows the pointer.*
 
 ### Behaviors
 

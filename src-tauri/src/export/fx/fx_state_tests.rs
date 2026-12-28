@@ -197,6 +197,7 @@ fn region_and_event_clocks_are_sampled_independently() {
         rect: None,
         strength: None,
         roundness: None,
+        object: None,
     };
     let s = fx_state_at(
         &fx(ClickFxStyle::Ripple, false),

@@ -27,6 +27,8 @@ pub const GRAPHIC: &str = "graphic";
 pub const MAX_SAY: usize = 200;
 pub const MAX_ALL: usize = 1200;
 pub const MAX_DEEP: usize = 8;
+// How far drawings from the shelf that hold others are followed.
+const DEEP: u8 = 3;
 pub const MAX_LISTS: usize = 12;
 pub const SIDES: (f32, f32) = (40.0, 8000.0);
 
@@ -126,21 +128,50 @@ impl Art {
         own.or_else(first).map_or(&[], |rows| rows)
     }
 
-    // What it shows of the recording, also in the drawings from the shelf that lie in it.
-    pub fn films(&self) -> Vec<Film> {
-        fn into(art: &Art, deep: u8, out: &mut Vec<Film>) {
-            for p in art.all().iter().filter(|p| !p.asset.is_empty()) {
-                if let Some(f) = film(&p.asset) {
-                    if !out.contains(&f) {
-                        out.push(f);
-                    }
-                } else if let Some(own) = crate::shelf::drawing(&p.asset).filter(|_| deep > 0) {
-                    into(&own, deep - 1, out);
-                }
+    // Every part that shows a picture, also in the drawings from the shelf that lie in it.
+    fn pictures(&self, deep: u8, each: &mut impl FnMut(Film, &Part)) {
+        for p in self.all().iter().filter(|p| !p.asset.is_empty()) {
+            if let Some(f) = film(&p.asset) {
+                each(f, p);
+            } else if let Some(own) = crate::shelf::drawing(&p.asset).filter(|_| deep > 0) {
+                own.pictures(deep - 1, each);
             }
         }
+    }
+
+    // Shows all of a picture again where it showed only this object.
+    pub fn forget(&mut self, object: &str) {
+        fn of(parts: &mut [Part], object: &str) {
+            for p in parts {
+                if p.shown.only == object {
+                    p.shown.only.clear();
+                }
+                of(&mut p.parts, object);
+            }
+        }
+        of(&mut self.parts, object);
+    }
+
+    // What it shows of the recording.
+    pub fn films(&self) -> Vec<Film> {
         let mut out = Vec::new();
-        into(self, 3, &mut out);
+        self.pictures(DEEP, &mut |f, _| {
+            if !out.contains(&f) {
+                out.push(f);
+            }
+        });
+        out
+    }
+
+    // The objects it cuts out of the recording, and out of which picture.
+    pub fn cut_outs(&self) -> Vec<(Film, String)> {
+        let mut out = Vec::new();
+        self.pictures(DEEP, &mut |f, p| {
+            let own = (f, p.shown.only.clone());
+            if !own.1.is_empty() && !out.contains(&own) {
+                out.push(own);
+            }
+        });
         out
     }
 

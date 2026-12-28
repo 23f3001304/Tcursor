@@ -156,6 +156,8 @@ pub struct EditDoc {
     pub clips: Vec<crate::edit::clip::Clip>,
     #[serde(default)]
     pub looks: Vec<crate::edit::look::Look>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub objects: Vec<crate::edit::object::Object>,
 }
 impl Default for EditDoc {
     fn default() -> Self {
@@ -175,6 +177,7 @@ impl Default for EditDoc {
             texts: vec![],
             clips: vec![],
             looks: vec![],
+            objects: vec![],
         }
     }
 }

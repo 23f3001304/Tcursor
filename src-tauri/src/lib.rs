@@ -9,6 +9,7 @@ pub mod edit;
 pub mod encode;
 pub mod events;
 pub mod export;
+pub mod objects;
 pub mod platform;
 pub mod ports;
 pub mod process;

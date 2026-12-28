@@ -1,0 +1,99 @@
+use crate::edit::model::EditDoc;
+use crate::edit::object::{Kind, Object, Of};
+use crate::edit::ops::api::EditOp;
+use crate::edit::ops::region::dur_bound;
+use serde::{Deserialize, Serialize};
+
+// What can be changed about an object. A field that is missing stays as it is.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct ObjectChange {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub of: Option<Of>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kind: Option<Kind>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub at_ms: Option<u32>,
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::edit::ops::arrangement::double_option"
+    )]
+    pub rect: Option<Option<[f32; 4]>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub points: Option<Vec<[f32; 3]>>,
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::edit::ops::arrangement::double_option"
+    )]
+    pub say: Option<Option<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub round: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub start_ms: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub end_ms: Option<u32>,
+}
+
+pub fn next_object_id(doc: &EditDoc) -> String {
+    let own = |o: &Object| o.id.strip_prefix('o').and_then(|n| n.parse::<u32>().ok());
+    let most = doc.objects.iter().filter_map(own).max().unwrap_or(0);
+    format!("o{}", most + 1)
+}
+
+pub fn changed(o: Object, with: ObjectChange, all_ms: u32) -> Object {
+    Object {
+        id: o.id,
+        name: with.name.filter(|n| !n.trim().is_empty()).unwrap_or(o.name),
+        of: with.of.unwrap_or(o.of),
+        kind: with.kind.unwrap_or(o.kind),
+        at_ms: with.at_ms.unwrap_or(o.at_ms),
+        rect: with.rect.unwrap_or(o.rect),
+        points: with.points.unwrap_or(o.points),
+        say: with.say.unwrap_or(o.say),
+        round: with.round.unwrap_or(o.round),
+        start_ms: with.start_ms.unwrap_or(o.start_ms),
+        end_ms: with.end_ms.unwrap_or(o.end_ms),
+    }
+    .tidy(all_ms)
+}
+
+pub fn apply_object(doc: &mut EditDoc, op: EditOp) {
+    let all_ms = dur_bound(doc);
+    match op {
+        EditOp::AddObject { with } => {
+            let id = next_object_id(doc);
+            let fresh = Object {
+                name: format!("Object {}", &id[1..]),
+                id,
+                end_ms: all_ms,
+                ..Object::default()
+            };
+            doc.objects.push(changed(fresh, with, all_ms));
+        }
+        EditOp::UpdateObject { id, with } => {
+            if let Some(o) = doc.objects.iter_mut().find(|o| o.id == id) {
+                *o = changed(o.clone(), with, all_ms);
+            }
+        }
+        // INVARIANT: no effect is for an object that is gone. One that was works on everything again.
+        EditOp::RemoveObject { id } => {
+            doc.objects.retain(|o| o.id != id);
+            for k in &mut doc.looks {
+                k.only.take_if(|o| o.object == id);
+                if let Some(art) = &mut k.art {
+                    art.forget(&id);
+                }
+            }
+            for e in &mut doc.effects {
+                e.object.take_if(|o| *o == id);
+            }
+        }
+        _ => {}
+    }
+}
+
+#[cfg(test)]
+#[path = "objects_tests.rs"]
+mod tests;

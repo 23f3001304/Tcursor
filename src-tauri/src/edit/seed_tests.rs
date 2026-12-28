@@ -58,6 +58,7 @@ fn effect(id: &str, start_ms: u32, end_ms: u32) -> EffectRegion {
         rect: None,
         strength: None,
         roundness: None,
+        object: None,
     }
 }
 fn seg(id: &str, start_ms: u32, end_ms: u32) -> LayoutSeg {

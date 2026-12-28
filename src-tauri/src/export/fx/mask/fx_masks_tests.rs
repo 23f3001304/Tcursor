@@ -52,6 +52,7 @@ fn mask(kind: EffectKind, rect: [f32; 4]) -> EffectRegion {
         rect: Some(rect),
         strength: None,
         roundness: None,
+        object: None,
     }
 }
 

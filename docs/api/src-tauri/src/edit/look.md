@@ -41,6 +41,7 @@ pub struct Look {
     pub made: Option<Box<Made>>,
     pub art: Option<Box<Art>>,
     pub stand: Stand,
+    pub only: Option<Only>,
     pub layer: u32,
 }
 ```
@@ -54,6 +55,7 @@ pub struct Look {
 - `made` - *an effect that was written, not picked (`made/mod.md`). A free text can have one too, which works on its words.*
 - `art` - *the drawing of a graphic (`art/mod.md`). No other look has one.*
 - `stand` - *how the words of a ready-made look are moved from their usual place (`stand.md`).*
+- `only` - *for one object alone, or for everything but it (`object.md`). Missing: for everything.*
 - `layer` - *the row on the effects track, shared with the older effects. The higher row lies on top. Of two change-overs only the higher one shows, then the later start.*
 
 Fields that were never changed are not written to `edit.json`.

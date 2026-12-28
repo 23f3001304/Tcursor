@@ -134,6 +134,7 @@ fn update_effect_changes_supplied_fields_only() {
             rect: None,
             strength: None,
             roundness: None,
+            object: None,
         },
     );
     assert_eq!((doc.effects[0].start_ms, doc.effects[0].end_ms), (100, 500));
@@ -169,6 +170,7 @@ fn update_effect_sets_fades() {
             rect: None,
             strength: None,
             roundness: None,
+            object: None,
         },
     );
     assert_eq!(
@@ -206,6 +208,7 @@ fn update_effect_sets_layer() {
             rect: None,
             strength: None,
             roundness: None,
+            object: None,
         },
     );
     assert_eq!(doc.effects[0].layer, 3);
@@ -258,6 +261,7 @@ fn update_effect_start_past_end_pulls_end_to_match() {
             rect: None,
             strength: None,
             roundness: None,
+            object: None,
         },
     );
     assert_eq!(
@@ -296,6 +300,7 @@ fn update_effect_end_before_start_pulls_start_to_match() {
             rect: None,
             strength: None,
             roundness: None,
+            object: None,
         },
     );
     assert_eq!(

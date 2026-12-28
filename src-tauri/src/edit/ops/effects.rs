@@ -52,6 +52,7 @@ pub fn lift_always_on_spotlight(doc: &mut EditDoc) -> bool {
         rect: None,
         strength: None,
         roundness: None,
+        object: None,
     });
     doc.settings.clickfx.spotlight = false;
     true
@@ -85,6 +86,7 @@ pub fn apply_effect(doc: &mut EditDoc, op: EditOp) {
                 rect: kind.is_mask().then_some(MASK_SEED_RECT),
                 strength: None,
                 roundness: None,
+                object: None,
             });
         }
         EditOp::UpdateEffect {
@@ -101,8 +103,11 @@ pub fn apply_effect(doc: &mut EditDoc, op: EditOp) {
             rect,
             strength,
             roundness,
+            object,
         } => {
             let dur = dur_bound(doc);
+            let known = |id: &String| doc.objects.iter().any(|o| o.id == *id);
+            let object = object.map(|o| o.filter(known));
             if let Some(e) = doc.effects.iter_mut().find(|e| e.id == id) {
                 if let Some(v) = start_ms {
                     e.start_ms = v.min(dur);
@@ -129,6 +134,9 @@ pub fn apply_effect(doc: &mut EditDoc, op: EditOp) {
                             "vignette" => Some(crate::settings::model::SpotlightMode::Vignette),
                             _ => e.mode,
                         };
+                    }
+                    if let Some(o) = object {
+                        e.object = o;
                     }
                     if let Some(v) = radius {
                         e.radius = if v < 0.0 { None } else { Some(v) };

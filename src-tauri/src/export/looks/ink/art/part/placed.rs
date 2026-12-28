@@ -96,8 +96,10 @@ impl<'a> Sheet<'a> {
             false => there(pen, &new, (much, 1.0)),
         }
         for (nth, (i, s)) in trip.from.into_iter().enumerate() {
-            // INVARIANT: the new part has the shadow of both. That of the old one would lie on the new one.
-            let shade = if both && nth == 0 { 0.0 } else { s.shade };
+            // INVARIANT: the new part has the shadow of both, if it can have one. That of the old one would lie on it.
+            let hides =
+                both && nth == 0 && matches!(p.kind, Kind::Box | Kind::Oval | Kind::Picture);
+            let shade = if hides { 0.0 } else { s.shade };
             let on = on_way(&s, (&s, &own), trip.far, old);
             let alpha = s.alpha * left;
             if alpha > 0.0 {

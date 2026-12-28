@@ -220,6 +220,23 @@ fn a_shadow_never_lies_on_the_part_it_belongs_to() {
     }
 }
 
+#[test]
+fn a_shadow_stays_as_long_as_the_card_that_turns_into_something_without_one() {
+    let inside = json!({"parts": [{"kind": "box", "w": 100, "h": 100, "fill": "#0000ff"}]});
+    let come = json!({"how": "carry", "secs": 1});
+    let more = json!({"kind": "graphic", "art": inside, "come": come});
+    let looks = films([
+        sheet(json!([card([100, 100, 400, 200], json!({"shade": 0.8}))])),
+        sheet(json!([card([900, 500, 400, 200], more)])),
+    ]);
+    let dark = |ms: u32| {
+        let soft = drawn(&looks, ms).into_iter().filter(|q| q.0[4][3] > 0.0);
+        soft.map(|q| there(&q)).sum::<f32>()
+    };
+    assert!((dark(MS[1]) - dark(MS[1] - 10)).abs() < 0.01 && dark(MS[1]) > 0.1);
+    assert_eq!(dark(MS[1] + 1100), 0.0);
+}
+
 fn cut_out(only: &str, come: Value) -> Value {
     let own = json!({"kind": "picture", "asset": "@screen", "only": only});
     let mut p = card([600, 200, 300, 600], own);

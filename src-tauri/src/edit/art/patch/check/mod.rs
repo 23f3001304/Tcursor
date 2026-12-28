@@ -2,6 +2,7 @@ mod faulty;
 mod led;
 mod nest;
 mod solid;
+mod ways;
 
 use crate::edit::art::braces::{bits, Bit};
 use crate::edit::art::part::kinds::{Fill, Kind};
@@ -19,6 +20,7 @@ pub use faulty::faulty;
 use led::{beats, copies, line};
 use nest::nested;
 use solid::{brought, figure, paper, space};
+use ways::{all_of_it, ways};
 
 const FONTS: [&str; 6] = [
     "rounded",
@@ -157,6 +159,7 @@ impl Sheet<'_> {
         if !p.into.is_empty() {
             read(&p.into).map_err(at("into"))?;
         }
+        ways(p)?;
         space(self, p)?;
         match p.kind {
             Kind::Path => drop(read(&p.d).map_err(at("d"))?),
@@ -238,6 +241,7 @@ pub fn check(art: &Art) -> Result<(), String> {
         return Err(format!("two parts are called \"{}\"", twice.id));
     }
     beats(art)?;
+    all_of_it(art)?;
     let sheet = Sheet { art, ids };
     for (name, tone) in &art.tones {
         if !tone.starts_with('#') || art.tone(name).is_none() {

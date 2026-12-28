@@ -1,5 +1,6 @@
 mod area;
 mod cam;
+pub mod carry;
 mod chart;
 mod draw;
 mod ground;
@@ -12,14 +13,16 @@ pub mod stage;
 use crate::edit::art::part::moves::{How, Move};
 use crate::edit::art::{Art, Fit};
 use crate::edit::words::place::{Behind, Hold};
-use crate::export::looks::core::space::{smooth, times, Pose, FLAT};
+use crate::export::looks::core::space::{mix, smooth, times, Pose, FLAT};
 use crate::export::looks::core::state::{Now, State};
 use crate::export::looks::ink::pen::turn::{after, of};
 use crate::export::looks::ink::pen::Pen;
 use crate::export::looks::plan::haze::{DARKEST, SOFTEST};
 pub use area::area;
+use carry::{gives_way, ties, Ties};
 use live::Live;
 pub use part::due::GROWS;
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 // How much of the picture's width and height a drawing takes at the most.
@@ -89,11 +92,18 @@ pub fn tell(n: &Now) -> State {
         return State::default();
     };
     let e = there(n);
+    // What the drawing before did to the recording goes over into what this one does.
+    let was = gives_way(n);
+    let over = |of: fn(&Behind) -> f32| {
+        let own = of(b) * e;
+        was.map_or(own, |(a, k)| mix(of(&a.behind), own, k))
+    };
+    let back = over(|b| b.back);
     State {
-        blur: SOFTEST * b.soft * e,
-        b: DARKEST * b.dark * e,
-        pose: (b.back > 0.0).then_some(Pose {
-            grow: 1.0 - 0.18 * b.back * e,
+        blur: SOFTEST * over(|b| b.soft),
+        b: DARKEST * over(|b| b.dark),
+        pose: (back > 0.0).then_some(Pose {
+            grow: 1.0 - 0.18 * back,
             ..FLAT
         }),
         ..State::default()
@@ -117,12 +127,17 @@ fn floor(pen: &mut Pen, art: &Art, much: f32, t: f32, within: Option<places::Fra
 // A camera that flies over the sheet needs a shutter. `blur` says how long it is open, as a part of a frame.
 const OPEN: f32 = 0.5;
 
-pub fn ink(pen: &mut Pen, n: &Now, _: &State) {
-    let Some(art) = n.art else { return };
-    let art = &*art.on(match art.hold {
+// The drawing in the shape of what it fills.
+fn fit<'a>(art: &'a Art, pen: &Pen, n: &Now) -> Cow<'a, Art> {
+    art.on(match art.hold {
         Hold::Window => n.win,
         Hold::Picture => pen.page.size,
-    });
+    })
+}
+
+pub fn ink(pen: &mut Pen, n: &Now, _: &State) {
+    let Some(art) = n.art else { return };
+    let art = &*fit(art, pen, n);
     let usual = if art.view.is_empty() { 0.0 } else { OPEN };
     let open = art.blur.unwrap_or(usual) * n.dt;
     if open <= 0.0 {
@@ -143,12 +158,27 @@ pub fn ink(pen: &mut Pen, n: &Now, _: &State) {
 // The drawing as it is so many seconds beside the middle of the frame.
 fn drawn(pen: &mut Pen, art: &Art, n: &Now, aside: f32) {
     let b = &art.behind;
+    let t = n.c.run + aside;
     let much = if b.hides() {
         hidden(b, (n.c.run, n.c.len), n.open)
     } else {
         b.much * there(n)
     };
-    floor(pen, art, much, n.c.run + aside, None);
+    if let Some((was, k)) = gives_way(n) {
+        // INVARIANT: the old ground stays until the new one hides it, or the recording shines through in between.
+        let left = if b.hides() { 1.0 } else { 1.0 - k };
+        let before = n.before.map_or(0.0, |near| near.len);
+        floor(pen, was, was.behind.much * left, before + t, None);
+        floor(pen, art, much * k, t, None);
+    } else {
+        floor(pen, art, much, t, None);
+    }
+    let ties = ties(pen, art, n, aside);
+    on_page(pen, art, n, aside, ties);
+}
+
+// Its sheet on the page, without the ground.
+fn on_page<'a>(pen: &mut Pen, art: &'a Art, n: &Now<'a>, aside: f32, ties: Ties<'a>) {
     let (mut page, [w, h]) = (pen.page.size, art.size);
     let flies = !art.view.is_empty();
     if art.hold == Hold::Picture && art.fit == Fit::Inside && !flies {
@@ -169,7 +199,7 @@ fn drawn(pen: &mut Pen, art: &Art, n: &Now, aside: f32) {
         pen.scale(k, k);
         pen.shift(-w / 2.0, -h / 2.0);
     }
-    let len = lasts(b, n.c.len, n.open);
+    let len = lasts(&art.behind, n.c.len, n.open);
     let live = Live {
         films: n.films,
         aside,
@@ -185,7 +215,7 @@ fn drawn(pen: &mut Pen, art: &Art, n: &Now, aside: f32) {
     };
     let go = art.go.as_ref().unwrap_or(&fade);
     let page = flies.then_some(page);
-    part::sheet(pen, &live, page, art.come.as_ref(), go);
+    part::sheet(pen, &live, page, (art.come.as_ref(), go), ties);
 }
 
 #[cfg(test)]

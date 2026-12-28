@@ -10,13 +10,21 @@ pub const GROWS: f32 = 1.4;
 
 The seconds in which bars grow and numbers count when the part does not come by `draw`.
 
+## Stays
+
+```rust
+pub enum Stays { Leaves, Within, Whole }
+```
+
+Whether a part leaves at the end of its drawing, stays because the next one goes on with it (`Whole`), or stays because of something in its group (`Within`). Then the others in the group leave by themselves.
+
 ## Over
 
 ```rust
-pub struct Over<'a> { pub come: Option<&'a Move>, pub go: Option<&'a Move>, pub late: f32, pub soon: f32, pub since: f32 }
+pub struct Over<'a> { pub come: Option<&'a Move>, pub go: Option<&'a Move>, pub late: f32, pub soon: f32, pub since: f32, pub stays: Stays, pub led: bool }
 ```
 
-What a part takes over from the group around it: the handed ways, how much later it comes (`late`) and earlier it goes (`soon`), and when the group set off.
+What a part takes over from the group around it: the handed ways, how much later it comes (`late`) and earlier it goes (`soon`), when the group set off, whether it stays at the end, and whether somebody else takes it from place to place (`led`).
 
 ## step
 
@@ -76,4 +84,4 @@ How far a part has come, what its values know of that, and what its own parts ta
 pub fn due<'a>(p: &'a Part, l: &Live<'a>, over: Over<'a>) -> Due<'a>
 ```
 
-A group or stage without `many` hands a way with `each` on to its parts and does not move by it itself. A text hands it on to its words in the same way, but not `draw` or `type`, which are one movement.
+A group or stage without `many` hands a way with `each` on to its parts and does not move by it itself. A text hands it on to its words in the same way, but not `draw` or `type`, which are one movement. A part that the next drawing takes over does not leave, and neither does the group it is in; the others in that group take over its way out. What goes on from another drawing has grown and counted already.

@@ -272,3 +272,7 @@ impl<'a> Sheet<'a> {
         on(c)
     }
 }
+
+#[cfg(test)]
+#[path = "kit_tests.rs"]
+mod tests;

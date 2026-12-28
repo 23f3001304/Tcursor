@@ -49,6 +49,7 @@ pub fn paint(l: &Live, f: &Fill, [x, y, w, h]: Frame) -> Option<Paint> {
 pub fn soft_under(
     pen: &mut Pen,
     p: &Part,
+    l: &Live,
     lines: &[Vec<P2>],
     fill: Option<Paint>,
     [_, _, w, h]: Frame,
@@ -61,7 +62,7 @@ pub fn soft_under(
             pen.shape(
                 lines,
                 Edge::soft(by),
-                Paint::from(NIGHT).thin(0.42 * p.shade * pen.darkness()),
+                Paint::from(NIGHT).thin(0.42 * p.shade * l.lit() * pen.darkness()),
             );
         });
     }
@@ -75,7 +76,7 @@ pub fn soft_under(
                 to: [0.0; 2],
                 ..c
             }
-            .thin(0.8 * p.glow),
+            .thin(0.8 * p.glow * l.lit()),
         );
     }
 }
@@ -85,7 +86,7 @@ pub fn boxed(pen: &mut Pen, p: &Part, l: &Live, at: Frame, round: f32, fill: Opt
     let on = [x, y, x + w, y + h];
     if p.shade > 0.0 {
         let by = (w.min(h) * 0.16).clamp(12.0, 46.0);
-        pen.shade(on, round, by, by * 0.5, 0.36 * p.shade);
+        pen.shade(on, round, by, by * 0.5, 0.36 * p.shade * l.lit());
     }
     if let Some(c) = fill.filter(|_| p.glow > 0.0) {
         let by = (w.min(h) * 0.3).clamp(14.0, 90.0);
@@ -94,7 +95,7 @@ pub fn boxed(pen: &mut Pen, p: &Part, l: &Live, at: Frame, round: f32, fill: Opt
             to: [0.0; 2],
             ..c
         }
-        .thin(0.7 * p.glow);
+        .thin(0.7 * p.glow * l.lit());
         pen.boxed(on, round, Edge::soft(by), soft);
     }
     if let Some(c) = fill {

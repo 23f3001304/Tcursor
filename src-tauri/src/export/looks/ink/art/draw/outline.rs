@@ -50,6 +50,22 @@ pub fn piece([x, y, w, h]: Frame, part: f32, fine: f32) -> Vec<Vec<P2>> {
     lines
 }
 
+// An oval on its way to or from a box. Its corners are as round as is said: up to half its size, where it is an oval.
+pub fn squared([x, y, w, h]: Frame, round: f32, fine: f32) -> Vec<Vec<P2>> {
+    let (mid, half) = ([x + w / 2.0, y + h / 2.0], [w / 2.0, h / 2.0]);
+    let much = (round / half[0].min(half[1]).max(1e-3)).clamp(0.0, 1.0);
+    let on = |q: P2| {
+        [0, 1].map(|i| {
+            let off = q[i] - mid[i];
+            mid[i] + off * much + half[i].copysign(off) * (1.0 - much)
+        })
+    };
+    let lines = oval(mid, half).flat(fine).into_iter();
+    lines
+        .map(|line| line.into_iter().map(on).collect())
+        .collect()
+}
+
 // The lines a part is made of, in the units around it, and whether they enclose something.
 pub fn outline(p: &Part, l: &Live, places: &Places, fine: f32) -> Vec<Vec<P2>> {
     let [x, y, w, h] = frame(p, l);

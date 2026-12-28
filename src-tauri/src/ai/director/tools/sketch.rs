@@ -99,10 +99,13 @@ fn drawn(w: &mut Workspace) -> Result<Reply, String> {
         show(&w.sketch);
     }
     let weak = notes::notes(&w.board);
-    let text = match weak.len() {
+    let mut text = match weak.len() {
         0 => "Nothing about it is weak on paper. Look at it once more yourself: is there a frame that somebody would remember?".to_string(),
         n => format!("{n} weak places:\n- {}", weak.join("\n- ")),
     };
+    if w.board.frames.len() > 1 {
+        text += "\nFrames that become graphics of their own: what goes over comes in with \"carry\" from its part in the graphic before (\"drawing\").";
+    }
     Ok(Reply {
         text,
         pictures,

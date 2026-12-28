@@ -20,7 +20,8 @@ fn drawn(part: Value, t: f32) -> Ink {
     let flat = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
     let mut pen = Pen::new(Page::of([1600.0, 900.0], flat));
     let l = Live::of(&art, t, LONG);
-    sheet(&mut pen, &l, None, None, &Default::default());
+    let ties = Default::default();
+    sheet(&mut pen, &l, None, (None, &Default::default()), ties);
     pen.done()
 }
 

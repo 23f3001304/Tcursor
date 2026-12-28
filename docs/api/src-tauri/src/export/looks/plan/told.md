@@ -2,14 +2,6 @@
 
 Collects what the renderer knows about a frame and asks each live look's story about it.
 
-## HIT_SECS
-
-```rust
-pub const HIT_SECS: f32 = 2.6;
-```
-
-How long a click stays in `hits`.
-
 ## Moment
 
 ```rust
@@ -82,14 +74,6 @@ pub fn lifted(&self) -> f32
 
 How far the window has left the wall, which sets its shadow.
 
-## speed
-
-```rust
-fn speed(m: &Moment, u: &Units) -> P2
-```
-
-The pointer's speed from where it was a frame before. 0 when that is not known.
-
 ## Moment::units
 
 ```rust
@@ -106,10 +90,10 @@ pub fn place(&self) -> Place
 
 Where the look's gear works, from the catalogue.
 
-## Moment::moments_for
+## Moment::shown
 
 ```rust
-fn moments_for(&self, look: &Look) -> Vec<u32>
+fn shown(&self, look: &Look, before: Option<Near>) -> (Vec<Film>, Vec<u32>)
 ```
 
-Moments of the film a look shows without anybody having chosen them: those of a graphic, or four for a written effect that shows moments (`MOMENTS`, as parts of the film).
+What of the recording a look shows and the moments among it: those of a drawing and of the one it goes on from, or four from the whole video for a written effect that shows some and has none of its own.

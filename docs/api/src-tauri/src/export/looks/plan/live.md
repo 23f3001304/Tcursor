@@ -5,12 +5,12 @@ Which looks are on at one moment of the finished video.
 ## Live
 
 ```rust
-pub struct Live<'a> { pub look: &'a Look, pub entry: &'static Entry, pub gear: &'static Gear, pub run: f32, pub len: f32, pub open: (bool, bool) }
+pub struct Live<'a> { pub look: &'a Look, pub entry: &'static Entry, pub gear: &'static Gear, pub run: f32, pub len: f32, pub open: (bool, bool), pub before: Option<Near<'a>>, pub next: Option<&'a Art> }
 ```
 
 A look that is on, with its seconds into the block. `open` says at which end there is nothing to come from or go to: the block touches the start or the end of the video, it is a text on a flat colour (`covers`), it is a change-over that such a text lies right next to, it is a graphic that another block hiding the picture lies right next to, or it wants a hard cut (`at_once`). Without the last two, the app flashed up for some frames between a red change-over and the word on red after it.
 
-The ends that lie on a hard cut to or from a scene are open as well.
+The ends that lie on a hard cut to or from a scene are open as well, and those over which a part goes on into another drawing. `before` and `next` are these drawings.
 
 ## NEAR_MS
 

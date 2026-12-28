@@ -19,7 +19,8 @@ pub fn drawn(art: &Art, t: f32) -> Ink {
     ));
     let still = Default::default();
     pen.scale(1.2, 1.2);
-    sheet(&mut pen, &Live::of(art, t, 8.0), None, None, &still);
+    let l = Live::of(art, t, 8.0);
+    sheet(&mut pen, &l, None, (None, &still), Default::default());
     pen.done()
 }
 

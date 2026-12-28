@@ -138,6 +138,8 @@ impl Shot<'_> {
             lines: [0.0; 2],
             free: None,
             art: None,
+            before: None,
+            next: None,
         };
         let state = (g.tell)(&now);
         let view = View {

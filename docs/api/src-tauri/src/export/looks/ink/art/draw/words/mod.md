@@ -94,6 +94,14 @@ pub fn room(p: &Part, l: &Live, at: Frame) -> Frame
 
 The box that the words really take, with all lines that they were broken into.
 
+## spread
+
+```rust
+pub fn spread(p: &Part, l: &Live, at: Frame) -> (Frame, f32)
+```
+
+The box around its lines where they really are, and how high its letters are.
+
 ## marked
 
 ```rust

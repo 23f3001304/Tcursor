@@ -10,17 +10,41 @@ fn named(art: &Art) -> u64
 
 A number for the names of the beats, by which read formulas are found again.
 
+## OnWay
+
+```rust
+pub struct OnWay { pub round: f32, pub lit: f32 }
+```
+
+A part on its way from another one: how round its corners are by now, and how much of its shadow and glow there is.
+
 ## Live
 
 ```rust
-pub struct Live<'a> { pub art: &'a Art, pub t: f32, pub len: f32, pub p: f32, pub grown: f32, pub i: usize, pub n: usize, pub j: usize, pub chance: f32, pub row: Option<&'a Row>, pub bare: &'a str, pub most: f32, pub sum: f32, pub table: &'a [Row], pub beats: [f32; MAX_BEATS], pub which: u64, pub deep: u8, pub films: Films<'a>, pub aside: f32, pub midst: [f32; 2] }
+pub struct Live<'a> { pub art: &'a Art, pub t: f32, pub len: f32, pub p: f32, pub grown: f32, pub i: usize, pub n: usize, pub j: usize, pub chance: f32, pub row: Option<&'a Row>, pub bare: &'a str, pub most: f32, pub sum: f32, pub table: &'a [Row], pub beats: [f32; MAX_BEATS], pub which: u64, pub deep: u8, pub films: Films<'a>, pub aside: f32, pub midst: [f32; 2], pub on_way: Option<OnWay> }
 ```
 
-`t` and `len` are seconds. `p` is how far the part has come in, `grown` how far its bars have risen and its numbers counted, both 0 to 1. `bare` is the colour of a row that has none. `deep` counts how many drawings this one lies in. `table` is the one that formulas read, `beats` are the numbers the drawing has named and `which` stands for their names. `films` are the pictures of the recording it can show. `aside` is how far this moment is from the middle of the frame, and `midst` are `p` and `grown` there.
+`t` and `len` are seconds. `p` is how far the part has come in, `grown` how far its bars have risen and its numbers counted, both 0 to 1. `bare` is the colour of a row that has none. `deep` counts how many drawings this one lies in. `table` is the one that formulas read, `beats` are the numbers the drawing has named and `which` stands for their names. `films` are the pictures of the recording it can show. `aside` is how far this moment is from the middle of the frame, and `midst` are `p` and `grown` there. `on_way` is set for a part that is on its way from another one.
 
 ## Live::of
 
 A drawing at a time, before any copy: all the way in, `i` 0 of 1. The beats are worked out here, again and again until those that build on others are right.
+
+## Live::round
+
+```rust
+pub fn round(&self, p: &Part) -> f32
+```
+
+How round the corners of a part are, on its way too.
+
+## Live::lit
+
+```rust
+pub fn lit(&self) -> f32
+```
+
+How much of the shadow and glow of a part there is: all of it, but for one on its way.
 
 ## Live::at
 

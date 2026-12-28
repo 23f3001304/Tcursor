@@ -2,6 +2,14 @@
 
 What a story reads about one moment, and what it says back.
 
+## Near
+
+```rust
+pub struct Near<'a> { pub look: &'a Look, pub len: f32 }
+```
+
+The block of a drawing that ends where this one begins, and how many seconds it lasts.
+
 ## Now
 
 ```rust
@@ -24,12 +32,16 @@ pub struct Now<'a> {
     pub lines: [f32; 2],
     pub free: Option<&'a Words>,
     pub art: Option<&'a Art>,
+    pub before: Option<Near<'a>>,
+    pub next: Option<&'a Art>,
     pub films: Films<'a>,
     pub dt: f32,
 }
 ```
 
 `s` is the strength of the look. Places are in units from the window's top left. `free` is the recipe of a free text and `art` the drawing of a graphic, which can show the `films`. `dt` is how long a frame is, in seconds. `open` says at which end of the block there is nothing to come from or go to (`plan/live.md`). `lines` is the share of the height that captions take at the top and at the bottom during the block. `hits` are the few newest clicks and fade out; `clicks` are all clicks of the block so far, oldest first.
+
+`before` is the drawing that parts of this one go on from and `next` the one that goes on with parts of this one (`plan/near.md`).
 
 `stays`: its last picture is followed by a hard cut, so a drawing plays no exit of its own.
 

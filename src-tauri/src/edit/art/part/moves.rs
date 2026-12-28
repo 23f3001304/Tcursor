@@ -25,14 +25,19 @@ pub enum How {
     // Out of a blur, and letter after letter.
     Soft,
     Type,
+    // It goes on from the place that a part of the drawing before had at its end, or from the recorded window.
+    Carry,
 }
 
 // How a part comes in or leaves. `at` is when it sets off: seconds after the start, or before the end for
-// leaving. With `each` the parts inside of it, or its copies, follow one another by so many seconds.
+// leaving. With `each` the parts inside of it, or its copies, follow one another by so many seconds. `part` is the
+// part of the drawing before that it carries on, or @screen; without it that is the one of the same name.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Move {
     pub how: How,
+    #[serde(skip_serializing_if = "usual")]
+    pub part: String,
     pub at: When,
     pub secs: f32,
     #[serde(skip_serializing_if = "usual")]
@@ -48,6 +53,7 @@ impl Default for Move {
     fn default() -> Self {
         Move {
             how: How::Fade,
+            part: String::new(),
             at: When::default(),
             secs: 0.5,
             ease: None,

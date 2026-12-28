@@ -30,6 +30,8 @@ export type PartKind =
 
 export interface Move {
   how: string;
+  // The part of the drawing before that it goes on from, or "@screen".
+  part?: string;
   at?: When;
   secs?: number;
   ease?: Ease;

@@ -12,6 +12,13 @@ use along::Values;
 use come::led;
 
 // Everything a part can know about this moment and about which copy it is.
+// A part on its way from another one: how round its corners are by now, and how much of its shadow and glow there is.
+#[derive(Clone, Copy)]
+pub struct OnWay {
+    pub round: f32,
+    pub lit: f32,
+}
+
 #[derive(Clone, Copy)]
 pub struct Live<'a> {
     pub art: &'a Art,
@@ -42,6 +49,7 @@ pub struct Live<'a> {
     pub aside: f32,
     // `p` and `grown` in the middle of the frame.
     pub midst: [f32; 2],
+    pub on_way: Option<OnWay>,
 }
 
 fn named(art: &Art) -> u64 {
@@ -72,6 +80,15 @@ impl<'a> Live<'a> {
         own
     }
 
+    pub fn round(&self, p: &Part) -> f32 {
+        let own = || self.or(&p.round, 0.0);
+        self.on_way.map_or_else(own, |w| w.round)
+    }
+
+    pub fn lit(&self) -> f32 {
+        self.on_way.map_or(1.0, |w| w.lit)
+    }
+
     // The same at another moment.
     pub fn at(&self, t: f32) -> Live<'a> {
         let beats = Live::of(self.art, t, self.len).beats;
@@ -100,6 +117,7 @@ impl<'a> Live<'a> {
             films: Films::default(),
             aside: 0.0,
             midst: [1.0; 2],
+            on_way: None,
         }
     }
 

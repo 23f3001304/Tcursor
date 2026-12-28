@@ -138,7 +138,7 @@ How much of the background treatment is on, 0 to 1. It comes and goes over 0.6 s
 pub fn tell(n: &Now) -> State
 ```
 
-The blur, darkness and push back of `behind`. A drawing pushed back shrinks the video by up to 18%.
+The blur, darkness and push back of `behind`. A drawing pushed back shrinks the video by up to 18%. While something goes on from the drawing before, these go over from what that one did.
 
 ## floor
 
@@ -147,6 +147,14 @@ fn floor(pen: &mut Pen, art: &Art, much: f32, t: f32, within: Option<places::Fra
 ```
 
 The ground of a drawing. The colour `ground` of a set of colours is lit by itself, any other only with `behind.light`. `within` is the box of a drawing that lies in another one.
+
+## fit
+
+```rust
+fn fit<'a>(art: &'a Art, pen: &Pen, n: &Now) -> Cow<'a, Art>
+```
+
+The drawing in the shape of what it fills: the window or the picture.
 
 ## ink
 
@@ -170,6 +178,14 @@ How much of a frame the shutter is open when a drawing has a camera.
 fn drawn(pen: &mut Pen, art: &Art, n: &Now, aside: f32)
 ```
 
-The drawing as it is `aside` seconds beside the middle of the frame.
+The drawing as it is `aside` seconds beside the middle of the frame, with its ground. While something goes on from the drawing before, the ground of that one lies below and gives way.
 
 When a hard cut follows (`stays`) the drawing does not fade out by itself. An exit the user gave it still plays.
+
+## on_page
+
+```rust
+fn on_page<'a>(pen: &mut Pen, art: &'a Art, n: &Now<'a>, aside: f32, ties: Ties<'a>)
+```
+
+Its sheet on the page, without the ground. It is also how a drawing is run again for the one after it.

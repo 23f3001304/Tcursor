@@ -21,10 +21,13 @@ pub enum How {
     Flip,
     Soft,
     Type,
+    Carry,
 }
 ```
 
 Written in lower case, `fade` by default. `up`, `down`, `left`, `right` name the direction it moves on its way in. `draw` draws its lines, raises its bars and counts its numbers. `wipe` uncovers it from the left to the right. `rise` brings it out of its lower edge. `soft` lets words come out of a blur. `type` types a text letter after letter and deletes it from the end when it leaves; anything else is there from its first moment on.
+
+`carry` lets it go on from the place that a part of the drawing before had at its end, or from the recorded window (`export/looks/ink/art/carry/mod.md`).
 
 `draw` hides nothing by itself. Lines, icons, chart marks and counting numbers follow it, but a filled shape without a line, words and pictures are seen from the start.
 
@@ -33,6 +36,7 @@ Written in lower case, `fade` by default. `up`, `down`, `left`, `right` name the
 ```rust
 pub struct Move {
     pub how: How,
+    pub part: String,
     pub at: When,
     pub secs: f32,
     pub ease: Option<Ease>,
@@ -41,6 +45,7 @@ pub struct Move {
 }
 ```
 
+- `part`: for `carry`, the part of the drawing before it goes on from, or `@screen`. Without it that is the one with the same id.
 - `at`: when it sets off, in seconds: after the start for `come`, before the end for `go`. It may be a word of the narration (`edit/art/when.md`).
 - `secs`: how long it takes, 0.5 by default.
 - `ease`: the curve. Without it, one that fits `how` (`export/looks/ink/art/live.md`).

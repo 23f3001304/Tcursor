@@ -1,12 +1,15 @@
+use super::near;
 use crate::edit::art::part::moves::{How, Move};
+use crate::edit::art::Art;
 use crate::edit::look::Look;
 use crate::edit::words::motion::Pose;
 use crate::export::looks::catalog::{entry, Entry, Place, PLACES};
+use crate::export::looks::core::state::Near;
 use crate::export::looks::story::gear;
 use crate::export::looks::story::gear::Gear;
 
 // Less than half a frame: two blocks this near to each other touch.
-const NEAR_MS: u32 = 8;
+pub const NEAR_MS: u32 = 8;
 
 // A look that is on at this moment, and how far into its block we are, in seconds.
 #[derive(Clone, Copy)]
@@ -20,6 +23,9 @@ pub struct Live<'a> {
     // the picture with a colour of its own, or it is a change-over or a drawing that such a colour lies right
     // next to, or the video cuts to or from a scene there. Or it says itself that it is there at once.
     pub open: (bool, bool),
+    // The drawing this one goes on from, and the one that goes on from it.
+    pub before: Option<Near<'a>>,
+    pub next: Option<&'a Art>,
 }
 
 impl Live<'_> {
@@ -76,7 +82,7 @@ fn at_once(look: &Look) -> (bool, bool) {
     })
 }
 
-fn live<'a>(looks: &[Look], look: &'a Look, out_ms: u32, all_ms: u32) -> Option<Live<'a>> {
+fn live<'a>(looks: &'a [Look], look: &'a Look, out_ms: u32, all_ms: u32) -> Option<Live<'a>> {
     let (entry, gear) = (entry(&look.look)?, gear(&look.look)?);
     let (start, end) = match look.whole {
         true if entry.place == Place::Cut => return None,
@@ -89,16 +95,23 @@ fn live<'a>(looks: &[Look], look: &'a Look, out_ms: u32, all_ms: u32) -> Option<
         _ => covers(look),
     };
     let once = at_once(look);
-    (start <= out_ms && (out_ms < end || look.whole)).then(|| Live {
+    if out_ms < start || (out_ms >= end && !look.whole) {
+        return None;
+    }
+    let (before, next) = (near::before(looks, look), near::next(looks, look));
+    let (from, on) = (before.is_some(), next.is_some());
+    Some(Live {
         look,
         entry,
         gear,
         run: (out_ms - start) as f32 / 1000.0,
         len: (end - start) as f32 / 1000.0,
         open: (
-            start == 0 || look.flush.0 || once.0 || bare(start.checked_sub(1)),
-            end >= all_ms || look.flush.1 || once.1 || bare(Some(end)),
+            start == 0 || look.flush.0 || once.0 || from || bare(start.checked_sub(1)),
+            end >= all_ms || look.flush.1 || once.1 || on || bare(Some(end)),
         ),
+        before,
+        next,
     })
 }
 

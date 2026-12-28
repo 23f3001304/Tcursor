@@ -32,7 +32,7 @@ pub fn led(keys: &[Key], t: f32, len: f32) -> f32 {
 fn usual(how: How) -> Ease {
     match how {
         How::Fade | How::None | How::Type => Ease::Even,
-        How::Draw | How::Wipe | How::Soft => Ease::Smooth,
+        How::Draw | How::Wipe | How::Soft | How::Carry => Ease::Smooth,
         How::Pop => Ease::Over,
         _ => Ease::Out,
     }

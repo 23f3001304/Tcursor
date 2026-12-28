@@ -22,6 +22,14 @@ pub fn piece([x, y, w, h]: Frame, part: f32, fine: f32) -> Vec<Vec<P2>>
 
 A piece of a pie in this box, from the top on clockwise, pressed as flat as the box. With `part` at 1 it is the whole oval.
 
+## squared
+
+```rust
+pub fn squared([x, y, w, h]: Frame, round: f32, fine: f32) -> Vec<Vec<P2>>
+```
+
+An oval on its way to or from a box. Its corners are as round as `round` says, up to half of its shorter side, where it is an oval again.
+
 ## outline
 
 ```rust

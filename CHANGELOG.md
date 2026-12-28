@@ -22,7 +22,8 @@ The AI makes whole films: launch films, explainers and essays, from a recording 
 
 ### Graphics
 
-- A new page with 95 ready-made graphics in ten styles: charts and big numbers, timelines and steps, pieces of an interface that type and switch by themselves, photos that come apart in layers, pages for essays, and 3D scenes. Change the words, the table, the colours, and every layer in them.
+- A new page with more than 100 ready-made graphics in 16 styles: charts and big numbers, infographics that move from one question to the next, timelines and steps, pieces of an interface that type and switch by themselves, photos that come apart in layers, pages for essays, and 3D scenes. Change the words, the table, the colours, and every layer in them.
+- A thing can travel from one graphic into the next: a photo becomes a dot in a chart, one dot becomes ten, and a picture can grow out of the recording and become it again.
 - Graphics can be mixed: a whole graphic can lie in another one, such as a chart and a seal beside a photo. Its words and its table are changed in the same place.
 - Words can run around a circle, and 35 photos and cut-out things are there to be used.
 - Your own files: add or drop in characters, logos, photos, GIFs, clips, SVG drawings and 3D models (glb, gltf, obj). You and the AI can use them in every video, and a 3D character can play its own movements.

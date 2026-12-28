@@ -17,7 +17,8 @@ fn whole(art: Value, t: f32) -> Ink {
         [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
     ));
     let l = Live::of(&art, t, 8.0);
-    sheet(&mut pen, &l, None, None, &Default::default());
+    let ties = Default::default();
+    sheet(&mut pen, &l, None, (None, &Default::default()), ties);
     pen.done()
 }
 

@@ -16,6 +16,7 @@ use crate::export::looks::ink::pen::{Edge, Pen, FILL};
 use fill::{boxed, soft_oval, soft_under};
 pub use fill::{paint, picked};
 use line::{strokes, Stroke};
+use outline::squared;
 pub use outline::{outline, piece, riding};
 use way::band;
 
@@ -35,11 +36,11 @@ pub fn shape(pen: &mut Pen, p: &Part, l: &Live, at: Frame, places: &Places, draw
     match p.kind {
         Kind::Line if p.band() => return banded(pen, p, l, at, draw),
         Kind::Box if whole => {
-            boxed(pen, p, l, at, l.or(&p.round, 0.0), fill);
+            boxed(pen, p, l, at, l.round(p), fill);
             if let Some((c, a)) = line {
                 pen.frame(
                     [x, y, x + w, y + h],
-                    l.or(&p.round, 0.0),
+                    l.round(p),
                     wide,
                     Paint::from(c).thin(a),
                 );
@@ -50,7 +51,7 @@ pub fn shape(pen: &mut Pen, p: &Part, l: &Live, at: Frame, places: &Places, draw
             let round = (w - h).abs() < 1e-3;
             if let Some(c) = fill.filter(|_| part > 0.0) {
                 let lines = piece(at, part, fine);
-                soft_under(pen, p, &lines, fill, at);
+                soft_under(pen, p, l, &lines, fill, at);
                 pen.shape(&lines, FILL, c);
             }
             if let Some((c, a)) = line {
@@ -70,7 +71,7 @@ pub fn shape(pen: &mut Pen, p: &Part, l: &Live, at: Frame, places: &Places, draw
             }
             return;
         }
-        Kind::Oval if (w - h).abs() < 1e-3 && whole => {
+        Kind::Oval if (w - h).abs() < 1e-3 && whole && l.on_way.is_none() => {
             boxed(pen, p, l, at, w / 2.0, fill);
             if let Some((c, a)) = line {
                 pen.ring(mid, w / 2.0, wide, Paint::from(c).thin(a));
@@ -79,9 +80,12 @@ pub fn shape(pen: &mut Pen, p: &Part, l: &Live, at: Frame, places: &Places, draw
         }
         _ => {}
     }
-    let lines = outline(p, l, places, fine);
+    let lines = match l.on_way.filter(|_| p.kind == Kind::Oval) {
+        Some(way) => squared(at, way.round, fine),
+        None => outline(p, l, places, fine),
+    };
     if !matches!(p.kind, Kind::Line | Kind::Link) || p.fill.is_some() {
-        soft_under(pen, p, &lines, fill, at);
+        soft_under(pen, p, l, &lines, fill, at);
         if let Some(c) = fill {
             // While its line is still being drawn, the filling waits.
             let c = if line.is_some() {
@@ -131,7 +135,7 @@ fn banded(pen: &mut Pen, p: &Part, l: &Live, at: Frame, draw: f32) {
     if p.shade > 0.0 || p.glow > 0.0 || soft > 0.0 {
         let round: Vec<P2> = one.iter().chain(two.iter().rev()).copied().collect();
         let round = [round];
-        soft_under(pen, p, &round, fill, at);
+        soft_under(pen, p, l, &round, fill, at);
         if let Some(c) = fill.filter(|_| soft > 0.0) {
             pen.shape(&round, Edge::soft(soft), c);
         }

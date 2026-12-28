@@ -63,7 +63,7 @@ pub fn laid(p: &Part, l: &Live, size: [f32; 2], at: Frame, whole: bool) -> Laid 
     let part = see.is_some_and(|s| s.w.is_some() || s.h.is_some());
     let own = placed(size, at, false);
     let seen = if p.clip || part { at } else { own };
-    let round = l.or(&p.round, 0.0).min(seen[2] / 2.0).min(seen[3] / 2.0);
+    let round = l.round(p).min(seen[2] / 2.0).min(seen[3] / 2.0);
     Laid {
         all: match see {
             Some(s) => closer(s, l, size, seen),

@@ -136,6 +136,24 @@ pub fn room(p: &Part, l: &Live, at: Frame) -> Frame {
     [at[0], top, at[2].max(all.wide()), high]
 }
 
+// The box around its lines where they really are, and how high one of them is.
+pub fn spread(p: &Part, l: &Live, at: Frame) -> (Frame, f32) {
+    let [_, y, _, high] = room(p, l, at);
+    let (all, wide) = (laid(p, l, 1.0), l.or(&p.w, 0.0));
+    let side = p.side.unwrap_or(if p.w.is_some() {
+        Side::Left
+    } else {
+        Side::Middle
+    });
+    let part = match side {
+        Side::Left => 0.0,
+        Side::Middle => 0.5,
+        Side::Right => 1.0,
+    };
+    let x = l.or(&p.x, 0.0) + (wide - all.wide()) * part;
+    ([x, y, all.wide(), high], size(p, l))
+}
+
 // How far the felt pen has come. It is gone with the last of the words.
 fn marked(s: &Star, l: &Live, over: &Over) -> Option<(Paint, f32)> {
     let (tone, much) = l.tone(&s.mark).filter(|_| !s.mark.is_empty())?;

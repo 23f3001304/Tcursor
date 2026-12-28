@@ -47,6 +47,7 @@ What a part is.
 ```ts
 export interface Move {
   how: string;
+  part?: string;
   at?: When;
   secs?: number;
   ease?: Ease;

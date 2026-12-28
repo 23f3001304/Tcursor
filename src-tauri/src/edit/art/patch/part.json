@@ -26,7 +26,7 @@
   "joints": {"*": {"x": 0, "y": 0, "z": 0, "turn": 0, "tip": 0, "flip": 0, "scale": 1}},
   "data": "",
   "many": {"n": 0, "data": "", "units": 0, "tone": "", "lay": "", "gap": 0, "across": 0, "far": 0},
-  "come": {"how": "", "at": 0, "secs": 0, "ease": "", "each": 0, "far": 0},
-  "go": {"how": "", "at": 0, "secs": 0, "ease": "", "each": 0, "far": 0},
+  "come": {"how": "", "part": "", "at": 0, "secs": 0, "ease": "", "each": 0, "far": 0},
+  "go": {"how": "", "part": "", "at": 0, "secs": 0, "ease": "", "each": 0, "far": 0},
   "clip": true, "parts": []
 }

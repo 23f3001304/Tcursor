@@ -41,6 +41,20 @@ impl Moved {
         }
     }
 
+    // How much of it has not left.
+    pub fn leaves(&self) -> f32 {
+        self.go.1
+    }
+
+    // It is moved from place to place by somebody else.
+    pub fn led(&mut self) {
+        for way in [&mut self.come, &mut self.go] {
+            if way.0 == How::Carry {
+                *way = (How::None, 1.0, 0.0);
+            }
+        }
+    }
+
     // How much of its way in and out it has made.
     pub fn there(&self) -> f32 {
         self.come.1.clamp(0.0, 1.0) * self.go.1.clamp(0.0, 1.0)
@@ -101,7 +115,8 @@ impl Moved {
             let size = |k: f32| [k, 0.0, 0.0, k, 0.0, 0.0, 0.0, 0.0];
             match how {
                 How::None | How::Draw | How::Type => {}
-                How::Fade => pen.alpha *= p.clamp(0.0, 1.0),
+                // Without a place to go on from it fades in.
+                How::Fade | How::Carry => pen.alpha *= p.clamp(0.0, 1.0),
                 How::Soft => pen.alpha *= p.clamp(0.0, 1.0).powi(2),
                 How::Up => pen.shift(0.0, far * q * side),
                 How::Down => pen.shift(0.0, -far * q * side),
@@ -147,6 +162,7 @@ impl Moved {
                     | How::Draw
                     | How::Type
                     | How::Fade
+                    | How::Carry
                     | How::Soft
                     | How::Wipe
                     | How::Rise
@@ -176,7 +192,7 @@ impl Moved {
                     seen *= if p > 0.0 { 1.0 } else { 0.0 };
                     continue;
                 }
-                How::Fade | How::Soft | How::Wipe => {
+                How::Fade | How::Soft | How::Wipe | How::Carry => {
                     seen *= p.clamp(0.0, 1.0);
                     continue;
                 }

@@ -6,6 +6,8 @@ Refused: a beat with a name that is taken or that goes around in a circle, too m
 
 Parts inside of anything but a group or a stage are refused too: they would never be seen.
 
+A way that carries on from something it cannot is refused as well (`ways.md`).
+
 Whether an asset exists is not checked here (`ai/director/ops/build/drawn.md` does that).
 
 ## led
@@ -15,6 +17,10 @@ Checks of beats, copies and curves. See `led.md`.
 ## faulty
 
 Messages for a drawing that cannot be read. See `faulty.md`.
+
+## ways
+
+What a part can go on from. See `ways.md`.
 
 ## FONTS
 

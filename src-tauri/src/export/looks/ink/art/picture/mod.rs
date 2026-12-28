@@ -1,6 +1,7 @@
 mod laid;
 mod marks;
 
+use super::carry::Ties;
 use super::floor;
 use super::live::Live;
 use super::part::sheet;
@@ -60,7 +61,13 @@ fn inner(pen: &mut Pen, art: &Art, l: &Live, at: Frame, (cut, round): (bool, f32
                 pen.scale(k, k);
             }
         }
-        sheet(pen, &own, page, art.come.as_ref(), &stays);
+        sheet(
+            pen,
+            &own,
+            page,
+            (art.come.as_ref(), &stays),
+            Ties::default(),
+        );
     });
 }
 
@@ -87,7 +94,7 @@ pub fn graphic(pen: &mut Pen, p: &Part, l: &Live, at: Frame, t: f32) {
     let Some(art) = p.art.as_deref().filter(|_| l.deep < DEEP) else {
         return;
     };
-    let cut = (p.clip, l.or(&p.round, 0.0));
+    let cut = (p.clip, l.round(p));
     inner(pen, &worn(art, l.art), l, at, cut, l.or(&p.play, t));
 }
 
@@ -175,7 +182,7 @@ fn dressed(p: &Part, l: &Live, at: &Laid) -> Print {
 pub fn picture(pen: &mut Pen, p: &Part, l: &Live, at: Frame, t: f32) {
     let t = l.or(&p.play, t);
     if let Some(art) = shelf::drawing(l.asset(p)).filter(|_| l.deep < DEEP) {
-        return inner(pen, &art, l, at, (p.clip, l.or(&p.round, 0.0)), t);
+        return inner(pen, &art, l, at, (p.clip, l.round(p)), t);
     }
     let Some((from, size)) = From::of(p, l, t) else {
         return;
@@ -187,10 +194,11 @@ pub fn picture(pen: &mut Pen, p: &Part, l: &Live, at: Frame, t: f32) {
         let by = (w.min(h) * 0.16).clamp(12.0, 60.0);
         let round = on.round.max(l.or(&p.shown.tube, 0.0) * w.min(h) * 0.085);
         if p.shade > 0.0 {
-            pen.shade([x, y, x + w, y + h], round, by, by * 0.5, 0.36 * p.shade);
+            let much = 0.36 * p.shade * l.lit();
+            pen.shade([x, y, x + w, y + h], round, by, by * 0.5, much);
         }
     } else if p.shade > 0.0 {
-        from.shade(pen, on.all, p.shade);
+        from.shade(pen, on.all, p.shade * l.lit());
     }
     let how = dressed(p, l, &on);
     let rest = marks::come(p, l, Marks::Focus);

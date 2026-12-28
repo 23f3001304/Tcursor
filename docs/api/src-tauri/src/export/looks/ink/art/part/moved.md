@@ -36,6 +36,22 @@ For each way: what it is, how far it is (1 is all there) and how far it travels.
 
 The state of a part's ways at this moment, with its delays.
 
+## Moved::leaves
+
+```rust
+pub fn leaves(&self) -> f32
+```
+
+How much of it has not left yet.
+
+## Moved::led
+
+```rust
+pub fn led(&mut self)
+```
+
+Takes `carry` out: somebody else moves the part from place to place.
+
 ## Moved::there
 
 ```rust
@@ -94,7 +110,7 @@ How visible a chart is that comes by `draw`: it grows by itself, so all of it is
 pub fn apply(&self, pen: &mut Pen, at: Frame, mid: [f32; 2])
 ```
 
-Moves, fades or clips the pen. Leaving runs the movement the other way, so a part that came up leaves upward.
+Moves, fades or clips the pen. Leaving runs the movement the other way, so a part that came up leaves upward. `carry` without a place to go on from fades.
 
 ## pen_size
 

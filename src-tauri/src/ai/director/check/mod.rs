@@ -5,6 +5,7 @@ use crate::edit::look::{Look, LookValue};
 use crate::edit::model::EditDoc;
 use crate::export::looks::catalog::{entry, Kind, Place};
 
+mod carried;
 mod crowd;
 mod cuts;
 mod drawn;
@@ -43,6 +44,8 @@ pub fn check(w: &mut Workspace) -> Vec<String> {
         drawn::too_long(&w.draft, &clock),
         drawn::too_small(&w.draft),
         drawn::two_at_once(&w.draft, &clock),
+        carried::lost(&w.draft),
+        carried::nothing(&w.draft),
         example::left(&w.draft),
         pace::cut_words(&w.draft),
         scenes::empty(&w.draft),

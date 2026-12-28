@@ -11,6 +11,15 @@ use std::f32::consts::TAU;
 // How long bars grow and numbers count when nothing else is said.
 pub const GROWS: f32 = 1.4;
 
+// Whether a part leaves at the end, or stays because the next drawing goes on with it, or with something inside it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Stays {
+    #[default]
+    Leaves,
+    Within,
+    Whole,
+}
+
 // The way in and out that a part takes over from the group around it, and how much later it is than the others.
 #[derive(Clone, Copy, Default)]
 pub struct Over<'a> {
@@ -20,6 +29,9 @@ pub struct Over<'a> {
     pub soon: f32,
     // When the group around it set off, in seconds.
     pub since: f32,
+    pub stays: Stays,
+    // Somebody else takes it from place to place.
+    pub led: bool,
 }
 
 fn step(m: Option<&Move>) -> f32 {
@@ -118,6 +130,7 @@ pub struct Due<'a> {
 pub fn due<'a>(p: &'a Part, l: &Live<'a>, over: Over<'a>) -> Due<'a> {
     // A group whose parts follow one another hands its way in on to them, and a text does so to its words.
     let steps = |m: &Move| match p.kind {
+        _ if m.how == How::Carry => false,
         Kind::Group | Kind::Stage => true,
         Kind::Words => !matches!(m.how, How::Draw | How::Type | How::None),
         _ => false,
@@ -128,14 +141,20 @@ pub fn due<'a>(p: &'a Part, l: &Live<'a>, over: Over<'a>) -> Due<'a> {
     };
     let (gives, takes) = (hands(&p.come), hands(&p.go));
     let come = p.come.as_ref().or(over.come).filter(|_| !gives);
-    let go = p.go.as_ref().or(over.go).filter(|_| !takes);
+    let leaves = p.go.as_ref().or(over.go);
+    let go = leaves.filter(|_| !takes && over.stays == Stays::Leaves);
     // What it says itself counts from its own time, late or not.
-    let moved = Moved::of(come, go, l, over.late, over.soon);
+    let mut moved = Moved::of(come, go, l, over.late, over.soon);
+    if over.led {
+        moved.led();
+    }
     let said = p.come.as_ref().or(over.come);
     let since = said.map_or(over.since, |m| m.at.secs + over.late);
-    let grown = |moved: &Moved, t: f32| match come.is_some_and(|m| m.how == How::Draw) {
-        true => moved.even,
-        false => ((t - since) / GROWS).clamp(0.0, 1.0),
+    let grown = |moved: &Moved, t: f32| match come.map(|m| m.how) {
+        Some(How::Draw) => moved.even,
+        // What goes on has grown already.
+        Some(How::Carry) => 1.0,
+        _ => ((t - since) / GROWS).clamp(0.0, 1.0),
     };
     let mid = Live {
         t: l.t - l.aside,
@@ -150,8 +169,15 @@ pub fn due<'a>(p: &'a Part, l: &Live<'a>, over: Over<'a>) -> Due<'a> {
     };
     let inner = Over {
         come: p.come.as_ref().filter(|_| gives),
-        go: p.go.as_ref().filter(|_| takes),
+        // The others in the group of a part that stays leave by themselves.
+        go: match over.stays {
+            Stays::Leaves => p.go.as_ref().filter(|_| takes),
+            Stays::Within => leaves,
+            Stays::Whole => None,
+        },
         since,
+        stays: Stays::Leaves,
+        led: false,
         ..over
     };
     Due { moved, live, inner }

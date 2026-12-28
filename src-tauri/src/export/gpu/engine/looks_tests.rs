@@ -41,6 +41,8 @@ fn drawn(e: &mut GpuEngine, s: &Stage, looks: &[Look], out_ms: u32) -> Vec<u8> {
             on_window: &[],
             after: &[],
             stills: &[],
+            shapes: &[],
+            cuts: &[],
         });
     }
     shot(e, &f, Pixels::Bgra)

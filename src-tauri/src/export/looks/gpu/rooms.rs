@@ -8,6 +8,8 @@ use wgpu::{BindingResource, TextureUsages, TextureView};
 pub struct Reg {
     pub all: TextureView,
     pub one: Vec<TextureView>,
+    pub dims: (u32, u32),
+    pub tex: wgpu::Texture,
     downs: Vec<wgpu::BindGroup>,
     format: wgpu::TextureFormat,
 }
@@ -21,7 +23,9 @@ impl Reg {
         format: wgpu::TextureFormat,
     ) -> Reg {
         let levels = (w.min(h).max(2).ilog2()).clamp(1, 8);
-        let usage = TextureUsages::TEXTURE_BINDING | TextureUsages::RENDER_ATTACHMENT;
+        let usage = TextureUsages::TEXTURE_BINDING
+            | TextureUsages::RENDER_ATTACHMENT
+            | TextureUsages::COPY_DST;
         let tex = texture(device, "look", (w, h), levels, format, usage);
         let one: Vec<_> = (0..levels).map(|l| level(&tex, 0, l)).collect();
         let downs = one[..one.len() - 1].iter().map(|v| {
@@ -29,9 +33,11 @@ impl Reg {
             bind(device, &p.copying, r)
         });
         Reg {
+            dims: (w, h),
             downs: downs.collect(),
             all: tex.create_view(&Default::default()),
             one,
+            tex,
             format,
         }
     }

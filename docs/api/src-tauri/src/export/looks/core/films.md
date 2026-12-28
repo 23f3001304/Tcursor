@@ -5,10 +5,10 @@ The pictures of the recording that a drawing can show, as they lie one after the
 ## Films
 
 ```rust
-pub struct Films<'a> { pub window: [f32; 2], pub face: Option<[f32; 2]>, pub moments: &'a [u32], pub first: usize, pub last: usize }
+pub struct Films<'a> { pub window: [f32; 2], pub face: Option<[f32; 2]>, pub moments: &'a [u32], pub first: usize, pub last: usize, pub cuts: &'a [CutOut] }
 ```
 
-`first` is where the moments of this drawing begin and `last` where the webcam lies. Of the sizes only the proportions count.
+`first` is where the moments of this drawing begin and `last` where the webcam lies. `cuts` are the objects cut out of them, which lie behind it. Of the sizes only the proportions count.
 
 ## Films::size
 
@@ -25,3 +25,19 @@ pub fn nth(&self, f: Film) -> Option<usize>
 ```
 
 Its layer, or `None` when there is no such picture.
+
+## CutOut
+
+```rust
+pub struct CutOut { pub film: Film, pub object: String, pub around: [f32; 4], pub from: usize, pub nth: usize }
+```
+
+An object of the recording with nothing around it, as a drawing shows it. `around` is the box that holds it at every moment, so that it does not jump about while its shape changes.
+
+## Films::cut
+
+```rust
+pub fn cut(&self, f: Film, object: &str) -> Option<&CutOut>
+```
+
+The cut-out of this object from this picture, if the plan has one.

@@ -1,9 +1,12 @@
 mod build;
 mod copies;
+mod objects;
 
 use crate::export::gpu::device::{buffer_entry, layout, tex_entry, FORMAT};
 use crate::export::looks::ink::pen::own::Own;
 use crate::export::looks::made::GLASS;
+use crate::export::looks::plan::numbers::row;
+use crate::export::looks::plan::Step;
 use crate::export::looks::shaders;
 use build::{build, Spec};
 use std::collections::HashMap;
@@ -16,6 +19,8 @@ pub const HDR: TextureFormat = TextureFormat::Rgba16Float;
 pub const DEEP: TextureFormat = TextureFormat::Depth24Plus;
 pub const SHEET: TextureFormat = TextureFormat::Rgba8Unorm;
 pub const SAMPLES: u32 = 4;
+// How much of an object is at each point.
+pub const SHAPE: TextureFormat = TextureFormat::R8Unorm;
 // What stands before the formulas of one text in the name of its shader.
 const OWN: &str = " own ";
 const OWN_KEPT: usize = 96;
@@ -34,6 +39,17 @@ pub enum Stand {
     Alone,
     Holds,
     Inner,
+}
+
+impl Stand {
+    pub fn of(s: &Step) -> Stand {
+        let holds = s.u.0[row::SHADE][2] > 0.5;
+        match (s.inner, holds) {
+            (true, _) => Stand::Inner,
+            (_, true) => Stand::Holds,
+            _ => Stand::Alone,
+        }
+    }
 }
 
 // Every shader the looks use, built when it is first needed.
@@ -204,7 +220,7 @@ impl Pipes {
     }
 
     // Laid over the window's own picture, which such a pass must not read.
-    pub fn onto(&mut self, fs: &'static str) -> Option<Pipe> {
+    pub fn onto(&mut self, fs: &'static str, target: TextureFormat) -> Option<Pipe> {
         let blend = match fs {
             "fs_keep" => BlendState {
                 color: SWAP,
@@ -212,7 +228,7 @@ impl Pipes {
             },
             _ => BlendState::PREMULTIPLIED_ALPHA_BLENDING,
         };
-        self.get(fs.to_string(), |p| {
+        self.get(format!("{fs} {target:?}"), |p| {
             Some(build(
                 &p.device,
                 Spec {
@@ -220,7 +236,7 @@ impl Pipes {
                     vs: "vs_onto",
                     fs,
                     layouts: &[&p.main, &p.pictures],
-                    target: FORMAT,
+                    target,
                     blend: Some(blend),
                     deep: None,
                     quads: false,

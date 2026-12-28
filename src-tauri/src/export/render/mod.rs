@@ -211,6 +211,7 @@ impl FrameRenderer {
                 looks: {
                     let mut own = looks::LookState::new(es.looks);
                     own.stills.masks = es.still_masks;
+                    own.shapes = looks::shapes::Shapes::new(paths, full_dur_ms, es.objects);
                     own.stills.film = looks::stills::Film {
                         path: paths.video(),
                         crop: screen_crop,

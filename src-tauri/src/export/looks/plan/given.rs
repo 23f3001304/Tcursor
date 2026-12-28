@@ -1,4 +1,5 @@
 use super::clicks::Click;
+use super::only::Known;
 use super::told::Moment;
 use crate::edit::art::{self, Art, GRAPHIC};
 use crate::edit::captions::Caption;
@@ -17,6 +18,7 @@ pub struct Given<'a> {
     pub clicks: Vec<Click>,
     pub captions: Vec<Caption>,
     pub webcam: bool,
+    pub known: Vec<Known>,
 }
 
 pub const ALL_MS: u32 = 10_000;
@@ -53,6 +55,7 @@ impl Given<'_> {
                 words: Vec::new(),
             }],
             webcam: false,
+            known: Vec::new(),
         }
     }
 
@@ -87,6 +90,7 @@ impl Given<'_> {
             lines: [0.0; 2],
             webcam: self.webcam,
             face: self.webcam.then_some((1280, 720)),
+            known: &self.known,
         }
     }
 

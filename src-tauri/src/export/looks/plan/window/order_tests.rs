@@ -4,6 +4,7 @@ use crate::export::gpu::stage::{nowhere, panel};
 use crate::export::looks::catalog::catalog;
 use crate::export::looks::plan::given::Given;
 use crate::export::looks::plan::numbers::row;
+use crate::export::looks::plan::window::cast::weights;
 use crate::export::looks::plan::{plan, Plan, Step};
 use crate::export::looks::story::gear;
 use crate::export::scene::Scene;
@@ -42,13 +43,17 @@ fn at(keys: &[&str], ms: u32) -> Option<Plan> {
 
 // How often the pointer is on the finished picture, followed from pass to pass.
 fn pointers(p: &Plan) -> f32 {
-    let (mut window, mut last, mut under) = (0.0, 0.0, 0.0);
+    let (mut window, mut last, mut under, mut aside) = (0.0, 0.0, 0.0, 0.0);
     for s in &p.steps {
         let u = &s.u.0;
         let pen = s.pen as u8 as f32;
         match s.draw {
             Draw::Hand => window += pen,
             Draw::Keep | Draw::Camera => {}
+            Draw::Aside { .. } => aside = last,
+            // It has to be on both pictures, or it is cut off at the edge of the object.
+            Draw::Only { .. } if (aside - 1.0_f32).abs() > 1e-3 => return aside,
+            Draw::Only { .. } => {}
             _ if s.inner => assert_eq!(pen, 0.0),
             Draw::Scene => {
                 let bare = u[row::PICS][2] > 0.5;

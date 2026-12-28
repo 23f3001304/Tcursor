@@ -2,46 +2,6 @@
 
 The order of the steps of one frame.
 
-## Cast
-
-```rust
-pub struct Cast<'a> { pub shapes: Vec<&'a Told<'a>>, pub rest: Vec<&'a Told<'a>>, pub mid: P2, pub alpha: f32 }
-```
-
-What is on, sorted by what it is drawn on. `shapes` are the looks that give the window a shape of its own, from the innermost to the one that holds the others. `alpha` is how much of the window there is.
-
-## Cast::of
-
-```rust
-pub fn of(told: &'a [Told<'a>], mid: P2, alpha: f32) -> Cast<'a>
-```
-
-Click shapes go inside: what a click does to the window happens on it, whatever the window has become.
-
-## Cast::takes
-
-```rust
-pub fn takes(&self) -> Vec<f32>
-```
-
-How far each shape has taken over from what was there before it.
-
-## Cast::shared
-
-```rust
-pub fn shared(&self) -> Shared
-```
-
-What all looks together say about the window in the finished picture. Things pinned to the window follow this.
-
-## weights
-
-```rust
-pub fn weights(takes: &[f32]) -> Vec<f32>
-```
-
-The outer shape counts fully, each inner one only for as long as the ones around it come or go.
-
 ## hold
 
 ```rust

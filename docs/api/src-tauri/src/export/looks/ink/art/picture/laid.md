@@ -49,3 +49,19 @@ pub fn laid(p: &Part, l: &Live, size: [f32; 2], at: Frame, whole: bool) -> Laid
 ```
 
 The place of a part's picture. `whole` is for pictures that have no outline of their own.
+
+## Own
+
+```rust
+pub struct Own { pub size: [f32; 2], pub whole: bool, pub around: Option<[f32; 4]> }
+```
+
+How large a picture is by itself. `whole` is one that fills its size to the edges, `around` the part of it that a cut-out fills.
+
+## beyond
+
+```rust
+fn beyond([x, y, w, h]: Frame, [ax, ay, aw, ah]: [f32; 4]) -> Frame
+```
+
+The box of a whole picture whose part `around` lies on the given box.

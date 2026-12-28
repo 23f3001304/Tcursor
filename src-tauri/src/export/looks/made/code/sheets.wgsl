@@ -33,7 +33,7 @@ fn vert(v: u32, i: u32) -> V {
 fn one(at_: vec2f, dx: vec2f, dy: vec2f, i: f32) -> vec4f {
   var q = at_; if (WRAP) { q = fract(at_); } else { let far = max(max(-q.x, q.x - 1.0), max(-q.y, q.y - 1.0)); if (far > 2.0 * max(length(dx), length(dy)) + 1e-4) { return vec4f(0.0); } }
   let n = i32(u.pics.x);
-  if (OF == 0 || (OF == 3 && n < 1)) { let w = u.win.xy; let c = pane(q * w, dx * w, dy * w); there = c.a; return vec4f(mark(q * w, c.rgb, dx * w, dy * w), 1.0); }
+  if (OF == 0 || (OF == 3 && n < 1)) { let w = u.win.xy; sat(q * w, dx * w, dy * w); let c = pane(q * w, dx * w, dy * w); there = c.a; return vec4f(mark(q * w, c.rgb, dx * w, dy * w), 1.0); }
   if (OF == 3) { return vec4f(textureSampleGrad(apps, samp, q, 1 + i32(u.win.w) + i32(i) % max(n, 1), dx, dy).rgb, 1.0); }
   if (OF == 1) { return vec4f(A(q, dx, dy), 1.0); }
   if (OF == 2) { return vec4f(B(q, dx, dy), 1.0); }

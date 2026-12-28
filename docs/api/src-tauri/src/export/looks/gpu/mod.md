@@ -81,3 +81,11 @@ pub fn new(device: &Arc<wgpu::Device>, queue: &Arc<wgpu::Queue>, dims: (u32, u32
 ```
 
 The state for frames of `dims` pixels.
+
+## Chain::main_without_window
+
+```rust
+fn main_without_window(&self, at: usize, hand: Option<&TextureView>) -> wgpu::BindGroup
+```
+
+The numbers and pictures of a pass that draws on the window's own picture, so that one is not bound.

@@ -22,6 +22,30 @@ pub struct Outgoing<'a> {
     pub live: f32,
 }
 
+// The shape of an object at one moment.
+#[derive(Clone, Debug)]
+pub enum Form {
+    // A box with round corners: x, y, width and height as shares of the picture, and the corner in pixels of a
+    // picture 1080 high.
+    Box {
+        rect: [f32; 4],
+        round: f32,
+    },
+    // How much of it there is at each point. `key` changes with the points.
+    Sheet {
+        key: (u64, u32),
+        size: (u32, u32),
+        px: Arc<Vec<u8>>,
+    },
+}
+
+#[derive(Clone, Debug)]
+pub struct ShapeIn {
+    pub form: Form,
+    // How far it has come: an object fades in and out at the ends of the time it is there.
+    pub there: f32,
+}
+
 // A moment of the recording that a look shows beside the live window. `key` changes with the pixels.
 #[derive(Clone)]
 pub struct Still {
@@ -37,6 +61,10 @@ pub struct LooksIn<'a> {
     // What lies over everything: the grade.
     pub after: &'a [FxState],
     pub stills: &'a [Still],
+    // The shapes of the plan's objects, in its order. None for one that is not there now.
+    pub shapes: &'a [Option<ShapeIn>],
+    // The same for the plan's cut-outs.
+    pub cuts: &'a [Option<ShapeIn>],
 }
 
 #[derive(Clone, Copy)]

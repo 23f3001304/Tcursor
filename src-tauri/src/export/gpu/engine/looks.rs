@@ -7,6 +7,7 @@ use crate::export::gpu::frame::{FrameIn, LooksIn, Nv12};
 use crate::export::looks::gpu::pipes::HDR;
 use crate::export::looks::gpu::rooms::Reg;
 use crate::export::looks::gpu::{Chain, Sources};
+use std::sync::Arc;
 use wgpu::{BlendState, BufferUsages, CommandEncoder, TextureUsages, TextureView};
 
 // What the engine needs for looks only, made when the first one comes.
@@ -21,7 +22,9 @@ pub struct LookPass {
 }
 
 fn layers_of(l: &LooksIn) -> usize {
-    l.stills.len() + l.plan.face as usize
+    // The webcam keeps its place in front of the cut-outs, also when nobody asks for it.
+    let cuts = l.plan.cuts.len();
+    l.stills.len() + (l.plan.face || cuts > 0) as usize + cuts
 }
 
 impl GpuEngine {
@@ -84,7 +87,7 @@ impl GpuEngine {
         f: &FrameIn,
         l: &LooksIn,
         looks: &mut LookPass,
-    ) -> Reg {
+    ) -> Arc<Reg> {
         let (ow, oh) = self.dims;
         let dims = window_dims((f.screen.w, f.screen.h), l.stills.len());
         let alone = window_numbers(f, dims);
@@ -122,10 +125,18 @@ impl GpuEngine {
         let with = own.as_ref().or(self.bind.as_ref()).expect("bound above");
         self.compose(enc, with, &self.frames[0]);
         let last = self.older(enc, 0, f.fx);
+        let [lays, cuts] = super::shapes::lays(f, l);
+        if !cuts.is_empty() {
+            // What lay there before is gone.
+            let room = looks.chain.window(dims, layers_of(l));
+            room.stills.truncate(l.stills.len());
+        }
         let from = Sources {
             flat: &self.frames[last],
             wall,
             hand: f.layers[1].rect().and_then(|_| self.overlay.view(1)),
+            lays: &lays,
+            cuts: &cuts,
         };
         let (camera, bound) = (&looks.camera, self.bind.as_ref().expect("bound above"));
         looks.chain.run(enc, l.plan, from, &mut |enc, onto| {

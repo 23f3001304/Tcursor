@@ -29,10 +29,10 @@ A box saved as a share of the recording, as four edges in window units.
 ## Told
 
 ```rust
-pub struct Told<'a> { pub live: Live<'a>, pub o: Opts<'a>, pub state: State, pub hits: Vec<Hit>, pub stills: [usize; 2], pub shows: Vec<Film>, pub moments: Vec<u32>, pub last: usize, pub speed: P2, .. }
+pub struct Told<'a> { pub live: Live<'a>, pub o: Opts<'a>, pub state: State, pub hits: Vec<Hit>, pub stills: [usize; 2], pub shows: Vec<Film>, pub moments: Vec<u32>, pub last: usize, pub cuts: Vec<CutOut>, pub only: Option<Part>, pub speed: P2, .. }
 ```
 
-One live look with everything its story said. `stills` is where its own stills start in the frame's list, and how many there are. `shows` is what its drawing shows of the recording, `moments` the milliseconds among that, which become its stills, and `last` the layer of the webcam. `speed` is how fast the pointer moves, in window units a second.
+One live look with everything its story said. `stills` is where its own stills start in the frame's list, and how many there are. `shows` is what its drawing shows of the recording, `moments` the milliseconds among that, which become its stills, and `last` the layer of the webcam. `cuts` are the objects it cuts out of the recording, and `only` says for which object it is (`only.md`). `speed` is how fast the pointer moves, in window units a second.
 
 ## Told::of
 

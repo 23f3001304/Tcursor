@@ -1,12 +1,13 @@
 use super::clicks::Click;
 use super::live::Live;
+use super::only::{Known, Part};
 use super::spoken::spoken;
 use crate::edit::art::part::film::Film;
 use crate::edit::captions::Caption;
 use crate::export::coordmap::to_panel;
 use crate::export::looks::catalog::Place;
 use crate::export::looks::core::clock::Clock;
-use crate::export::looks::core::films::Films;
+use crate::export::looks::core::films::{CutOut, Films};
 use crate::export::looks::core::opts::Opts;
 use crate::export::looks::core::space::{mix, smooth, soft, P2};
 use crate::export::looks::core::state::{Hit, Now, Spoken, State};
@@ -38,6 +39,7 @@ pub struct Moment<'a> {
     pub webcam: bool,
     // The size of the webcam's picture, whether the scene shows it or not.
     pub face: Option<(u32, u32)>,
+    pub known: &'a [Known],
 }
 
 impl Moment<'_> {
@@ -86,10 +88,12 @@ pub struct Told<'a> {
     // What a drawing shows of the recording, and its moments.
     pub shows: Vec<Film>,
     pub moments: Vec<u32>,
+    pub cuts: Vec<CutOut>,
     face: Option<[f32; 2]>,
     dt: f32,
     // Where the webcam's picture lies among all of them.
     pub last: usize,
+    pub only: Option<Part>,
 }
 
 impl<'a> Told<'a> {
@@ -126,8 +130,13 @@ impl<'a> Told<'a> {
             stills: [0, 0],
             shows: look.art.as_ref().map_or(Vec::new(), |a| a.films()),
             moments: look.art.as_ref().map_or(Vec::new(), |a| a.moments()),
+            cuts: look.art.as_ref().map_or(Vec::new(), |a| {
+                let all = a.cut_outs().into_iter();
+                all.filter_map(|c| m.cut_out(c)).collect()
+            }),
             face: m.face.map(|(w, h)| [w as f32, h as f32]),
             last: 1,
+            only: None,
             dt: m.dt,
             units,
         };
@@ -169,6 +178,7 @@ impl<'a> Told<'a> {
                 moments: &self.moments,
                 first: 1 + self.stills[0],
                 last: self.last,
+                cuts: &self.cuts,
             },
             dt: self.dt,
         }

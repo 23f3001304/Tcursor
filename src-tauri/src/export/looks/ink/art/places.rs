@@ -44,7 +44,11 @@ pub fn frame(p: &Part, l: &Live) -> Frame {
         Kind::Picture | Kind::Solid => {
             // With one side given, the other follows from its proportions.
             let own = match film(&p.asset) {
-                Some(f) => l.films.size(f),
+                Some(f) => {
+                    let ([w, h], cut) = (l.films.size(f), l.films.cut(f, &p.shown.only));
+                    let part = cut.filter(|_| p.shown.see.is_none());
+                    part.map_or([w, h], |c| [w * c.around[2], h * c.around[3]])
+                }
                 None => asset(&p.asset).map_or([1.0; 2], |a| a.size.map(|v| v.max(1.0))),
             };
             let k = 400.0 / own[0].max(own[1]);

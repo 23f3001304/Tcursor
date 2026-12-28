@@ -1,11 +1,13 @@
 pub mod older;
+pub mod shapes;
+pub mod spots;
 pub mod stills;
 
 use super::{FramePose, FrameRenderer, Shot};
 use crate::edit::look::Look;
 use crate::export::fx::caption::captionlayout;
 use crate::export::fx::fx_state::FxState;
-use crate::export::gpu::frame::Still;
+use crate::export::gpu::frame::{ShapeIn, Still};
 use crate::export::looks::plan::clicks::{on_output, Click};
 use crate::export::looks::plan::live::{cut_at, live_at};
 use crate::export::looks::plan::told::Moment;
@@ -30,6 +32,7 @@ pub struct LookState {
     pub clicks: Vec<Click>,
     pretend: Option<Click>,
     pub stills: stills::Stills,
+    pub shapes: shapes::Shapes,
     rev: u64,
     held: Option<(u64, u32)>,
     follow: Option<[f32; 2]>,
@@ -41,6 +44,8 @@ pub(super) struct Ready {
     pub plan: Plan,
     pub on_window: Vec<FxState>,
     pub stills: Vec<Still>,
+    pub shapes: Vec<Option<ShapeIn>>,
+    pub cuts: Vec<Option<ShapeIn>>,
 }
 
 impl LookState {
@@ -166,9 +171,12 @@ impl FrameRenderer {
             lines: captionlayout::room(&self.settings.captions),
             webcam: webcam && pose.scene.camera.alpha > 0.001,
             face: webcam.then_some((self.webcam.0, self.webcam.1)),
+            known: self.looks.shapes.known(),
         };
         let plan = plan(&moment, &self.looks.list, before)?;
         let stills = self.stills_of(&plan.stills);
+        let shapes = self.shapes_of(&plan.shapes, pose.film_t);
+        let cuts = self.cuts_of(&plan.cuts, pose.film_t);
         let on_window = match plan.window {
             true => self.fx_on_window(pose, stills.len()),
             false => Vec::new(),
@@ -177,6 +185,8 @@ impl FrameRenderer {
             plan,
             on_window,
             stills,
+            shapes,
+            cuts,
         })
     }
 

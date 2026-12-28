@@ -121,3 +121,11 @@ pub const DOWN: &str = include_str!("shaders/down.wgsl");
 ```
 
 The shader file `down.wgsl`, built into the program.
+
+## ONLY
+
+```rust
+pub const ONLY: &str = include_str!("shaders/only.wgsl")
+```
+
+The passes for objects: a shape on the window, the mix inside and outside of it, a hole that closes, and a shadow.

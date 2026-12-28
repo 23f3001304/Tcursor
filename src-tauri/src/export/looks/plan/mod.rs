@@ -5,71 +5,31 @@ pub(crate) mod given;
 pub mod haze;
 pub mod live;
 pub mod numbers;
+pub mod only;
 mod spoken;
+pub mod step;
 pub mod told;
 mod window;
 
 use crate::edit::art::part::film::Film;
 use crate::edit::look::Look;
 use crate::export::looks::catalog::Place;
+use crate::export::looks::core::films::CutOut;
 use crate::export::looks::core::space::{mix, mix2, times, P2};
 use crate::export::looks::core::units::View;
-use crate::export::looks::ink::pen::own::Own;
-use crate::export::looks::ink::pen::{Ink, Page};
+use crate::export::looks::ink::pen::Page;
 use crate::export::looks::made::{reads_window, GLASS, MADE};
 use crate::export::looks::shaders;
 use draft::Draft;
 use live::live_at;
-use numbers::{pull_in, Geo, U};
-use std::sync::Arc;
+use numbers::{numbers, pull_in, Geo, Role, U};
+use only::Shape;
+pub use step::{Draw, Step};
 use told::{Moment, Told};
 use window::apart::apart;
-use window::order::{draw, weights, Cast};
-
-// One pass over the picture. Every pass reads the picture the one before it left.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Draw {
-    // Wallpaper, shadow and window, drawn anew in their new place.
-    Scene,
-    // A short dissolve between the picture as the recording has it and the one drawn anew.
-    Join,
-    // The webcam goes on top of everything that happens to the window.
-    Camera,
-    // The pointer, painted on the window's own picture.
-    Hand,
-    // The shape drawn last becomes the window's own picture, so the next shape holds it.
-    Keep,
-    Fx {
-        fx: &'static str,
-        dabs: &'static str,
-        many: u32,
-    },
-    Mesh {
-        mesh: &'static str,
-        verts: u32,
-        count: u32,
-    },
-}
-
-pub struct Step {
-    pub draw: Draw,
-    pub u: Box<U>,
-    pub ink: Option<Ink>,
-    // The code of a written effect.
-    pub own: Option<Arc<Own>>,
-    // This pass joins the picture from before the change with the one after it.
-    pub two: bool,
-    // This pass draws a shape that stands inside another one, apart from the frame's own picture.
-    pub inner: bool,
-    // This pass draws the pointer, also while an effect has faded it out: nobody else may draw it then.
-    pub pen: bool,
-}
-
-impl Step {
-    fn shapes(&self) -> bool {
-        matches!(self.draw, Draw::Mesh { .. })
-    }
-}
+use window::cast::{weights, Cast};
+use window::order::draw;
+use window::shared::share;
 
 #[derive(Default)]
 pub struct Plan {
@@ -85,6 +45,11 @@ pub struct Plan {
     pub face: bool,
     // Where the live change-over starts on the output clock.
     pub cut: Option<u32>,
+    // The objects that looks are for, and where the window is before any of them moves it.
+    pub shapes: Vec<Shape>,
+    pub flat: Option<Box<U>>,
+    // The objects that drawings show by themselves.
+    pub cuts: Vec<CutOut>,
 }
 
 // More stills than this do not fit on the card next to each other. Looks beyond them share the first.
@@ -142,7 +107,7 @@ fn one_shutter(told: &mut Vec<Told>) {
 // window inside the shape are left where they are.
 fn follow(told: &mut [Told], win: P2) {
     let loose = |t: &&&Told| t.live.gear.loose && t.place() == Place::Depth;
-    let c = Cast::of(told, win.map(|v| v / 2.0), 1.0);
+    let c = Cast::of(told, win.map(|v| v / 2.0), 1.0).settled();
     let k = weights(&c.takes());
     let shapes = c.shapes.iter().zip(k).filter(|(t, _)| loose(t));
     let away = shapes.map(|(_, k)| k).fold(0.0, f32::max);
@@ -192,6 +157,7 @@ pub fn plan(m: &Moment, looks: &[Look], before: bool) -> Option<Plan> {
     let units = m.units();
     let live = live_at(looks, m.out_ms, m.all_ms).into_iter();
     let mut told: Vec<Told> = live.map(|l| Told::of(l, m, units)).collect();
+    let shapes = only::shapes(&mut told, m.known);
     told.retain(|t| {
         let wall = t.live.gear.behind || t.state.sea.is_some();
         (there || !on_clip(t)) && (!before || on_clip(t) || wall)
@@ -203,8 +169,12 @@ pub fn plan(m: &Moment, looks: &[Look], before: bool) -> Option<Plan> {
     follow(&mut told, units.win);
     apart(&mut told, units.win[0]);
     let stills = stills(&mut told);
+    let cuts = match before {
+        true => Vec::new(),
+        false => only::cut_outs(&mut told),
+    };
     let cast = Cast::of(&told, units.win.map(|v| v / 2.0), alpha);
-    let (geo, all) = (geo(m, &told), cast.shared());
+    let (geo, all) = (geo(m, &told), cast.settled().shared());
     let k = geo.units.out[0].min(geo.units.out[1]) as f64 / 1080.0;
     let small = [[1.0 / k, 0.0, 0.0], [0.0, 1.0 / k, 0.0], [0.0, 0.0, 1.0]];
     let on_window = times(&small, &units.plane(&all.pose, geo.view));
@@ -213,8 +183,14 @@ pub fn plan(m: &Moment, looks: &[Look], before: bool) -> Option<Plan> {
         geo,
         all,
         steps: Vec::new(),
+        marked: false,
+        panel: None,
     };
-    draw(&mut d, &cast, before, m.webcam);
+    let panel = m.webcam.then(|| {
+        let (r, p) = (m.scene.camera.rect, &m.scene.camera);
+        ([r.x, r.y, r.w, r.h], p.radius, p.alpha.clamp(0.0, 1.0))
+    });
+    draw(&mut d, &cast, before, panel);
     let section = |s: &Step| match s.draw {
         Draw::Mesh {
             mesh: MADE | GLASS, ..
@@ -237,6 +213,12 @@ pub fn plan(m: &Moment, looks: &[Look], before: bool) -> Option<Plan> {
         hand: d.steps.iter().any(|s| s.pen),
         seas: seas.map(|t| Box::new(numbers::sea(&d.geo, t))).collect(),
         cut: told.iter().find(|t| clip(t)).map(|t| t.live.look.start_ms),
+        flat: (!shapes.is_empty() || !cuts.is_empty()).then(|| {
+            let still = share(&[], [0.0; 2]);
+            Box::new(numbers(&d.geo, None, &still, Role::default()))
+        }),
+        shapes,
+        cuts,
         steps: d.steps,
         stills,
     })

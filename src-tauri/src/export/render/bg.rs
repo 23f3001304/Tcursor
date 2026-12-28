@@ -60,6 +60,7 @@ impl FrameRenderer {
         self.grade = es.grade;
         self.texts = es.texts;
         self.looks.stills.masks = es.still_masks;
+        self.looks.shapes.change(es.objects);
         self.looks.change(es.looks);
     }
 

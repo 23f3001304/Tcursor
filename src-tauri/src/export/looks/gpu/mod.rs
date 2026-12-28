@@ -1,13 +1,16 @@
 mod passes;
 pub mod pipes;
 pub mod rooms;
+mod run;
+pub mod shapes;
 mod sheet;
 
 use crate::export::gpu::device::{bind, pass, texture, FORMAT};
 use crate::export::looks::plan::numbers::U;
-use crate::export::looks::plan::{Draw, Plan};
-use pipes::{Pipes, HDR, SHEET};
+use crate::export::looks::plan::only::Shape;
+use pipes::{Pipes, SHEET};
 use rooms::{Reg, Rooms, Window};
+use shapes::{Found, Lay};
 use std::sync::Arc;
 use wgpu::{BindingResource, CommandEncoder, TextureUsages, TextureView};
 
@@ -17,6 +20,10 @@ pub struct Sources<'a> {
     pub flat: &'a TextureView,
     pub wall: &'a TextureView,
     pub hand: Option<&'a TextureView>,
+    // The plan's objects in its order.
+    pub lays: &'a [Option<Lay>],
+    // The same for what its drawings cut out.
+    pub cuts: &'a [Option<Lay>],
 }
 
 // Runs a plan: one pass after the other, each over the picture the last one left.
@@ -30,13 +37,22 @@ pub struct Chain {
     numbers: Vec<wgpu::Buffer>,
     used: usize,
     window: Option<Window>,
-    before: Option<Reg>,
+    before: Option<Arc<Reg>>,
     seas: [Option<Arc<TextureView>>; 2],
     sheet: Option<Reg>,
     // The letters by the number of their atlas, and the emoji among them.
     atlas: Option<(u32, TextureView, Option<TextureView>)>,
     blank: TextureView,
     blanks: TextureView,
+    found: Vec<Found>,
+    sheets: Vec<Reg>,
+    // Where the objects were at the end of the last picture, and in the one a change-over starts from.
+    left: Vec<(Shape, Option<Arc<Reg>>)>,
+    were: Vec<(Shape, Option<Arc<Reg>>)>,
+    // The window's own picture while an object is missing on it.
+    whole: Option<Reg>,
+    // One point: the colour that an object lies on.
+    ground: Option<Reg>,
 }
 
 const PICTURE: TextureUsages =
@@ -69,6 +85,12 @@ impl Chain {
                 ..Default::default()
             }),
             blank: blank.create_view(&Default::default()),
+            found: Vec::new(),
+            sheets: Vec::new(),
+            left: Vec::new(),
+            were: Vec::new(),
+            whole: None,
+            ground: None,
             dims,
             device: device.clone(),
             queue: queue.clone(),
@@ -122,6 +144,18 @@ impl Chain {
             BindingResource::Sampler(&self.sampler),
             BindingResource::TextureView(wall),
             BindingResource::TextureView(window),
+            BindingResource::TextureView(hand.unwrap_or(&self.blank)),
+        ];
+        bind(&self.device, &self.pipes.main, r)
+    }
+
+    // INVARIANT: a pass cannot read a picture that it draws on, so one that draws on the window has to do without it.
+    fn main_without_window(&self, at: usize, hand: Option<&TextureView>) -> wgpu::BindGroup {
+        let r = vec![
+            self.numbers[at].as_entire_binding(),
+            BindingResource::Sampler(&self.sampler),
+            BindingResource::TextureView(&self.blank),
+            BindingResource::TextureView(&self.blanks),
             BindingResource::TextureView(hand.unwrap_or(&self.blank)),
         ];
         bind(&self.device, &self.pipes.main, r)
@@ -184,68 +218,17 @@ impl Chain {
     }
 
     // The picture a pass leaves, in the frame's own format.
-    pub fn finish(&mut self, enc: &mut CommandEncoder, last: Reg, to: &TextureView) {
+    pub fn finish(&mut self, enc: &mut CommandEncoder, last: Arc<Reg>, to: &TextureView) {
         self.copy(enc, &last.one[0], to, FORMAT);
-        self.rooms.give(last);
+        self.give(Some(last));
     }
 
     // Keeps the picture a change-over starts from.
-    pub fn keep(&mut self, r: Reg) {
-        if let Some(old) = self.before.replace(r) {
-            self.rooms.give(old);
-        }
-    }
-
-    pub fn run(
-        &mut self,
-        enc: &mut CommandEncoder,
-        plan: &Plan,
-        from: Sources,
-        camera: &mut dyn FnMut(&mut CommandEncoder, &TextureView),
-    ) -> Reg {
-        let mut last = self.rooms.take(&self.pipes, &self.sampler);
-        self.copy(enc, from.flat, &last.one[0], HDR);
-        last.shrink(enc, &mut self.pipes);
-        // What a scene was drawn over, for the join that follows it, and the picture of a shape that
-        // will stand inside another one.
-        let (mut under, mut inner): (Option<Reg>, Option<Reg>) = (None, None);
-        let joins = plan.steps.iter().any(|s| s.draw == Draw::Join);
-        for step in &plan.steps {
-            match step.draw {
-                Draw::Camera => {
-                    camera(enc, &last.one[0]);
-                    last.shrink(enc, &mut self.pipes);
-                    continue;
-                }
-                Draw::Hand | Draw::Keep => {
-                    self.onto(enc, step, from, inner.as_ref().unwrap_or(&last));
-                    continue;
-                }
-                _ => {}
-            }
-            let to = self.rooms.take(&self.pipes, &self.sampler);
-            let second = match step.draw {
-                Draw::Join => under.as_ref(),
-                _ => None,
-            };
-            let own = inner.as_ref().filter(|_| step.inner).unwrap_or(&last);
-            if !self.step(enc, step, from, own, second, &to) {
-                self.rooms.give(to);
-                continue;
-            }
-            to.shrink(enc, &mut self.pipes);
-            let old = match step.inner {
-                true => inner.replace(to),
-                false => Some(std::mem::replace(&mut last, to)),
-            };
-            let done = match joins && !step.inner && step.draw == Draw::Scene {
-                true => std::mem::replace(&mut under, old),
-                false => old,
-            };
-            done.into_iter().for_each(|r| self.rooms.give(r));
-        }
-        let left = under.into_iter().chain(inner);
-        left.for_each(|r| self.rooms.give(r));
-        last
+    pub fn keep(&mut self, r: Arc<Reg>) {
+        let old = self.before.replace(r);
+        self.give(old);
+        let left = std::mem::take(&mut self.left);
+        let old = std::mem::replace(&mut self.were, left);
+        old.into_iter().for_each(|(_, r)| self.give(r));
     }
 }

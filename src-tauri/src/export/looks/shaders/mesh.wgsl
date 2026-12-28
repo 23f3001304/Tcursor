@@ -52,9 +52,13 @@ var<private> there: f32 = 1.0;
 var<private> solid: f32 = 0.0;
 // Goes to 0 where the window ends that a shape is handed on with.
 var<private> brink: f32 = 1.0;
+// The place on the window that was seen last, how large a pixel is there, and whether it is the window as it is now.
+var<private> seat: vec4f = vec4f(0.0);
+fn sat(p: vec2f, dx: vec2f, dy: vec2f) { seat = vec4f(p, max(length(dx), length(dy)), 1.0); }
 // The window itself, without the shadow around the shape it holds.
 fn sits() -> f32 { return smoothstep(0.55, 0.95, there); }
 fn window(p: vec2f, dx: vec2f, dy: vec2f) -> vec4f {
+  sat(p, dx, dy);
   let fw = max(sqrt(dot(dx, dx) + dot(dy, dy)) * 0.75, 1e-3); let c = pane(p, dx, dy); there = c.a;
   return vec4f(mark(p, c.rgb, dx, dy), clamp(0.5 - box(p - u.win.xy * 0.5, u.win.xy * 0.5, u.look.x) / fw, 0.0, 1.0));
 }
@@ -63,7 +67,7 @@ fn page(which: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec4f {
   let n = i32(u.pics.x); let live = which == 2 || n == 0; let layer = select(1 + i32(u.win.w) + (which - i32(which > 2)) % max(n, 1), 0, live);
   let fw = max(sqrt(dot(dx, dx) + dot(dy, dy)) * 0.75, 1e-3);
   let t = textureSampleGrad(apps, samp, p / u.win.xy, layer, dx / u.win.xy, dy / u.win.xy); var c = t.rgb;
-  if (live) { let w = whole(t); there = w.a; c = mark(p, w.rgb, dx, dy); }
+  if (live) { sat(p, dx, dy); let w = whole(t); there = w.a; c = mark(p, w.rgb, dx, dy); }
   return vec4f(c, clamp(0.5 - box(p - u.win.xy * 0.5, u.win.xy * 0.5, u.look.x) / fw, 0.0, 1.0));
 }
 fn shadow(px: vec2f, soft: f32) -> f32 {
@@ -79,6 +83,11 @@ fn shaded(c: vec3f, px: vec2f, soft: f32, k: f32) -> vec3f { return mix(c, c * v
   return o;
 }
 @fragment fn fs_mesh(v: V) -> @location(0) vec4f { return paint(v, turned_px(v.pos.xy)); }
+// How much of an object is at this place. Its shape on the window takes the place of the shadow.
+fn shaped() -> f32 {
+  let one = seat.z * f32(textureDimensions(dark).x) / u.win.x; return textureSampleLevel(dark, samp, seat.xy / u.win.xy, max(log2(max(one, 1e-6)), 0.0)).r * seat.w;
+}
+@fragment fn fs_cast(v: V) -> @location(0) vec4f { let a = paint(v, turned_px(v.pos.xy)).a; return vec4f(vec3f(shaped()), a); }
 @fragment fn fs_dark(v: V) -> @location(0) vec4f { if (paint(v, v.pos.xy).a < 0.5 || there < 0.8) { discard; } return vec4f(1.0); }
 @fragment fn fs_under(@builtin(position) pos: vec4f) -> @location(0) vec4f { return vec4f(under(turned_px(pos.xy)), 1.0); }
 // A window that holds a shape can be half there, and a shape that will stand inside another one leaves
@@ -96,6 +105,7 @@ fn lifted(px: vec2f, c: vec3f) -> vec4f {
   let s = S(px, 0.0); let less = (s - c) / max(s, vec3f(1e-3)); let more = (c - s) / max(1.0 - s, vec3f(1e-3)); let n = max(less, more);
   let a = clamp(max(solid, max(n.x, max(n.y, n.z))), 0.0, 1.0); return vec4f(max(c - s * (1.0 - a), vec3f(0.0)), a);
 }
+@fragment fn fs_cast_held(v: V) -> Laid { let a = paint(v, turned_px(v.pos.xy)).a; var o = laid(a, vec4f(0.0, 0.0, 0.0, 1.0)); o.c = vec4f(vec3f(shaped()), o.c.a); return o; }
 @fragment fn fs_held(v: V) -> Laid { let c = paint(v, turned_px(v.pos.xy)); return laid(c.a, vec4f(c.rgb, 1.0)); }
 // Only what lies on the window is handed on, so a shadow or a floor has to end before the window does.
 fn ending(px: vec2f) -> f32 {

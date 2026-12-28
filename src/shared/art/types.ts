@@ -7,7 +7,8 @@ export type When = number | string;
 // A value that stands still, a formula, or keys: a time, the value there, and the shape of the way to it.
 export type Num = number | string | [at: When, to: number, ease?: Ease][];
 
-export type Fill = string | { tones: string[]; turn?: number };
+// A run of colours, or with `at` one of them, picked by a number from 0 to 1.
+export type Fill = string | { tones: string[]; turn?: number; at?: Num };
 
 export type PartKind =
   | "group"
@@ -113,13 +114,19 @@ export interface Part {
   slant?: Num;
   space?: Num;
   leap?: number;
+  // Where the lines stand in their height, and whether all figures are as wide as each other.
+  level?: "top" | "middle" | "bottom";
+  even?: boolean;
   caret?: Num;
   star?: Star;
   icon?: string;
   asset?: string;
   play?: Num;
   chart?: { kind: string; data?: string; focus?: string[] } & Record<string, unknown>;
-  many?: { n?: number; data?: string } & Record<string, unknown>;
+  // The table its formulas read, and copies: with `units` one for every so many of a row's value.
+  data?: string;
+  many?: { n?: number; data?: string; units?: number } & Record<string, unknown>;
+  curve?: string[];
   come?: Move;
   go?: Move;
   clip?: boolean;
@@ -160,11 +167,13 @@ export interface Art {
   like?: string;
   style?: string;
   size: [number, number];
-  fit?: "inside" | "cover";
+  fit?: "inside" | "cover" | "page";
   hold?: "picture" | "window";
   font?: string;
   tones?: Record<string, string>;
   data?: Record<string, Row[]>;
+  // Numbers with a name that every formula knows.
+  beats?: Record<string, Num>;
   parts: Part[];
   behind?: Behind;
   come?: Move;
@@ -181,10 +190,11 @@ export type PartChange = Loose<Omit<Part, "chart">> & {
 
 // What is different about a graphic. `like` begins again from a ready-made one or from an asset. In `parts` an
 // object changes parts by their id, and `null` takes one away.
-export type ArtChange = Loose<Omit<Art, "parts" | "behind" | "data" | "tones">> & {
+export type ArtChange = Loose<Omit<Art, "parts" | "behind" | "data" | "tones" | "beats">> & {
   behind?: Loose<Behind> | null;
   data?: Record<string, (Row | [string, ...number[]] | string)[] | null>;
   tones?: Record<string, string | null>;
+  beats?: Record<string, Num | null>;
   parts?: Part[] | Record<string, PartChange | null>;
   svg?: string;
 };

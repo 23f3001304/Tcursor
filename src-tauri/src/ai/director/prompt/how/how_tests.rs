@@ -59,6 +59,7 @@ fn every_change_over_of_rectangles_and_letters_has_its_line() {
 fn every_drawing_in_the_guide_can_be_drawn() {
     for about in [
         "graphics",
+        "infographics",
         "charts",
         "drawing",
         "letters",
@@ -77,9 +78,12 @@ fn every_drawing_in_the_guide_can_be_drawn() {
             assert!(!a.parts.is_empty() && !a.say.is_empty(), "{about}: {v}");
         }
     }
-    let text = part("graphics").unwrap();
-    for g in art::ready::graphics::graphics() {
-        assert!(text.contains(&g.key), "{}", g.key);
+    for g in art::ready::graphics::offered() {
+        let about = match g.group.as_str() {
+            "editorial" => "infographics",
+            _ => "graphics",
+        };
+        assert!(part(about).unwrap().contains(&g.key), "{}", g.key);
     }
 }
 

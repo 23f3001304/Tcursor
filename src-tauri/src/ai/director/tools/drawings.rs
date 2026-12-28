@@ -3,11 +3,15 @@ use crate::ai::director::draft::workspace::Workspace;
 use crate::ai::director::ops::kinds::{must, Kind};
 use crate::ai::director::ops::read::Args;
 use crate::edit::art::ready::{
-    graphics::{graphics, Graphic},
+    graphics::{offered, Graphic},
     icons, styles,
 };
+use serde_json::Value;
 
 const MOST_ICONS: usize = 40;
+// A table with more rows is shortened to so many.
+const ROWS: usize = 12;
+const SOME: usize = 3;
 
 pub const FIND_ICONS: Tool = Tool {
     name: "find_icons",
@@ -30,15 +34,40 @@ fn find(_: &mut Workspace, a: &Args) -> Result<Reply, String> {
 }
 
 pub fn keys() -> String {
-    let all: Vec<&str> = graphics().iter().map(|g| g.key.as_str()).collect();
+    let all: Vec<&str> = offered().map(|g| g.key.as_str()).collect();
     all.join(", ")
+}
+
+// Enough rows to see what a row is. The rest of a long table is only counted.
+fn table(name: &str, rows: &Value) -> String {
+    let all = rows.as_array().map_or(&[][..], |r| r);
+    if all.len() <= ROWS {
+        return format!("data {name} {rows}");
+    }
+    let some: Vec<String> = all[..SOME].iter().map(few).collect();
+    let more = all.len() - SOME;
+    format!(
+        "data {name} [{}, and {more} more like these]",
+        some.join(", ")
+    )
+}
+
+// A row, shortened when it has many numbers.
+fn few(row: &Value) -> String {
+    match row.as_array() {
+        Some(all) if all.len() > ROWS => {
+            let some: Vec<String> = all[..SOME].iter().map(Value::to_string).collect();
+            format!("[{}, ... {} in all]", some.join(", "), all.len())
+        }
+        _ => row.to_string(),
+    }
 }
 
 // A ready-made drawing with the names of what is usually changed about it.
 fn said(g: &Graphic) -> String {
     let mut own: Vec<String> = Vec::new();
     for (name, rows) in g.art["data"].as_object().into_iter().flatten() {
-        own.push(format!("data {name} {rows}"));
+        own.push(table(name, rows));
     }
     let parts = g.art["parts"].as_array().into_iter().flatten();
     let words = parts.filter_map(|p| Some((p["id"].as_str()?, p["text"].as_str()?)));
@@ -51,7 +80,7 @@ fn said(g: &Graphic) -> String {
 }
 
 pub fn list() -> String {
-    let all: Vec<String> = graphics().iter().map(said).collect();
+    let all: Vec<String> = offered().map(said).collect();
     let styles = styles::styles()
         .iter()
         .map(|s| format!("{}: {}", s.key, s.say));

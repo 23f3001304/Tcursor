@@ -21,7 +21,8 @@ pub fn graphics() -> &'static [Graphic] {
         let read = |s: &str| {
             serde_json::from_str::<Vec<Graphic>>(s).expect("the bundled graphics are valid")
         };
-        let mut all = read(include_str!("numbers.json"));
+        let mut all = read(include_str!("editorial.json"));
+        all.extend(read(include_str!("numbers.json")));
         all.extend(read(include_str!("charts.json")));
         all.extend(read(include_str!("diagrams.json")));
         all.extend(read(include_str!("figures.json")));
@@ -31,6 +32,15 @@ pub fn graphics() -> &'static [Graphic] {
         all.extend(read(include_str!("solids.json")));
         all
     })
+}
+
+// The ones to choose from. A few old ones only live on in the films that have them.
+pub fn offered() -> impl Iterator<Item = &'static Graphic> {
+    static R: OnceLock<Vec<String>> = OnceLock::new();
+    let retired = R.get_or_init(|| {
+        serde_json::from_str(include_str!("retired.json")).expect("a list of keys")
+    });
+    graphics().iter().filter(|g| !retired.contains(&g.key))
 }
 
 pub fn ready(key: &str) -> Option<&'static Graphic> {

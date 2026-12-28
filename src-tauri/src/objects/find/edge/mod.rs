@@ -24,7 +24,7 @@ struct Room {
 }
 
 impl Mask {
-    fn at(&self, x: f32, y: f32) -> f32 {
+    pub(super) fn at(&self, x: f32, y: f32) -> f32 {
         let on = |v: f32, n: usize| {
             let v = (v * n as f32 - 0.5).clamp(0.0, (n - 1) as f32);
             (v as usize, (v as usize + 1).min(n - 1), v.fract())
@@ -107,20 +107,13 @@ fn refined(rgb: &[u8], (w, h): (usize, usize), mask: &Mask) -> Vec<u8> {
     };
     let pic = [plane(0), plane(1), plane(2)];
     let calm = [0, 1, 2].map(|c| mean(&pic[c], room.w, 1));
-    // Open is everything near the edge, but colours are taken from much nearer to it.
+    // Open is everything near the edge.
     let half: Plane = said.iter().map(|v| (*v > 0.5) as u8 as f32).collect();
     let near = mean(&mean(&half, room.w, wide), room.w, (wide / 2).max(1));
     let open = sides(&near, 0.985, 0.015);
-    let step = (cell * 0.7) as usize;
-    let sure: Plane = said.iter().map(|v| (*v > 0.85) as u8 as f32).collect();
-    let gone: Plane = said.iter().map(|v| (*v < 0.08) as u8 as f32).collect();
-    let (sure, gone) = (mean(&sure, room.w, step), mean(&gone, room.w, step));
-    let known: Plane = sure
-        .iter()
-        .zip(&gone)
-        .map(|(a, b)| 0.5 + (a - b) / 2.0)
-        .collect();
-    let known = sides(&known, 0.999, 0.001);
+    // INVARIANT: the colours of the thing begin close to its edge. Further in, a narrow rim of another colour is missed
+    // and then taken for what is behind.
+    let known = sides(&said, 0.75, 0.12);
     let found = worked_out(&pic, &calm, &open, &known, &said, room.w, wide * 5);
     let even = along(&pic, &found, room.w, 2);
     for (i, (x, y)) in places().enumerate() {

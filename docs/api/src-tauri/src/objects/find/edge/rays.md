@@ -48,7 +48,7 @@ How different the colours of one side are among each other.
 fn share(own: Tone, inside: &[Seen], outside: &[Seen], said: f32) -> f32
 ```
 
-How much of a point belongs to the object: from the pair of colours that explains it best, and from how it looks when no pair does.
+How much of a point belongs to the object: from the pair of colours that explains it best, and from how it looks when no pair does. A colour that both sides have says nothing: then the mask is right. That keeps a dark coat whole before a dark street.
 
 ## worked_out
 

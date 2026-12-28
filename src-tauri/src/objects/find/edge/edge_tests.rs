@@ -113,3 +113,27 @@ fn an_object_at_the_border_and_an_empty_mask_are_no_trouble() {
     };
     assert_eq!(whole(&rgb, (64, 40), &all), vec![255; 64 * 40]);
 }
+
+#[test]
+fn a_dark_rim_before_a_dark_wall_stays_with_its_thing() {
+    // A white disc in a black ring that is eight points wide, before stones that are nearly as dark.
+    let far = |i: usize| ((i % W) as f32 + 0.5 - 240.0).hypot((i / W) as f32 + 0.5 - 135.0);
+    let stone = |i: usize| 14 + (i % W / 9 * 7 + i / W / 7 * 5) % 4 * 6;
+    let tone = |i: usize| match far(i) {
+        f if f < 72.0 => 235,
+        f if f < 80.0 => 12,
+        _ => stone(i) as u8,
+    };
+    let rgb: Vec<u8> = (0..W * H).flat_map(|i| [tone(i); 3]).collect();
+    let shares: Vec<f32> = (0..W * H)
+        .map(|i| (80.5 - far(i)).clamp(0.0, 1.0))
+        .collect();
+    let fine = whole(&rgb, (W, H), &coarse(&shares));
+    let ring = (0..W * H).filter(|i| (73.0..77.0).contains(&far(*i)));
+    let (many, there) = ring.fold((0, 0), |(n, t), i| (n + 1, t + (fine[i] > 200) as i32));
+    assert!(there as f32 > many as f32 * 0.95, "{there} of {many}");
+    let beside = (0..W * H)
+        .filter(|i| far(*i) > 86.0 && fine[*i] > 40)
+        .count();
+    assert!(beside < 20, "{beside} specks");
+}

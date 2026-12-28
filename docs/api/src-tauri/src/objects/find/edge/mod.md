@@ -48,4 +48,4 @@ The shape at the size of the picture. A mask that is almost as fine already only
 fn refined(rgb: &[u8], (w, h): (usize, usize), mask: &Mask) -> Vec<u8>
 ```
 
-Works out every point near the edge again from its colour and the colours on both sides, and then smooths along the edges of the picture.
+Works out every point near the edge again from its colour and the colours on both sides, and then smooths along the edges of the picture. The colours of the thing are taken from close to its edge, so that a narrow dark rim counts as a part of it.

@@ -13,6 +13,7 @@ use std::process::Stdio;
 const LONG_EDGE: u32 = 1920;
 // The pictures of a whole film only have to show that something changed.
 const SMALL: u32 = 640;
+const SMALLEST: u32 = 480;
 
 pub struct LiveEyes {
     paths: ProjectPaths,
@@ -41,12 +42,15 @@ impl LiveEyes {
         Ok(self.size.unwrap_or((2, 2)))
     }
 
+    fn open(&self, doc: &EditDoc, long_edge: u32) -> Result<DraftView, String> {
+        let platform = crate::platform::current();
+        let system = platform.system.as_ref();
+        DraftView::open(&self.paths, doc, long_edge, system).map_err(|e| e.to_string())
+    }
+
     fn view(&mut self, doc: &EditDoc) -> Result<&mut DraftView, String> {
         if !self.view.as_ref().is_some_and(|v| v.fits(doc)) {
-            let platform = crate::platform::current();
-            let system = platform.system.as_ref();
-            let view = DraftView::open(&self.paths, doc, LONG_EDGE, system);
-            self.view = Some(view.map_err(|e| e.to_string())?);
+            self.view = Some(self.open(doc, LONG_EDGE)?);
         }
         let view = self.view.as_mut().ok_or("no picture there")?;
         view.show(doc);
@@ -133,6 +137,18 @@ impl Eyes for LiveEyes {
             }
         }
         let _ = run.wait();
+    }
+
+    fn finished(&mut self, doc: &EditDoc, at_ms: &[u32], each: &mut dyn FnMut(u32, Frame)) {
+        let Ok(mut view) = self.open(doc, SMALLEST) else {
+            return;
+        };
+        let (w, h) = view.size();
+        for &at in at_ms {
+            if let Ok(px) = view.frame(at) {
+                each(at, Frame { w, h, px });
+            }
+        }
     }
 
     fn read(&self, f: &Frame) -> Vec<Vec<Word>> {

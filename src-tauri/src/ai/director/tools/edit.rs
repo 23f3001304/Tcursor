@@ -54,7 +54,7 @@ pub const APPLY: Tool = Tool {
 pub const CHECK: Tool = Tool {
     name: "check",
     title: "Checking the edit",
-    say: "Looks for what usually goes wrong: effects that fight for one place, words that are gone before they can be read, effects over reading time, long stretches where nothing happens, too much at once, cuts in the middle of a word. Call it before you finish.",
+    say: "Looks for what usually goes wrong: effects that fight for one place, words that are gone before they can be read, effects over reading time, long stretches where nothing happens or the picture is empty, one layout again and again, too much at once, cuts in the middle of a word. Call it before you finish.",
     timed: true,
     fields: &[],
     run: check_draft,

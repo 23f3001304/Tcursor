@@ -18,7 +18,7 @@ fn every_tool_can_be_told_to_an_ai() {
     let ops = &tool("apply").unwrap().schema()["properties"]["ops"]["items"]["anyOf"];
     assert_eq!(
         ops.as_array().unwrap().len(),
-        crate::ai::director::ops::OPS.len()
+        crate::ai::director::ops::table::OPS.len()
     );
 }
 

@@ -19,7 +19,7 @@ Pace: 2 to 4 s for one picture, always something that changes in it. After every
 
 When there is a recording, it is one of the pictures: the place where the thing can be seen for real. In a card on the sheet, with the part that is spoken of marked.
 
-Without a voice the sentences are on the screen, large, one at a time, at the same place each time, 0.3 s for each word and at least 1.5 s. With captions or a voice there are only single words and names on the screen, not the sentence again.
+Without a voice the sentences are on the screen, one at a time, 0.3 s for each word and at least 1.5 s. The quiet ones keep one place, below or beside the picture; the two or three that carry the film are the picture themselves, large, with nothing else to look at. With captions or a voice there are only single words and names on the screen, not the sentence again.
 
 An example of how such a film is written, "Why does a message arrive in one piece?":
 

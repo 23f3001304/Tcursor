@@ -32,7 +32,7 @@
      "beats": {"up": "high > wide"},
      "parts": [
      {"id": "title", "kind": "words", "text": "Most of us live in cities now", "x": 90, "y": 78, "size": 96, "side": "left", "w": "mix(1420, 720, up)", "leap": 1.02, "space": -0.02, "level": "top", "come": {"how": "rise", "at": 0, "secs": 0.7}},
-     {"id": "chart", "kind": "chart", "x": 90, "y": "mix(250, 400, up)", "w": "wide - 150", "h": "high - mix(250, 400, up) - 90", "size": 38, "chart": {"kind": "lines", "data": "rows", "columns": ["1960", "1970", "1980", "1990", "2000", "2010", "2020"], "focus": ["live in cities"], "grid": true, "after": "%"}, "come": {"how": "draw", "at": 0.4, "secs": 2.4}},
+     {"id": "chart", "kind": "chart", "x": 90, "y": "mix(250, 400, up)", "w": "wide - 150", "h": "high - mix(250, 400, up) - 90", "size": 42, "chart": {"kind": "lines", "data": "rows", "columns": ["1960", "1970", "1980", "1990", "2000", "2010", "2020"], "focus": ["live in cities"], "grid": true, "after": "%"}, "come": {"how": "draw", "at": 0.4, "secs": 2.4}},
      {"id": "source", "kind": "words", "text": "Share of all people, United Nations. Example rows.", "x": 90, "y": "high - mix(38, 72, up)", "size": 22, "side": "left", "weight": 440, "fill": "quiet", "come": {"how": "fade", "at": 0.4}}]}},
 
   {"key": "area", "name": "Growing field", "group": "charts", "secs": 6,
@@ -55,8 +55,8 @@
       "rows": [["Nitrogen", 78], ["Oxygen", 21], ["Argon and traces", 1]]},
      "beats": {"up": "high > wide"},
      "parts": [
-     {"id": "title", "kind": "words", "text": "Only a fifth of the air keeps us alive", "x": 90, "y": 90, "size": 88, "side": "left", "w": "mix(520, 720, up)", "leap": 1.02, "space": -0.02, "level": "top", "come": {"how": "rise", "at": 0, "secs": 0.7}},
-     {"id": "chart", "kind": "chart", "x": "mix(640, 40, up)", "y": "mix(70, 420, up)", "w": "wide - 60 - mix(640, 40, up)", "h": "high - mix(70, 420, up) - mix(70, 150, up)", "size": 38, "chart": {"kind": "donut", "data": "rows", "focus": ["Oxygen"], "after": "%"}, "come": {"how": "draw", "at": 0.4, "secs": 2.0}},
+     {"id": "title", "kind": "words", "text": "Only a fifth of the air keeps us alive", "x": 90, "y": 90, "size": 84, "side": "left", "w": "mix(500, 720, up)", "leap": 1.02, "space": -0.02, "level": "top", "come": {"how": "rise", "at": 0, "secs": 0.7}},
+     {"id": "chart", "kind": "chart", "x": "mix(700, 40, up)", "y": "mix(70, 420, up)", "w": "wide - 50 - mix(700, 40, up)", "h": "high - mix(70, 420, up) - mix(70, 150, up)", "size": 38, "chart": {"kind": "donut", "data": "rows", "focus": ["Oxygen"], "after": "%"}, "come": {"how": "draw", "at": 0.4, "secs": 2.0}},
      {"id": "source", "kind": "words", "text": "Dry air by volume.\nExample rows.", "x": 90, "y": "high - 64", "size": 22, "side": "left", "weight": 440, "fill": "quiet", "come": {"how": "fade", "at": 0.4}, "leap": 1.25}]}},
 
   {"key": "gauge", "name": "Gauge", "group": "charts", "secs": 5,
@@ -80,8 +80,8 @@
      "beats": {"up": "high > wide"},
      "parts": [
      {"id": "chart", "kind": "chart", "x": "mix(90, 60, up)", "y": "mix(70, 420, up)", "w": "mix(1010, wide - 120, up)", "h": "mix(760, 900, up)", "size": 40, "chart": {"kind": "waffle", "data": "rows", "after": "%", "focus": ["is land"]}, "come": {"how": "draw", "at": 0.4, "secs": 2.4}},
-     {"id": "title", "kind": "words", "text": "Three steps in ten would be dry", "x": "mix(wide - 90 - 400, 90, up)", "y": 78, "size": 64, "side": "left", "w": "mix(400, 720, up)", "leap": 1.02, "space": -0.02, "level": "top", "come": {"how": "rise", "at": 0, "secs": 0.7}},
-     {"id": "source", "kind": "words", "text": "The surface of the Earth.\nExample rows.", "x": "mix(wide - 90 - 400, 90, up)", "y": "high - 72", "size": 22, "side": "left", "weight": 440, "fill": "quiet", "come": {"how": "fade", "at": 0.4}, "leap": 1.25}]}},
+     {"id": "title", "kind": "words", "text": "Three steps in ten would be dry", "x": "mix(wide - 420, 90, up)", "y": 78, "size": 64, "side": "left", "w": "mix(360, 720, up)", "leap": 1.02, "space": -0.02, "level": "top", "come": {"how": "rise", "at": 0, "secs": 0.7}},
+     {"id": "source", "kind": "words", "text": "The surface of the Earth.\nExample rows.", "x": "mix(wide - 420, 90, up)", "y": "high - 72", "size": 22, "side": "left", "weight": 440, "fill": "quiet", "come": {"how": "fade", "at": 0.4}, "leap": 1.25}]}},
 
   {"key": "people", "name": "So many out of ten", "group": "charts", "secs": 6,
    "say": "A row of large dots, of which some are meant; then one of them pours out into one dot for every million.",
@@ -94,7 +94,7 @@
      "parts": [
      {"id": "one", "kind": "oval", "many": {"data": "million", "units": 1, "lay": "still", "tone": "ink"}, "data": "rows", "x": "s = late(turn, shuffled(i, n), 1.2); c = floor((wide - 180) / gap); mix(90 + (floor(rand(i, 4) * val(0)) + 0.5) * slot + (rand(i, 1) - 0.5) * slot * 0.4, 90 + (mod(i, c) + 0.5) * (wide - 180) / c, s) - 9", "y": "s = late(turn, shuffled(i, n), 1.2); c = floor((wide - 180) / gap); mix(row + (rand(i, 2) - 0.5) * slot * 0.4, field + (floor(i / c) + 0.5) * gap, s) - 9", "w": 18, "h": 18, "fill": "accent", "alpha": "step(0.001, turn)"},
      {"id": "chart", "kind": "chart", "x": 90, "y": "row - slot * 0.6", "w": "wide - 180", "h": "slot * 1.2", "size": 40, "chart": {"kind": "people", "data": "rows", "most": 10, "names": false}, "come": {"how": "draw", "at": 0.3, "secs": 1.4}},
-     {"id": "title", "kind": "words", "text": "One in ten of us is left-handed", "x": 90, "y": 78, "size": "mix(108, 100, up)", "side": "left", "w": "mix(1420, 720, up)", "leap": 1.02, "space": -0.02, "level": "top", "come": {"how": "rise", "at": 0, "secs": 0.7}, "alpha": "1 - clamp(turn * 6)"},
+     {"id": "title", "kind": "words", "text": "One in ten of us is left-handed", "x": 90, "y": 78, "size": "mix(108, 100, up)", "side": "left", "w": "mix(1420, 720, up)", "leap": 1.02, "space": -0.02, "level": "top", "come": {"how": "rise", "at": 0, "secs": 0.7}, "alpha": "1 - clamp((t - 2.25) / 0.35)"},
      {"id": "next", "kind": "words", "text": "That is more than *800 million* people", "x": 90, "y": 78, "size": "mix(94, 100, up)", "side": "left", "w": "mix(1500, 720, up)", "leap": 1.02, "space": -0.02, "level": "top", "come": {"how": "rise", "at": 2.6, "secs": 0.7}, "star": {"fill": "accent"}, "stretch": 94},
      {"id": "source", "kind": "words", "text": "About one in ten all over the world. In the end each dot is a million. Example.", "x": 90, "y": "high - mix(38, 72, up)", "size": 22, "side": "left", "weight": 440, "fill": "quiet", "come": {"how": "fade", "at": 0.4}}]}},
 

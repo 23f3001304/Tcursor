@@ -11,6 +11,7 @@ use crate::edit::art::part::spot::Spot;
 use crate::edit::art::part::stage::Body;
 use crate::edit::art::part::Part;
 use crate::edit::art::ready::icons::filled;
+use crate::export::looks::core::space::within as between;
 use crate::export::looks::solid::shapes::{
     ball, bent, capsule, card, cone, cube, ring, tube, turned, walled,
 };
@@ -178,7 +179,7 @@ fn solid(p: &Part, l: &Live, size: [f32; 3], round: Option<f32>, k: f32, wall: f
             let (lo, hi) = line().fold((f32::MAX, f32::MIN), |(lo, hi), p| {
                 (lo.min(p[1]), hi.max(p[1]))
             });
-            let within = |[r, y]: [f32; 2]| [(r - wall).max(0.0), y.clamp(lo + wall, hi - wall)];
+            let within = |[r, y]: [f32; 2]| [(r - wall).max(0.0), between(y, lo + wall, hi - wall)];
             let line: Vec<[f32; 2]> = line().map(within).collect();
             match line.len() {
                 0 | 1 => Vec::new(),

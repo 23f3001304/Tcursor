@@ -46,12 +46,24 @@ fn lifted(rooms: &[Room], gap: f32) -> Vec<f32> {
 }
 
 impl Cast {
-    // How far some things reach along three ways, as if nothing of them was cut off.
-    fn reach(&self, all: &Range<usize>, ways: &[P3; 3]) -> Room {
+    // What some things stand for has moved with them.
+    fn moved(&mut self, all: &Range<usize>, by: &Place) {
+        let inside = |k: &&mut Known| {
+            let r = &k.things;
+            !r.is_empty() && r.start >= all.start && r.end <= all.end
+        };
+        for k in self.known.values_mut().filter(inside) {
+            k.place = by.after(&k.place);
+        }
+    }
+
+    // How far some things reach along three ways, as if nothing of them was cut off, with those that are gone.
+    fn reach(&self, all: &Range<usize>, gone: &Range<usize>, ways: &[P3; 3]) -> Room {
         let mut out = [[f32::MAX, f32::MIN]; 3];
-        for i in all.clone() {
-            let place = self.things[i].place;
-            for p in &self.whole[i].points {
+        let there = all.clone().map(|i| (&self.whole[i], self.things[i].place));
+        let gone = self.gone[gone.clone()].iter().map(|(m, p)| (m, *p));
+        for (mesh, place) in there.chain(gone) {
+            for p in &mesh.points {
                 let p = place.put(*p);
                 for (o, way) in out.iter_mut().zip(ways) {
                     let v = dot(p, *way);
@@ -65,12 +77,12 @@ impl Cast {
     // The middle of a part, and how deep it is. A group is as deep as what is in it.
     pub fn deep(&self, k: &Known) -> (P3, f32) {
         let mid = k.place.column(3);
-        if k.size[2] > 0.0 || k.things.is_empty() {
+        if k.size[2] > 0.0 || k.things.is_empty() && k.gone.is_empty() {
             return (mid, k.size[2]);
         }
         let way = k.place.column(2);
         let ahead = unit(way);
-        let [back, front] = self.reach(&k.things, &[ahead; 3])[0];
+        let [back, front] = self.reach(&k.things, &k.gone, &[ahead; 3])[0];
         let on = (back + front) / 2.0 - dot(mid, ahead);
         (
             add(mid, by(ahead, on)),
@@ -92,7 +104,10 @@ impl Cast {
             Axis::Z => 2,
         };
         let ways = [axis, (axis + 1) % 3, (axis + 2) % 3].map(|c| unit(on.column(c)));
-        let rooms: Vec<Room> = parts.iter().map(|r| self.reach(r, &ways)).collect();
+        let rooms: Vec<Room> = parts
+            .iter()
+            .map(|r| self.reach(r, &(0..0), &ways))
+            .collect();
         let k = dot(on.column(axis), ways[0]);
         let wide = |r: &Room| (r[1][1] - r[1][0]).max(r[2][1] - r[2][0]);
         let gap = match &a.gap {

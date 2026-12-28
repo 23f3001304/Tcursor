@@ -1,6 +1,6 @@
 use super::super::super::{picture, Eye, Scene};
 use super::super::tests::{open, small_png, still, Made};
-use super::super::{read, PARTS};
+use super::super::{read, Picture, PARTS};
 use serde_json::json;
 
 #[test]
@@ -75,6 +75,21 @@ fn a_file_that_asks_for_too_much_is_refused() {
     assert!(open(&m.glb(), "a.glb").unwrap_err().contains("too many"));
     let deep = "[".repeat(100_000);
     assert!(open(deep.as_bytes(), "a.gltf").is_err());
+}
+
+// The program that makes 3D models from pictures writes them like this.
+#[test]
+fn a_model_whose_pictures_are_webp_keeps_them() {
+    let mut m = Made::new();
+    m.json["extensionsRequired"] = json!(["EXT_texture_webp"]);
+    m.json["textures"] = json!([{"extensions": {"EXT_texture_webp": {"source": 0}}}]);
+    m.json["images"] = json!([{"uri": "a.webp"}]);
+    m.json["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"] = json!({"index": 0});
+    let near = |_: &str| Some(b"RIFF".to_vec());
+    let made = |b: &[u8]| Picture::new([1, 1], vec![b[0], 9, 9, 255]);
+    let model = read(&m.glb(), "a.glb", &near, &made).unwrap();
+    let skin = &model.things(None, 0.0, &still)[0].skin;
+    assert_eq!(skin.picture.as_ref().unwrap().data[0], b'R');
 }
 
 // INVARIANT: whatever is in a file, reading and drawing it never stops the program.

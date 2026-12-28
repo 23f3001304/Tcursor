@@ -1,3 +1,4 @@
+pub mod grain;
 pub mod map;
 mod shadows;
 pub mod studio;

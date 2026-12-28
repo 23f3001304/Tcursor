@@ -10,6 +10,14 @@ pub fn smooth(t: f32, a: f32, b: f32) -> f32
 
 0 before `a`, 1 after `b`, with a soft start and stop between.
 
+## within
+
+```rust
+pub fn within(v: f32, lo: f32, hi: f32) -> f32
+```
+
+Keeps a number between two limits that are worked out. *Why not `clamp`:* that ends the program when `lo` is above `hi`, and a rounding, a tiny page or an odd number in a drawing is enough for it. Here the lower limit counts then.
+
 ## hold
 
 ```rust

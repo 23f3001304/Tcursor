@@ -1,5 +1,6 @@
 // A part goes on from the place that another one had at the end of the drawing before, or from the window. The old
 // drawing is run once more for that: first to find out where its parts are, then to draw those that turn into others.
+mod home;
 mod spot;
 
 use super::live::Live;
@@ -16,6 +17,7 @@ use crate::export::looks::core::space::smooth;
 use crate::export::looks::core::state::Now;
 use crate::export::looks::ink::pen::turn::{of, Turn, STILL};
 use crate::export::looks::ink::pen::Pen;
+pub use home::{goes_home, sends_home};
 pub use spot::{change, on_way, Spot};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -60,6 +62,8 @@ pub struct Ties<'a> {
     pub before: Option<Before<'a>>,
     // The recorded window, when this drawing lies on the picture itself.
     pub window: Option<Spot>,
+    // Some of it turns into the window again at the end.
+    pub home: bool,
     pub only: Option<&'a Only<'a>>,
 }
 
@@ -182,6 +186,7 @@ pub fn ties<'a>(pen: &Pen, art: &'a Art, n: &Now<'a>, aside: f32) -> Ties<'a> {
             tall: 0.0,
             shade: 0.0,
         }),
+        home: goes_home(art).is_some(),
         only: None,
     }
 }

@@ -5,6 +5,12 @@ pub fn clamp01(v: f32) -> f32 {
     v.clamp(0.0, 1.0)
 }
 
+// INVARIANT: `clamp` ends the program when a rounding, a tiny page or an odd number of the user has turned the two
+// limits around. Limits that are worked out go through this: the lower one counts then.
+pub fn within(v: f32, lo: f32, hi: f32) -> f32 {
+    v.min(hi).max(lo)
+}
+
 pub fn mix(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
 }

@@ -180,7 +180,9 @@ impl Lamp {
     }
 }
 
-// The floor on which shadows fall: `y` in the units of the stage, without it under the lowest thing.
+// The floor on which shadows fall: `y` in the units of the stage, without it under the lowest thing. With a `fill` the
+// things stand in a studio: a floor of this colour that goes over into the wall, under a large lamp that is close.
+// `mirror` is how clearly they are seen in it, 0 to 1.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(default)]
 pub struct Floor {
@@ -188,6 +190,10 @@ pub struct Floor {
     pub y: Option<Num>,
     #[serde(skip_serializing_if = "none")]
     pub alpha: Option<Num>,
+    #[serde(skip_serializing_if = "usual")]
+    pub fill: String,
+    #[serde(skip_serializing_if = "none")]
+    pub mirror: Option<Num>,
 }
 
 impl Floor {
@@ -195,6 +201,7 @@ impl Floor {
         vec![
             ("floor.y", &mut self.y, -FAR, FAR),
             ("floor.alpha", &mut self.alpha, 0.0, 1.0),
+            ("floor.mirror", &mut self.mirror, 0.0, 1.0),
         ]
     }
 }

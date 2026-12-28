@@ -13,21 +13,32 @@ pub struct Set<'a> {
     pub stuff: Vec<Stuff>,
     pub size: [usize; 2],
     pub window: Window,
+    pub mirror: Option<Mirror>,
+    pub grains: Vec<Option<(Grain, Place)>>,
 }
 ```
 
 Everything a tile needs to know.
 
+## Set::grain
+
+```rust
+pub fn grain(&self, thing: u32, p: P3) -> f32
+```
+
+How much brighter or darker a thing is at a point, by its grain.
+
 ## Window
 
 ```rust
 pub struct Window {
-    pub from: [usize; 2],
+    pub from: [i32; 2],
     pub of: [usize; 2],
+    pub fades: bool,
 }
 ```
 
-A part of a larger picture: which pixel of that is its first one, and how large all of it is.
+A part of a larger picture: which pixel of that is its first one, and how large all of it is. The floor of a studio can also be drawn beyond that, so `from` may be below 0. With `fades` light and shadows go out towards the border of the larger one.
 
 ## Window::border
 
@@ -35,7 +46,7 @@ A part of a larger picture: which pixel of that is its first one, and how large 
 pub fn border(&self, [x, y]: [usize; 2]) -> f32
 ```
 
-1 inside the whole picture, down to 0 at its border.
+1 inside the whole picture, down to 0 at its border. 1 everywhere without `fades`.
 
 ## Id
 
@@ -50,12 +61,12 @@ A face of a thing.
 ```rust
 pub struct Layer {
     pub pixels: Vec<u8>,
-    pub deep: Vec<f32>,
+    pub fills: Vec<Fill>,
     pub shine: Vec<(usize, Vec<P3>)>,
 }
 ```
 
-What was drawn of a slice of the scene: its pixels, how deep the nearest thing in each of them is, when it is not all of the scene, and the light that shines out of it, by tiles.
+What was drawn of a slice of the scene: its pixels, how it fills each of them, when it is not all of the scene, and the light that shines out of it, by tiles.
 
 ## picture
 
@@ -75,6 +86,7 @@ The size is at most 8192 pixels a side. The bytes are the same on every run and 
 - `a_spot_of_the_scene_is_found_on_the_picture`
 - `a_scene_without_any_sense_still_gives_a_picture`
 - `nothing_jumps_while_a_scene_turns_slowly`
+- `light_does_not_go_through_what_is_out_of_focus_before_it`
 
 With a `focus` the scene is drawn in three slices (`soft/mod.md`).
 

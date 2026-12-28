@@ -9,14 +9,14 @@ fn pen() -> Pen {
 }
 
 // The pixels of a wide box that lies so far to the left, and where its picture lies on the page.
-fn at(pen: &mut Pen, x: f32) -> ([usize; 4], Frame) {
+fn at(pen: &mut Pen, x: f32) -> ([i32; 4], Frame) {
     let mut got = None;
     pen.apart(|p| {
         p.shift(x, 0.0);
-        got = pixels(p, BOX);
+        got = pixels(p, BOX, End::Soft);
     });
     let (w, [wide, high], on) = got.unwrap();
-    ([w.from[0], w.from[1], wide, high], on)
+    ([w.from[0], w.from[1], wide as i32, high as i32], on)
 }
 
 #[test]
@@ -30,7 +30,7 @@ fn a_page_that_is_drawn_twice_gets_one_picture_that_covers_both_times() {
     for x in places {
         scout.apart(|p| {
             p.shift(x, 0.0);
-            note(p, BOX);
+            note(p, BOX, End::Soft);
         });
     }
     pen.seen = scout.seen;
@@ -46,6 +46,6 @@ fn a_page_that_is_drawn_twice_gets_one_picture_that_covers_both_times() {
 fn what_is_never_on_the_page_is_not_drawn() {
     let mut pen = pen();
     pen.shift(-9000.0, 0.0);
-    note(&mut pen, BOX);
-    assert!(pen.seen.is_empty() && pixels(&mut pen, BOX).is_none());
+    note(&mut pen, BOX, End::Soft);
+    assert!(pen.seen.is_empty() && pixels(&mut pen, BOX, End::Soft).is_none());
 }

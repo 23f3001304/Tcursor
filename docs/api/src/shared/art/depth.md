@@ -5,7 +5,7 @@ The types of what has depth: what a body is made of and where the eye stands tha
 ## Stuff
 
 ```ts
-export type Stuff = "matte" | "clay" | "glossy" | "metal" | "glass" | "glow" | "screen"
+export type Stuff = "matte" | "clay" | "glossy" | "metal" | "glass" | "glow" | "screen" | "paper" | "rubber" | "satin" | "lacquer" | "stone" | "brushed"
 ```
 
 What a thing with depth is made of.

@@ -2,7 +2,7 @@ use super::shapes::*;
 use super::*;
 use std::sync::Arc;
 
-fn hex(h: u32) -> [f32; 3] {
+pub fn hex(h: u32) -> [f32; 3] {
     [16, 8, 0].map(|s| (h >> s & 255) as f32 / 255.0)
 }
 

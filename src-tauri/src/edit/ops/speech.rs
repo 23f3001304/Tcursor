@@ -125,13 +125,15 @@ fn pull(doc: &mut EditDoc, i: usize, start: Option<u32>, stop: Option<u32>) {
     let ([from, to], film) = (own.heard(), |t: u32| map.out_of(t) as i64);
     let kept = if now.0 != was.0 && now.1 == was.1 {
         let by = film(now.0) - film(was.0);
-        let first = (from as i64 + by).clamp(0, to as i64 - SHORTEST as i64);
+        let first = (from as i64 + by).min(to as i64 - SHORTEST as i64).max(0);
         let went = film(was.0) + first - from as i64;
         s.start_ms = map.clip_of(went.max(0) as u32);
         [first as u32, to]
     } else if now.0 == was.0 && now.1 != was.1 {
         let long = film(now.1.max(1) - 1) + 1 - film(now.0);
-        let last = (from as i64 + long).clamp((from + SHORTEST) as i64, own.ms as i64);
+        let last = (from as i64 + long)
+            .max((from + SHORTEST) as i64)
+            .min(own.ms as i64);
         [from, last as u32]
     } else {
         s.start_ms = now.0;

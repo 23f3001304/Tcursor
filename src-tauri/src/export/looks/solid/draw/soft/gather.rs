@@ -88,7 +88,7 @@ pub fn gathered(l: Level, back: bool) -> Level {
             if on > 0.0 {
                 let much = on * k.share * most * most / (wide * wide);
                 all += much;
-                (0..4).for_each(|c| sum[c] += tone[c] * much);
+                (0..5).for_each(|c| sum[c] += tone[c] * much);
             }
         }
         sum.map(|c| c / all)

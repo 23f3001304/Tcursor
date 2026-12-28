@@ -37,10 +37,10 @@ The drawing before as it goes on running, how the page lay under it, and the pla
 ## Ties
 
 ```rust
-pub struct Ties<'a> { pub kept: Vec<&'a str>, pub before: Option<Before<'a>>, pub window: Option<Spot>, pub only: Option<&'a Only<'a>> }
+pub struct Ties<'a> { pub kept: Vec<&'a str>, pub before: Option<Before<'a>>, pub window: Option<Spot>, pub home: bool, pub only: Option<&'a Only<'a>> }
 ```
 
-What ties a drawing to its neighbours: the parts that stay to its end because the next drawing takes them, the drawing before, the recorded window, and what is asked of it when it is run for another one. A drawing inside a drawing has none of it.
+What ties a drawing to its neighbours: the parts that stay to its end because the next drawing takes them, the drawing before, the recorded window, whether some of it turns into that again, and what is asked of it when it is run for another one. A drawing inside a drawing has none of it.
 
 ## Ties::stretched
 

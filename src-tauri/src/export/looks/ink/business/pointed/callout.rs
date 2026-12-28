@@ -1,4 +1,4 @@
-use crate::export::looks::core::space::{mix, mix2, put, smooth, P2};
+use crate::export::looks::core::space::{mix, mix2, put, smooth, within, P2};
 use crate::export::looks::core::state::{Now, State};
 use crate::export::looks::ink::business::parts::{from_right, inside, QUIET};
 use crate::export::looks::ink::kit::{plain, said, BODY};
@@ -51,7 +51,7 @@ fn way([x, y]: P2, [w, h]: P2, page: P2, right: bool) -> Way {
         true => (y - 110.0 - h, y - 110.0),
         false => (y + 110.0, y + 110.0),
     };
-    let from = [x.clamp(x0 + 30.0, x0 + w - 30.0), foot];
+    let from = [within(x, x0 + 30.0, x0 + w - 30.0), foot];
     Way {
         label: [x0, y0, x0 + w, y0 + h],
         line: vec![[x, y], from],
@@ -84,8 +84,8 @@ pub fn ink(pen: &mut Pen, n: &Now, _: &State) {
     let [x0, y0, x1, y1] = n.part(1.0, 1.0);
     let at = put(&pen.page.on_window, [(x0 + x1) / 2.0, (y0 + y1) / 2.0]);
     let at = [
-        at[0].clamp(24.0, page[0] - 24.0),
-        at[1].clamp(24.0, page[1] - 24.0),
+        within(at[0], 24.0, page[0] - 24.0),
+        within(at[1], 24.0, page[1] - 24.0),
     ];
     let e = |a: f32, b: f32| n.c.smooth(a, b) * (1.0 - n.c.smooth(4.2, 4.7));
     let (dot, run, card) = (e(0.7, 1.1), e(1.0, 1.6), e(1.45, 2.0));

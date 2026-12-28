@@ -22,19 +22,28 @@ pub struct Tile {
 
 The lists that a tile needs. One is used for many tiles after each other.
 
+## Fill
+
+```rust
+pub struct Fill {
+    pub deep: f32,
+    pub spots: Mask,
+}
+```
+
+What a slice of the scene shows in one pixel: how deep that is, and at which of its 16 spots something is seen. Where something moves by, the depth is the mean of all that it shows.
+
 ## Drawn
 
 ```rust
 pub struct Drawn {
     pub pixels: Vec<[u8; 4]>,
     pub shine: Vec<P3>,
-    pub deep: Vec<f32>,
+    pub fills: Vec<Fill>,
 }
 ```
 
-The pixels of a tile, and the light that it throws around for each cell of the halo. Either is empty when there is nothing.
-
-`deep` is how deep the nearest thing in each pixel is, where only a slice of the scene is drawn.
+The pixels of a tile, and the light that it throws around for each cell of the halo. Either is empty when there is nothing. `fills` is there for each pixel when only a slice of the scene is drawn.
 
 ## Tile::drawn
 

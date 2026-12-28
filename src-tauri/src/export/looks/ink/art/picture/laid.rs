@@ -2,6 +2,7 @@ use super::super::live::Live;
 use super::super::places::Frame;
 use crate::edit::art::part::film::See;
 use crate::edit::art::part::Part;
+use crate::export::looks::core::space::within;
 
 // Where a picture lies: the box that all of it would take, and the one in which it is seen.
 pub struct Laid {
@@ -49,7 +50,7 @@ fn closer(s: &See, l: &Live, [sw, sh]: [f32; 2], [x, y, w, h]: Frame) -> Frame {
         let long = long * k;
         let from = at + room / 2.0 - mid * long;
         match long >= room {
-            true => (from.clamp(at + room - long, at), long),
+            true => (within(from, at + room - long, at), long),
             false => (at + (room - long) / 2.0, long),
         }
     };

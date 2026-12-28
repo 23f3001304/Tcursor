@@ -38,7 +38,7 @@ How much the way of the surface may differ over a few pixels, as a cosine, for i
 ## colour
 
 ```rust
-pub fn colour(s: &Studio, m: &Stuff, n: P3, to_eye: P3, bend: f32, sight: &Sight) -> [f32; 4]
+pub fn colour(s: &Studio, m: &Stuff, [at, n, to_eye]: [P3; 3], bend: f32, sight: &Sight) -> [f32; 4]
 ```
 
-The colour of a point as a screen shows it, with the opacity in it. `bend` is how fast the surface turns here, `to_eye` the way to the eye.
+The colour of a point as a screen shows it, with the opacity in it. The three points are where it is, which way it looks and the way to the eye. `bend` is how fast the surface turns here.

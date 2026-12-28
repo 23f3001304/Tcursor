@@ -255,6 +255,33 @@ fn an_object_goes_on_as_itself_and_melts_into_another_one() {
 }
 
 #[test]
+fn what_goes_back_into_the_window_is_there_all_the_way_and_the_rest_leaves_before() {
+    let way = json!({"how": "carry", "part": "@screen", "secs": 1});
+    let own = json!({"kind": "picture", "asset": "@screen", "clip": true, "go": way});
+    let home = card([100, 100, 200, 100], own);
+    let other = json!({"id": "other", "kind": "box", "x": 900, "y": 100, "w": 200, "h": 100, "fill": "#00ff00"});
+    let group = json!({"id": "all", "kind": "group", "parts": [home, other]});
+    for parts in [json!([home, other]), json!([group])] {
+        let mut own = sheet(parts);
+        own["behind"] = json!({"tone": "ground", "much": 1});
+        let bare = |own: &Value| {
+            let mut own = own.clone();
+            own["parts"] = json!([]);
+            seen(&films([sheet(json!([])), own]), 5000).len()
+        };
+        let ground = bare(&own);
+        let looks = films([sheet(json!([])), own]);
+        assert_eq!(seen(&looks, 4500).len(), ground + 2);
+        for ms in (5300..MS[2]).step_by(20) {
+            let all = seen(&looks, ms);
+            let left = all.last().unwrap();
+            assert!(there(left) > 0.99, "{ms}: {}", there(left));
+            assert!(ms < 5400 || all.len() <= ground + 1, "{ms}: {}", all.len());
+        }
+    }
+}
+
+#[test]
 fn without_a_drawing_before_it_fades_in_where_it_stands() {
     let looks = way();
     let alone = &looks[1..];

@@ -7,7 +7,7 @@ use crate::edit::art::part::kinds::Kind;
 use crate::edit::art::part::stage::Pin;
 use crate::edit::art::part::Part;
 use crate::edit::words::ink::Side;
-use crate::export::looks::core::space::smooth;
+use crate::export::looks::core::space::{smooth, within};
 use crate::export::looks::ink::free::set::style;
 use crate::export::looks::ink::pen::paint::Paint;
 use crate::export::looks::ink::pen::turn::{after, put, undo};
@@ -105,7 +105,7 @@ pub fn pinned<'a>(
         });
         (x, y) = (x + by[0], y + by[1]);
     }
-    let end = [0.0f32.clamp(x, x + w), 0.0f32.clamp(y, y + h)];
+    let end = [within(0.0, x, x + w), within(0.0, y, y + h)];
     let long = end[0].hypot(end[1]);
     let bare = matches!(p.kind, Kind::Words | Kind::Icon) && pin.plate.is_empty();
     let end = end.map(|v| v * (1.0 - if bare { GAP / long.max(GAP) } else { 0.0 }));
@@ -115,8 +115,8 @@ pub fn pinned<'a>(
         } else {
             &pin.line
         };
-        if let Some((tone, own)) = l.tone(said) {
-            let wide = l.or(&pin.thick, THICK);
+        let wide = l.or(&pin.thick, THICK);
+        if let Some((tone, own)) = l.tone(said).filter(|_| wide > 0.0) {
             let paint = Paint::from(tone).thin(own * alpha * (there * 3.0).min(1.0));
             pen.dot([0.0, 0.0], wide * DOT, paint);
             pen.line(&[[0.0, 0.0], end.map(|v| v * there)], wide, paint);

@@ -3,7 +3,7 @@
 ## FINE
 
 ```rust
-const FINE: f32 = 30.0;
+const FINE: f32 = 120.0;
 ```
 
 The units of an em while its outline is made of straight pieces.

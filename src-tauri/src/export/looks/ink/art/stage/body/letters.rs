@@ -13,7 +13,7 @@ use crate::export::looks::solid::shapes::pull;
 use crate::export::looks::solid::Place;
 
 // How many units an em has while its outline is made of straight pieces.
-const FINE: f32 = 30.0;
+const FINE: f32 = 120.0;
 
 // Words as bodies, set as they are on a sheet. A letter is made once for a depth and then stands wherever it is
 // needed. INVARIANT: letters that hang together are one body.

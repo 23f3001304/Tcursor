@@ -45,7 +45,7 @@ fn pointers(p: &Plan) -> f32 {
     let (mut window, mut last, mut under) = (0.0, 0.0, 0.0);
     for s in &p.steps {
         let u = &s.u.0;
-        let pen = (u[row::CUR][3] > 0.0) as u8 as f32;
+        let pen = s.pen as u8 as f32;
         match s.draw {
             Draw::Hand => window += pen,
             Draw::Keep | Draw::Camera => {}
@@ -105,6 +105,17 @@ fn the_pointer_is_painted_once_whatever_two_are_combined() {
         bad.len(),
         &bad[..9.min(bad.len())]
     );
+}
+
+#[test]
+fn a_pointer_that_has_faded_out_is_not_drawn_on_top_again() {
+    for keys in [&["lift"][..], &["tilt", "lift"], &["lift", "tilt"]] {
+        let p = at(keys, 3400).unwrap();
+        let pens = p.steps.iter().filter(|s| s.pen);
+        let strong = pens.map(|s| s.u.0[row::CUR][3]).fold(0.0, f32::max);
+        assert!(strong < 0.01, "{keys:?}: {strong}");
+        assert!(p.hand, "{keys:?}");
+    }
 }
 
 #[test]

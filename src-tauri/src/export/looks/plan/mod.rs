@@ -59,6 +59,8 @@ pub struct Step {
     pub two: bool,
     // This pass draws a shape that stands inside another one, apart from the frame's own picture.
     pub inner: bool,
+    // This pass draws the pointer, also while an effect has faded it out: nobody else may draw it then.
+    pub pen: bool,
 }
 
 impl Step {
@@ -220,7 +222,7 @@ pub fn plan(m: &Moment, looks: &[Look], before: bool) -> Option<Plan> {
     let seas = seas[whole..].iter();
     Some(Plan {
         window: d.steps.iter().any(section),
-        hand: d.steps.iter().any(|s| s.u.0[numbers::row::CUR][3] > 0.0),
+        hand: d.steps.iter().any(|s| s.pen),
         seas: seas.map(|t| Box::new(numbers::sea(&d.geo, t))).collect(),
         cut: told.iter().find(|t| clip(t)).map(|t| t.live.look.start_ms),
         steps: d.steps,

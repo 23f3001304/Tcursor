@@ -17,10 +17,10 @@ What one step does. `Scene` draws wallpaper, shadow and window in a new place, `
 ## Step
 
 ```rust
-pub struct Step { pub draw: Draw, pub u: Box<U>, pub ink: Option<Ink>, pub own: Option<Arc<Own>>, pub two: bool, pub inner: bool }
+pub struct Step { pub draw: Draw, pub u: Box<U>, pub ink: Option<Ink>, pub own: Option<Arc<Own>>, pub two: bool, pub inner: bool, pub pen: bool }
 ```
 
-`own` is the code of a written effect. `two` is set for change-over steps, which join the picture from before the change with the one after it. `inner` marks the steps of a shape inside another one: they work on a picture of their own.
+`own` is the code of a written effect. `two` is set for change-over steps, which join the picture from before the change with the one after it. `pen` marks the step that draws the pointer, also while an effect has faded it out. `inner` marks the steps of a shape inside another one: they work on a picture of their own.
 
 ## Plan
 

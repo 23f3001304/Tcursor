@@ -10,6 +10,14 @@ pub struct Draft { pub geo: Geo, pub all: Shared, pub page: Page, pub steps: Vec
 
 `all` is what the looks say about the window in the finished picture. The steps for a shape get a `Shared` of their own.
 
+## alone
+
+```rust
+fn alone(fx: &'static str) -> Draw
+```
+
+The pass of a shader section that stamps no dabs.
+
 ## Draft::add
 
 ```rust

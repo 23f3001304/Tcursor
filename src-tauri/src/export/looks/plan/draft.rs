@@ -24,6 +24,12 @@ pub struct Draft {
 const SOFT: &str = "business";
 const FREE: &str = "text";
 
+// A pass without dabs.
+fn alone(fx: &'static str) -> Draw {
+    let (dabs, many) = ("", 0);
+    Draw::Fx { fx, dabs, many }
+}
+
 impl Draft {
     fn add(&mut self, draw: Draw, mut u: U, role: Role) {
         let inner = role.inner;
@@ -36,6 +42,7 @@ impl Draft {
             own: None,
             two: false,
             inner,
+            pen: role.pen,
         });
     }
 
@@ -108,7 +115,8 @@ impl Draft {
                 space,
             };
             made::numbers(&mut u, t, m, nth, d, eye);
-            if d.of == Of::Window && !space {
+            let pen = d.of == Of::Window && !space;
+            if pen {
                 u.0[row::CUR][3] = all.hand;
             }
             let draw = match d.sheets {
@@ -122,11 +130,7 @@ impl Draft {
                     verts,
                     count,
                 },
-                None => Draw::Fx {
-                    fx: MADE,
-                    dabs: "",
-                    many: 0,
-                },
+                None => alone(MADE),
             };
             self.add(draw, u, own);
             if d.words || d.asks {
@@ -135,6 +139,7 @@ impl Draft {
             let step = self.steps.last_mut().expect("just added");
             step.own = Some(d.own.clone());
             step.two = nth == 0 && t.place() == Place::Cut;
+            step.pen |= pen;
         }
     }
 
@@ -264,15 +269,12 @@ impl Draft {
             .iter()
             .rposition(|s| matches!(s.draw, Draw::Fx { .. }));
         let at = last.map(|i| i + from).unwrap_or_else(|| {
-            let plain = Draw::Fx {
-                fx: PLAIN,
-                dabs: "",
-                many: 0,
-            };
             let all = self.all;
-            self.bare(plain, &all, Role::default());
+            self.bare(alone(PLAIN), &all, Role::default());
             self.steps.len() - 1
         });
-        self.steps[at].u.0[row::CUR][3] = self.all.hand;
+        let step = &mut self.steps[at];
+        step.u.0[row::CUR][3] = self.all.hand;
+        step.pen = true;
     }
 }

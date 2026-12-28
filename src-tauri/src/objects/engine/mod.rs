@@ -1,0 +1,61 @@
+// The models that find objects. They run in a program of their own (`eyes`).
+mod ort;
+mod person;
+mod thing;
+
+use super::eyes::{Ask, Eyes};
+use super::fetch;
+use crate::edit::object::Kind;
+use ort::{Runtime, Tensor};
+use std::path::Path;
+
+pub fn open(folder: &Path, ask: &Ask) -> Result<Box<dyn Eyes>, String> {
+    let library = |of: &str, name: &str| {
+        let all = fetch::within(&folder.join(of), name);
+        all.ok_or_else(|| format!("{name} is missing. Fetch the models again."))
+    };
+    let of = Runtime::open(
+        &library(fetch::RUNTIME, fetch::RUNTIME_LIBRARY)?,
+        &library(fetch::CARD, fetch::CARD_LIBRARY)?,
+    )?;
+    Ok(match ask.kind {
+        Kind::Person => Box::new(person::Person::open(&of, folder, ask)?),
+        _ => Box::new(thing::Thing::open(&of, folder, ask)?),
+    })
+}
+
+// A picture as the models take it: one plane for each colour, `w` by `h` points. The picture fills the box `to`
+// (left, top, width and height) and its borders go on around it.
+fn planes(
+    rgb: &[u8],
+    (pw, ph): (usize, usize),
+    (w, h): (usize, usize),
+    to: [usize; 4],
+    each: impl Fn(usize, f32) -> f32 + Sync,
+) -> Tensor {
+    use rayon::prelude::*;
+    let line = |i: usize, from: usize, long: usize, all: usize| {
+        let v = (i as f32 + 0.5 - from as f32) / long as f32 * all as f32 - 0.5;
+        let v = v.clamp(0.0, (all - 1) as f32);
+        (v as usize, (v as usize + 1).min(all - 1), v.fract())
+    };
+    let across: Vec<_> = (0..w).map(|x| line(x, to[0], to[2], pw)).collect();
+    let mut data = vec![0.0; w * h * 3];
+    data.par_chunks_mut(w).enumerate().for_each(|(row, out)| {
+        let (c, y) = (row / h, row % h);
+        let (y0, y1, fy) = line(y, to[1], to[3], ph);
+        let px = |x: usize, y: usize| rgb[(y * pw + x) * 3 + c] as f32 / 255.0;
+        for (o, (x0, x1, fx)) in out.iter_mut().zip(&across) {
+            let row = |y: usize| px(*x0, y) * (1.0 - fx) + px(*x1, y) * fx;
+            *o = each(c, row(y0) * (1.0 - fy) + row(y1) * fy);
+        }
+    });
+    Tensor {
+        shape: vec![1, 3, h as i64, w as i64],
+        data,
+    }
+}
+
+#[cfg(test)]
+#[path = "engine_tests.rs"]
+mod tests;

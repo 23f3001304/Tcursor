@@ -26,6 +26,8 @@ pub fn export(
     stop: &AtomicBool,
     on_progress: impl Fn(u8),
 ) -> Result<Vec<String>> {
+    let (from, missed) = crate::objects::ahead::for_export(paths, stop, &on_progress);
+    let on_progress = |p: u8| on_progress(from + (p as u32 * (100 - from as u32) / 100) as u8);
     let capture_fps = system.primary_refresh_hz().min(60);
     let out_fps = match (settings.format, settings.fps.resolve_hz(capture_fps)) {
         (Format::Gif, fps) => fps.min(GIF_MAX_FPS),
@@ -110,6 +112,7 @@ pub fn export(
         eprintln!("[EXPORT] WARNING: {w} (webcam: {:?})", paths.webcam());
     }
     warnings.extend(warning);
+    warnings.extend(missed);
     exporter_report::log_timing(
         sent,
         export_start.elapsed().as_secs_f64().max(0.001),

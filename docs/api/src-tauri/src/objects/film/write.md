@@ -47,3 +47,19 @@ pub fn drop_it(self)
 ```
 
 Throws away what was written so far.
+
+## Writer::turn
+
+```rust
+pub fn turn(&mut self)
+```
+
+From here on the pictures go the other way in time.
+
+## Writer::still
+
+```rust
+pub fn still(&mut self, ms: u32)
+```
+
+The picture that was written last is also right at this moment. Going back in time, it begins earlier than was known.

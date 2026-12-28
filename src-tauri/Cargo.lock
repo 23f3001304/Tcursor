@@ -4447,6 +4447,7 @@ dependencies = [
  "flate2",
  "hound",
  "jpeg-encoder",
+ "libloading 0.8.9",
  "png 0.17.16",
  "pollster",
  "quick-xml",

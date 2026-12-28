@@ -155,6 +155,7 @@ impl FrameRenderer {
         if self.looks.list.is_empty() {
             return None;
         }
+        self.looks.shapes.renew();
         let moment = Moment {
             out: (self.layout.out_w, self.layout.out_h),
             out_ms: pose.out_t,

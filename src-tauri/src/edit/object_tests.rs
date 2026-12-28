@@ -5,7 +5,7 @@ fn an_object_with_only_its_name_is_a_box_on_the_screen() {
     let o: Object = serde_json::from_str(r#"{"id":"o1","name":"Card"}"#).unwrap();
     assert_eq!((o.of, o.kind), (Of::Screen, Kind::Box));
     let json = serde_json::to_value(&o).unwrap();
-    for key in ["rect", "points", "say", "round"] {
+    for key in ["rect", "points", "round"] {
         assert!(json.get(key).is_none(), "{key} was written");
     }
 }
@@ -31,21 +31,21 @@ fn numbers_out_of_bounds_are_brought_back() {
 }
 
 #[test]
-fn a_thing_needs_a_place_or_words_and_a_person_needs_nothing() {
+fn a_thing_needs_a_place_and_a_person_needs_nothing() {
     let of = |kind| Object {
         kind,
         ..Object::default()
     };
     assert!(!of(Kind::Box).told() && !of(Kind::Thing).told() && of(Kind::Person).told());
-    let said = Object {
-        say: Some("the logo".into()),
+    let here = Object {
+        points: vec![[0.5, 0.5, 1.0]],
         ..of(Kind::Thing)
     };
     let not_here = Object {
         points: vec![[0.5, 0.5, 0.0]],
         ..of(Kind::Thing)
     };
-    assert!(said.told() && !not_here.told());
+    assert!(here.told() && !not_here.told());
 }
 
 #[test]

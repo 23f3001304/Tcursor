@@ -1,3 +1,4 @@
+use crate::edit::art::part::film::Film;
 use crate::edit::model::EditDoc;
 use crate::edit::object::{Kind, Object, Of};
 use crate::edit::ops::api::EditOp;
@@ -23,11 +24,6 @@ pub struct ObjectChange {
     pub rect: Option<Option<[f32; 4]>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub points: Option<Vec<[f32; 3]>>,
-    #[serde(
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::edit::ops::arrangement::double_option"
-    )]
-    pub say: Option<Option<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub round: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -51,7 +47,6 @@ pub fn changed(o: Object, with: ObjectChange, all_ms: u32) -> Object {
         at_ms: with.at_ms.unwrap_or(o.at_ms),
         rect: with.rect.unwrap_or(o.rect),
         points: with.points.unwrap_or(o.points),
-        say: with.say.unwrap_or(o.say),
         round: with.round.unwrap_or(o.round),
         start_ms: with.start_ms.unwrap_or(o.start_ms),
         end_ms: with.end_ms.unwrap_or(o.end_ms),
@@ -91,6 +86,46 @@ pub fn apply_object(doc: &mut EditDoc, op: EditOp) {
             }
         }
         _ => {}
+    }
+}
+
+// An object is there for as long as anything is for it, and a little longer, so that a block that is only moved a bit
+// does not have it looked for again.
+pub fn cover(doc: &mut EditDoc) {
+    const SPARE_MS: u32 = 1000;
+    if doc.objects.is_empty() {
+        return;
+    }
+    let all_ms = dur_bound(doc);
+    let mut spans: Vec<(String, u32, u32)> = Vec::new();
+    for k in &doc.looks {
+        let on = match k.whole {
+            true => (0, all_ms),
+            false => (k.start_ms, k.end_ms),
+        };
+        let cut_outs = k.art.iter().flat_map(|a| a.cut_outs());
+        for (film, id) in cut_outs {
+            let at = match film {
+                Film::Moment(ms) => (ms, ms),
+                _ => on,
+            };
+            spans.push((id, at.0, at.1));
+        }
+        spans.extend(k.only.iter().map(|o| (o.object.clone(), on.0, on.1)));
+    }
+    let lights = doc.effects.iter();
+    spans.extend(lights.filter_map(|e| Some((e.object.clone()?, e.start_ms, e.end_ms))));
+    for (id, from, to) in spans {
+        let to = to.min(all_ms);
+        let Some(o) = doc.objects.iter_mut().find(|o| o.id == id) else {
+            continue;
+        };
+        if from < o.start_ms {
+            o.start_ms = from.saturating_sub(SPARE_MS);
+        }
+        if to > o.end_ms {
+            o.end_ms = (to + SPARE_MS).min(all_ms);
+        }
     }
 }
 

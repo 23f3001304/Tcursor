@@ -45,8 +45,6 @@ pub struct Object {
     // Places that belong to it (1) and places that do not (0), as x, y and which of the two.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub points: Vec<[f32; 3]>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub say: Option<String>,
     #[serde(skip_serializing_if = "none")]
     pub round: f32,
     // When it is there.
@@ -69,8 +67,6 @@ impl Object {
         for p in &mut self.points {
             *p = [share(p[0]), share(p[1]), if p[2] > 0.5 { 1.0 } else { 0.0 }];
         }
-        self.say = self.say.map(|s| s.trim().to_string());
-        self.say = self.say.filter(|s| !s.is_empty());
         self.round = within(self.round, 0.0, ROUNDEST);
         self.end_ms = self.end_ms.min(all_ms);
         self.start_ms = self.start_ms.min(self.end_ms);
@@ -85,7 +81,7 @@ impl Object {
             Kind::Person => true,
             Kind::Thing => {
                 let some = self.points.iter().any(|p| p[2] > 0.5);
-                some || self.rect.is_some() || self.say.is_some()
+                some || self.rect.is_some()
             }
         }
     }

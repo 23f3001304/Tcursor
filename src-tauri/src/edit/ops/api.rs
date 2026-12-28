@@ -317,6 +317,7 @@ pub fn apply(doc: &mut EditDoc, op: EditOp) {
     for op in crate::edit::ops::batch::flatten(op) {
         apply_one(doc, op);
     }
+    crate::edit::ops::objects::cover(doc);
     before.settle(doc);
 }
 

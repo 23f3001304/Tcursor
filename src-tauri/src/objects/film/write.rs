@@ -14,6 +14,7 @@ pub struct Writer {
     from_ms: u32,
     entries: Vec<Entry>,
     last: Option<Seen>,
+    boxes: bool,
     at: u64,
     around: Option<[f32; 4]>,
 }
@@ -59,13 +60,16 @@ impl Writer {
             from_ms,
             entries: Vec::new(),
             last: None,
+            boxes: false,
             at: HEAD as u64,
             around: None,
         })
     }
 
+    // What there is from `ms` on. The time may also go backwards.
     pub fn add(&mut self, ms: u32, seen: Seen) -> Result<()> {
         if self.last.as_ref() == Some(&seen) {
+            self.still(ms);
             return Ok(());
         }
         let (w, h) = self.size;
@@ -73,6 +77,7 @@ impl Writer {
         let data = match &seen {
             Seen::Nothing => Vec::new(),
             Seen::Box(r) => {
+                self.boxes = true;
                 self.around = Some(joined(self.around, *r));
                 own = [0, 0, 1, 1];
                 r.iter().flat_map(|v| v.to_le_bytes()).collect()
@@ -107,8 +112,22 @@ impl Writer {
         Ok(())
     }
 
+    // It goes on from another moment, so the last picture is not the one before.
+    pub fn turn(&mut self) {
+        self.last = None;
+    }
+
+    // The last picture is also what there is at this moment.
+    pub fn still(&mut self, ms: u32) {
+        if let Some(e) = self.entries.last_mut() {
+            e.ms = e.ms.min(ms);
+        }
+    }
+
     // `to_ms`: how far the recording was looked at.
     pub fn done(mut self, to_ms: u32) -> Result<Head> {
+        self.entries.sort_by_key(|e| e.ms);
+        self.entries.dedup_by_key(|e| e.ms);
         for e in &self.entries {
             self.file.write_all(&e.ms.to_le_bytes())?;
             self.file.write_all(&e.len.to_le_bytes())?;
@@ -131,8 +150,7 @@ impl Writer {
         for v in head.around {
             self.file.write_all(&v.to_le_bytes())?;
         }
-        let kind = matches!(self.last, Some(Seen::Box(_))) as u32;
-        for v in [self.entries.len() as u32, kind] {
+        for v in [self.entries.len() as u32, self.boxes as u32] {
             self.file.write_all(&v.to_le_bytes())?;
         }
         self.file.write_all(&self.at.to_le_bytes())?;

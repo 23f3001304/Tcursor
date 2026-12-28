@@ -34,7 +34,7 @@ pub enum Kind { Box, Thing, Person }
 ## Object
 
 ```rust
-pub struct Object { pub id: String, pub name: String, pub of: Of, pub kind: Kind, pub at_ms: u32, pub rect: Option<[f32; 4]>, pub points: Vec<[f32; 3]>, pub say: Option<String>, pub round: f32, pub start_ms: u32, pub end_ms: u32 }
+pub struct Object { pub id: String, pub name: String, pub of: Of, pub kind: Kind, pub at_ms: u32, pub rect: Option<[f32; 4]>, pub points: Vec<[f32; 3]>, pub round: f32, pub start_ms: u32, pub end_ms: u32 }
 ```
 
 Places are shares of its picture, times are on the recording's own clock, so cuts and speed changes do not matter to it. `points` are x, y and whether the place belongs to the object (1) or not (0). `round` is the corner of a box, in pixels of a picture 1080 high.
@@ -53,7 +53,7 @@ Brings every value into its range. `all_ms` is the length of the recording.
 pub fn told(&self) -> bool
 ```
 
-Whether there is enough to look for it: a box needs its place, a thing a point, a box or words.
+Whether there is enough to look for it: a box needs a place, a thing a point or a box, and the person nothing.
 
 ## within
 

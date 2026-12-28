@@ -49,6 +49,56 @@ fn a_change_leaves_the_rest_as_it_is() {
 }
 
 #[test]
+fn an_object_is_there_for_as_long_as_what_is_for_it() {
+    let mut d = doc();
+    run(
+        &mut d,
+        json!({"op": "add_object", "rect": [0.2, 0.2, 0.3, 0.3], "at_ms": 5000, "start_ms": 5000, "end_ms": 5000}),
+    );
+    let span = |d: &EditDoc| (d.objects[0].start_ms, d.objects[0].end_ms);
+    assert_eq!(span(&d), (5000, 5000));
+    let look = json!({"op": "add_look", "look": "sunlight", "start_ms": 4000, "end_ms": 7000, "only": {"object": "o1"}});
+    run(&mut d, look);
+    assert_eq!(span(&d), (3000, 8000));
+    // A block that moves a little does not change it, one that goes farther does.
+    run(
+        &mut d,
+        json!({"op": "update_look", "id": "look0", "start_ms": 4800, "end_ms": 7800}),
+    );
+    assert_eq!(span(&d), (3000, 8000));
+    run(
+        &mut d,
+        json!({"op": "update_look", "id": "look0", "end_ms": 9500}),
+    );
+    assert_eq!(span(&d), (3000, 10_000));
+
+    run(
+        &mut d,
+        json!({"op": "add_effect", "kind": "spotlight", "start_ms": 500, "end_ms": 1500}),
+    );
+    let id = d.effects[0].id.clone();
+    run(
+        &mut d,
+        json!({"op": "update_effect", "id": id, "object": "o1"}),
+    );
+    assert_eq!(span(&d), (0, 10_000));
+}
+
+#[test]
+fn an_effect_for_the_whole_video_needs_its_object_all_the_time() {
+    let mut d = doc();
+    run(
+        &mut d,
+        json!({"op": "add_object", "rect": [0.2, 0.2, 0.3, 0.3], "at_ms": 5000, "start_ms": 5000, "end_ms": 5000}),
+    );
+    run(
+        &mut d,
+        json!({"op": "add_look", "look": "sunlight", "start_ms": 4000, "end_ms": 7000, "whole": true, "only": {"object": "o1"}}),
+    );
+    assert_eq!((d.objects[0].start_ms, d.objects[0].end_ms), (0, 10_000));
+}
+
+#[test]
 fn an_effect_can_only_be_for_an_object_there_is() {
     let mut d = with_card();
     let look = |id: &str| {

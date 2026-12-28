@@ -24,14 +24,15 @@ Renders the recording into `paths.folder/final.<ext>`.
 - `settings` - resolution, frame rate, quality (CRF) and format.
 - `system` - `primary_refresh_hz` for the capture rate, and `os_prefers_dark` through the renderer.
 - `stop` - set it to cancel; it is checked before every frame.
-- `on_progress` - called with 0..=100 when the percentage changes.
+- `on_progress` - called with 0..=100 when the percentage changes. When shapes of objects have to be found first, that is the first half.
 
 ### Returns
 
-Warnings about things left out: an unreadable sound track, a webcam that failed. Errors on any failure, including `Cancelled`.
+Warnings about things left out: an unreadable sound track, a webcam that failed, an object that was not found. Errors on any failure, including `Cancelled`.
 
 ### Implementation
 
+0. `objects::ahead::for_export` finds the shapes that are missing.
 1. `capture_fps` is the display refresh, at most 60. The output rate is `settings.fps.resolve_hz(capture_fps)`, at most 50 for GIF.
 2. `FrameRenderer::new` without a preview cap, then `TimeMap::frame_plan`. An empty plan is refused ("everything is cut - there is nothing to export") before anything else starts.
 3. `Sound::start` begins making the sound beside the frames. The audio shift counts from `audio_origin_q`, the frame-floored time of the earliest source frame the plan uses, not of its first entry, because reordered clips can open on a later frame than a clip that plays after them. The length is the plan's.

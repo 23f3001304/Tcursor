@@ -20,6 +20,7 @@ use crate::settings::model::Settings;
 use anyhow::{Context, Result};
 mod meta;
 pub use composite::Shot;
+pub(crate) use meta::{even_screen, webcam_size};
 pub use meta::{FramePose, RenderMeta};
 
 pub const OUT_FPS: u64 = 60;

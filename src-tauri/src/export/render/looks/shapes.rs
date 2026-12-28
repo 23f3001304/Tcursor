@@ -53,6 +53,14 @@ impl Shapes {
         self.known = all.collect();
     }
 
+    // A shape that is found while the project is open is there from the next picture on.
+    pub fn renew(&mut self) {
+        if self.open.values().any(Option::is_none) {
+            let all = std::mem::take(&mut self.known).into_iter();
+            self.change(all.map(|k| k.object).collect());
+        }
+    }
+
     pub fn known(&self) -> &[Known] {
         &self.known
     }

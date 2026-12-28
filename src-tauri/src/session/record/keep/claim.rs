@@ -1,4 +1,4 @@
-use std::fs::{remove_file, File, OpenOptions};
+use std::fs::{remove_file, File, OpenOptions, TryLockError};
 use std::path::{Path, PathBuf};
 
 const NAME: &str = "recording.lock";
@@ -27,6 +27,16 @@ impl Claim {
         lock(path, file)
     }
 
+    // Whether some TCursor records a take in `base` right now.
+    pub fn running(base: &Path) -> bool {
+        let takes = std::fs::read_dir(base).into_iter().flatten().flatten();
+        let mut held = takes.filter_map(|take| {
+            let path = take.path().join(NAME);
+            OpenOptions::new().write(true).open(path).ok()
+        });
+        held.any(|file| matches!(file.try_lock(), Err(TryLockError::WouldBlock)))
+    }
+
     pub fn release(self) {
         let Self { file, path } = self;
         drop(file);
@@ -50,5 +60,18 @@ mod tests {
         let left = Claim::abandoned(&dir).expect("its program is gone");
         left.release();
         assert!(Claim::abandoned(&dir).is_none(), "already dealt with");
+    }
+
+    #[test]
+    fn a_take_that_runs_is_seen_from_outside_and_one_that_was_left_is_not() {
+        let base = std::env::temp_dir().join("tcursor-claim-running");
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("one")).unwrap();
+        assert!(!Claim::running(&base));
+        let running = Claim::take(&base.join("one")).unwrap();
+        assert!(Claim::running(&base));
+        drop(running);
+        assert!(!Claim::running(&base), "its program is gone");
+        assert!(Claim::abandoned(&base.join("one")).is_some());
     }
 }

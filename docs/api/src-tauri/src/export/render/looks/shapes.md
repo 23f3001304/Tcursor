@@ -89,3 +89,11 @@ pub(super) fn cuts_of(&mut self, wanted: &[CutOut], film_ms: u32) -> Vec<Option<
 ```
 
 The shapes of the objects its drawings cut out. A drawing that shows an earlier moment gets the object as it was then.
+
+## Shapes::renew
+
+```rust
+pub fn renew(&mut self)
+```
+
+Looks again for shapes that were not there. One that is found while the project is open is on show from the next picture on.

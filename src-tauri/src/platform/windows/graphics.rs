@@ -1,5 +1,6 @@
 use crate::card::Card;
 use windows::core::{w, PCWSTR};
+use windows::Win32::Foundation::LUID;
 use windows::Win32::Graphics::Dxgi::{
     CreateDXGIFactory1, IDXGIFactory1, DXGI_ADAPTER_DESC1, DXGI_ADAPTER_FLAG_SOFTWARE,
 };
@@ -75,19 +76,34 @@ fn free_of_computer() -> u64 {
     }
 }
 
-// The card with the most memory of its own, which is the one that local models are run on.
-fn best() -> Option<DXGI_ADAPTER_DESC1> {
-    cards().into_iter().max_by_key(|d| d.DedicatedVideoMemory)
+// The card with the most memory of its own, which is the one that local models are run on. Windows may list it more
+// than once.
+fn best() -> Vec<DXGI_ADAPTER_DESC1> {
+    let mut all = cards();
+    let most = all.iter().map(|d| d.DedicatedVideoMemory).max();
+    all.retain(|d| Some(d.DedicatedVideoMemory) == most);
+    all
+}
+
+// What is taken of the first of these cards that Windows keeps count of.
+fn taken(of: &[LUID], counted: &[(String, u64)]) -> Option<u64> {
+    of.iter().find_map(|id| {
+        let name = format!("luid_0x{:08x}_0x{:08x}", id.HighPart, id.LowPart);
+        let own = |n: &str| n.to_lowercase().starts_with(&name);
+        let all = counted.iter().filter(|(n, _)| own(n)).map(|(_, v)| *v);
+        all.reduce(|a, b| a + b)
+    })
 }
 
 // Who made it, and which one it is.
 pub fn card_id() -> Option<[u32; 2]> {
-    best().map(|d| [d.VendorId, d.DeviceId])
+    best().first().map(|d| [d.VendorId, d.DeviceId])
 }
 
 // What all programs together have left of it.
 pub fn card() -> Option<Card> {
-    let best = best()?;
+    let same = best();
+    let best = same.first()?;
     let own = best.DedicatedVideoMemory as u64;
     let (all, counter) = match own >= OWN {
         true => (own, w!("\\GPU Adapter Memory(*)\\Dedicated Usage")),
@@ -96,17 +112,8 @@ pub fn card() -> Option<Card> {
             w!("\\GPU Adapter Memory(*)\\Shared Usage"),
         ),
     };
-    let id = best.AdapterLuid;
-    let name = format!("luid_0x{:08x}_0x{:08x}", id.HighPart, id.LowPart);
-    let used: Vec<u64> = counted(counter)?
-        .into_iter()
-        .filter(|(n, _)| n.to_lowercase().starts_with(&name))
-        .map(|(_, v)| v)
-        .collect();
-    if used.is_empty() {
-        return None;
-    }
-    let free = all.saturating_sub(used.iter().sum());
+    let ids: Vec<LUID> = same.iter().map(|d| d.AdapterLuid).collect();
+    let free = all.saturating_sub(taken(&ids, &counted(counter)?)?);
     let free = match own >= OWN {
         true => free,
         false => free.min(free_of_computer()),
@@ -116,3 +123,7 @@ pub fn card() -> Option<Card> {
         free: (free / MIB) as u32,
     })
 }
+
+#[cfg(test)]
+#[path = "graphics_tests.rs"]
+mod tests;

@@ -21,10 +21,10 @@ Something the library has made, released when this goes.
 ## Runtime
 
 ```rust
-pub struct Runtime { pub env: Any, pub memory: Any, pub cards: Vec<Any>, pub api: Api }
+pub struct Runtime { pub env: Any, pub memory: Any, pub cards: Vec<Any>, vulkan: Option<Library>, pub api: Api }
 ```
 
-The library with its environment and the graphics cards it can use. Models keep it alive.
+The library with what it needs to run models, the graphics cards it can use, and Vulkan when it is there.
 
 ## name
 
@@ -97,6 +97,22 @@ pub fn on_card(&self) -> bool
 ```
 
 Whether a graphics card does the work.
+
+## Runtime::options
+
+```rust
+pub fn options(&self) -> Vec<[CString; 2]>
+```
+
+How it is to work on the card: over Vulkan when the driver has it. By itself the part for the card takes Direct3D 12, and where Windows is in developer mode a preview of it, whose compiler fails on NVIDIA cards. Over Vulkan one picture of a person took 12 ms on an RTX 5080, and 40 to 70 ms on the processor beside it.
+
+## vulkan
+
+```rust
+fn vulkan() -> Option<Library>
+```
+
+Loads Vulkan from the folder of Windows. It must be there before the first model is opened, because the part for the card does not find it by itself.
 
 ## cards
 

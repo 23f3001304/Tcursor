@@ -8,7 +8,15 @@ The models themselves. This code runs only in the second program (`eyes`).
 pub fn open(folder: &Path, ask: &Ask) -> Result<Box<dyn Eyes>, String>
 ```
 
-Loads ONNX Runtime and the model for this kind of object. It asks the card first (`card/mod.md`): without enough free memory the part for the graphics card is not loaded, and the processor does the same work more slowly. The model is freed when the program ends, which is as soon as the job does.
+The eyes for this kind of object. It asks the card first (`card/mod.md`): without enough free memory it begins on the processor, which does the same work more slowly. When the card fails, the processor steps in (`sure.md`). The model is freed when the program ends, which is as soon as the job does.
+
+## load
+
+```rust
+fn load(folder: &Path, ask: &Ask, on_card: bool) -> Result<Box<dyn Eyes>, String>
+```
+
+Loads ONNX Runtime and the model for this kind of object. The part for the graphics card is only loaded with `on_card`.
 
 ## planes
 

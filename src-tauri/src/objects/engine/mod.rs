@@ -1,14 +1,17 @@
 // The models that find objects. They run in a program of their own (`eyes`).
 mod ort;
 mod person;
+mod sure;
 mod thing;
 
 use super::eyes::{Ask, Eyes};
-use super::fetch;
+use super::packs;
 use crate::card::{self, Need, Way};
 use crate::edit::object::Kind;
+use crate::packs::within;
 use ort::{Runtime, Tensor};
 use std::path::Path;
+use sure::Sure;
 
 // An estimate in MiB, not measured with the real models yet: the larger of the two, its numbers for one picture, and
 // the library.
@@ -17,18 +20,25 @@ const NEED: Need = Need {
     most: 1500,
 };
 
+// Slower on the processor, but it finds the same.
 pub fn open(folder: &Path, ask: &Ask) -> Result<Box<dyn Eyes>, String> {
+    let room = !matches!(card::way(NEED), Way::Full(_));
+    let (folder, ask) = (folder.to_path_buf(), ask.clone());
+    let sure = Sure::begin(room, Box::new(move |on_card| load(&folder, &ask, on_card)))?;
+    Ok(Box::new(sure))
+}
+
+fn load(folder: &Path, ask: &Ask, on_card: bool) -> Result<Box<dyn Eyes>, String> {
     let library = |of: &str, name: &str| {
-        let all = fetch::within(&folder.join(of), name);
+        let all = within(&folder.join(of), name);
         all.ok_or_else(|| format!("{name} is missing. Fetch the models again."))
     };
-    // Slower on the processor, but it finds the same.
-    let card = match card::way(NEED) {
-        Way::Full(_) => None,
-        _ => Some(library(fetch::CARD, fetch::CARD_LIBRARY)?),
+    let card = match on_card {
+        true => Some(library(packs::CARD, packs::CARD_LIBRARY)?),
+        false => None,
     };
     let of = Runtime::open(
-        &library(fetch::RUNTIME, fetch::RUNTIME_LIBRARY)?,
+        &library(packs::RUNTIME, packs::RUNTIME_LIBRARY)?,
         card.as_deref(),
     )?;
     Ok(match ask.kind {

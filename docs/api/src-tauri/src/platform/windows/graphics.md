@@ -29,10 +29,18 @@ The free memory of the computer in bytes, for cards that have none of their own.
 ## best
 
 ```rust
-fn best() -> Option<DXGI_ADAPTER_DESC1>
+fn best() -> Vec<DXGI_ADAPTER_DESC1>
 ```
 
-The card with the most memory of its own, which is the one that local models are run on.
+The card with the most memory of its own, which is the one that local models are run on. Windows may list one card more than once, for example while a program shows a second screen that is not real, so there can be several.
+
+## taken
+
+```rust
+fn taken(of: &[LUID], counted: &[(String, u64)]) -> Option<u64>
+```
+
+What is taken, in bytes, of the first of these cards that has a count. Of a card that is listed twice only one entry has one.
 
 ## card_id
 

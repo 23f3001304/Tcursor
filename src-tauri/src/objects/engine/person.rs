@@ -1,8 +1,8 @@
 use super::ort::{Model, Runtime};
 use super::planes;
 use crate::objects::eyes::{Ask, Eyes, Told};
-use crate::objects::fetch;
 use crate::objects::find::Mask;
+use crate::objects::packs;
 use std::path::Path;
 use std::rc::Rc;
 
@@ -31,7 +31,7 @@ impl Person {
     pub fn open(of: &Rc<Runtime>, folder: &Path, ask: &Ask) -> Result<Person, String> {
         let size = (ask.size.0 as usize, ask.size.1 as usize);
         Ok(Person {
-            model: Model::open(of, &folder.join(fetch::PEOPLE))?,
+            model: Model::open(of, &folder.join(packs::PEOPLE))?,
             size,
             to: middle(size),
         })

@@ -1,8 +1,8 @@
 use super::eyes::{serve::serve, Ask, Eyes, Program, Told};
-use super::fetch::Pack;
 use super::find::Mask;
 use super::job::Bench;
 use crate::edit::object::{Kind, Object};
+use crate::packs::Pack;
 use crate::process::proc::ffcmd;
 use crate::session::paths::ProjectPaths;
 use crate::session::sync::SyncLog;
@@ -19,6 +19,7 @@ pub const R: f32 = 26.0;
 static NOTHING: Pack = Pack {
     key: "test",
     files: &[],
+    needs: &[],
 };
 
 // A place of its own for one test, gone afterwards.
@@ -33,6 +34,7 @@ impl Place {
         };
         paths.ensure().unwrap();
         let bench = Bench {
+            own: root.join("own"),
             models: root.join("own").join("models"),
             takes: root.join("takes"),
             pack: &NOTHING,
@@ -127,6 +129,10 @@ impl Eyes for ByColour {
             let i = (y.min(h - 1) * w + x.min(w - 1)) * 3;
             [rgb[i], rgb[i + 1], rgb[i + 2]]
         };
+        // As ONNX Runtime does, in the middle of its work.
+        println!("Info: a line of a library");
+        unsafe { puts(c"Info: a line of a library in C".as_ptr()) };
+        unsafe { fflush(std::ptr::null_mut()) };
         match self.ask.points[0] {
             BREAKS => return Err("It is broken.".into()),
             ENDS => std::process::exit(3),
@@ -157,6 +163,11 @@ impl Eyes for ByColour {
     }
 }
 
+extern "C" {
+    fn puts(line: *const std::ffi::c_char) -> i32;
+    fn fflush(all: *mut std::ffi::c_void) -> i32;
+}
+
 fn program_of_the_test(_: &Path, ask: &Ask) -> Result<Program, String> {
     let mut c = Command::new(std::env::current_exe().unwrap());
     c.args(["--ignored", "--exact", "--nocapture", "--test-threads=1"]);
@@ -172,7 +183,7 @@ fn program() {
     if std::env::var_os("TCURSOR_FAKE_EYES").is_none() {
         return;
     }
-    let (from, to) = (std::io::stdin().lock(), std::io::stdout().lock());
+    let (from, to) = crate::platform::own_stdio().unwrap();
     let open = |ask: &Ask| -> Result<Box<dyn Eyes>, String> {
         Ok(Box::new(ByColour {
             ask: ask.clone(),

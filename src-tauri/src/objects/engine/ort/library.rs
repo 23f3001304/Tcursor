@@ -11,6 +11,10 @@ const ERRORS_ONLY: i32 = 3;
 const ARENA: i32 = 1;
 const USUAL: i32 = 0;
 const CARD: &str = "WebGpuExecutionProvider";
+// Its usual way over Direct3D uses a preview of it where Windows is in developer mode, and that one fails on NVIDIA
+// cards.
+const VULKAN: (&str, &str) = ("dawnBackendType", "Vulkan");
+const VULKAN_LIBRARY: &str = "vulkan-1.dll";
 
 pub struct Api {
     table: *const *const c_void,
@@ -22,6 +26,8 @@ pub struct Runtime {
     pub memory: Any,
     // The graphics cards it can use. Without one the processor does the work.
     pub cards: Vec<Any>,
+    // INVARIANT: the part for the card does not find Vulkan by itself, only when it is loaded already.
+    vulkan: Option<Library>,
     // INVARIANT: last, so that the library is there until all of it is released.
     pub api: Api,
 }
@@ -120,6 +126,7 @@ impl Runtime {
                 env,
                 memory,
                 cards: cards.unwrap_or_default(),
+                vulkan: card.and_then(|_| vulkan()),
                 api,
             }))
         }
@@ -128,6 +135,19 @@ impl Runtime {
     pub fn on_card(&self) -> bool {
         !self.cards.is_empty()
     }
+
+    // How it is to work on the card.
+    pub fn options(&self) -> Vec<[CString; 2]> {
+        let own = self.vulkan.iter().map(|_| [name(VULKAN.0), name(VULKAN.1)]);
+        own.collect()
+    }
+}
+
+// The one that came with the driver, never one that lies beside the program.
+fn vulkan() -> Option<Library> {
+    let windows = std::env::var_os("SystemRoot")?;
+    let own = File::new(&windows).join("System32").join(VULKAN_LIBRARY);
+    unsafe { Library::new(own) }.ok()
 }
 
 unsafe fn cards(api: &Api, env: Any, library: &File) -> Result<Vec<Any>, String> {

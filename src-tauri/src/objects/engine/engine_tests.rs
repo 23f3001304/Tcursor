@@ -1,6 +1,14 @@
 use super::person::middle;
 use super::planes;
 use super::thing::{back, by_field};
+use crate::edit::model::EditDoc;
+use crate::objects::eyes::{Ask, Program};
+use crate::objects::film::{Seen, ShapeFilm};
+use crate::objects::job::{find, missing, Bench};
+use crate::objects::watch::Watch;
+use crate::session::paths::ProjectPaths;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 
 #[test]
 fn a_picture_fills_its_box_and_its_borders_go_on() {
@@ -35,4 +43,54 @@ fn the_oldest_stands_in_while_there_are_too_few() {
     assert_eq!(back(2, 4).collect::<Vec<_>>(), [0, 1, 1, 1]);
     assert_eq!(back(9, 3).collect::<Vec<_>>(), [0, 1, 2]);
     assert_eq!(back(0, 2).collect::<Vec<_>>(), [0, 0]);
+}
+
+const MODELS: &str = "TCURSOR_REAL_EYES";
+
+fn the_real_ones(models: &Path, ask: &Ask) -> Result<Program, String> {
+    let mut c = Command::new(std::env::current_exe().unwrap());
+    c.args(["--ignored", "--exact", "--nocapture", "--test-threads=1"]);
+    c.arg("objects::engine::tests::program").env(MODELS, models);
+    Program::start(c, ask)
+}
+
+// Not a test: the program with the models, inside of this one.
+#[test]
+#[ignore]
+fn program() {
+    let Some(models) = std::env::var_os(MODELS).map(PathBuf::from) else {
+        return;
+    };
+    crate::objects::answer(&models);
+}
+
+#[test]
+#[ignore = "TCURSOR_BENCH has the models, and TCURSOR_SHEET is a project with objects"]
+fn find_all_in_the_given_project() {
+    let folder = PathBuf::from(std::env::var("TCURSOR_SHEET").unwrap());
+    let paths = ProjectPaths { folder };
+    let bench = Bench {
+        start: the_real_ones,
+        ..Bench::of_user()
+    };
+    let doc = EditDoc::load(&paths.edit()).unwrap();
+    for o in missing(&paths, &doc.objects) {
+        let from = std::time::Instant::now();
+        if let Err(e) = find(&bench, &paths, &o, &Watch::default()) {
+            eprintln!("NOT {}: {e}", o.name);
+            continue;
+        }
+        let mut film = ShapeFilm::open(&crate::objects::file(&paths, &o)).unwrap();
+        let (secs, many) = (from.elapsed().as_secs_f32(), film.many());
+        eprintln!("{}: {secs:.1} s, {many} shapes of {:?}", o.name, film.head);
+        for k in 0..5 {
+            let ms = o.start_ms + (o.end_ms - o.start_ms - 1) * k / 4;
+            let seen = film.nth(ms).and_then(|n| film.picture(n));
+            if let Some(Seen::Sheet(px)) = seen {
+                let (w, h) = film.head.size;
+                let name = format!("{}-{ms}-{w}x{h}.gray", o.id);
+                std::fs::write(paths.folder.join(name), px).unwrap();
+            }
+        }
+    }
 }

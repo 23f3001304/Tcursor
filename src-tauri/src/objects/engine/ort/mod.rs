@@ -8,7 +8,7 @@ use numbers::Of as Kind;
 use std::collections::HashMap;
 use std::ffi::{CStr, CString};
 use std::path::Path as File;
-use std::ptr::{null, null_mut};
+use std::ptr::null_mut;
 use std::rc::Rc;
 use table::*;
 
@@ -35,14 +35,17 @@ impl Model {
             let how = api.own(RELEASE_OPTIONS, |to| api.get::<Create>(CREATE_OPTIONS)(to))?;
             if of.on_card() {
                 let add = api.get::<AddDevices>(ADD_DEVICES);
+                let options = of.options();
+                let nth = |n: usize| options.iter().map(|o| o[n].as_ptr()).collect::<Vec<Name>>();
+                let (keys, values) = (nth(0), nth(1));
                 api.ok(add(
                     how.it,
                     of.env,
                     of.cards.as_ptr(),
                     of.cards.len(),
-                    null(),
-                    null(),
-                    0,
+                    keys.as_ptr(),
+                    values.as_ptr(),
+                    options.len(),
                 ))?;
             }
             let path = wide(file);

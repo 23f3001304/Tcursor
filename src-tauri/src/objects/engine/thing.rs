@@ -1,8 +1,8 @@
 use super::ort::{Model, Runtime, Tensor};
 use super::planes;
 use crate::objects::eyes::{Ask, Eyes, Told};
-use crate::objects::fetch;
 use crate::objects::find::Mask;
+use crate::objects::packs;
 use serde::Deserialize;
 use std::collections::VecDeque;
 use std::path::Path;
@@ -79,18 +79,18 @@ pub fn back(have: usize, places: usize) -> impl Iterator<Item = usize> {
 impl Thing {
     pub fn open(of: &Rc<Runtime>, folder: &Path, ask: &Ask) -> Result<Thing, String> {
         let model = |name: &str| Model::open(of, &folder.join(name));
-        let text = std::fs::read(folder.join(fetch::CONSTANTS)).map_err(|e| e.to_string())?;
+        let text = std::fs::read(folder.join(packs::CONSTANTS)).map_err(|e| e.to_string())?;
         let known: Constants = serde_json::from_slice(&text).map_err(|e| e.to_string())?;
         let ages = &known.memory_temporal_positional_encoding;
         if ages.len() != BACK || ages.iter().any(|a| a.len() != WIDE) {
             return Err("The file with the constants belongs to another model.".into());
         }
         Ok(Thing {
-            encoder: model(fetch::ENCODER)?,
-            decoder: model(fetch::DECODER)?,
-            attention: model(fetch::ATTENTION)?,
-            memory: model(fetch::MEMORY)?,
-            ages: model(fetch::AGES)?,
+            encoder: model(packs::ENCODER)?,
+            decoder: model(packs::DECODER)?,
+            attention: model(packs::ATTENTION)?,
+            memory: model(packs::MEMORY)?,
+            ages: model(packs::AGES)?,
             known,
             ask: ask.clone(),
             first: None,

@@ -90,11 +90,17 @@ describe("Change over with", () => {
     expect(film({}, 8000)).toBeUndefined();
   });
 
-  it("lists every change-over and puts it right on the join", async () => {
+  const every = (r: MenuRow) => names([...r.sub!, ...r.rest!]);
+
+  it("shows a few change-overs, knows them all and puts one right on the join", async () => {
     const row = film({ clips }, 8900);
     const [old, ready] = [LOOKS.filter((e) => e.place === "cut" && e.group !== "own"), READY];
     const changes = ready.filter((r) => r.made.on === "cut").map((r) => r.name);
-    expect(names(row.sub)).toEqual(["Nothing", ...changes, ...old.map((e) => e.name)]);
+    expect(names(row.sub).length).toBeLessThan(14);
+    expect(every(row).sort()).toEqual(
+      ["Nothing", "All change-overs…", ...changes, ...old.map((e) => e.name)].sort(),
+    );
+    expect(names(searchMenu([row], "honeycomb"))).toEqual(["Change over with…: honeycomb"]);
     expect(rowOf(row.sub!, "Nothing").on).toBe(true);
     rowOf(row.sub!, "Page turn").run!();
     await done();
@@ -114,9 +120,17 @@ describe("Change over with", () => {
     const made = madeOf(readyOf("dive")!);
     const had = film({ clips, looks: [look("k", "made-cut", 8000, 8900, { made })] }, 8000);
     expect([had.more, rowOf(had.sub!, "Dive").on]).toEqual(["Dive", true]);
-    rowOf(film({ clips, looks: [look("k", "whip", 8000, 8700)] }, 8000).sub!, "Swing").run!();
+    rowOf(film({ clips, looks: [look("k", "whip", 8000, 8700)] }, 8000).rest!, "Swing").run!();
     await done();
     expect(JSON.stringify(ops)).toContain('"look":"made-cut","made":{"like":"swing"}');
+  });
+
+  it("has the one that is there in sight, and opens the page with all of them", () => {
+    const row = film({ clips, looks: [look("k", "honeycomb", 8000, 8700)] }, 8000);
+    expect(rowOf(row.sub!, "Honeycomb").on).toBe(true);
+    rowOf(row.sub!, "All change-overs…").run!();
+    expect(onSeek).toHaveBeenCalledWith(8000);
+    expect(openSection).toHaveBeenCalledWith("effects");
   });
 
   it("swaps the one that is there, or takes it out", async () => {

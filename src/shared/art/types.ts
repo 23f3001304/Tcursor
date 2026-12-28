@@ -86,12 +86,13 @@ export interface Part {
   text?: string;
   size?: Num;
   font?: string;
-  weight?: number;
+  // In these three a formula may use `u`, the place of a letter in its text from 0 to 1.
+  weight?: Num;
   side?: "left" | "middle" | "right";
   // How wide and how leaned the rounded letters are cut, the room between letters and lines, and the caret.
-  stretch?: number;
-  slant?: number;
-  space?: number;
+  stretch?: Num;
+  slant?: Num;
+  space?: Num;
   leap?: number;
   caret?: Num;
   star?: Star;

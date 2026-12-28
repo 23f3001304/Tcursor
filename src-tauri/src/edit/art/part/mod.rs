@@ -112,7 +112,7 @@ pub struct Part {
     #[serde(skip_serializing_if = "usual")]
     pub font: String,
     #[serde(skip_serializing_if = "none")]
-    pub weight: Option<u16>,
+    pub weight: Option<Num>,
     #[serde(skip_serializing_if = "none")]
     pub side: Option<Side>,
     #[serde(flatten)]
@@ -167,6 +167,7 @@ impl Part {
             ("part", &mut self.part, 0.0, 1.0),
             ("morph", &mut self.morph, 0.0, 1.0),
             ("size", &mut self.size, 0.0, 4000.0),
+            ("weight", &mut self.weight, 1.0, 1000.0),
             ("play", &mut self.play, 0.0, 100_000.0),
         ];
         let own = self.shown.numbers().into_iter().chain(self.solid.numbers());

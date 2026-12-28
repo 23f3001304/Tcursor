@@ -1,6 +1,7 @@
 mod faulty;
 mod solid;
 
+use crate::edit::art::braces::{bits, Bit};
 use crate::edit::art::num::{ALONG, NAMES};
 use crate::edit::art::part::kinds::{Fill, Kind};
 use crate::edit::art::part::stage::Body;
@@ -116,7 +117,11 @@ impl Sheet<'_> {
             move |e: String| format!("{name}: {e}")
         };
         for (key, n, ..) in p.clone().numbers() {
-            n.check().map_err(at(key))?;
+            let names: &[&str] = match key {
+                "weight" | "stretch" | "slant" => ALONG,
+                _ => NAMES,
+            };
+            n.check(names).map_err(at(key))?;
         }
         // What lies in anything else would never be seen.
         if !p.parts.is_empty() && !matches!(p.kind, Kind::Group | Kind::Stage) {
@@ -202,11 +207,11 @@ impl Sheet<'_> {
 
 // The formulas between the braces of a text. {name}, {note} and {a>b} are none.
 fn formulas(text: &str) -> impl Iterator<Item = &str> {
-    let inside = text.split('{').skip(1).filter_map(|p| p.split('}').next());
-    inside
-        .map(str::trim)
-        .filter(|f| !matches!(*f, "name" | "note") && !f.contains('>'))
-        .map(|f| f.rsplit_once(':').map_or(f, |(f, _)| f))
+    let inside = bits(text).into_iter().filter_map(|b| match b {
+        Bit::Inside(f) if !matches!(f, "name" | "note") && !f.contains('>') => Some(f),
+        _ => None,
+    });
+    inside.map(|f| f.rsplit_once(':').map_or(f, |(f, _)| f))
 }
 
 pub fn check(art: &Art) -> Result<(), String> {

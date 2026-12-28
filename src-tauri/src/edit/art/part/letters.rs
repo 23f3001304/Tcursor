@@ -48,14 +48,15 @@ impl Default for Star {
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(default)]
 pub struct Letters {
-    // How wide the rounded letters are cut, in percent, and how far they lean, in degrees.
+    // How wide the rounded letters are cut, in percent, and how far they lean, in degrees. As in the weight, `u` is
+    // the place of a letter in its text.
     #[serde(skip_serializing_if = "none")]
-    pub stretch: Option<f32>,
+    pub stretch: Option<Num>,
     #[serde(skip_serializing_if = "none")]
-    pub slant: Option<f32>,
+    pub slant: Option<Num>,
     // The room added after a letter, and from one line to the next, in ems.
     #[serde(skip_serializing_if = "none")]
-    pub space: Option<f32>,
+    pub space: Option<Num>,
     #[serde(skip_serializing_if = "none")]
     pub leap: Option<f32>,
     #[serde(skip_serializing_if = "none")]
@@ -67,16 +68,18 @@ pub struct Letters {
 
 impl Letters {
     pub fn numbers(&mut self) -> Vec<Bound<'_>> {
-        vec![("caret", &mut self.caret, 0.0, 1.0)]
+        vec![
+            ("stretch", &mut self.stretch, WIDTH[0], WIDTH[1]),
+            ("slant", &mut self.slant, 0.0, SLANT),
+            ("space", &mut self.space, -0.15, 2.0),
+            ("caret", &mut self.caret, 0.0, 1.0),
+        ]
     }
 
     pub fn tidy(&mut self) {
         let keep = |v: &mut Option<f32>, lo: f32, hi: f32| {
             *v = v.filter(|v| v.is_finite()).map(|v| v.clamp(lo, hi));
         };
-        keep(&mut self.stretch, WIDTH[0], WIDTH[1]);
-        keep(&mut self.slant, 0.0, SLANT);
-        keep(&mut self.space, -0.15, 2.0);
         keep(&mut self.leap, 0.5, 3.0);
         if let Some(s) = &mut self.star {
             let within = |v: f32, lo: f32, hi: f32, or: f32| match v.is_finite() {

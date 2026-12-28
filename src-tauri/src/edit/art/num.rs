@@ -11,7 +11,8 @@ pub const NAMES: &[&str; 14] = &[
     "t", "left", "len", "p", "grow", "i", "n", "r", "j", "v", "v2", "v3", "most", "sum",
 ];
 
-// The same for a line that is led by formulas: `u` goes from 0 at its start to 1 at its end.
+// The same along something: `u` goes from 0 at the start of a line to 1 at its end, and from the first letter of a
+// text to its last one.
 pub const ALONG: &[&str; 15] = &[
     "t", "left", "len", "p", "grow", "i", "n", "r", "j", "v", "v2", "v3", "most", "sum", "u",
 ];
@@ -73,11 +74,11 @@ impl From<f32> for Num {
 }
 
 impl Num {
-    pub fn check(&self) -> Result<(), String> {
+    pub fn check(&self, names: &[&str]) -> Result<(), String> {
         match self {
             Num::Is(v) if !v.is_finite() => Err("it is not a number".into()),
             Num::Is(_) => Ok(()),
-            Num::Says(f) => Formula::read(f, NAMES).map(|_| ()),
+            Num::Says(f) => Formula::read(f, names).map(|_| ()),
             Num::Keys(k) if k.is_empty() => Err("it has no values".into()),
             Num::Keys(k) if k.len() > MAX_KEYS => {
                 Err(format!("it has more than {MAX_KEYS} values"))

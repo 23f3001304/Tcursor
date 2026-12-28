@@ -58,6 +58,14 @@ A formula for this moment. One that cannot be read gives 0. The values are in th
 
 A `Num` for this moment.
 
+## Live::along
+
+```rust
+pub fn along(&self, n: &Num, u: f32) -> f32
+```
+
+The same at a place along a line or a text, from 0 to 1, which its formula knows as `u`.
+
 ## Live::or
 
 A `Num` that may be missing, with the usual value.

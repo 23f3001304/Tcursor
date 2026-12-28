@@ -1,10 +1,12 @@
 mod ink;
 mod mixed;
+mod run;
 pub mod said;
 mod set;
 mod typing;
 
 use super::paint;
+use crate::edit::art::num::Num;
 use crate::edit::art::part::letters::Star;
 use crate::edit::art::part::moves::{How, Move};
 use crate::edit::art::part::Part;
@@ -16,6 +18,7 @@ use crate::export::looks::ink::art::part::moved::Moved;
 use crate::export::looks::ink::art::places::{frame, size};
 use crate::export::looks::ink::free::act::ease::ease;
 use crate::export::looks::ink::free::set::style;
+use crate::export::looks::ink::letters::fonts::cut::Axes;
 use crate::export::looks::ink::letters::text::Style;
 use crate::export::looks::ink::pen::paint::Paint;
 use crate::export::looks::ink::pen::Pen;
@@ -51,14 +54,16 @@ pub fn font<'a>(l: &Live<'a>, own: &'a str) -> &'a str {
 pub fn cut(p: &Part, l: &Live) -> Face {
     let (own, font) = (&p.letters, font(l, &p.font));
     let light = matches!(font, "italic" | "hand");
-    let weight = p.weight.unwrap_or(if light { 400 } else { 650 });
+    let middle = |n: &Option<Num>, or: f32| n.as_ref().map_or(or, |n| l.along(n, 0.5));
+    let weight = middle(&p.weight, if light { 400.0 } else { 650.0 });
+    let weight = weight.clamp(1.0, 1000.0) as u16;
     let usual = face(font, weight, size(p, l));
     Face {
         font: font.into(),
         weight,
-        width: own.stretch.unwrap_or(100.0),
-        slant: own.slant.unwrap_or(0.0),
-        space: own.space.unwrap_or(usual.track),
+        width: middle(&own.stretch, 100.0),
+        slant: middle(&own.slant, 0.0),
+        space: l.or(&own.space, usual.track).clamp(-0.15, 2.0),
         leap: own.leap.unwrap_or(usual.leap),
         ..Face::default()
     }
@@ -79,10 +84,25 @@ fn laid(p: &Part, l: &Live, k: f32) -> Laid {
         wide: p.w.as_ref().map(|n| l.num(n)),
         high: p.h.as_ref().map(|n| l.num(n)),
     };
-    match &p.letters.star {
-        Some(star) => mixed::laid(&line, cut, star, k),
-        None => set::laid(&line, k),
+    if let Some(star) = &p.letters.star {
+        return mixed::laid(&line, cut, star, k);
     }
+    let mut all = set::laid(&line, k);
+    let own = [&p.weight, &p.letters.stretch, &p.letters.slant];
+    let led = |n: &Option<Num>| matches!(n, Some(Num::Says(f)) if f.contains('u'));
+    if own.into_iter().any(led) {
+        run::run(&mut all, side, |a, u| {
+            let at = |n: &Option<Num>, or: f32| n.as_ref().map_or(or, |n| l.along(n, u));
+            Axes {
+                weight: at(&p.weight, a.weight),
+                width: at(&p.letters.stretch, a.width),
+                slant: at(&p.letters.slant, a.slant),
+                ..a
+            }
+            .within()
+        });
+    }
+    all
 }
 
 // The words at x, y: the left, middle or right of their lines, and the middle of their height. INVARIANT: they

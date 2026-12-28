@@ -1,3 +1,4 @@
+use crate::edit::art::braces::{bits, Bit};
 use crate::edit::art::row::Row;
 use crate::export::looks::ink::art::live::Live;
 
@@ -28,19 +29,19 @@ fn digits(said: &str) -> usize {
         .map_or(0, |(_, d)| d.len().min(4))
 }
 
-// A text with its braces filled in for this moment: {0>128}, {name}, {note}, {v} and any formula.
+// A text with its braces filled in for this moment: {0>128}, {name}, {note}, {v} and any formula. {{ is a brace.
 pub fn said(text: &str, l: &Live) -> String {
     let mut out = String::new();
-    let mut rest = text;
-    while let Some((plain, after)) = rest.split_once('{') {
-        out += plain;
-        let Some((inside, more)) = after.split_once('}') else {
-            rest = after;
-            break;
+    let row = |f: fn(&Row) -> &str| l.row.map_or("", f).to_string();
+    for bit in bits(text) {
+        let inside = match bit {
+            Bit::Plain(as_it_is) => {
+                out += as_it_is;
+                continue;
+            }
+            Bit::Inside(inside) => inside,
         };
-        rest = more;
-        let row = |f: fn(&Row) -> &str| l.row.map_or("", f).to_string();
-        out += &match inside.trim() {
+        out += &match inside {
             "name" => row(|r| &r.name),
             "note" => row(|r| &r.note),
             own if own.contains('>') => {
@@ -58,7 +59,7 @@ pub fn said(text: &str, l: &Live) -> String {
             }
         };
     }
-    out + rest
+    out
 }
 
 fn counted(l: &Live) -> f32 {

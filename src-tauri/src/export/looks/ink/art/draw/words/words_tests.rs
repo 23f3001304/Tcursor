@@ -85,6 +85,87 @@ fn words_come_one_after_the_other_and_leave_so() {
 }
 
 #[test]
+fn close_letters_leave_the_words_apart_also_around_a_word_in_stars() {
+    let wide = |text: &str, space: f32| {
+        placed(json!({"text": text, "size": 100, "space": space, "star": {"size": 1}})).wide()
+    };
+    let (plain, star) = ("a new sound here", "a *new sound* here");
+    assert!((wide(plain, -0.04) - wide(star, -0.04)).abs() < 2.0);
+    // Three gaps keep their width, so only the letters come closer.
+    let letters = plain.replace(' ', "").len() as f32;
+    let closer = wide(star, 0.0) - wide(star, -0.04);
+    assert!(closer < (letters + 1.0) * 4.0, "{closer}");
+}
+
+#[test]
+fn heavy_letters_set_close_do_not_touch() {
+    let slits = |text: &str, weight: u16, space: f32| {
+        let part = json!({"text": text, "size": 100, "weight": weight, "space": space});
+        let mut all = Vec::new();
+        for p in placed(part).all {
+            let text = &p.block.text;
+            let ink = |i: usize| {
+                let (l, g) = (&text.letters[i], text.signs[i].glyph.ink);
+                [l.x + g[0], l.x + g[2]]
+            };
+            for w in &text.words {
+                let next = w.letters.clone().skip(1);
+                all.extend(next.map(|i| ink(i)[0] - ink(i - 1)[1]));
+            }
+        }
+        all
+    };
+    for (text, weight) in [
+        ("corners surprise", 900),
+        ("FELL IN", 1000),
+        ("MINUTES", 1000),
+    ] {
+        let all = slits(text, weight, -0.08);
+        assert!(all.iter().all(|s| *s > 0.027), "{text}: {all:?}");
+    }
+    // Letters that reach over each other in their font still do.
+    let over = ["AV", "To", "LT", "Ty", "Vo", "Wa"]
+        .map(|t| (slits(t, 700, 0.0)[0], slits(t, 700, -0.03)[0]));
+    let over: Vec<_> = over
+        .into_iter()
+        .filter(|(usual, _)| *usual < -0.02)
+        .collect();
+    assert!(!over.is_empty());
+    assert!(
+        over.iter()
+            .all(|(usual, close)| (usual - 0.03 - close).abs() < 1e-3),
+        "{over:?}"
+    );
+}
+
+fn places(all: &Laid) -> Vec<[f32; 2]> {
+    let spots = all.all.iter().flat_map(|p| &p.block.spots);
+    spots.map(|s| [s.x, s.wide]).collect()
+}
+
+#[test]
+fn a_cut_runs_through_the_letters_by_their_place() {
+    let part = |stretch: Value| json!({"text": "nnnnn", "size": 100, "stretch": stretch});
+    let plain = places(&placed(part(json!(90))));
+    let run = places(&placed(part(json!("40 + 100 * u"))));
+    assert!(run.windows(2).all(|w| w[1][1] > w[0][1] + 2.0), "{run:?}");
+    // They follow each other as before, and the line stays in the middle.
+    let gap = |all: &[[f32; 2]], i: usize| all[i + 1][0] - all[i][0] - all[i][1];
+    assert!((0..4).all(|i| (gap(&run, i) - gap(&plain, i)).abs() < 0.05));
+    let middle = |all: &[[f32; 2]]| all[0][0] + all[4][0] + all[4][1];
+    assert!((middle(&run) - middle(&plain)).abs() < 0.1);
+    assert_eq!(places(&placed(part(json!("90")))), plain);
+}
+
+#[test]
+fn the_width_of_letters_can_be_led_by_keys() {
+    let keys = json!({"text": "nnnn", "size": 100, "stretch": [[0, 50], [2, 150]]});
+    let art = art(keys);
+    let at = |t: f32| long(&art.parts[0], &Live::of(&art, t, LONG));
+    assert!(at(2.0) > at(0.0) * 1.5, "{} {}", at(0.0), at(2.0));
+}
+
+#[test]
 fn words_in_stars_have_letters_of_their_own_and_stand_on_the_same_line() {
     let plain = placed(json!({"text": "all of it", "size": 100}));
     let mixed = placed(

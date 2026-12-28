@@ -1,5 +1,6 @@
 use super::during;
 use crate::ai::director::draft::time::{say, Clock};
+use crate::edit::art::braces::{bits, Bit};
 use crate::edit::art::num::Num;
 use crate::edit::art::part::chart::{Chart, Plot};
 use crate::edit::art::part::kinds::Kind;
@@ -33,10 +34,9 @@ fn over_time(art: &Art, c: &Plot) -> bool {
 }
 
 fn plain(text: &str) -> usize {
-    let mut open = false;
-    let bare = text.chars().filter(|c| {
-        open = (open || *c == '{') && *c != '}';
-        !open && *c != '}'
+    let bare = bits(text).into_iter().filter_map(|b| match b {
+        Bit::Plain(p) => Some(p),
+        Bit::Inside(_) => None,
     });
     bare.collect::<String>().split_whitespace().count()
 }

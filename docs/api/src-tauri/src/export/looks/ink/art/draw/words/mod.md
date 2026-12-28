@@ -10,6 +10,10 @@ Draws words that are laid out. See `ink.md`.
 
 Words in stars. See `mixed.md`.
 
+## run
+
+A cut that runs through the letters. See `run.md`.
+
 ## said
 
 What a text says. See `said.md`.
@@ -44,7 +48,7 @@ The font of a part: its own, else the drawing's, else the style's, else `rounded
 pub fn cut(p: &Part, l: &Live) -> Face
 ```
 
-The letters a part asks for. Without `weight` they have 650, and an italic or a hand has 400.
+The letters a part asks for at this moment. Without `weight` they have 650, and an italic or a hand has 400. Where a formula names `u`, this is the cut of the letter in the middle.
 
 ## laid
 
@@ -52,7 +56,7 @@ The letters a part asks for. Without `weight` they have 650, and an italic or a 
 fn laid(p: &Part, l: &Live, k: f32) -> Laid
 ```
 
-The words of a part, laid out. Stars mean something only when the part has a `star`.
+The words of a part, laid out. Stars mean something only when the part has a `star`, and then all words but the stars have one cut. Without it a formula with `u` gives every letter its own.
 
 ## write
 

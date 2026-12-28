@@ -1,4 +1,4 @@
-use crate::edit::art::num::{Key, Num, NAMES};
+use crate::edit::art::num::{Key, Num, ALONG, NAMES};
 use crate::edit::art::part::moves::{How, Move};
 use crate::edit::art::row::Row;
 use crate::edit::art::{Art, Tone};
@@ -129,6 +129,16 @@ impl<'a> Live<'a> {
             Num::Says(f) => self.say(f),
             Num::Keys(k) => led(k, self.t, self.len),
         }
+    }
+
+    // The same at a place along a line or a text, from 0 to 1.
+    pub fn along(&self, n: &Num, u: f32) -> f32 {
+        let Num::Says(f) = n else {
+            return self.num(n);
+        };
+        let mut v = [u; ALONG.len()];
+        v[..NAMES.len()].copy_from_slice(&self.values());
+        known(f, ALONG).map_or(0.0, |f| f.eval(&v))
     }
 
     pub fn or(&self, n: &Option<Num>, usual: f32) -> f32 {

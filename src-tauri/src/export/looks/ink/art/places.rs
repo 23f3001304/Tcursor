@@ -78,7 +78,11 @@ pub fn frame(p: &Part, l: &Live) -> Frame {
                 (Some(_), _) => or(0.0, 0.0),
                 (None, side) => {
                     use crate::edit::words::ink::Side::*;
-                    let wide = p.letters.stretch.unwrap_or(100.0) / 100.0;
+                    let wide = p
+                        .letters
+                        .stretch
+                        .as_ref()
+                        .map_or(1.0, |n| l.along(n, 0.5) / 100.0);
                     let w = long as f32 * size * 0.52 * wide;
                     let left = match side {
                         Left => x,

@@ -13,10 +13,10 @@ What is different about words in *stars*. `mark` is the colour of a felt pen tha
 ## Letters
 
 ```rust
-pub struct Letters { pub stretch: Option<f32>, pub slant: Option<f32>, pub space: Option<f32>, pub leap: Option<f32>, pub star: Option<Star>, pub caret: Option<Num> }
+pub struct Letters { pub stretch: Option<Num>, pub slant: Option<Num>, pub space: Option<Num>, pub leap: Option<f32>, pub star: Option<Star>, pub caret: Option<Num> }
 ```
 
-`stretch` is how wide the rounded letters are cut, in percent, and `slant` how far they lean, in degrees. `space` is added after a letter and `leap` is the height of a line, in ems. `caret` is how much is seen of the line where the next letter would be typed.
+`stretch` is how wide the rounded letters are cut, in percent, and `slant` how far they lean, in degrees. `space` is added after a letter and `leap` is the height of a line, in ems. The first three can move; a formula of `stretch` or `slant` may name `u`, the place of a letter in its text. `caret` is how much is seen of the line where the next letter would be typed.
 
 ## Letters::numbers
 

@@ -26,7 +26,7 @@ What a formula may name. The order must match the values that `Live::say` hands 
 pub const ALONG: &[&str; 15]
 ```
 
-The names for the two formulas of a line: those of `NAMES` and `u`, which goes from 0 at its start to 1 at its end.
+The names for what lies along something: those of `NAMES` and `u`. For the two formulas of a line it goes from 0 at its start to 1 at its end. For the `weight`, `stretch` and `slant` of words it is the place of a letter in its text, 0 for the first and 1 for the last.
 
 ## MAX_KEYS
 
@@ -69,10 +69,10 @@ A fixed value, a formula, or keys.
 ## Num::check
 
 ```rust
-pub fn check(&self) -> Result<(), String>
+pub fn check(&self, names: &[&str]) -> Result<(), String>
 ```
 
-Refuses a value that is not finite, a formula that cannot be read or names something unknown, an empty list of keys, and more than `MAX_KEYS`.
+`names` are those its formula may use. Refuses a value that is not finite, a formula that cannot be read or names something unknown, an empty list of keys, and more than `MAX_KEYS`.
 
 ## Num::tidy
 

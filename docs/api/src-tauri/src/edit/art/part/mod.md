@@ -67,7 +67,7 @@ pub struct Part {
     pub text: String,
     pub size: Option<Num>,
     pub font: String,
-    pub weight: Option<u16>,
+    pub weight: Option<Num>,
     pub side: Option<Side>,
     pub letters: Letters,
     pub icon: String,

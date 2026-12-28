@@ -1,4 +1,4 @@
-use super::{classify_end, decode_args};
+use super::{classify_end, decode_args, hardware};
 use std::path::Path;
 
 #[test]
@@ -214,7 +214,7 @@ fn a_seek_goes_in_before_the_input_and_paces_from_the_instant_it_names() {
         decode_args(v, 60.0, false, seek, None, None, Some((8, 6)), "nv12")
     };
     let (plain, sought) = (of(None), of(Some(4000)));
-    let base = ["-v", "error", "-hwaccel", "auto"];
+    let base = ["-v", "error", "-hwaccel", hardware()];
     let scale = "scale=8:6:flags=fast_bilinear";
     assert_eq!(plain[..4], base);
     assert_eq!(plain[4..8], ["-i", "v.mp4", "-r", "60.0000"]);

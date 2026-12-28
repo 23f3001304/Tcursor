@@ -4,6 +4,7 @@ import editorial from "../../../src-tauri/src/edit/art/ready/graphics/editorial.
 import essay from "../../../src-tauri/src/edit/art/ready/graphics/essay.json";
 import figures from "../../../src-tauri/src/edit/art/ready/graphics/figures.json";
 import film from "../../../src-tauri/src/edit/art/ready/graphics/film.json";
+import forms from "../../../src-tauri/src/edit/art/ready/graphics/forms.json";
 import faces from "../../../src-tauri/src/edit/art/ready/graphics/interface.json";
 import numbers from "../../../src-tauri/src/edit/art/ready/graphics/numbers.json";
 import solids from "../../../src-tauri/src/edit/art/ready/graphics/solids.json";
@@ -18,7 +19,16 @@ export interface ReadyGraphic {
   key: string;
   name: string;
   group:
-    "editorial" | "numbers" | "charts" | "diagrams" | "figures" | "interface" | "film" | "essay" | "solids";
+    | "editorial"
+    | "numbers"
+    | "charts"
+    | "diagrams"
+    | "figures"
+    | "interface"
+    | "film"
+    | "essay"
+    | "solids"
+    | "forms";
   say: string;
   secs: number;
   art: Partial<Art>;
@@ -42,6 +52,7 @@ const all = [
   ...film,
   ...essay,
   ...solids,
+  ...forms,
 ] as unknown as readonly ReadyGraphic[];
 // The ones to choose from. A few old ones only live on in the films that have them.
 export const GRAPHICS = all.filter((g) => !retired.includes(g.key));
@@ -57,6 +68,7 @@ export const GRAPHIC_GROUPS = [
   { key: "film", name: "Film" },
   { key: "essay", name: "Essay" },
   { key: "solids", name: "3D" },
+  { key: "forms", name: "Forms" },
 ] as const;
 
 export const graphicOf = (key: string): ReadyGraphic | undefined => all.find((g) => g.key === key);

@@ -80,13 +80,16 @@ fn said(g: &Graphic) -> String {
 }
 
 pub fn list() -> String {
-    let all: Vec<String> = offered().map(said).collect();
+    let (forms, own): (Vec<_>, Vec<_>) = offered().partition(|g| g.group == "forms");
+    let all: Vec<String> = own.into_iter().map(said).collect();
+    let forms: Vec<&str> = forms.iter().map(|g| g.key.as_str()).collect();
     let styles = styles::styles()
         .iter()
         .map(|s| format!("{}: {}", s.key, s.say));
     format!(
-        "Give one as \"like\".\n{}\n\nSets of colours, for \"style\":\n{}",
+        "Give one as \"like\".\n{}\nWhole pages, which find_design tells more about: {}.\n\nSets of colours, for \"style\":\n{}",
         all.join("\n"),
+        forms.join(", "),
         styles.collect::<Vec<_>>().join("\n")
     )
 }

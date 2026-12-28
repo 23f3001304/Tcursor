@@ -6,6 +6,7 @@ use crate::shoot::run::Watch;
 use serde_json::Value;
 
 mod assets;
+mod designs;
 mod drawings;
 mod edit;
 mod facts;
@@ -55,7 +56,7 @@ pub struct Tool {
     run: Run,
 }
 
-pub static TOOLS: [Tool; 20] = [
+pub static TOOLS: [Tool; 21] = [
     facts::LOOK_AT_RECORDING,
     screen::LOOK_AT_SCREEN,
     sketch::STORYBOARD,
@@ -63,6 +64,7 @@ pub static TOOLS: [Tool; 20] = [
     seeing::SEE_MOTION,
     looks::LIST_LOOKS,
     drawings::FIND_ICONS,
+    designs::FIND_DESIGN,
     assets::LIST_ASSETS,
     making::MAKE_PICTURE,
     making::MAKE_MODEL,

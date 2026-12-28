@@ -28,21 +28,20 @@ impl Chain {
         left
     }
 
-    pub(super) fn without(
+    pub(in crate::export::looks::gpu) fn without(
         &mut self,
         enc: &mut CommandEncoder,
-        plan: &Plan,
+        u: &U,
         pic: &TextureView,
-        shape: Option<&TextureView>,
-    ) -> Option<Reg> {
-        let (u, shape) = (plan.flat.as_ref()?, shape?);
+        shape: &TextureView,
+    ) -> Reg {
         let left = self.around(enc, u, pic, shape);
         let ground = self.ground.take();
         let pics = [Some(pic), Some(shape), Some(&left.all)];
         let to = self.only(enc, "fs_close", u, pics, ground.as_ref().map(|g| &g.all));
         self.ground = ground;
         self.rooms.give(left);
-        Some(to)
+        to
     }
 
     // The same for the window's own picture, until `refill`.

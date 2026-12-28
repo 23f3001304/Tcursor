@@ -21,10 +21,10 @@ An object with the box that holds it at every moment.
 ## Why
 
 ```rust
-pub enum Why { Look, Cut(f32), Moves(f32) }
+pub enum Why { Look, Stands, Cut(f32), Moves(f32) }
 ```
 
-Whether something was drawn over it, one clip changes into the next, or the window moves.
+Whether an effect changes the picture, words or a drawing stand on it, one clip changes into the next, or the window moves.
 
 ## Part
 
@@ -64,12 +64,20 @@ Gives every cut-out of a frame its layer behind the pictures. Two drawings with 
 pub fn only(&mut self, part: Option<Part>, why: Why, draw: impl FnOnce(&mut Draft))
 ```
 
-Draws something for one object, or for everything but it: the picture is put aside, the look is drawn, and both are mixed. Nothing is left behind when the look has drawn nothing.
+Draws something for one object, or for everything but it: the picture is put aside, the look is drawn, and both are mixed. What changes everything but the object gets a picture without it (`Out`). Nothing is left behind when the look has drawn nothing.
 
 ## Draft::each
 
 ```rust
-pub fn each(&mut self, looks: &[&Told], draw: impl Fn(&mut Draft, &[&Told]))
+pub fn each(&mut self, looks: &[&Told], why: Why, draw: impl Fn(&mut Draft, &[&Told]))
 ```
 
 The same for several looks one after the other. Those that are for the same object are drawn as one.
+
+## Draft::panelled
+
+```rust
+fn panelled(&mut self, of: Of)
+```
+
+Tells a step where the webcam's panel lies, because what it covers of an object on the window cannot be seen, and where a hole has to end: with the window for an object on it, with the panel for somebody in the webcam. Once an object has moved by itself the window has no single place, and holes end nowhere.

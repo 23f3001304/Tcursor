@@ -180,6 +180,41 @@ fn an_effect_around_an_object_ends_somewhere() {
 }
 
 #[test]
+fn a_blur_around_an_object_has_nothing_of_its_colour() {
+    let Some(mut e) = GpuEngine::new(OUT.0, OUT.1) else {
+        return;
+    };
+    let mut s = stage();
+    let mut soft = black(json!({"object": "o1", "rest": true}));
+    let made =
+        json!({"on": "picture", "come": 0.0, "go": 0.0, "parts": [{"pixels": {"blur": "0.03"}}]});
+    soft.made = serde_json::from_value(made).unwrap();
+    // Twice, with other work in between: a picture is used again, and nothing of the last one may be left in it.
+    let first = drawn(&mut e, &s, &[soft.clone()], FROM + 2000);
+    drawn(
+        &mut e,
+        &s,
+        &[black(json!({"object": "o1", "soft": 60, "grow": 40}))],
+        FROM + 2000,
+    );
+    let px = drawn(&mut e, &s, &[soft.clone()], FROM + 2000);
+    assert!(first == px);
+    let (l, t, r, b) = (192, 108, 320, 216);
+    let out = |x: u32, y: u32| x + 3 < l || x > r + 2 || y + 3 < t || y > b + 2;
+    let all = (0..OUT.0 * OUT.1).map(|i| (i % OUT.0, i / OUT.0));
+    let stray = all.filter(|(x, y)| out(*x, *y) && is_greenish(&at(&px, *x, *y)));
+    assert_eq!(stray.count(), 0);
+    assert!(is_green(&at(&px, 256, 160)) && is_green(&at(&px, l + 2, t + 2)));
+
+    // The panel lies over a part of the object, and that part of the panel is still there.
+    s.webcam(&solid(320, 180, [200, 60, 30, 255]), 320, 180);
+    s.scene.camera = panel(250.0, 130.0, 80.0, 80.0, 1.0);
+    let px = drawn(&mut e, &s, &[soft], FROM + 2000);
+    let [b, g, r] = at(&px, 290, 170);
+    assert!(b > 170 && g < 90 && r < 60, "{b} {g} {r}");
+}
+
+#[test]
 fn a_sheet_of_points_does_what_a_box_does() {
     let (s, Some(mut e)) = (stage(), GpuEngine::new(OUT.0, OUT.1)) else {
         return;

@@ -30,6 +30,36 @@ fn somebody_in_the_webcam_is_there_once_the_webcam_is() {
     assert!(is_dark(at(&one, 220, 160)) && !is_dark(at(&one, 250, 130)));
 }
 
+// Somebody stands at the lower edge of the panel, as everybody in a webcam does.
+#[test]
+fn the_hole_of_an_object_ends_with_the_panel() {
+    let Some(mut e) = GpuEngine::new(OUT.0, OUT.1) else {
+        return;
+    };
+    let mut s = stage();
+    s.webcam(&solid(320, 180, [240, 240, 240, 255]), 320, 180);
+    s.scene.camera = panel(400.0, 100.0, 160.0, 90.0, 1.0);
+    let form = Form::Box {
+        rect: [0.25, 0.5, 0.5, 0.5],
+        round: 0.0,
+    };
+    let there = Some(ShapeIn { form, there: 1.0 });
+    let mut look = black(json!({"object": "o2", "rest": true}));
+    let made =
+        json!({"on": "picture", "come": 0.0, "go": 0.0, "parts": [{"pixels": {"gain": "0.5"}}]});
+    look.made = serde_json::from_value(made).unwrap();
+    let p = planned(&s, &[look], 3000, false).unwrap();
+    let px = with(&s, &p, there, |f| shot(&mut e, f, Pixels::Bgra));
+    assert!(at(&px, 480, 180)[0] > 200);
+    for y in 190..200 {
+        let (below, beside) = (at(&px, 480, y), at(&px, 360, y));
+        assert!(
+            below[1].abs_diff(beside[1]) < 4,
+            "{y}: {below:?} {beside:?}"
+        );
+    }
+}
+
 #[test]
 fn words_can_stand_behind_an_object() {
     let (s, Some(mut e)) = (stage(), GpuEngine::new(OUT.0, OUT.1)) else {
@@ -126,7 +156,7 @@ fn an_object_that_moves_away_leaves_a_plain_place() {
     let grey = |p: &[u8; 3]| p[0].abs_diff(p[1]) < 12 && p[1].abs_diff(p[2]) < 12;
     let strange = old.iter().filter(|p| !grey(p) && !is_greenish(*p)).count();
     assert!(strange < 60, "{strange} of {}", old.len());
-    assert!(old.iter().any(|p| grey(p)));
+    assert!(old.iter().any(grey));
 }
 
 fn drawing(only: Option<&str>, more: Value) -> Look {

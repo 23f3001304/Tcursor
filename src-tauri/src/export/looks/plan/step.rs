@@ -19,8 +19,7 @@ pub enum Draw {
     Keep,
     // The picture as it is now is kept for the `Only` that follows.
     Aside {
-        // The object with this shape is taken out of the window's own picture until then.
-        hollow: Option<usize>,
+        out: Out,
     },
     // What was drawn since `Aside` stays in the shape of an object alone, or everywhere but there. In a cut the
     // object goes from how it was to how it is by itself.
@@ -39,6 +38,15 @@ pub enum Draw {
         verts: u32,
         count: u32,
     },
+}
+
+// The object with this shape, taken out until the `Only` that follows, so that an effect around it finds nothing of
+// it: a blur would draw its colours far beyond its edge.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Out {
+    Nothing,
+    OfWindow(usize),
+    OfPicture(usize),
 }
 
 pub struct Step {

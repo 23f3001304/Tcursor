@@ -39,8 +39,9 @@ impl Chain {
         let to = match &old {
             // The object has left its place, so that place is closed first.
             None if moves && !rest => {
-                let closed =
-                    self.without(enc, plan, &before.all, old_place.as_ref().map(|r| &r.all));
+                let closed = old_place
+                    .as_ref()
+                    .map(|r| self.without(enc, &step.u, &before.all, &r.all));
                 let under = closed.as_ref().map_or(&before.all, |r| &r.all);
                 let to = self.only(
                     enc,

@@ -13,10 +13,10 @@ Finds the colour that is around the object almost everywhere, as on a page, and 
 ## Chain::without
 
 ```rust
-pub(super) fn without(&mut self, enc: &mut CommandEncoder, plan: &Plan, pic: &TextureView, shape: Option<&TextureView>) -> Option<Reg>
+pub(in crate::export::looks::gpu) fn without(&mut self, enc: &mut CommandEncoder, u: &U, pic: &TextureView, shape: &TextureView) -> Reg
 ```
 
-The picture without the object. A plain ground goes on where it was, and otherwise its surroundings run together there.
+The picture without the object. A plain ground goes on where it was, and otherwise its surroundings run together there. What the webcam's panel covers is left alone.
 
 ## Chain::hollow
 

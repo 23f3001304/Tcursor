@@ -1,7 +1,8 @@
 use super::pipes::HDR;
 use super::rooms::Reg;
+use super::shapes::Place;
 use super::{Chain, Sources};
-use crate::export::looks::plan::{Draw, Plan};
+use crate::export::looks::plan::{Draw, Out, Plan};
 use std::sync::Arc;
 use wgpu::{CommandEncoder, TextureView};
 
@@ -22,7 +23,7 @@ impl Chain {
         // What a scene was drawn over, for the join that follows it, the picture of a shape that will stand
         // inside another one, and the picture and the shapes from before a look for one object.
         let (mut under, mut inner): (Option<Arc<Reg>>, Option<Arc<Reg>>) = (None, None);
-        let mut aside: Option<(Arc<Reg>, Vec<Option<Arc<Reg>>>)> = None;
+        let mut aside: Option<(Arc<Reg>, Vec<Place>)> = None;
         let joins = plan.steps.iter().any(|s| s.draw == Draw::Join);
         for step in &plan.steps {
             if step.moves {
@@ -39,11 +40,20 @@ impl Chain {
                     self.onto(enc, step, from, inner.as_ref().unwrap_or(&last));
                     continue;
                 }
-                Draw::Aside { hollow } => {
-                    if let Some(nth) = hollow {
-                        self.hollow(enc, plan, nth, &casts);
-                    }
+                Draw::Aside { out } => {
                     aside = Some((last.clone(), casts.now.clone()));
+                    match out {
+                        Out::Nothing => {}
+                        Out::OfWindow(nth) => self.hollow(enc, plan, nth, &casts),
+                        Out::OfPicture(nth) => {
+                            if let Some(shape) = casts.now.get(nth).and_then(Option::as_ref) {
+                                shape.shrink(enc, &mut self.pipes);
+                                let left = self.without(enc, &step.u, &last.all, &shape.all);
+                                left.shrink(enc, &mut self.pipes);
+                                last = Arc::new(left);
+                            }
+                        }
+                    }
                     continue;
                 }
                 Draw::Only { .. } => {

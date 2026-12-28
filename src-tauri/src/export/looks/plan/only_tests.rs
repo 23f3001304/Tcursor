@@ -72,6 +72,22 @@ fn looks_for_the_same_object_are_drawn_as_one() {
     assert!(at("aside") < at("sunlight") && at("glow") < at("only") && at("only") < at("film"));
 }
 
+// A blur around an object must not find its colours.
+#[test]
+fn an_effect_around_an_object_is_drawn_on_a_picture_without_it() {
+    let out = |key: &str, rest: bool| {
+        let p = drawn(&[(key, Some(("card", rest)))]).unwrap();
+        let mut all = p.steps.iter();
+        all.find_map(|s| match s.draw {
+            Draw::Aside { out } => Some(out),
+            _ => None,
+        })
+    };
+    assert_eq!(out("glow", true), Some(Out::OfPicture(0)));
+    assert_eq!(out("glow", false), Some(Out::Nothing));
+    assert_eq!(out("tilt", true), Some(Out::OfWindow(0)));
+}
+
 #[test]
 fn a_look_for_the_webcam_waits_for_it() {
     let p = drawn(&[("circle", Some(("me", true)))]).unwrap();

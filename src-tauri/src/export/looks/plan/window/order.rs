@@ -179,7 +179,7 @@ pub fn draw(d: &mut Draft, c: &Cast, before: bool, panel: Option<Panel>) {
     if first {
         d.hand(from);
     }
-    d.each(&lies, |d, some| d.on_window(some));
+    d.each(&lies, Why::Look, |d, some| d.on_window(some));
     let cut = c.of_place(Place::Cut);
     let moved = before || !cut.is_empty() || d.all.posed || d.steps.len() > from;
     if free && moved && !first {
@@ -209,11 +209,13 @@ pub fn draw(d: &mut Draft, c: &Cast, before: bool, panel: Option<Panel>) {
         d.bare(Draw::Camera, &all, Role::default());
         d.panel = panel;
     }
-    d.each(&late, |d, some| d.on_window(some));
-    d.each(&c.lights(false), |d, some| {
+    d.each(&late, Why::Look, |d, some| d.on_window(some));
+    d.each(&c.lights(false), Why::Look, |d, some| {
         some.iter().for_each(|t| d.fx(t, &all, Role::default()))
     });
-    d.each(&c.of_place(Place::Words), |d, some| d.words(some));
+    d.each(&c.of_place(Place::Words), Why::Stands, |d, some| {
+        d.words(some)
+    });
 }
 
 #[cfg(test)]

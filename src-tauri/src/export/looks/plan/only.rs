@@ -2,7 +2,7 @@ use super::draft::Draft;
 use super::numbers::{row, Role};
 use super::told::{Moment, Told};
 use super::window::shared::moves_window;
-use super::Draw;
+use super::{Draw, Out, Step};
 use crate::edit::art::part::film::Film;
 use crate::edit::object::{Object, Of};
 use crate::export::looks::core::films::CutOut;
@@ -29,6 +29,8 @@ pub struct Known {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Why {
     Look,
+    // Words and drawings. They stand in front of the picture and change nothing of it.
+    Stands,
     // From one clip to the next. How far the object is on its way from how it was to how it is.
     Cut(f32),
     // The window moves for it. How far it has left its place: it throws a shadow then.
@@ -142,8 +144,13 @@ impl Draft {
             return draw(self);
         };
         let all = self.all;
-        let hollow = (p.rest && matches!(why, Why::Moves(_))).then_some(p.nth);
-        self.bare(Draw::Aside { hollow }, &all, Role::default());
+        let out = match why {
+            Why::Look if p.rest => Out::OfPicture(p.nth),
+            Why::Moves(_) if p.rest => Out::OfWindow(p.nth),
+            _ => Out::Nothing,
+        };
+        self.bare(Draw::Aside { out }, &all, Role::default());
+        self.panelled(p.of);
         let from = self.steps.len();
         draw(self);
         if self.steps.len() == from {
@@ -154,23 +161,43 @@ impl Draft {
         self.bare(Draw::Only { nth, rest, why }, &all, Role::default());
         let u = &mut self.steps.last_mut().expect("just added").u.0;
         let (turned, lifted) = match why {
-            Why::Look => (0.0, 0.0),
+            Why::Look | Why::Stands => (0.0, 0.0),
             Why::Cut(k) => (k, 0.0),
             Why::Moves(k) => (0.0, k),
         };
         u[row::KNOB] = [turned, if rest { 1.0 } else { 0.0 }, lifted, 0.0];
-        // What the webcam's panel covers of the window is not there.
-        let panel = self.panel.filter(|_| p.of == Of::Screen);
-        if let Some(([x, y, w, h], round, alpha)) = panel {
-            u[row::RECT] = [x, y, x + w, y + h];
-            u[row::RECT2] = [round, alpha, 0.0, 0.0];
-        }
+        self.panelled(p.of);
+    }
+
+    // What the webcam's panel covers of the window is not there. And a hole is a little larger than its object, but
+    // it ends where the window or the panel does.
+    fn panelled(&mut self, of: Of) {
+        let apart = |s: &Step| {
+            matches!(
+                s.draw,
+                Draw::Only {
+                    why: Why::Moves(_),
+                    ..
+                }
+            )
+        };
+        let whole = !self.steps.iter().any(apart);
+        let Some(step) = self.steps.last_mut() else {
+            return;
+        };
+        let u = &mut step.u.0;
+        let ([x, y, w, h], round, alpha) = self.panel.unwrap_or_default();
+        u[row::RECT] = [x, y, x + w, y + h];
+        u[row::RECT2] = match of {
+            Of::Screen => [round, alpha, if whole { 1.0 } else { 0.0 }, 0.0],
+            Of::Cam => [round, 0.0, 2.0, 0.0],
+        };
     }
 
     // The same for several looks one after the other: those for the same object are drawn as one.
-    pub fn each(&mut self, looks: &[&Told], draw: impl Fn(&mut Draft, &[&Told])) {
+    pub fn each(&mut self, looks: &[&Told], why: Why, draw: impl Fn(&mut Draft, &[&Told])) {
         for run in looks.chunk_by(|a, b| a.only == b.only) {
-            self.only(run[0].only, Why::Look, |d| draw(d, run));
+            self.only(run[0].only, why, |d| draw(d, run));
         }
     }
 }

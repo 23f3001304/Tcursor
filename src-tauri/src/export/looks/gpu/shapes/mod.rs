@@ -33,7 +33,7 @@ pub struct Found {
     on: Reg,
 }
 
-type Place = Option<Arc<Reg>>;
+pub(super) type Place = Option<Arc<Reg>>;
 
 // Where the objects are in the picture as it stands now, and on the window's own picture. They go through the
 // same steps as the window: `under` is where they were before a scene that a join follows, `inner` where they

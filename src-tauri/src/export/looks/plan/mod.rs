@@ -24,7 +24,7 @@ use draft::Draft;
 use live::live_at;
 use numbers::{numbers, pull_in, Geo, Role, U};
 use only::Shape;
-pub use step::{Draw, Step};
+pub use step::{Draw, Out, Step};
 use told::{Moment, Told};
 use window::apart::apart;
 use window::cast::{weights, Cast};

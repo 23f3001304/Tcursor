@@ -68,9 +68,14 @@ fn own(px: vec2i, m: f32) -> vec3f {
 // The object alone, for a drawing. s1 is the picture it is in.
 @fragment fn fs_alone(@builtin(position) pos: vec4f) -> @location(0) vec4f { let px = vec2i(pos.xy); let m = shape(px); return vec4f(own(px, m) * m, m); }
 
+fn panel(px: vec2f) -> f32 { let half = (u.rect.zw - u.rect.xy) * 0.5; return clamp(0.5 - box(px - (u.rect.xy + u.rect.zw) * 0.5, half, u.rect2.x), 0.0, 1.0); }
+// The webcam's panel lies over the window and hides a part of the object.
+fn uncovered(px: vec2f) -> f32 { if (u.rect2.y <= 0.0) { return 1.0; } return 1.0 - panel(px) * u.rect2.y; }
+// A hole ends where the window does (1), or the webcam's panel (2).
+fn inside(px: vec2f) -> f32 { if (u.rect2.z > 1.5) { return panel(px); } if (u.rect2.z > 0.5 && u.pics.z < 0.5) { return cover(px); } return 1.0; }
 // Everything but the object (s1: where it is) in a picture (s0), and a little less than that, so that nothing of
 // its edge is left.
-fn gone(uv: vec2f) -> f32 { let one = f32(textureDimensions(s1).x) / 1920.0; return clamp(textureSampleLevel(s1, samp, uv, log2(max(one * 5.0, 1.0))).r * 5.0, 0.0, 1.0); }
+fn gone(uv: vec2f) -> f32 { let one = f32(textureDimensions(s1).x) / 1920.0; return clamp(textureSampleLevel(s1, samp, uv, log2(max(one * 5.0, 1.0))).r * 5.0, 0.0, 1.0) * uncovered(uv * u.size.xy) * inside(uv * u.size.xy); }
 @fragment fn fs_hole(@builtin(position) pos: vec4f) -> @location(0) vec4f { let uv = pos.xy / u.size.xy; let left = 1.0 - gone(uv); return vec4f(textureSampleLevel(s0, samp, uv, 0.0).rgb * left, left); }
 // What an object lies on, looked for right around it (s1) in the picture (s0): the colour that most places there
 // have, and how many of them have it.
@@ -100,10 +105,6 @@ fn gone(uv: vec2f) -> f32 { let one = f32(textureDimensions(s1).x) / 1920.0; ret
   }
   let plain = textureLoad(hand_t, vec2i(0), 0); let fill = mix(sum.rgb / max(sum.a, 1e-3), plain.rgb, smoothstep(0.3, 0.55, plain.a));
   return vec4f(mix(c.rgb, fill, g), c.a);
-}
-fn uncovered(px: vec2f) -> f32 {
-  if (u.rect2.y <= 0.0) { return 1.0; }
-  let half = (u.rect.zw - u.rect.xy) * 0.5; return 1.0 - clamp(0.5 - box(px - (u.rect.xy + u.rect.zw) * 0.5, half, u.rect2.x), 0.0, 1.0) * u.rect2.y;
 }
 // The shadow that an object throws when it has left its place, or the window has.
 fn thrown(px: vec2f) -> f32 {

@@ -10,6 +10,7 @@ mod cuts;
 mod drawn;
 mod free;
 mod pace;
+mod plain;
 mod scenes;
 mod zooms;
 
@@ -37,6 +38,7 @@ pub fn check(w: &mut Workspace) -> Vec<String> {
         drawn::two_at_once(&w.draft, &clock),
         pace::cut_words(&w.draft),
         scenes::empty(&w.draft),
+        plain::window_only(&w.draft, &clock),
         halfway,
         cuts::flashes(looks, &clock),
         crowd::one_change(looks),

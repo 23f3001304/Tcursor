@@ -10,6 +10,7 @@ use crate::edit::art::Art;
 use crate::edit::look::Look;
 use crate::edit::model::EditDoc;
 use crate::export::looks::ink::art::{unit, GROWS};
+use std::collections::BTreeSet;
 
 const PAGE: [f32; 2] = [1920.0, 1080.0];
 // Letters lower than this, in pixels of a picture 1080 high, are not read on a phone or in a small player.
@@ -43,8 +44,11 @@ fn plain(text: &str) -> usize {
 // How many words there are to read, and how many marks and figures to take in.
 fn load(art: &Art) -> (usize, usize) {
     let (mut words, mut marks) = (0, 0);
+    // What is typed and then sent, or said again in another colour, is read once.
+    let mut read = BTreeSet::new();
     for p in art.all() {
         match (p.kind, &p.chart) {
+            (Kind::Words, _) if !read.insert(p.text.as_str()) => {}
             (Kind::Words, _) => {
                 words += plain(&p.text);
                 marks += p.text.contains('>') as usize;
@@ -89,7 +93,9 @@ fn there(art: &Art) -> f32 {
                 false => m.secs,
             };
             let of = |m: &Move| m.at + secs(m) + m.each * (n.max(1) - 1) as f32;
+            let pen = p.letters.star.as_ref().filter(|s| !s.mark.is_empty());
             let own = late + p.come.as_ref().map_or(0.0, of);
+            let own = pen.map_or(own, |s| own.max(late + s.at + s.secs));
             own.max(last(&p.parts, art, late))
         };
         parts.iter().map(one).fold(late, f32::max)
@@ -126,7 +132,8 @@ fn settled(art: &Art) -> Option<f32> {
         f.split(|c: char| !c.is_alphanumeric())
             .any(|w| w == "t" || w == "left")
     };
-    let mut last = there(art);
+    let stops = art.view.iter().map(|s| s.at + s.secs);
+    let mut last = stops.fold(there(art), f32::max);
     for p in art.all() {
         let races = p.chart.as_ref().is_some_and(|c| c.kind == Chart::Race);
         if races || matches!(p.kind, Kind::Stage | Kind::Picture) {

@@ -64,7 +64,7 @@ The words of a text without what stands in braces.
 fn load(art: &Art) -> (usize, usize)
 ```
 
-How many words and marks there are: words of texts and of up to 12 rows of each table, and up to 8 marks for each chart. A chart over time counts as 2.
+How many words and marks there are: words of texts and of up to 12 rows of each table, and up to 8 marks for each chart. The same text in two parts is read once: something that is typed and then sent. A chart over time counts as 2.
 
 ## there
 
@@ -72,7 +72,7 @@ How many words and marks there are: words of texts and of up to 12 rows of each 
 fn there(art: &Art) -> f32
 ```
 
-The second at which the last part has come.
+The second at which the last part has come. A felt pen that runs over words counts as something that comes.
 
 ## too_short
 
@@ -88,7 +88,7 @@ Graphics that are on, in the finished video, for less than the time to come and 
 fn settled(art: &Art) -> Option<f32>
 ```
 
-When nothing moves in it any more: the last arrival and the last key of its numbers. `None` for one that goes on moving: a formula with the time in it, a race, a stage with depth, and pictures, which may be moving ones.
+When nothing moves in it any more: the last arrival, the last flight of its camera and the last key of its numbers. `None` for one that goes on moving: a formula with the time in it, a race, a stage with depth, and pictures, which may be moving ones.
 
 ## too_long
 

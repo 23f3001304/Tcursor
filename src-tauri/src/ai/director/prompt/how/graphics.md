@@ -10,13 +10,15 @@ What to take, by what it says:
 - which is larger: bars, columns. Over time: line, area. Parts of a whole: donut, strip, waffle; people for "7 out of 10". Lost on the way: funnel. Then and now: slope. Ranking over years: race. Parts of each of several things: stacked. Two numbers for each thing: dots. Days against hours: heat.
 - an order: steps, timeline, cycle. What belongs together: flow, hub, layers, venn, pyramid. Yes and no: compare, checklist.
 - with depth, for a name, a win or an opening: solid-word, solid-number, solid-icon, solid-bars, podium, stairs, coins, layers-apart, orbit, trophy, sunny, solid-confetti. Read "space".
+- a moment of a film, already in motion. An interface: prompt (typed, sent, answered), picked-up, switch, calling. One thing to the next with a flying camera: way-of-tiles. Many of a kind: card-wheel. A name: ring-of-shapes. A promise: soft-cloud.
+- an explainer or an essay: questions, chapter, year, meaning, article (print under a felt pen), photo-note, road (a story from station to station).
 - a person: name-card. What somebody said: quote. A shortcut: keyboard. One spot on the screen: hand-arrow, ring-around. The seconds until something: countdown. A smile: friend, bubble, confetti, badge.
 
 Begin with a ready-made one through `like` and change its `data`, `tones` and the parts whose words are yours. Draw freely when none of them says it: read "drawing", for charts "charts", for things with depth "space".
 
 How it looks right:
 
-- One message in one graphic. Its title says the message ("Editing takes the most time"), not the subject ("Time per task"). 3 to 7 bars, 2 to 4 lines, up to 4 steps. If there is more, show the few that matter.
+- One message in one graphic. Its title says the message ("Editing takes the most time"), not the subject ("Time per task"). 3 to 7 bars, 2 to 4 lines, up to 4 steps.
 - One accent. Only what the title speaks of wears `accent`; everything else is `ink`, `quiet` or `rest`. `second`, `third`, `fourth` only when things must be told apart.
 - On a sheet of 1600 units: the hero number 200 to 430, the title 60 to 70, names 38 to 48, the source 28. Nothing smaller. Two weights are enough, such as 760 and 540.
 - Line up: one left edge, equal gaps, 24 to 60 units of room around things. Leave a third of the sheet empty.
@@ -26,19 +28,19 @@ How it looks right:
 
 Where it stands:
 
-- `behind` {"tone": "ground", "much": 1} hides the recording: for a chart or a diagram that needs all attention. {"dark": 0.5, "soft": 0.6} keeps it there, dim and blurred. Without `behind` it lies on the recording: only for small things at the side.
+- `behind` {"tone": "ground", "much": 1} hides the recording: for a chart or a diagram that needs all attention. {"dark": 0.5, "soft": 0.6} keeps it there, dim and blurred. Without `behind` it lies on the recording: for small things.
 - `size` is the shape of the sheet, such as [1600, 900]. The sheet is fitted into the picture with room around it. A small card at the side: leave the sheet at the shape of the picture and put the card into a corner of it. For a phone video make the sheet tall, such as [900, 1600].
 - `fit` "cover" fills the picture to its edges, for confetti and grounds. `hold` "window" lays it on the recorded window, so that it moves with zooms: for arrows and rings.
 
 The keys of `art`: `say` what it shows, its name on the timeline, `like`, `style`, `size`, `fit`, `hold`, `font`, `tones`, `data`, `parts`, `behind`, `come`, `go`, and `svg`: a whole SVG as text, which becomes parts with the ids it has.
 
-`style` is a set of colours and letters: night, day, keynote, paper, newsroom, swiss, terminal, blueprint, broadcast, clay. Keep one style in the whole film, the one that fits the recording. Its colours have names: ground, card, line, ink, quiet, rest, accent, second, third, fourth, good, bad. Use the names and not codes, then another style changes all of it. `tones` replaces or adds names: {"accent": "#2f6fe0"}. A colour may have an opacity: "accent/0.4".
+`style` is a set of colours and letters: night, day, keynote, paper, newsroom, swiss, terminal, blueprint, broadcast, clay. Keep one style in the whole film. Its colours have names: ground, card, line, ink, quiet, rest, accent, second, third, fourth, good, bad. Use names, not codes. `tones` replaces or adds names: {"accent": "#2f6fe0"}. A colour may have an opacity: "accent/0.4".
 
 `data` holds tables by name. A row is [name, value, value 2, ...], a name alone, or an object with name, value, more (a list), note, icon and tone.
 
 To change a graphic, use the op `change` with its id. In `parts` an object changes parts by their id, null takes one away, a new id with a `kind` adds one, and "in" puts it into a group. read_edit with the id shows all of it.
 
-After making one, look at it with see: once while it comes, once at rest. Look for words that touch or run out of their box, for things that do not line up, and for a grey picture without a hero. Then correct it. One graphic for each 20 to 30 seconds is plenty.
+After making one, look at it with see: once while it comes, once at rest. Look for words that touch or run out of their box, for things that do not line up, and for a grey picture without a hero. Then correct it. In a recording one for each 20 to 30 seconds is plenty.
 
 Whole ones:
 

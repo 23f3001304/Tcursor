@@ -85,6 +85,19 @@ fn every_ready_made_graphic_has_the_time_it_says_and_letters_that_can_be_read() 
 }
 
 #[test]
+fn words_said_twice_are_read_once_and_a_pen_counts_as_something_that_comes() {
+    let words = |id: &str| json!({"id": id, "kind": "words", "text": "Plan a weekend by the sea"});
+    let mut art = json!({"parts": [words("typed"), words("sent")]});
+    let of = |v: &Value| patched(&Art::default(), v).unwrap();
+    assert_eq!(load(&of(&art)), (6, 0));
+    assert_eq!(there(&of(&art)), 0.0);
+    art["parts"][0]["star"] = json!({"mark": "#ffd84d", "at": 1.5, "secs": 0.5});
+    assert_eq!(there(&of(&art)), 2.0);
+    art["view"] = json!([{"on": [0, 0, 800, 450]}, {"at": 3, "secs": 1}]);
+    assert_eq!(settled(&of(&art)), Some(4.0));
+}
+
+#[test]
 fn what_stands_between_braces_is_no_word_to_read() {
     assert_eq!(plain("{0>128} videos {name}, all of them"), 5);
 }

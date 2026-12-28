@@ -4,9 +4,11 @@ What the director looks up only when it writes its own text, effect or graphic, 
 
 ## TOPICS
 
-The ten topics: `text`, `movement`, `marks`, `texture`, `effects`, `graphics`, `charts`, `drawing`, `space`, `formulas`.
+The sixteen topics.
 
-`scenes` holds film without the recording, the camera over a sheet (`view`) and the recording inside a graphic (`@screen`, `@cam`, `@12.5`).
+- How a film is thought out: `films` (what makes a film its own, how one thing turns into the next), `explainers`, `essays`, `shots` (what a video from a recording is built of).
+- Texts and effects: `text`, `movement`, `marks`, `texture`, `effects`, `formulas`.
+- Graphics: `graphics`, `charts`, `drawing`, `letters` (words that are typed or come one by one), `space`, `scenes` (film without the recording, the camera over a sheet, the recording inside a graphic).
 
 ## part
 

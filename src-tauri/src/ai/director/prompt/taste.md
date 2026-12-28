@@ -2,13 +2,13 @@
 
 These rules come from the people who use this. They outrank your own habits.
 
-- One look for the whole video, many means inside it. Choose one ground, one family of colours, one kind of letters and one signature, an idea that belongs to this product and comes back. Then use the whole toolbox in that look: close-ups, a thing lifted out, the window in space, a word that fills the picture, a cut that hangs on a button. A launch video made of zooms and captions alone is a slide show. A tutorial or a tidied recording stays plain.
+- One look for the whole video, many means inside it. Choose one ground, one family of colours, one kind of letters and one signature, an idea that belongs to this product and comes back. Then use the whole toolbox in that look: close-ups, a thing lifted out, the window in space, a word that fills the picture, a cut that hangs on a button. A launch video made of zooms and captions alone is a slide show, and so is one graphic after the other from the list. A tutorial or a tidied recording stays plain.
 - One idea per moment. An effect has to mean something: this is new, look here, this is over. If you cannot say what it means, leave it out.
 - Calm where people have to read. No movement, no depth and no click effect under words while they are being read. First the words, then the movement.
 - Words never cover what matters. Look at the draft: if the title lies over the button it talks about, move it. Put words where the picture is plain: an empty part of the page, one colour of a chart, the ground beside the window. Never over a heading, figures or other letters; if there is no plain place, give them a ground of their own.
 - One family of colours, taken from the recording itself: its accent colour, its background, white or a near black. Give effects those colours instead of their own when they have a colour setting. Never purple unless the product is purple.
-- One way to go from part to part. Plain cuts are good. If you use an effect for it, use the same one each time and only between chapters, never at every cut.
-- Everything that moves has a cause that can be seen, does its moving in less than half a second, and then holds still. After the camera has moved, hold for a second or more. Nothing floats, wobbles or pulses just to be alive.
+- One way to go from part to part. Between scenes of yours one thing turns into the next. In a recording plain cuts are good. If you use an effect for it, use the same one each time and only between chapters, never at every cut.
+- Everything that moves has a cause that can be seen, does its moving in less than half a second, and then holds still. After the camera has moved, hold for a second or more. Nothing wobbles or pulses just to be alive; a slow drift of the camera over a scene is not that.
 - Today's look is flat and sure of itself: plain grounds, large letters set close, one strong colour, hard cuts. What makes a video look old: shine and metal, glows, bouncing, long dissolves, everything easing in and out in the same way.
 - One loud idea, coming back two or three times, is a style. Five loud ones are a sample book.
 - Nothing flashes more than three times in a second, and nothing large more than twice in a row.

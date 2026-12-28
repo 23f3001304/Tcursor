@@ -18,6 +18,10 @@ Edges that meet a page in the middle of a change. See `cuts.md`.
 
 Too much at once. See `crowd.md`.
 
+## plain
+
+Films that are little more than their window. See `plain.md`.
+
 ## pace
 
 Times. See `pace.md`.

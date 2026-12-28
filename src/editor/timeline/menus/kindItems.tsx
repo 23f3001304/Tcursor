@@ -58,6 +58,7 @@ export function kindItems(p: ShellProps, { first, hits }: Picked): MenuItem[] {
       ];
     }
     case "sound":
+    case "voice":
     case "music":
       return soundItems(p, first.sound, hits);
     case "look":

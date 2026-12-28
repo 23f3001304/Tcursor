@@ -1,5 +1,5 @@
 import json from "../../../src-tauri/src/sound/catalog.json";
-import { MUSIC, type SoundItem } from "./types";
+import { MUSIC, SPEECH, type SoundItem } from "./types";
 
 export type SoundGroup = "move" | "hit" | "touch" | "sign" | "paper" | "broken" | "room";
 
@@ -43,5 +43,10 @@ export const styleOf = (key: string | undefined): MusicStyle | undefined => STYL
 export const soundsIn = (group: SoundGroup): SoundEntry[] => SOUNDS.filter((e) => e.group === group);
 
 export const isMusic = (s: SoundItem): boolean => s.kind === MUSIC;
+export const isSpeech = (s: SoundItem): boolean => s.kind === SPEECH;
+export type SoundKind = "sound" | "music" | "voice";
+export const soundKind = (s: SoundItem): SoundKind =>
+  isMusic(s) ? "music" : isSpeech(s) ? "voice" : "sound";
 export const soundName = (s: SoundItem): string =>
-  (isMusic(s) ? styleOf(s.music?.style)?.name : soundOf(s.kind)?.name) ?? (isMusic(s) ? "Music" : "Sound");
+  (isSpeech(s) ? "Voice" : isMusic(s) ? styleOf(s.music?.style)?.name : soundOf(s.kind)?.name) ??
+  (isMusic(s) ? "Music" : "Sound");

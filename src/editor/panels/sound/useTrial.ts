@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { trySound, type Trial } from "../../../shared/ipc";
+import { trySound, type Trial as Sound } from "../../../shared/ipc";
+import { voiceSample } from "../../../shared/ipc/voice";
+
+// A sound, or a voice that says a sentence.
+export type Trial = Sound | { voice: string };
+const bytesOf = (t: Trial) => ("voice" in t ? voiceSample(t.voice) : trySound(t));
 
 // `secs` is missing while the sound is still being made.
 export interface Heard {
@@ -43,7 +48,7 @@ export function useTrial(volume: number, running: boolean): Trials {
         const said = JSON.stringify(trial);
         let url = urls.current.get(said);
         if (!url) {
-          url = URL.createObjectURL(new Blob([await trySound(trial)], { type: "audio/wav" }));
+          url = URL.createObjectURL(new Blob([await bytesOf(trial)], { type: "audio/wav" }));
           urls.current.set(said, url);
         }
         if (late()) return;

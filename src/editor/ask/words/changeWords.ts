@@ -5,7 +5,8 @@ import { hides } from "../../model/strength";
 import { movementPatch, type Pace } from "../../inspectors/zoom/movement";
 import { mainValue, RATES, ZOOM_RANGE } from "../../timeline/quick/mainValue";
 import { oneOp, opsForChanges, removeOps, type Change } from "../../timeline/model/blockOps";
-import { blocksOf, overlaps, type Block } from "../../timeline/model/blocks";
+import { blocksOf, type Block } from "../../timeline/model/blocks";
+import { overlaps } from "../../timeline/model/rows";
 import { freeRow, MIN_LEN, neighbours, room } from "../../timeline/model/place";
 import { sayIn } from "./lookWords";
 

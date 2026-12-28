@@ -16,6 +16,7 @@ const LOOKS: Record<StepBlockKind, { mark: Mark; block: BlockKind }> = {
   mark: { mark: "highlight", block: "fx" },
   camera: { mark: "camera", block: "cam" },
   sound: { mark: "sound", block: "sound" },
+  voice: { mark: "voice", block: "voice" },
   music: { mark: "music", block: "music" },
 };
 const RARE: StepBlockKind[] = [
@@ -26,6 +27,7 @@ const RARE: StepBlockKind[] = [
   "camera",
   "caption",
   "zoom",
+  "voice",
   "music",
   "sound",
   "speed",

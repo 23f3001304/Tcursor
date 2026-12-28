@@ -27,6 +27,7 @@ function spanOp({ from, to }: Change): EditOp | null {
     case "text":
       return { op: "update_text", ...layered };
     case "sound":
+    case "voice":
       return { op: "update_sound", ...layered };
     case "music":
       return { op: "update_sound", ...layered, whole: false };
@@ -82,6 +83,7 @@ export function removeOp(hit: SelectedClip): EditOp {
     case "text":
       return { op: "remove_text", id: hit.text.id };
     case "sound":
+    case "voice":
     case "music":
       return { op: "remove_sound", id: hit.sound.id };
     case "clip":

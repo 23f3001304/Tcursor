@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { LookGroup } from "../../../shared/looks/catalog";
 import { GROUP_MARKS } from "./groupShapes";
+import { SOUND_MARKS } from "./soundShapes";
 
 export type Mark =
   | "background"
@@ -9,6 +10,7 @@ export type Mark =
   | "captions"
   | "effects"
   | "sound"
+  | "voice"
   | "music"
   | "zoom"
   | "recording"
@@ -40,6 +42,7 @@ export const HUE_OF: Record<Mark, Hue> = {
   highlight: "pink",
   spotlight: "pink",
   sound: "cyan",
+  voice: "cyan",
   music: "cyan",
   zoom: "blue",
   speed: "teal",
@@ -54,13 +57,6 @@ export const HUE_OF: Record<Mark, Hue> = {
   own: "pink",
 };
 
-const BARS = [
-  [3.2, 6],
-  [7.2, 12],
-  [11.2, 17],
-  [15.2, 10],
-  [19.2, 5],
-] as const;
 const CELLS = [
   [3, 3, 1],
   [9.4, 3, 0.4],
@@ -76,6 +72,7 @@ const PLATE = <rect x="1.8" y="3.4" width="20.4" height="17.2" rx="4.6" opacity=
 
 export const SHAPES: Record<Mark, ReactNode> = {
   ...GROUP_MARKS,
+  ...SOUND_MARKS,
   background: (
     <g className="g-win">
       <rect x="3.6" y="5.4" width="16.8" height="13.2" rx="3" />
@@ -121,14 +118,6 @@ export const SHAPES: Record<Mark, ReactNode> = {
       <circle cx="15" cy="12" r="6.4" opacity=".46" />
     </>
   ),
-  sound: (
-    <g className="g-bars">
-      {BARS.map(([x, h]) => (
-        <rect key={x} x={x - 0.4} y={12 - h / 2} width="2.6" height={h} rx="1.3" />
-      ))}
-    </g>
-  ),
-  music: <path d="M9.4 6.4 20.4 3.8v11.4a3.8 3.2 0 1 1-2.2-2.9V8.6l-6.6 1.6v7.2a3.8 3.2 0 1 1-2.2-2.9Z" />,
   zoom: (
     <>
       <circle cx="10.6" cy="10.6" r="6.6" opacity=".34" />

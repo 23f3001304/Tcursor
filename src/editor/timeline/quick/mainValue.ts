@@ -64,6 +64,7 @@ function stepped(hit: SelectedClip, by: 1 | -1, dimDefault: number): EditOp | nu
       return { op: "update_effect", id, dim: tidy(clamp(now + by * DIM_STEP, DIM_RANGE)) };
     }
     case "sound":
+    case "voice":
     case "music": {
       const gain = tidy(clamp((hit.sound.gain ?? 1) + by * LOUD_STEP, LOUD));
       return { op: "update_sound", id: hit.sound.id, gain };
@@ -101,6 +102,7 @@ function shownAs(hit: SelectedClip, dimDefault: number): [name: string, text: st
       return ["Darkness", `${Math.round(v * 100)}%`];
     }
     case "sound":
+    case "voice":
     case "music":
       return ["Volume", `${Math.round((hit.sound.gain ?? 1) * 100)}%`];
     case "look":

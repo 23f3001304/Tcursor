@@ -93,12 +93,37 @@ The effects of one group.
 export const isMusic = (s: SoundItem): boolean => s.kind === MUSIC;
 ```
 
-Music has the kind `music`, everything else is an effect.
+Music has the kind `music`.
+
+## isSpeech
+
+```ts
+export const isSpeech = (s: SoundItem): boolean => s.kind === SPEECH;
+```
+
+Something that was said has the kind `speech`.
+
+## SoundKind
+
+```ts
+export type SoundKind = "sound" | "music" | "voice";
+```
+
+What the timeline tells apart.
+
+## soundKind
+
+```ts
+export const soundKind = (s: SoundItem): SoundKind =>
+  isMusic(s) ? "music" : isSpeech(s) ? "voice" : "sound";
+```
+
+Which of them a sound is.
 
 ## soundName
 
 ```ts
-export const soundName = (s: SoundItem): string
+export const soundName = (s: SoundItem): string => …
 ```
 
 The name shown for it. One that this version does not know is "Sound".

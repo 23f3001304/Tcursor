@@ -18,6 +18,8 @@ export function CaptionsPanel({ asr, doc, applyOp, saveDocSettings, sel, onSeek,
 
 **With captions.** A "Show captions" switch, the three looks (Box, Plain, Word), the lines, and a fold with tuning, speech settings, "Write them again", "Reset the look" and "Delete all captions". Picking a line seeks to it and selects it, so its text is edited where every other block is edited.
 
+When something was said for the film, "Take them from the narration" makes captions from its words without speech recognition.
+
 Writing again and deleting ask first, because words corrected by hand would be lost. Both clear the selection before they run.
 
 "Reset the look" writes `DEFAULT_CAPTION_STYLE` and keeps the model and language. Choosing a model that is not multilingual sets the language to English.

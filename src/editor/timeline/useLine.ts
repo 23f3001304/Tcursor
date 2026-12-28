@@ -24,7 +24,7 @@ export const useLook = (line: Engine | null): Look =>
 function openBlock(p: ShellProps, b: Block): void {
   p.picks.openItem();
   const free = b.kind === "look" && isFree(p.doc.looks.find((k) => k.id === b.id));
-  if (free || b.kind === "text" || b.kind === "caption") p.focusWords();
+  if (free || ["text", "caption", "voice"].includes(b.kind)) p.focusWords();
 }
 
 export function useLine(p: ShellProps, blocks: readonly Block[], draw: (line: Engine) => void) {
@@ -77,7 +77,7 @@ export function useLine(p: ShellProps, blocks: readonly Block[], draw: (line: En
   const { picks } = p.picks;
   const off = useMemo(() => {
     const ids: (TrackId | false)[] = [mic === 0 && "mic", system === 0 && "system", !shown && "caption"];
-    const silent = (["sound", "music"] as const).filter((id) => allMuted(blocks, id));
+    const silent = (["voice", "sound", "music"] as const).filter((id) => allMuted(blocks, id));
     return new Set([...ids.filter((id): id is TrackId => !!id), ...silent]);
   }, [mic, system, shown, blocks]);
   const clicks = useMemo(() => p.clicks.map((c) => c.t), [p.clicks]);

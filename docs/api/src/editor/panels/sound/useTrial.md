@@ -13,6 +13,22 @@ export interface Heard {
 
 The card that is heard. `secs` is missing while the sound is still being made.
 
+## Trial
+
+```ts
+export type Trial = Sound | { voice: string };
+```
+
+A sound, or a voice that says a sentence.
+
+## bytesOf
+
+```ts
+const bytesOf = (t: Trial) => ("voice" in t ? voiceSample(t.voice) : trySound(t));
+```
+
+The bytes of one.
+
 ## Trials
 
 ```ts

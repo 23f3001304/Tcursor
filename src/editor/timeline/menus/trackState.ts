@@ -2,7 +2,7 @@ import type { ShellProps } from "../../shell/shellProps";
 import { oneOp } from "../model/blockOps";
 import type { Block, TrackId } from "../model/blocks";
 
-const CAN_HIDE: ReadonlySet<TrackId> = new Set(["mic", "system", "caption", "sound", "music"]);
+const CAN_HIDE: ReadonlySet<TrackId> = new Set(["mic", "system", "caption", "voice", "sound", "music"]);
 export const canHide = (id: TrackId): boolean => CAN_HIDE.has(id);
 
 export function allMuted(blocks: readonly Block[], id: TrackId): boolean {

@@ -17,7 +17,7 @@ const VOLUMES: Choice<number>[] = [
 const STYLE_NAMES = STYLES.map((s) => ({ value: s.key, label: s.name }));
 
 export function soundItems(p: ShellProps, sound: SoundItem, hits: Picked["hits"]): MenuItem[] {
-  const ids = hits.flatMap((h) => (h.kind === "sound" || h.kind === "music" ? h.sound.id : []));
+  const ids = hits.flatMap((h) => ("sound" in h ? h.sound.id : []));
   const set = (patch: { gain?: number; muted?: boolean; whole?: boolean; music?: { style: string } }) =>
     void p.edits.run(oneOp(ids.map((id) => ({ op: "update_sound", id, ...patch }))));
   const gain = sound.gain ?? 1;

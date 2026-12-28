@@ -27,6 +27,7 @@ export type StepBlockKind =
   | "mark"
   | "camera"
   | "sound"
+  | "voice"
   | "music";
 
 export interface StepBlock {

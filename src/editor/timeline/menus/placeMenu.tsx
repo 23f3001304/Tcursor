@@ -15,7 +15,7 @@ import { TRACK_NAMES } from "../model/tracks";
 import { captionItems } from "./captionItems";
 import { addEffect } from "./effects/addEffect";
 import { addGraphic } from "./effects/addGraphic";
-import { addSound } from "./effects/addSound";
+import { addSound, sayHere } from "./effects/addSound";
 import { filmItems, quietAll } from "./filmItems";
 import { allOf, choices, icon, nearest, type Choice } from "./parts";
 import { setShown, setVolume } from "./trackState";
@@ -97,13 +97,16 @@ export function placeMenu(p: ShellProps, track: TrackId | null, t: number, at: M
           ...quietAll(p),
           "-",
           addSound(p, t),
+          sayHere(p, t),
         ],
         "Ask about the sound",
       );
     }
+    case "voice":
+      return make([sayHere(p, t), ...allOf(p, id), "-", snap], "Ask for something to be said");
     case "sound":
     case "music":
-      return make([addSound(p, t), ...allOf(p, id), "-", snap], "Ask for sounds or music");
+      return make([addSound(p, t), sayHere(p, t), ...allOf(p, id), "-", snap], "Ask for sounds or music");
     case "layout":
       return make([put("layout", "Change the layout here"), ...allOf(p, id), "-", snap], "Ask for a layout");
     case "camera":

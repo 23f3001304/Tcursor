@@ -35,7 +35,19 @@ Between rows of one track.
 ## TRACK_H
 
 ```ts
-export const TRACK_H: Record<TrackId, number>
+export const TRACK_H: Record<TrackId, number> = {
+  film: 64,
+  mic: 48,
+  system: 36,
+  sound: 28,
+  voice: 36,
+  music: 36,
+  zoom: 44,
+  caption: 28,
+  layout: 28,
+  camera: 28,
+  effect: 28,
+};
 ```
 
 Full row heights.
@@ -43,7 +55,19 @@ Full row heights.
 ## TRACK_NAMES
 
 ```ts
-export const TRACK_NAMES: Record<TrackId, string>
+export const TRACK_NAMES: Record<TrackId, string> = {
+  film: "Recording",
+  mic: "Microphone",
+  system: "Computer sound",
+  sound: "Sounds",
+  voice: "Voice",
+  music: "Music",
+  zoom: "Zoom",
+  caption: "Captions",
+  layout: "Layout",
+  camera: "Camera",
+  effect: "Effects",
+};
 ```
 
 ## TrackBox

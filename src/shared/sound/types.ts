@@ -1,4 +1,7 @@
+import type { CaptionWord } from "../edit";
+
 export const MUSIC = "music";
+export const SPEECH = "speech";
 
 export type MusicPart = "intro" | "build" | "main" | "break" | "end";
 
@@ -12,7 +15,26 @@ export interface Music {
   hits?: number[];
 }
 
-// One sound of the film: an effect from the list, or music. Fields with their usual value are not written.
+// What is to be said. What is missing is as usual for the voice, and without a voice it is the picked one.
+export interface Say {
+  say: string;
+  voice?: string;
+  how?: string;
+  pace?: number;
+  language?: string;
+}
+
+// Something that was said for the film, and when each word is heard in its file.
+export interface Speech extends Say {
+  file: string;
+  ms: number;
+  part?: [from: number, to: number];
+  words: CaptionWord[];
+  // The times of the words were worked out from the sound.
+  guessed?: boolean;
+}
+
+// One sound of the film: an effect from the list, music, or something that was said. Fields with their usual value are not written.
 export interface SoundItem {
   id: string;
   start_ms: number;
@@ -28,6 +50,7 @@ export interface SoundItem {
   whole?: boolean;
   layer: number;
   music?: Music;
+  speech?: Speech;
 }
 
 export type MusicChange = { [K in keyof Music]?: Music[K] | null };
@@ -46,4 +69,5 @@ export interface SoundChange {
   whole?: boolean;
   layer?: number;
   music?: MusicChange;
+  speech?: Speech;
 }

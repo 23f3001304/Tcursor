@@ -1,5 +1,6 @@
 import { IconLayoutGrid } from "@tabler/icons-react";
 import type { MenuRow } from "../../../menu/types";
+import { beginAt } from "../../../panels/effects/shelves/useShelves";
 import { Glyph } from "../../../shell/glyphs/Glyph";
 import type { ShellProps } from "../../../shell/shellProps";
 import { MUSIC_THINGS, SOUND_THINGS } from "../../model/soundThings";
@@ -35,3 +36,13 @@ export function addSound(p: ShellProps, t: number): MenuRow {
     rest: [...SOUND_THINGS.filter((s) => !few.includes(s)), ...MUSIC_THINGS].map(row),
   };
 }
+
+export const sayHere = (p: ShellProps, t: number): MenuRow => ({
+  label: "Say something",
+  icon: <Glyph of="voice" size={17} />,
+  run: () => {
+    p.onSeek(t);
+    beginAt("say");
+    p.picks.openSection("sound");
+  },
+});

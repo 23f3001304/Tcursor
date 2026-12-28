@@ -2,8 +2,10 @@
 
 export type Ease = string;
 
+// Seconds after the drawing begins, or words of the narration with the seconds they came to: "clicks = 2.4".
+export type When = number | string;
 // A value that stands still, a formula, or keys: a time, the value there, and the shape of the way to it.
-export type Num = number | string | [at: number, to: number, ease?: Ease][];
+export type Num = number | string | [at: When, to: number, ease?: Ease][];
 
 export type Fill = string | { tones: string[]; turn?: number };
 
@@ -24,7 +26,7 @@ export type PartKind =
 
 export interface Move {
   how: string;
-  at?: number;
+  at?: When;
   secs?: number;
   ease?: Ease;
   far?: number;
@@ -63,7 +65,7 @@ export interface Star {
   size?: number;
   fill?: Fill;
   mark?: string;
-  at?: number;
+  at?: When;
   secs?: number;
 }
 

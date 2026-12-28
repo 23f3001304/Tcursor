@@ -44,14 +44,20 @@ fn decode_args(
         args.push("-r".into());
         args.push(r.clone());
     }
+    // INVARIANT: fast_bilinear puts the right side of a smaller picture up to two points off. That is fine for a
+    // picture that is looked at, but not for one that is measured.
+    let scaler = match pix_fmt {
+        "nv12" => "fast_bilinear",
+        _ => "area",
+    };
     args.push("-sws_flags".into());
-    args.push("fast_bilinear".into());
+    args.push(scaler.into());
     let mut vf: Vec<String> = Vec::new();
     if let Some((w, h)) = crop {
         vf.push(format!("crop={w}:{h}:0:0"));
     }
     if let Some((w, h)) = target_dims {
-        vf.push(format!("scale={w}:{h}:flags=fast_bilinear"));
+        vf.push(format!("scale={w}:{h}:flags={scaler}"));
     } else if let Some((w, h)) = cover_scale {
         vf.push(format!(
             "scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}"

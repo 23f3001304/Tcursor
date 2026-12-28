@@ -165,6 +165,48 @@ fn crop_is_exact_and_comes_before_any_scale() {
     );
 }
 
+// A film with a bar near its right side, made half as large.
+#[test]
+fn a_picture_that_is_measured_has_everything_in_its_place() {
+    let film = std::env::temp_dir().join(format!("tcursor-place-{}.mp4", std::process::id()));
+    let (w, h) = (640usize, 64usize);
+    let one = |i: usize| [if i % w >= 600 { 20u8 } else { 230 }; 3];
+    let px: Vec<u8> = (0..w * h).flat_map(one).collect();
+    let made = crate::process::proc::ffcmd("ffmpeg")
+        .args(["-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24"])
+        .args(["-s", "640x64", "-r", "30", "-i", "-"])
+        .args(["-c:v", "libx264", "-qp", "4", "-pix_fmt", "yuv420p"])
+        .arg(&film)
+        .stdin(std::process::Stdio::piped())
+        .spawn();
+    let Ok(mut to) = made else {
+        eprintln!("SKIPPED: no ffmpeg on PATH");
+        return;
+    };
+    std::io::Write::write_all(&mut to.stdin.take().unwrap(), &px).unwrap();
+    assert!(to.wait().unwrap().success());
+    let mut dec = super::RawDecoder::spawn(
+        &film,
+        30.0,
+        false,
+        None,
+        None,
+        None,
+        Some((320, 32)),
+        "gray",
+        320 * 32,
+    )
+    .unwrap();
+    let mut buf = vec![0; 320 * 32];
+    assert!(dec.read_frame(&mut buf).unwrap());
+    drop(dec);
+    let _ = std::fs::remove_file(&film);
+    let row = &buf[16 * 320..17 * 320];
+    let dark = row.iter().filter(|v| **v < 125).count();
+    assert_eq!(dark, 20, "{:?}", &row[290..320]);
+    assert!(row[299] > 215 && row[300] < 35, "{:?}", &row[296..304]);
+}
+
 #[test]
 fn a_seek_goes_in_before_the_input_and_paces_from_the_instant_it_names() {
     let of = |seek| {

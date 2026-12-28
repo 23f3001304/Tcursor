@@ -5,10 +5,11 @@ use std::process::Command;
 pub struct Blender;
 
 // Materials, shapes, light, a camera and a render that keeps to its time. A script takes it with `from tc import *`.
-const KIT: [(&str, &[u8]); 6] = [
+const KIT: [(&str, &[u8]); 7] = [
     ("tc.py", include_bytes!("kit/tc.py")),
     ("tc_matter.py", include_bytes!("kit/tc_matter.py")),
     ("tc_shape.py", include_bytes!("kit/tc_shape.py")),
+    ("tc_soft.py", include_bytes!("kit/tc_soft.py")),
     ("tc_light.py", include_bytes!("kit/tc_light.py")),
     ("tc_shot.py", include_bytes!("kit/tc_shot.py")),
     (

@@ -16,7 +16,7 @@ The program.
 const KIT: [(&str, &[u8]); 6]
 ```
 
-Materials (`tc_matter.py`), shapes (`tc_shape.py`), light (`tc_light.py`), movement, camera and render (`tc_shot.py`), all of them under one name (`tc.py`), and a font. A script takes it with `from tc import *`. The render draws a try first and then takes the size and the number of rays that fit into the time. On a full graphics card it works on the processor.
+Materials (`tc_matter.py`), shapes (`tc_shape.py`), soft bodies, knitting and wool with loose fibres (`tc_soft.py`), light (`tc_light.py`), movement, camera and render (`tc_shot.py`), all of them under one name (`tc.py`), and a font. A script takes it with `from tc import *`. The render draws a try first and then takes the size and the number of rays that fit into the time. On a full graphics card it works on the processor.
 
 ## newest
 

@@ -112,8 +112,57 @@ def ground(m, at=0.0, size=4000):
     return sheet(size, size, m, (0, 0, at))
 
 
-def turned(profile, m=None, at=(0, 0, 0), n=96, angle=35):
-    """A body turned about its upright axis from (radius, height) pairs, from the foot up: cups, bottles, bulbs, pins."""
+def through(way, fine=10):
+    """A soft curve from the second to the last but one of these points; the outer two only say where it comes from."""
+    out = []
+    for p0, p1, p2, p3 in zip(way, way[1:], way[2:], way[3:]):
+        t1 = (p1 - p0).length ** 0.5
+        t2 = t1 + (p2 - p1).length ** 0.5
+        t3 = t2 + (p3 - p2).length ** 0.5
+        for i in range(1, fine + 1):
+            t = t1 + (t2 - t1) * i / fine
+            a1, a2, a3 = p0.lerp(p1, t / t1), p1.lerp(p2, (t - t1) / (t2 - t1)), p2.lerp(p3, (t - t2) / (t3 - t2))
+            out.append(a1.lerp(a2, t / t2).lerp(a2.lerp(a3, (t - t1) / (t3 - t1)), (t - t1) / (t2 - t1)))
+    return out
+
+
+def bends(ps, corner):
+    """Where the way through the points turns by more than `corner` degrees."""
+    return [i + 1 for i, (a, b, c) in enumerate(zip(ps, ps[1:], ps[2:])) if math.degrees((b - a).angle(c - b)) > corner]
+
+
+def curved(points, corner=48):
+    """A line (radius, height) as a soft curve through all points, with edges where it turns sharply."""
+    ps = [Vector(p) for i, p in enumerate(points) if i == 0 or (Vector(p) - Vector(points[i - 1])).length > 1e-6]
+    out, edges = [ps[0]], [0, *bends(ps, corner), len(ps) - 1]
+    for a, b in zip(edges, edges[1:]):
+        run = ps[a : b + 1]
+        # Beyond the axis the curve goes on as its own mirror picture, so that a dome closes flat.
+        first = Vector((-run[1].x, run[1].y)) if run[0].x < 1e-6 else run[0] * 2 - run[1]
+        last = Vector((-run[-2].x, run[-2].y)) if run[-1].x < 1e-6 else run[-1] * 2 - run[-2]
+        out += through([first, *run, last]) if len(run) > 2 else [run[-1]]
+    return [(max(p.x, 0.0), p.y) for p in out]
+
+
+def flowing(points, corner=60):
+    """An outline that flows through a few points, with corners where it turns sharply. For plate() and cushion()."""
+    ps = [Vector(p) for p in points]
+    edges = [i % len(ps) for i in bends([*ps, ps[0], ps[1]], corner)]
+    if not edges:
+        return [p[:] for p in through([ps[-1], *ps, ps[0], ps[1]])]
+    ps = ps[edges[0] :] + ps[: edges[0]]
+    ps.append(ps[0])
+    out, edges = [], [0, *bends(ps, corner), len(ps) - 1]
+    for a, b in zip(edges, edges[1:]):
+        run = ps[a : b + 1]
+        out += through([run[0] * 2 - run[1], *run, run[-1] * 2 - run[-2]]) if len(run) > 2 else [run[-1]]
+    return [p[:] for p in out]
+
+
+def turned(profile, m=None, at=(0, 0, 0), n=96, angle=35, soft=True):
+    """A body turned about its upright axis from (radius, height) pairs, from the foot up: cups, bottles, bulbs, pins.
+    `soft` rounds what lies between the points and keeps the edges."""
+    profile = curved(profile) if soft else profile
     vs = [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), z) for r, z in profile for i in range(n)]
     fs = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(profile) - 1) for i in range(n)]
     me = bpy.data.meshes.new("turned")

@@ -24,7 +24,7 @@ How wide each of them is.
 pub const STORYBOARD: Tool
 ```
 
-The tool and its fields: `rule`, `frames`, `out` and `beside`.
+The tool and its fields: `story`, `rule`, `frames`, `out` and `beside`.
 
 ## change
 
@@ -32,7 +32,7 @@ The tool and its fields: `rule`, `frames`, `out` and `beside`.
 fn change(w: &mut Workspace, a: &Args) -> Result<(), String>
 ```
 
-Takes over what was sent. The first time a rule is needed.
+Takes over what was sent. The first time all five lines of the story and a rule are needed.
 
 ## beside
 

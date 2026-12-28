@@ -5,7 +5,10 @@ use std::collections::{BTreeMap, HashSet};
 pub mod notes;
 pub mod page;
 pub mod pencil;
+pub mod story;
 mod things;
+
+use story::Story;
 
 pub const MOST_FRAMES: usize = 24;
 const MOST_THINGS: usize = 20;
@@ -62,6 +65,9 @@ pub struct Thing {
 pub struct Frame {
     pub id: String,
     pub at: f32,
+    // Why it follows from the frame before it: "but ..." or "so ...".
+    #[serde(default)]
+    pub because: String,
     pub see: String,
     // Where its light comes from and what things are made of.
     pub light: String,
@@ -81,6 +87,7 @@ pub struct Frame {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Board {
+    pub story: Story,
     pub rule: String,
     pub sheet: [f32; 2],
     pub frames: Vec<Frame>,
@@ -122,6 +129,7 @@ pub fn schema() -> Value {
         "properties": {
             "id": words("A short name for it."),
             "at": {"type": "number", "minimum": 0, "description": "Second of the finished film at which it stands."},
+            "because": words("Why it follows from the frame before: \"but ...\" or \"so ...\", never \"and then\". Not in the first one."),
             "see": words("What one sees, in a sentence."),
             "light": words("Where the light comes from, and what things are made of."),
             "camera": words("What the camera does in it."),
@@ -149,10 +157,14 @@ impl Frame {
         if !self.at.is_finite() || self.at < 0.0 {
             return Some("\"at\" is a time in seconds, 0 or later".into());
         }
-        if [&self.see, &self.light, &self.camera, &self.next]
-            .into_iter()
-            .any(|s| long(s))
-        {
+        let all = [
+            &self.because,
+            &self.see,
+            &self.light,
+            &self.camera,
+            &self.next,
+        ];
+        if all.into_iter().any(|s| long(s)) {
             return Some(format!("a line has more than {MOST_LETTERS} letters"));
         }
         if self.to.as_ref().is_some_and(|b| !sane(b)) {

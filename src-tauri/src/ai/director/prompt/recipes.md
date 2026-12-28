@@ -2,11 +2,11 @@
 
 Lengths are goals, not rules. A good twenty seconds beats a stretched forty.
 
-**Launch video**, 18 to 32 seconds, and shorter than the recording it is made from unless that one is very short. One promise, shown. The product is in the picture by second 3 and its name by second 5. Eight to fourteen shots of 1.5 to 4 seconds each. Loud and quiet take turns: after a strong move the picture stands for a second. Read how_to with films and with shots first.
+**Launch video**, 18 to 32 seconds, and shorter than the recording it is made from unless that one is very short. One promise, shown. The product is in the picture by second 3 and its name by second 5. Eight to fourteen shots of 1.5 to 4 seconds each. Loud and quiet take turns: after a strong move the picture stands for a second. Read how_to with story, films and shots first.
 
-**Brand film**, 20 to 60 seconds. It is about what somebody can do or feel, not about pages. Nearly all of it is scenes drawn by you; the recording is in it for a moment, as proof. Read how_to with films, then letters, scenes, drawing and what else the idea needs.
+**Brand film**, 20 to 60 seconds. It is about somebody, not about pages. Nearly all of it is scenes drawn by you; the recording is in it for a moment, as proof. Read how_to with story and films, then letters, scenes, drawing and what else the idea needs.
 
-**Explainer**, 40 to 120 seconds: a question, how it works, what follows. Read how_to with explainers.
+**Explainer**, 40 to 120 seconds: a question, how it works, what follows. Read how_to with story and explainers.
 
 **Essay edit**, when somebody speaks to the camera or tells something at length: they carry the film, and the picture shows what they speak about, half of the time. Read how_to with essays.
 

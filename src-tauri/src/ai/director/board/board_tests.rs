@@ -9,6 +9,7 @@ fn frames(v: Value) -> Vec<Frame> {
 
 fn board(v: Value) -> Board {
     let mut b = Board {
+        story: Default::default(),
         rule: "One lamp that is never switched off".into(),
         sheet: [1600.0, 900.0],
         frames: Vec::new(),
@@ -25,7 +26,7 @@ fn two() -> Value {
             {"id": "wall", "of": "light", "say": "warm pool", "at": [200, 60, 900, 700], "deep": "back"},
             {"id": "line", "of": "letters", "say": "It is late.", "at": [820, 560, 640, 160]}],
          "next": "The bulb becomes the dot of the i", "becomes": {"lamp": "dot"}},
-        {"id": "word", "at": 3, "see": "One word as large as the picture", "light": "Its dot is the only light", "to": [0, 0, 1600, 900],
+        {"id": "word", "at": 3, "because": "But the light goes out", "see": "One word as large as the picture", "light": "Its dot is the only light", "to": [0, 0, 1600, 900],
          "things": [
             {"id": "dot", "of": "light", "say": "the lamp's light", "at": [1050, 60, 220, 220], "deep": "front"},
             {"id": "night", "of": "letters", "say": "night", "at": [-60, 220, 1720, 640]}]}
@@ -125,6 +126,35 @@ fn a_row_of_slides_is_told_what_it_is() {
 }
 
 #[test]
+fn frames_that_only_come_one_after_the_other_are_called_a_list() {
+    let said = |because: [&str; 3]| {
+        let f = |(i, b): (usize, &&str)| {
+            json!({"id": format!("f{i}"), "at": i, "because": b, "see": "A key", "light": "none", "things": [
+                {"id": "key", "of": "photo", "say": "key", "at": [100 * i, 100, 1200, 700]}]})
+        };
+        notes(&board(because.iter().enumerate().map(f).collect())).join("\n")
+    };
+    let list = said(["", "and then it is morning", "So he looks again"]);
+    assert!(list.contains("f1: say in \"because\""), "{list}");
+    let calm = said(["", "so he looks", "\"So\", he goes"]);
+    assert!(calm.contains("nothing gets in the way"), "{calm}");
+    let good = said(["", "But nobody knows it", "so he looks again"]);
+    assert!(
+        !good.contains("because") && !good.contains("in the way"),
+        "{good}"
+    );
+}
+
+#[test]
+fn a_story_with_an_empty_line_is_not_told_yet() {
+    let mut s: story::Story =
+        serde_json::from_value(json!({"who": "a key", "wants": "its door", "but": " "})).unwrap();
+    assert_eq!(s.missing(), ["but", "turn", "so"]);
+    (s.but, s.turn, s.so) = ("no name".into(), "a number".into(), "it opens".into());
+    assert!(s.missing().is_empty());
+}
+
+#[test]
 fn things_out_of_plain_shapes_are_called_clip_art() {
     let f = |i: usize| {
         json!({"id": format!("f{i}"), "at": i, "see": "A house", "light": "none", "things": [
@@ -149,6 +179,7 @@ fn draw_the_given_sketch() {
     let v: Value = serde_json::from_slice(&std::fs::read(from).unwrap()).unwrap();
     let mut b = board(v["frames"].clone());
     b.rule = v["rule"].as_str().unwrap_or_default().into();
+    b.story = serde_json::from_value(v["story"].clone()).unwrap_or_default();
     println!("{}", notes(&b).join("\n"));
     for (i, p) in pages(&b).iter().enumerate() {
         let jpg = crate::ai::director::eyes::sheet::jpeg(p).unwrap();

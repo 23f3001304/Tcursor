@@ -4,8 +4,9 @@ What the director looks up only when it writes its own text, effect, graphic or 
 
 ## TOPICS
 
-The twenty-seven topics.
+The twenty-eight topics.
 
+- `story`: what happens in a film before there is a picture: who wants what, what is in the way, where it turns.
 - How a film is thought out: `films` (what makes a film its own, how one thing turns into the next), `explainers`, `essays`, `shots` (what a video from a recording is built of).
 - How a picture gets good: `craft` (what is built out of what, one set of assets, light, depth, detail, round movement).
 - Texts and effects: `text`, `movement`, `marks`, `texture`, `effects`, `cuts` (which of the change-overs out of rectangles and letters for what), `formulas`.

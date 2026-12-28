@@ -1,5 +1,5 @@
 use super::page::only_letters;
-use super::{Board, Deep, Frame, Of, Thing};
+use super::{story, Board, Deep, Frame, Of, Thing};
 
 const FIRST_S: f32 = 1.5;
 const LONGEST_S: f32 = 5.0;
@@ -138,6 +138,7 @@ pub fn notes(b: &Board) -> Vec<String> {
             f.id, f.at
         ));
     }
+    story::notes(b, &mut out);
     joins(b, &mut out);
     shares(b, &mut out);
     for (i, f) in b.frames.iter().enumerate() {

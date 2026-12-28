@@ -124,7 +124,11 @@ fn a_film_of_graphics_without_a_sketch_is_told_so_until_there_is_one() {
     assert!(ask("check", json!({})).contains("no storyboard"));
     let frame = json!({"id": "a", "at": 0, "see": "Bars", "light": "From above", "things": [
         {"id": "bars", "of": "data", "say": "bars", "at": [100, 100, 1200, 700]}]});
-    ask("storyboard", json!({"rule": "One line", "frames": [frame]}));
+    let story = json!({"who": "a", "wants": "b", "but": "c", "turn": "d", "so": "e"});
+    ask(
+        "storyboard",
+        json!({"story": story, "rule": "One line", "frames": [frame]}),
+    );
     assert!(!ask("check", json!({})).contains("no storyboard"));
 }
 

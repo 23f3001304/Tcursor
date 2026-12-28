@@ -141,7 +141,7 @@ fn cell(paper: &mut Paper, b: &Board, i: usize, [x, y]: P, c: &Cells) {
     sketch(paper, f, [x, y, x + w, y + h], b.sheet);
     let own = c.wide - 6.0;
     let mut at = y + h + NAME_PX * 1.15;
-    let name = format!("{} {}: {} s", i + 1, f.id, secs(f));
+    let name = format!("{} {}: {} s   {}", i + 1, f.id, secs(f), f.because);
     at = lines(paper, [x, at], NAME_PX, own, 1, &name, LEAD);
     at = lines(paper, [x, at], NOTE_PX, own, 2, &f.see, LEAD);
     at = lines(
@@ -181,11 +181,17 @@ fn cell(paper: &mut Paper, b: &Board, i: usize, [x, y]: P, c: &Cells) {
     }
 }
 
+fn told(b: &Board) -> Vec<String> {
+    let own = b.story.lines().into_iter().filter(|l| !l.1.is_empty());
+    own.map(|(name, s)| format!("{name}: {s}")).collect()
+}
+
 // The whole sketch, as many pages as it needs.
 pub fn pages(b: &Board) -> Vec<Picture> {
     let c = cells(b.sheet);
     let row = c.frame[1] + NAME_PX * LINE + NOTE_PX * LINE * (LINES - 1) as f32 + GAP;
-    let head = EDGE + RULE_PX * LINE * 2.0;
+    let story: Vec<String> = told(b);
+    let head = EDGE + RULE_PX * LINE * 2.0 + NOTE_PX * LINE * story.len() as f32;
     let per = c.across * ((TALLEST_PAGE - head) / row).max(1.0) as usize;
     let n = b.frames.len();
     (0..n.div_ceil(per))
@@ -195,15 +201,11 @@ pub fn pages(b: &Board) -> Vec<Picture> {
             let high = head + row * rows as f32 + EDGE * 0.5;
             let mut paper = Paper::new(WIDE, high as u32, DESK);
             let from = [EDGE, EDGE + RULE_PX * 0.7];
-            lines(
-                &mut paper,
-                from,
-                RULE_PX,
-                WIDE as f32 - EDGE * 2.0,
-                2,
-                &b.rule,
-                LEAD,
-            );
+            let room = WIDE as f32 - EDGE * 2.0;
+            let mut y = lines(&mut paper, from, RULE_PX, room, 2, &b.rule, LEAD);
+            for s in &story {
+                y = lines(&mut paper, [EDGE, y], NOTE_PX, room, 1, s, QUIET);
+            }
             for (j, i) in own.enumerate() {
                 let x = EDGE + (j % c.across) as f32 * (c.wide + GAP);
                 let y = head + (j / c.across) as f32 * row;

@@ -27,10 +27,13 @@ Effects for one thing in the picture, all AI models on one page of the settings,
 - The ready-made graphics, infographics and 3D scenes were drawn again: larger type, real light and material, true proportions, and marks that travel from one question to the next.
 - Tables, beats and new kinds of charts for graphics you or the AI draw.
 - The AI designs its films as drawings that show how a thing works, not as a row of photos.
+- A library of 173 infographic forms, 42 layouts, 28 treatments and 29 movements. The AI looks up what fits the content and mixes one of each kind; 30 of the forms are ready to use in the editor under "Forms".
+- Before it draws a film, the AI writes down its story in five lines: who it is about, what they want, what is in the way, where it turns, and how it ends. The sketch then says where one scene only follows another without a reason.
 
 ### Fixed
 
 - Moving shapes and photos blur without lines in them.
+- Free graphics memory is read correctly when Windows lists the same card twice.
 - A cut in a 3D body no longer flashes or leaps, and glow and soft edges keep to what can be seen.
 
 ## 0.3.0

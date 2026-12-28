@@ -98,6 +98,14 @@ fn cell(paper: &mut Paper, b: &Board, i: usize, at: P, c: &Cells)
 
 A frame with everything that belongs to it.
 
+## told
+
+```rust
+fn told(b: &Board) -> Vec<String>
+```
+
+The lines of the story that stand below the rule on top of a page.
+
 ## pages
 
 ```rust

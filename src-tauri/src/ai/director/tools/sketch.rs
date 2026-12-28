@@ -1,5 +1,5 @@
 use super::{Reply, Tool};
-use crate::ai::director::board::{notes, page, sheet_of, Board, Frame, MOST_FRAMES};
+use crate::ai::director::board::{notes, page, sheet_of, story, Board, Frame, MOST_FRAMES};
 use crate::ai::director::draft::blocks::name_of;
 use crate::ai::director::draft::time::{say, to_ms};
 use crate::ai::director::draft::workspace::{Workspace, MOST_PICTURES};
@@ -18,6 +18,11 @@ pub const STORYBOARD: Tool = Tool {
     say: "Draw the film as a pencil sketch BEFORE you make any of it, and show it to yourself and the user: every main frame, and between two of them what of the first turns into what of the second. Answers with the drawing and with what is weak about it. Send frames again to change them, until nothing is weak that you did not choose. Later, with `beside`, it lays each sketched frame over the same moment of your film.",
     timed: false,
     fields: &[
+        may(
+            "story",
+            Kind::Part(&story::FIELDS),
+            "What happens in the film, in five lines: how_to story. Needed the first time, all five.",
+        ),
         may(
             "rule",
             Kind::Words(200),
@@ -46,6 +51,13 @@ fn change(w: &mut Workspace, a: &Args) -> Result<(), String> {
         sheet: sheet_of(&name_of(&w.draft.aspect), (screen.w, screen.h)),
         ..w.board.clone()
     };
+    if let Some(told) = a.get("story") {
+        next.story = told;
+    }
+    let blank = next.story.missing();
+    if !blank.is_empty() {
+        return Err(format!("The first sketch needs \"story\", and in it {}. A film without them is a list: read how_to story", blank.join(", ")));
+    }
     if let Some(rule) = a.text("rule") {
         next.rule = rule;
     }
@@ -119,11 +131,11 @@ fn storyboard(w: &mut Workspace, a: &Args) -> Result<Reply, String> {
             "You have looked {MOST_PICTURES} times, which is the most for one video. Go on with what you know"
         ));
     }
-    if ["rule", "frames", "out"].iter().any(|k| a.has(k)) {
+    if ["story", "rule", "frames", "out"].iter().any(|k| a.has(k)) {
         change(w, a)?;
     }
     if w.board.frames.is_empty() {
-        return Err("There is no sketch yet. Send \"rule\" and \"frames\"".into());
+        return Err("There is no sketch yet. Send \"story\", \"rule\" and \"frames\"".into());
     }
     w.pictures += 1;
     match a.get("beside") {

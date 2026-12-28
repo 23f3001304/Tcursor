@@ -1,12 +1,9 @@
-use super::super::kit::{above, rungs, step, Label, Sheet, GAP};
+use super::super::kit::{above, rungs, step, Label, Sheet, GAP, SMALL};
 use crate::edit::words::ink::Side;
-use crate::export::looks::core::space::P2;
 use crate::export::looks::ink::pen::paint::Paint;
 use crate::export::looks::ink::pen::Pen;
-use std::borrow::Cow;
 
 const NAMED: usize = 14;
-const SMALL: f32 = 0.8;
 
 fn ends(all: impl Iterator<Item = f32> + Clone) -> [f32; 3] {
     let hi = all.clone().fold(f32::MIN, f32::max);
@@ -56,14 +53,6 @@ pub fn dots(pen: &mut Pen, s: &Sheet) {
             top + high * (1.0 - (b - ly) / (hy - ly)),
         ]
     };
-    fn quiet<'b>(s: &Sheet, text: impl Into<Cow<'b, str>>, at: P2, side: Side) -> Label<'b> {
-        Label {
-            size: s.size * SMALL,
-            tone: s.quiet,
-            alpha: (s.l.grown * 4.0).min(1.0),
-            ..s.label(text, at, side)
-        }
-    }
     for v in rungs(ly, hy, by) {
         let at = on(lx, v);
         if s.plot.grid {
@@ -71,19 +60,26 @@ pub fn dots(pen: &mut Pen, s: &Sheet) {
         }
         s.put(
             pen,
-            quiet(s, s.say(v), [from - size * 0.6, at[1]], Side::Right),
+            s.small(s.rung(v, by), [from - size * 0.6, at[1]], Side::Right),
         );
     }
+    s.ground(pen, on(lx, ly), on(hx, ly));
     for v in rungs(lx, hx, bx) {
+        let at = on(v, ly);
+        s.hairline(pen, at, [at[0], at[1] + size * 0.35]);
         s.put(
             pen,
-            quiet(s, s.say(v), [on(v, ly)[0], top + high + size], Side::Middle),
+            s.small(
+                s.rung(v, bx),
+                [on(v, ly)[0], top + high + size],
+                Side::Middle,
+            ),
         );
     }
-    s.put(pen, quiet(s, titles(1), [x, y + size * 0.6], Side::Left));
+    s.put(pen, s.small(titles(1), [x, y + size * 0.6], Side::Left));
     s.put(
         pen,
-        quiet(s, titles(0), [from + wide, y + h - size * 0.6], Side::Right),
+        s.small(titles(0), [from + wide, y + h - size * 0.6], Side::Right),
     );
     let far = s.rows.iter().map(|r| r.at(2)).fold(0.0, f32::max);
     let big = (w.min(h) * 0.09).max(8.0);
@@ -97,26 +93,37 @@ pub fn dots(pen: &mut Pen, s: &Sheet) {
         let of = |i: usize| (s.is_focus(s.rows[i]), -radius(s.rows[i].at(2)));
         of(*a).0.cmp(&of(*b).0).then(of(*a).1.total_cmp(&of(*b).1))
     });
-    for (nth, i) in order.into_iter().enumerate() {
-        let r = s.rows[i];
+    for (nth, i) in order.iter().enumerate() {
+        let r = s.rows[*i];
         let q = s.grown(nth, s.rows.len());
         let (at, own) = (on(r.at(0), r.at(1)), radius(r.at(2)) * q);
         pen.dot(at, own + GAP * 0.7, Paint::from(s.l.ink("card")).thin(0.8));
         pen.dot(at, own, Paint::from(s.tone(r)).thin(0.92));
+    }
+    // Names lie over all dots: inside of a dot that has room for its own, else beside it.
+    for (nth, i) in order.into_iter().enumerate() {
+        let (r, q) = (s.rows[i], s.grown(nth, s.rows.len()));
+        let (at, own) = (on(r.at(0), r.at(1)), radius(r.at(2)) * q);
         let named = if s.focused() {
             s.is_focus(r)
         } else {
             s.rows.len() <= NAMED
         };
         if s.plot.names && named && !r.name.is_empty() {
+            let long = s.wide(&r.name, size * 1.15);
             let after = at[0] + own + size * 0.5;
-            let fits = after + s.wide(&r.name, size) < x + w;
-            let (at, side) = match fits {
-                true => ([after, at[1]], Side::Left),
-                false => ([at[0] - own - size * 0.5, at[1]], Side::Right),
+            let (at, side) = match () {
+                _ if long + size * 0.6 < own * 2.0 => (at, Side::Middle),
+                _ if after + long < x + w => ([after, at[1]], Side::Left),
+                _ => ([at[0] - own - size * 0.5, at[1]], Side::Right),
+            };
+            let tone = match side {
+                Side::Middle => s.upon(s.tone(r)),
+                _ => s.ink,
             };
             let own = Label {
-                size,
+                size: size * 1.15,
+                tone,
                 alpha: ((q - 0.5) * 2.0).clamp(0.0, 1.0),
                 ..s.label(&r.name, at, side)
             };

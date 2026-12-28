@@ -30,10 +30,18 @@ The area of the lines: its box, the ends of the scale and the number of columns.
 
 The point of a value in column `c`.
 
+## left
+
+```rust
+pub fn left(s: &Sheet, ends: [f32; 2]) -> f32
+```
+
+The room for the numbers of a scale on its left, 0 without a grid.
+
 ## scale
 
 ```rust
 pub fn scale(pen: &mut Pen, s: &Sheet, f: &Field)
 ```
 
-The ground line, the grid with its numbers when `grid` is set, and as many column names as fit side by side. The last name is always one of them.
+The ground line, the grid with its numbers when `grid` is set, and as many column names as fit side by side. The last name is always one of them, and each has a short mark.

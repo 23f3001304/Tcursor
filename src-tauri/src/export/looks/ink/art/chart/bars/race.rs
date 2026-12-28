@@ -7,6 +7,34 @@ use crate::export::looks::ink::pen::Pen;
 const SEEN: usize = 8;
 const BEFORE: f32 = 0.7;
 const AFTER: f32 = 1.3;
+// How many seconds two bars take to change places.
+const SWAP: f32 = 0.6;
+
+// How much of the time around `now` the line through these heights is above zero, from 0 to 1. What is nearer counts
+// more, so a bar sets off and lands softly.
+fn above(d: &[f32], now: f32, half: f32) -> f32 {
+    let upto = |at: f32| {
+        let q = ((at - now) / half * 0.5 + 0.5).clamp(0.0, 1.0);
+        q * q * (3.0 - 2.0 * q)
+    };
+    let last = d.len().saturating_sub(2);
+    let one = |(i, w): (usize, &[f32])| {
+        let from = if i == 0 { f32::NEG_INFINITY } else { i as f32 };
+        let to = if i == last {
+            f32::INFINITY
+        } else {
+            i as f32 + 1.0
+        };
+        let turn = i as f32 + w[0] / (w[0] - w[1]);
+        match (w[0] > 0.0, w[1] > 0.0) {
+            (true, true) => upto(to) - upto(from),
+            (true, false) => upto(turn) - upto(from),
+            (false, true) => upto(to) - upto(turn),
+            _ => 0.0,
+        }
+    };
+    d.windows(2).enumerate().map(one).sum()
+}
 
 // Bars that pass one another while time goes by.
 pub fn race(pen: &mut Pen, s: &Sheet) {
@@ -23,13 +51,13 @@ pub fn race(pen: &mut Pen, s: &Sheet) {
         .map(|r| mix(r.at(i), r.at(next), part))
         .collect();
     let most = values.iter().copied().fold(1e-6, f32::max);
-    // INVARIANT: a place is the soft count of those ahead, so two bars change places without a jump, and equal
-    // ones never lie on each other: the first of them counts as a hair larger.
+    let half = SWAP / 2.0 * (columns - 1) as f32 / run;
+    // INVARIANT: equal ones never lie on each other: the first of them counts as a hair larger.
     let place = |i: usize| -> f32 {
-        let own = values[i] - most * 1e-3 * i as f32;
         let ahead = |j: usize| {
-            let other = values[j] - most * 1e-3 * j as f32;
-            1.0 / (1.0 + ((own - other) / (most * 0.007)).clamp(-40.0, 40.0).exp())
+            let hair = if j < i { most * 1e-4 } else { -most * 1e-4 };
+            let far = |c: usize| s.rows[j].at(c) - s.rows[i].at(c) + hair;
+            above(&(0..columns).map(far).collect::<Vec<_>>(), now, half)
         };
         (0..values.len()).filter(|j| *j != i).map(ahead).sum()
     };
@@ -49,7 +77,7 @@ pub fn race(pen: &mut Pen, s: &Sheet) {
             .fold(0.0, f32::max),
     );
     let long = (x + w - from - s.wide(&widest, s.size) - s.size * 0.8).max(1.0);
-    let thick = slot * s.plot.thick.unwrap_or(0.66).clamp(0.05, 1.0);
+    let thick = slot * s.plot.thick.unwrap_or(0.74).clamp(0.05, 1.0);
     let q = s.grown(0, 1);
     pen.apart(|pen| {
         pen.also([x - 4.0, y - 4.0, x + w + 4.0, y + h + 4.0], 0.0);
@@ -66,7 +94,7 @@ pub fn race(pen: &mut Pen, s: &Sheet) {
                 pen,
                 [from, mid - thick / 2.0, end, mid + thick / 2.0],
                 0,
-                s.own(i).into(),
+                s.own(i),
             );
             if !r.icon.is_empty() {
                 let side = s.size * 1.2;
@@ -82,12 +110,12 @@ pub fn race(pen: &mut Pen, s: &Sheet) {
             let name = Label {
                 tone: s.word(r),
                 wide: Some(names + 1.0),
-                ..s.label(&r.name, [x + icons + names, mid], Side::Right)
+                ..s.label(&r.name, [x + icons, mid], Side::Left)
             };
             s.put(pen, name);
             let own = Label {
                 tone: s.word(r),
-                weight: 700,
+                weight: 620,
                 ..s.label(s.say(values[i] * q), [end + s.size * 0.4, mid], Side::Left)
             };
             s.put(pen, own);
@@ -97,12 +125,20 @@ pub fn race(pen: &mut Pen, s: &Sheet) {
     // The period, large in the free corner under the shorter bars.
     if let Some(name) = s.plot.columns.get(now.round() as usize) {
         let own = Label {
-            size: s.size * 3.0,
-            tone: s.quiet,
+            size: (s.size * 4.4).min(w * 0.115),
+            tone: s.l.ink("rest"),
             alpha: q,
-            weight: 800,
-            ..s.label(name, [x + w, y + h - s.size * 1.4], Side::Right)
+            weight: 640,
+            ..s.label(
+                name,
+                [x + w, y + h - (s.size * 2.0).min(w * 0.05)],
+                Side::Right,
+            )
         };
         s.put(pen, own);
     }
 }
+
+#[cfg(test)]
+#[path = "race_tests.rs"]
+mod tests;

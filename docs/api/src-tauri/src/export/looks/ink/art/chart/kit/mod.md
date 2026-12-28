@@ -1,4 +1,4 @@
-# src-tauri/src/export/looks/ink/art/chart/kit.rs
+# src-tauri/src/export/looks/ink/art/chart/kit/mod.rs
 
 What every chart shares: its rows, colours, letters, labels, bars and the marked line.
 
@@ -26,6 +26,18 @@ pub const GAP: f32 = 3.0;
 
 The room between two fields that touch.
 
+## SMALL
+
+```rust
+pub const SMALL: f32 = 0.7;
+```
+
+How large the small print is beside the size of the letters: periods, the numbers of a scale, what a number is about.
+
+## NEAR
+
+How much of its colour a bar has where it begins.
+
 ## Sheet
 
 ```rust
@@ -42,41 +54,13 @@ pub struct Label<'a> { pub text: Cow<'a, str>, pub at: P2, pub side: Side, pub s
 
 Words of a chart. `at` is the left, middle or right of them and the middle of their height.
 
-## needed
-
-The digits after the point that a number needs: 0 from 1000 on, else 0, 1 or 2.
-
-## step
+## sober
 
 ```rust
-pub fn step(far: f32, about: f32) -> f32
+fn sober(font: &str, may: bool) -> &str
 ```
 
-A round step of a scale, 1, 2, 2.5, 5 or 10 times a power of ten, so that `far` has about `about` steps.
-
-## RUNGS
-
-```rust
-const RUNGS: usize = 24;
-```
-
-The most lines a scale ever has.
-
-## rungs
-
-```rust
-pub fn rungs(lo: f32, hi: f32, by: f32) -> impl Iterator<Item = f32>
-```
-
-The numbers of a scale: the multiples of `by` from `lo` to `hi`. *Why they are counted and not added up:* at a billion, adding a small step changes nothing, and a loop that waits for the end would never finish.
-
-## above
-
-```rust
-pub fn above(lo: f32, hi: f32) -> f32
-```
-
-The upper end of a scale. It is always so far above the lower one that numbers of this size can lie between them.
+The letters of a chart where the style of the drawing has old book, poster or written ones: plain ones, whose figures are all of one height. A `font` on the chart itself is taken as it is.
 
 ## Sheet::of
 
@@ -89,6 +73,14 @@ Reads the table and sorts it when asked. The letter size is the part's `size`, e
 ## Sheet::say
 
 A number as the chart writes it, with `before` and `after`.
+
+## Sheet::rung
+
+```rust
+pub fn rung(&self, v: f32, by: f32) -> String
+```
+
+A number of a scale that goes on in steps of `by`: no more digits after the point than such a step needs, so that a scale from 0 to 90 says 50 and not 50.0.
 
 ## Sheet::grown
 
@@ -130,6 +122,18 @@ The colour of a row's words: quiet for rows the chart is not about.
 
 A label with the usual size, colour and weight.
 
+## Sheet::small
+
+```rust
+pub fn small<'b>(&self, text: impl Into<Cow<'b, str>>, at: P2, side: Side) -> Label<'b>
+```
+
+A label in small print, quiet and there from the start.
+
+## Sheet::face
+
+The letters of a chart. All figures are as wide as each other, or they would shake while they count.
+
 ## Sheet::put
 
 Writes a label. With `wide` it keeps inside that width.
@@ -145,14 +149,22 @@ The room the longest row name needs, at most `most` of the box width. 0 without 
 ## Sheet::bar
 
 ```rust
-pub fn bar(&self, pen: &mut Pen, on: [f32; 4], side: usize, c: Paint)
+pub fn bar(&self, pen: &mut Pen, on: [f32; 4], side: usize, c: Rgb)
 ```
 
-A bar that is square where it stands and a little round at its far end. `side` says which way it grows: 0 right, 1 down, 2 left, 3 up.
+A bar with square ends that gets a little stronger on its way. `side` says which way it grows: 0 right, 1 down, 2 left, 3 up.
 
 ## Sheet::hairline
 
-A fine line for grids and axes. It fades in early.
+A fine line for grids. It fades in early.
+
+## Sheet::ground
+
+The stronger line that things stand on.
+
+## Sheet::rule
+
+Either of them, in a colour and a width.
 
 ## Sheet::mark
 

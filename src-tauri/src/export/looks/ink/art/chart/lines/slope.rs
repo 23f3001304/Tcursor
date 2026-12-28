@@ -47,17 +47,11 @@ pub fn slope(pen: &mut Pen, s: &Sheet) {
     heights
         .iter_mut()
         .for_each(|h| apart(h, s.size * 1.15, top, low));
-    let seen = (s.l.grown * 4.0).min(1.0);
     for (at, name) in [(left, 0), (right, 1)] {
         s.hairline(pen, [at, y + head], [at, y + h]);
         let last = s.plot.columns.len().saturating_sub(1);
         if let Some(name) = s.plot.columns.get(name * last).filter(|_| head > 0.0) {
-            let own = Label {
-                tone: s.quiet,
-                alpha: seen,
-                ..s.label(name, [at, y + s.size * 0.7], Side::Middle)
-            };
-            s.put(pen, own);
+            s.put(pen, s.small(name, [at, y + s.size * 0.7], Side::Middle));
         }
     }
     let mut order: Vec<usize> = (0..n).collect();
@@ -68,14 +62,14 @@ pub fn slope(pen: &mut Pen, s: &Sheet) {
         let line: [P2; 2] = [[left, on(two[i][0])], [right, on(two[i][1])]];
         let drawn = between(&line, 0.0, length(&line) * q);
         let Some(&end) = drawn.last() else { continue };
-        let wide = (s.size * 0.15).clamp(3.0, 8.0) * if strong { 1.0 } else { 0.6 };
+        let wide = (s.size * 0.12).clamp(2.5, 6.0) * if strong { 1.0 } else { 0.5 };
         pen.line(&drawn, wide, c);
-        pen.dot(line[0], wide * 1.7, c);
-        pen.dot(end, wide * 1.7, c);
+        pen.dot(line[0], wide * 1.6, c);
+        pen.dot(end, wide * 1.6, c);
         let looks = |alpha: f32, text, at, side| Label {
             tone: s.word(r),
             alpha,
-            weight: if strong { 700 } else { 550 },
+            weight: if strong { 620 } else { 480 },
             ..s.label(text, at, side)
         };
         let air = s.size * 0.6;

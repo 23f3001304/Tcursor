@@ -6,6 +6,10 @@ Bars that lie: names on the left, numbers at their ends. Also the lollipop, and 
 
 See `funnel.md`.
 
+## over
+
+Bars under their names. See `over.md`.
+
 ## race
 
 See `race.md`.
@@ -21,6 +25,10 @@ Columns. See `up.md`.
 ## THICK
 
 How much of its row a bar takes unless `thick` is set.
+
+## ROOMY
+
+With so much room for each bar, in sizes of the letters, `across` hands on to `over`.
 
 ## across
 

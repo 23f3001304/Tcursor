@@ -77,3 +77,11 @@ pub fn line(b: &Block) -> String
 ```
 
 One line about a block, with its op and id: `zoom z0 2x: 4 to 8, follows the pointer`. An effect or music that is on all the time says `whole video` where the times would stand.
+
+## only
+
+```rust
+pub fn only(k: &Look) -> String
+```
+
+What a look is for, when that is not everything, as the AI wrote it.

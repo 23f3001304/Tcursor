@@ -66,3 +66,26 @@ fn the_pictures_of_rows_are_known_like_those_of_parts() {
         .unwrap_err()
         .contains("@photo-harbour"));
 }
+
+#[test]
+fn objects_are_cut_out_in_rows_and_in_graphics_inside_too() {
+    let row = json!([{"name": "One", "asset": "@cam"}, {"name": "Two", "asset": "a1"}]);
+    let inside = json!({"data": {"cards": row}, "parts": [
+        {"kind": "picture", "asset": "row", "only": "o3", "many": {"data": "cards"}}]});
+    let mut own = patched(
+        &Art::default(),
+        &json!({"parts": [
+            {"kind": "picture", "asset": "@screen", "only": "o1"},
+            {"kind": "picture", "asset": "@screen"},
+            {"kind": "graphic", "art": inside}]}),
+    )
+    .unwrap();
+    let cut = |film, id: &str| (film, id.to_string());
+    assert_eq!(
+        own.cut_outs(),
+        [cut(Film::Screen, "o1"), cut(Film::Cam, "o3")]
+    );
+    assert_eq!((own.films().len(), own.assets()), (2, vec!["a1"]));
+    own.forget("o3");
+    assert_eq!(own.cut_outs(), [cut(Film::Screen, "o1")]);
+}

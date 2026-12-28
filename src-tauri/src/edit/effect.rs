@@ -48,6 +48,9 @@ pub struct EffectRegion {
     pub strength: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub roundness: Option<f32>,
+    // A spotlight for one object: everything else gets darker, wherever the pointer is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub object: Option<String>,
 }
 
 #[cfg(test)]

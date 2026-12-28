@@ -24,7 +24,7 @@ What a setting holds: an amount from 0 to 1, or a word (a choice, a colour as `#
 export interface Look {
   id: string; look: string; start_ms: number; end_ms: number;
   whole: boolean; strength: number; set?: Record<string, LookValue>;
-  rect?: Rect4; parts?: Rect4[]; stills?: number[]; words?: Words; made?: Made; stand?: Stand; layer: number;
+  rect?: Rect4; parts?: Rect4[]; stills?: number[]; words?: Words; made?: Made; stand?: Stand; only?: Only; layer: number;
 }
 ```
 
@@ -32,15 +32,16 @@ export interface Look {
 - `whole` means on from start to end. The times are kept, so switching it off puts the block back where it was.
 - `set` holds only what differs from the catalogue. So do `rect`, `parts` and `stills`: when they are missing the engine chooses (the pointer, the parts it finds, moments spread over the block).
 - `made` is an effect that somebody made (`shared/made/types.md`), whole. On a free text it works on the letters.
+- `only` is the object it is for (`objects/types.md`). Missing means everything.
 - `stills` are moments of the recording, in ms.
 
 ## LookChange
 
 ```ts
-export interface LookChange { look?; start_ms?; end_ms?; whole?; strength?; set?; rect?; parts?; stills?; words?; made?; stand?; layer? }
+export interface LookChange { look?; start_ms?; end_ms?; whole?; strength?; set?; rect?; parts?; stills?; words?; made?; stand?; only?; layer? }
 ```
 
-A field that is missing stays as it is. `null` for a setting puts back the catalogue's value, and `null` for `rect` takes the box away. `null` for `made` takes the effect off a text.
+A field that is missing stays as it is. `null` for a setting puts back the catalogue's value, and `null` for `rect` takes the box away. `null` for `made` takes the effect off a text, and `null` for `only` puts the effect on everything again.
 
 ## Stand
 

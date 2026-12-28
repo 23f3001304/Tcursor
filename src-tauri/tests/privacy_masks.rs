@@ -125,6 +125,7 @@ fn blur_everything() -> EffectRegion {
         rect: Some([0.0, 0.0, 1.0, 1.0]),
         strength: None,
         roundness: None,
+        object: None,
     }
 }
 

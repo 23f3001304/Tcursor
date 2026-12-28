@@ -200,3 +200,11 @@ Creates `folder` (and any missing parents) via `std::fs::create_dir_all`.
 - `builds_typing_path`: confirms `typing()` ends with `typing.json`.
 - `builds_cursor_path`: confirms `cursor()` ends with `cursor.json`.
 - `builds_edit_path`: confirms `edit()` ends with `edit.json`.
+
+## ProjectPaths::objects
+
+```rust
+pub fn objects(&self) -> PathBuf
+```
+
+The folder with the shapes of the project's objects.

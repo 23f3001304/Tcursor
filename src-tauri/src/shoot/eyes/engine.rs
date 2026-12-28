@@ -1,8 +1,11 @@
 use super::local::Local;
 use super::pack::{self, LLAMA};
 use super::{Blind, Eyes};
+use crate::card::turn::{seeing, With};
 use crate::card::{self, Card};
 use crate::platform::Tie;
+use crate::shoot::run::Watch;
+use std::fs::File;
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -100,9 +103,11 @@ fn start(folder: &Path, pack: &pack::Pack) -> Result<Engine, String> {
     Err(NOT_UP.into())
 }
 
+// INVARIANT: the turn ends after the program has, so that the next one finds the card free.
 struct Running {
     ask: Local,
     _engine: Engine,
+    _turn: File,
 }
 
 impl Eyes for Running {
@@ -115,20 +120,33 @@ impl Eyes for Running {
     }
 }
 
-// The best eyes there are on this computer.
-pub fn open() -> Box<dyn Eyes> {
+// INVARIANT: the same folder as that of the program that finds shapes, or the two would not know of each other.
+pub fn beside(folder: &Path) -> PathBuf {
+    folder.parent().unwrap_or(folder).to_path_buf()
+}
+
+// The best eyes there are on this computer, once nothing else that sees is running.
+pub fn open(watch: &Watch) -> Result<Box<dyn Eyes>, String> {
     let folder = pack::folder();
+    if pack::installed(&folder).is_none() {
+        return Ok(Box::new(Blind));
+    }
+    let turn = seeing(&beside(&folder), With::Nobody, &mut || {
+        watch.say("Waiting until TCursor has found your objects", 0.0);
+        watch.check()
+    })?;
     let Some(pack) = pack::best(&folder, Card::now()) else {
-        return Box::new(Blind);
+        return Ok(Box::new(Blind));
     };
-    match start(&folder, pack) {
+    Ok(match start(&folder, pack) {
         Ok(engine) => Box::new(Running {
             ask: Local::at(engine.port),
             _engine: engine,
+            _turn: turn,
         }),
         Err(e) => {
             eprintln!("{e}");
             Box::new(Blind)
         }
-    }
+    })
 }

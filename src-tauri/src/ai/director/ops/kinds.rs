@@ -13,6 +13,7 @@ pub enum Kind {
     // So many texts of so many letters.
     Texts(usize, usize),
     Spot,
+    Spots(usize),
     Shift,
     Area,
     Areas(usize),
@@ -82,6 +83,7 @@ impl Kind {
             Kind::Words(most) => json!({"type": "string", "maxLength": most}),
             Kind::Texts(most, long) => list(json!({"type": "string", "maxLength": long}), 1, most),
             Kind::Spot => list(part, 2, 2),
+            Kind::Spots(most) => list(list(part, 2, 2), 1, most),
             Kind::Shift => list(
                 json!({"type": "number", "minimum": -0.5, "maximum": 0.5}),
                 2,

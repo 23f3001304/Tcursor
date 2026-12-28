@@ -4,17 +4,17 @@ import { useStagePointer } from "./useStagePointer";
 import { ArrangeOverlay } from "./arrange/ArrangeOverlay";
 import { CamDragHandle } from "./camera/CamDragHandle";
 import { MaskOverlay } from "./mask/MaskOverlay";
+import { ObjectLayer } from "./objects/ObjectLayer";
 import { ZoomReticle } from "./ZoomReticle";
 import { StageOutline } from "./StageOutline";
 import { StageEmpty } from "./StageEmpty";
 import { mediaError, StageMedia } from "./StageMedia";
 import { StageNotice } from "./StageNotice";
-import { inScene } from "../../shared/math/scenes";
-import { needsOutClock } from "./transport/outClock";
 import { useStageEngine } from "./useStageEngine";
 import { PickedFrame } from "./frame/PickedFrame";
 import { useHeld } from "./frame/useHeld";
 import type { StageProps } from "./stageProps";
+import { screenEvents } from "./transport/screenEvents";
 import { stageFrameStyle, useFrameSize, useViewMode } from "./transport/viewMode";
 import "./stage.css";
 
@@ -69,7 +69,9 @@ export const Stage = memo(function Stage(p: StageProps) {
   });
 
   const held = useHeld(p.looks, mask.frame, canvasW, canvasH, tOut);
-  const placing = arranging || p.moveMode || p.aimMode || p.playing;
+  const here = { frame: mask.frame, canvas: [canvasW, canvasH] as [number, number], tOut, dirtyRef };
+  const showing = !!p.picking.pick && !p.playing;
+  const placing = arranging || p.moveMode || p.aimMode || p.playing || showing;
   const press = usePicturePress(p, {
     canvasW,
     canvasH,
@@ -145,6 +147,7 @@ export const Stage = memo(function Stage(p: StageProps) {
             n={mask.n}
           />
         )}
+        {showing && <ObjectLayer {...p} {...here} />}
         {!placing && <PickedFrame all={held} canvas={[canvasW, canvasH]} p={p} />}
         {arranging && p.arrangeSeg && arrange.panels && (
           <ArrangeOverlay
@@ -175,16 +178,7 @@ export const Stage = memo(function Stage(p: StageProps) {
             redraw();
           }}
           onScreenSeeked={redraw}
-          onScreenEnded={() => {
-            const secs = screen.current?.duration ?? NaN;
-            if (!needsOutClock(p.map) && isFinite(secs)) onTimeRef.current(Math.round(secs * 1000));
-          }}
-          onScreenLoadedMetadata={(e) => {
-            const v = e.currentTarget;
-            if (isFinite(v.duration) && v.duration > 0) p.onDuration(Math.round(v.duration * 1000));
-            v.currentTime = Math.max(0, timeRef.current / 1000);
-            if (playRef.current && !inScene(p.map, timeRef.current)) v.play().catch(() => {});
-          }}
+          {...screenEvents(p, { timeRef, playRef, onTimeRef })}
           onScreenError={(e) => setErr(mediaError(e.currentTarget.error?.code))}
           onWebcamLoadedData={redraw}
           onWebcamSeeked={redraw}

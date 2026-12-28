@@ -89,7 +89,26 @@ fn from_atlas(i: I, at_: vec2f) -> vec4f {
 fn from_film(i: I, at_: vec2f, dx: vec2f, dy: vec2f) -> vec4f {
   let size = i.more.zw - i.more.xy; let nth = i32(i.kind.y + 0.5);
   let c = textureSampleGrad(apps, samp, clamp((at_ - i.more.xy) / size, vec2f(0.0), vec2f(1.0)), nth, dx / size, dy / size);
+  if (i.own.z > 0.5) { let q = abs((at_ - i.more.xy) / size - 0.5); return c * step(max(q.x, q.y), 0.5); }
   if (nth == 0 && u.shade.z > 0.5) { return c; } return vec4f(c.rgb, 1.0);
+}
+// The shape of an object that is cut out, larger by `edge.y` and as soft as `edge.w`, in one colour. Fine hair gets
+// one smooth line around all of it: its shape is blurred, and how blurred it is says how far away it is. Single hairs
+// get none, or the line would be full of dots.
+fn behind_it(i: I, dx: vec2f, dy: vec2f) -> vec4f {
+  let r = i.edge.y; let soft = i.edge.w; var a = 0.0;
+  if (soft > 0.0) {
+    let wide = soft * 0.4; let gx = dx + normalize(dx + 1e-9) * wide; let gy = dy + normalize(dy + 1e-9) * wide;
+    for (var n = 0; n < 40; n++) { let f = (f32(n) + 0.5) / 40.0; let t = f32(n) * 2.3999632; a += from_film(i, i.p + vec2f(cos(t), sin(t)) * (r + soft * sqrt(-2.0 * log(1.0 - f * 0.98))), gx, gy).a / 40.0; }
+  } else {
+    let fine = r * 0.35; let gx = dx * 0.8 + normalize(dx + 1e-9) * fine; let gy = dy * 0.8 + normalize(dy + 1e-9) * fine; let out = r + fine * 0.3;
+    a = smoothstep(0.6, 0.95, from_film(i, i.p, gx, gy).a);
+    for (var n = 0; n < 48; n++) { let t = f32(n) * 0.2617994; let far = select(out, out * 0.55, n >= 24); a = max(a, smoothstep(0.6, 0.95, from_film(i, i.p + vec2f(cos(t), sin(t)) * far, gx, gy).a)); }
+    let s = r * 0.9; let wx = dx + normalize(dx + 1e-9) * s * 0.6; let wy = dy + normalize(dy + 1e-9) * s * 0.6; var b = 0.0; var all = 0.0;
+    for (var n = 0; n < 48; n++) { let t = f32(n) * 2.3999632; let f = 2.3 * sqrt((f32(n) + 0.5) / 48.0); let w = exp(-f * f * 0.5); all += w; b += w * from_film(i, i.p + vec2f(cos(t), sin(t)) * f * s, wx, wy).a; }
+    b = clamp(b / all, 1e-4, 0.9999); a = max(a, clamp(0.5 - (-log(b / (1.0 - b)) / 1.7 * s - r) / length(dx), 0.0, 1.0));
+  }
+  return vec4f(tone(i.tones.z) * a, a);
 }
 // The same out of focus: many points in a disc around it.
 fn hazy(i: I, at_: vec2f, dx: vec2f, dy: vec2f, r: f32) -> vec4f {
@@ -103,6 +122,7 @@ fn hazy(i: I, at_: vec2f, dx: vec2f, dy: vec2f, r: f32) -> vec4f {
 // A picture in its box, in other colours if it is wanted, and as an old television shows it.
 fn print(i: I, dx: vec2f, dy: vec2f) -> vec4f {
   let b = i.own2; let mid = (b.xy + b.zw) * 0.5; let half = (b.zw - b.xy) * 0.5; let film = i32(i.kind.x + 0.5) == FILM; let tube = i.own.x;
+  if (film && i.own.y > 0.5) { return behind_it(i, dx, dy); }
   var j = i; var cover = 1.0; var glow = vec3f(1.0);
   if (half.x > 0.0) {
     if (tube > 0.0) {

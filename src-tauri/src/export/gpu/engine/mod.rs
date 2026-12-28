@@ -4,6 +4,7 @@ pub mod looks;
 mod overlay;
 mod planes;
 pub mod readback;
+mod shapes;
 mod uniforms;
 
 use self::lane::{Lane, Rows};

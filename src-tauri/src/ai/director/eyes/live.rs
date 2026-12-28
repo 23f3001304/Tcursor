@@ -1,8 +1,13 @@
+use super::shapes::Shapes;
 use super::{Eyes, Frame};
 use crate::ai::screen::Area;
 use crate::edit::model::EditDoc;
+use crate::edit::object::Object;
 use crate::export::pipeline::probe::probe_video;
 use crate::export::preview::draft::DraftView;
+use crate::objects::find::Glimpse;
+use crate::objects::job::{self, Bench};
+use crate::objects::watch::Watch;
 use crate::ports::words::Word;
 use crate::process::proc::ffcmd_bg;
 use crate::session::paths::ProjectPaths;
@@ -19,6 +24,7 @@ pub struct LiveEyes {
     paths: ProjectPaths,
     size: Option<(u32, u32)>,
     view: Option<DraftView>,
+    shapes: Shapes,
 }
 
 impl LiveEyes {
@@ -29,6 +35,7 @@ impl LiveEyes {
             },
             size: None,
             view: None,
+            shapes: Shapes::default(),
         }
     }
 
@@ -159,7 +166,27 @@ impl Eyes for LiveEyes {
         Some(Area::of(self.view(doc).ok()?.window(out_ms)))
     }
 
+    fn object(&mut self, o: &Object, corners: bool) -> Result<Glimpse, String> {
+        job::glimpse(
+            &Bench::of_user(),
+            &self.paths,
+            o,
+            corners,
+            &Watch::default(),
+        )
+    }
+
+    fn follow(&mut self, all: &[Object]) {
+        self.shapes.want(Bench::of_user(), &self.paths, all);
+    }
+
+    fn missed(&mut self) -> Vec<String> {
+        self.shapes.missed()
+    }
+
     fn draft(&mut self, doc: &EditDoc, out_ms: u32) -> Result<Frame, String> {
+        self.follow(&doc.objects);
+        self.shapes.wait();
         let view = self.view(doc)?;
         let (w, h) = view.size();
         let px = view.frame(out_ms).map_err(|e| e.to_string())?;

@@ -5,7 +5,7 @@ The two sheets the editor itself opens: shortcuts and project settings.
 ## EditorDialogs
 
 ```tsx
-export function EditorDialogs({ settings, showShortcuts, onCloseShortcuts, settingsAt, onCloseSettings,
+export function EditorDialogs({ settings, objects, showShortcuts, onCloseShortcuts, settingsAt, onCloseSettings,
   onSaveSettings, onApplyMotion }: { ... }): JSX.Element
 ```
 

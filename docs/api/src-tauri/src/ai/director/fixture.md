@@ -12,7 +12,7 @@ What the eyes were asked for: `true` for the draft, and the moment.
 
 ## FlatEyes
 
-Eyes that see one flat colour and remember what they were asked for.
+Eyes that see one flat colour and remember what they were asked for. An object is a disc around its first point, or its box, and then its corners are 12 round.
 
 ## caption
 

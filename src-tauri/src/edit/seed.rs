@@ -226,6 +226,7 @@ pub(crate) fn build_default(paths: &ProjectPaths) -> EditDoc {
         texts: vec![],
         clips: vec![],
         looks: vec![],
+        objects: vec![],
         sounds: vec![],
     };
     if doc.settings.zoom.auto_apply {
@@ -260,6 +261,7 @@ fn spotlight_effects(actions: &[ActionEvent], dur: u32) -> Vec<EffectRegion> {
         rect: None,
         strength: None,
         roundness: None,
+        object: None,
     })
     .collect()
 }

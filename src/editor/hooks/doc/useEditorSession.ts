@@ -12,7 +12,7 @@ import { useDocSettings } from "./useDocSettings";
 
 const UNSAVED = "That change was not saved";
 // These do not move the camera or the layout, so nothing worked out from the document is read again.
-const DRAWN_ONLY = /_(effect|looks?|mix|sounds?)$/;
+const DRAWN_ONLY = /_(effect|looks?|mix|object|sounds?)$/;
 
 export function useEditorSession(folder: string, quality: number, vidDurMs: number) {
   const [rev, setRev] = useState(0);

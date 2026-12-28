@@ -36,15 +36,17 @@ export function SpotlightInspector({
           label="Darkness"
           formatValue={pct}
         />
-        <Slider
-          min={5}
-          max={30}
-          step={1}
-          value={Math.round(look.radius * 100)}
-          onChange={(v) => upd({ radius: v / 100 })}
-          label="Circle"
-          formatValue={pct}
-        />
+        {!effect.object && (
+          <Slider
+            min={5}
+            max={30}
+            step={1}
+            value={Math.round(look.radius * 100)}
+            onChange={(v) => upd({ radius: v / 100 })}
+            label="Circle"
+            formatValue={pct}
+          />
+        )}
       </Item>
       <Item>
         <Shelf
@@ -58,9 +60,6 @@ export function SpotlightInspector({
           value={look.mode}
           onChange={choice<string>(ids, look.mode, (mode) => upd({ mode: mode as SpotlightMode }))}
         />
-      </Item>
-      <Item>
-        <p>The light follows your cursor.</p>
       </Item>
       <Item>
         <Disclosure id="spotlight">

@@ -24,6 +24,10 @@ pub struct Print {
     pub soft: f32,
     // Like an old television, 0 to 1.
     pub tube: f32,
+    // A picture of the recording with nothing around its object.
+    pub alone: bool,
+    // Of such a one only its shape, this much larger, in the colour of the light.
+    pub back: Option<f32>,
 }
 
 impl Default for Print {
@@ -36,6 +40,8 @@ impl Default for Print {
             much: 0.0,
             soft: 0.0,
             tube: 0.0,
+            alone: false,
+            back: None,
         }
     }
 }
@@ -60,7 +66,7 @@ impl Print {
 
     fn edge(&self, k: f32) -> Edge {
         Edge {
-            outer: self.much,
+            outer: self.back.unwrap_or(self.much),
             inner: self.shown.map_or(0.0, |s| s.1) * k,
             soft: self.soft * k,
         }
@@ -130,7 +136,9 @@ impl Pen {
             return;
         }
         let (was, n) = (self.stuff, self.many());
-        self.stuff = [[p.tube, 0.0, 0.0, 0.0], on];
+        let is = |v: bool| if v { 1.0 } else { 0.0 };
+        let kind = [p.tube, is(p.back.is_some()), is(p.alone), 0.0];
+        self.stuff = [kind, on];
         self.quad(FILM, on, all, 0.0, p.edge(1.0), p.paint());
         if let Some(q) = self.quads.get_mut(n) {
             q.0[1][3] = nth as f32;

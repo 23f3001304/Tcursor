@@ -15,7 +15,7 @@ fn a_look_with_only_its_name_and_times_gets_the_usual_rest() {
 fn what_was_never_changed_is_not_written_down() {
     let k: Look = serde_json::from_str(OLD).unwrap();
     let json = serde_json::to_value(&k).unwrap();
-    for key in ["set", "rect", "parts", "stills"] {
+    for key in ["set", "rect", "parts", "stills", "only"] {
         assert!(json.get(key).is_none(), "{key} was written");
     }
 }
@@ -40,6 +40,7 @@ fn everything_that_was_changed_comes_back() {
         made: None,
         art: None,
         stand: Default::default(),
+        only: None,
         layer: 4,
         flush: (false, false),
     };

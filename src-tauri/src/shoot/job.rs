@@ -30,7 +30,7 @@ pub fn film(shot: &Shot, web: Option<Browser>, watch: &Watch) -> Result<(PathBuf
     let web = web.map_or_else(|| Browser::start(false), Ok)?;
     let (paths, mut eyes) = (
         ProjectPaths::new(&takes_dir(), &new_name()),
-        eyes::engine::open(),
+        eyes::engine::open(watch)?,
     );
     let done = shoot(shot, &paths, web, eyes.as_mut(), watch)?;
     recents::touch(&paths.folder.to_string_lossy());
@@ -40,7 +40,7 @@ pub fn film(shot: &Shot, web: Option<Browser>, watch: &Watch) -> Result<(PathBuf
 // The steps TCursor would take to show something.
 pub fn propose(at: &str, show: &str, tall: bool, watch: &Watch) -> Result<Vec<Step>, String> {
     let mut set = ready(at, tall, None)?;
-    plan(&mut set, eyes::engine::open().as_mut(), show, watch)
+    plan(&mut set, eyes::engine::open(watch)?.as_mut(), show, watch)
 }
 
 // The page in words and boxes, after some steps if there are any.
@@ -48,7 +48,7 @@ pub fn look(shot: &Shot, after: &[Step], watch: &Watch) -> Result<String, Stop> 
     shot.check()?;
     let mut set = ready(&shot.at, shot.tall, None)?;
     if !after.is_empty() {
-        let mut eyes: Box<dyn Eyes> = eyes::engine::open();
+        let mut eyes: Box<dyn Eyes> = eyes::engine::open(watch)?;
         let mut p = Player::new(&mut set, eyes.as_mut(), watch, 1.0, None);
         p.may = shot.may();
         p.play(after)?;

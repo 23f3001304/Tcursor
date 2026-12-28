@@ -154,10 +154,10 @@ The drawing and every one that lies in it, at any depth.
 ## Art::pictures
 
 ```rust
-fn pictures(&self) -> Vec<&str>
+fn pictures(&self) -> Vec<(&str, &str)>
 ```
 
-Every picture that a part or a row of a table names, those of the recording included.
+Every picture that a part or a row of a table names, those of the recording included, with the object that the part cuts out of it. A part that takes its picture from its row gives every row's.
 
 ## Art::assets
 
@@ -182,3 +182,27 @@ pub fn moments(&self) -> Vec<u32>
 ```
 
 The moments among them, at most `MAX_MOMENTS`. They become stills of the look.
+
+## Art::recorded
+
+```rust
+fn recorded(&self, deep: u8, each: &mut impl FnMut(Film, &str))
+```
+
+Goes through every picture of the recording in it with the object it is cut to, also in the drawings from the shelf that lie in it, as far down as `DEEP`.
+
+## Art::forget
+
+```rust
+pub fn forget(&mut self, object: &str)
+```
+
+Every picture that showed only this object shows all of itself again, also in the graphics inside it. Used when the object is removed.
+
+## Art::cut_outs
+
+```rust
+pub fn cut_outs(&self) -> Vec<(Film, String)>
+```
+
+The objects it cuts out of the recording, each with the picture it is cut out of. The renderer has to have their shapes ready.

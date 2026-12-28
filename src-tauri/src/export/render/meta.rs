@@ -32,6 +32,8 @@ pub fn even_screen(w: u32, h: u32) -> (u32, u32, Option<(u32, u32)>) {
 pub struct FramePose {
     pub ev_t: u32,
     pub out_t: u32,
+    // The moment of the recording that is shown.
+    pub film_t: u32,
     pub scene: Scene,
     pub cur: FramePoint,
     pub cam: Camera,

@@ -6,7 +6,7 @@ use super::Sheet;
 use crate::edit::art::part::film::{film, Film};
 use crate::edit::art::part::kinds::Kind;
 use crate::edit::art::part::Part;
-use crate::export::looks::core::space::smooth;
+use crate::export::looks::core::space::{mix, smooth};
 use crate::export::looks::ink::pen::Pen;
 
 // The new part lies so far within the old one that still covers it, so its edge does not shine through.
@@ -41,12 +41,14 @@ impl<'a> Sheet<'a> {
                 round,
                 alpha: pen.alpha,
                 tall,
+                shade: p.shade,
             }
         };
         let there = |pen: &mut Pen, s: &Spot, (much, lit): (f32, f32)| {
             let on_way = stretches(p).then_some(OnWay {
                 round: s.round,
                 lit,
+                shade: s.shade,
             });
             pen.apart(|pen| {
                 (pen.at, pen.alpha, pen.clip) = (s.on, s.alpha * much, None);
@@ -78,20 +80,30 @@ impl<'a> Sheet<'a> {
             // Out of the window or back into it: a picture of the window is there all the way.
             let film = film(&p.asset) == Some(Film::Screen);
             let lit = smooth(trip.far, 0.0, 0.4);
+            let shade = own.shade * lit;
+            let new = Spot { shade, ..new };
             return there(pen, &new, (if film { 1.0 } else { lit }, lit));
         };
         let old = self.ties.stretched(was);
-        let both = stretches(p) && old;
+        let both = stretches(p) && old && self.ties.alike(p, was);
         let [much, left] = change(both, trip.far);
         match both {
-            true => there(pen, &new.within(HIDDEN * left), (much, 1.0 - left)),
+            true => {
+                let shade = mix(own.shade, first.shade, left);
+                let new = new.within(HIDDEN * left);
+                there(pen, &Spot { shade, ..new }, (much, 1.0 - left))
+            }
             false => there(pen, &new, (much, 1.0)),
         }
-        for (i, s) in trip.from {
+        for (nth, (i, s)) in trip.from.into_iter().enumerate() {
+            // INVARIANT: the new part has the shadow of both, if it can have one. That of the old one would lie on it.
+            let hides =
+                both && nth == 0 && matches!(p.kind, Kind::Box | Kind::Oval | Kind::Picture);
+            let shade = if hides { 0.0 } else { s.shade };
             let on = on_way(&s, (&s, &own), trip.far, old);
             let alpha = s.alpha * left;
             if alpha > 0.0 {
-                let on = Spot { alpha, ..on };
+                let on = Spot { alpha, shade, ..on };
                 self.old.borrow_mut().push((&p.id, was, i, on));
             }
         }

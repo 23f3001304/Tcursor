@@ -58,12 +58,37 @@ fn closer(s: &See, l: &Live, [sw, sh]: [f32; 2], [x, y, w, h]: Frame) -> Frame {
     [ax, ay, aw, ah]
 }
 
-pub fn laid(p: &Part, l: &Live, size: [f32; 2], at: Frame, whole: bool) -> Laid {
-    let size = size.map(|v| v.max(1.0));
+// What a picture is by itself: its size, whether it has straight edges, and the part of it that is there at all.
+pub struct Own {
+    pub size: [f32; 2],
+    pub whole: bool,
+    pub around: Option<[f32; 4]>,
+}
+
+// The box of a whole picture whose part `around` takes this one.
+fn beyond([x, y, w, h]: Frame, [ax, ay, aw, ah]: [f32; 4]) -> Frame {
+    let (kw, kh) = (w / aw.max(1e-3), h / ah.max(1e-3));
+    [x - ax * kw, y - ay * kh, kw, kh]
+}
+
+pub fn laid(p: &Part, l: &Live, own: &Own, at: Frame) -> Laid {
+    let size = own.size.map(|v| v.max(1.0));
+    let alone = own.around.filter(|_| p.shown.see.is_none());
+    if let Some(around) = alone {
+        let part = [size[0] * around[2], size[1] * around[3]];
+        let seen = placed(part, at, p.clip);
+        let seen_in = if p.clip { at } else { seen };
+        return Laid {
+            all: beyond(seen, around),
+            seen: seen_in,
+            round: l.round(p),
+            cut: p.clip,
+        };
+    }
     let see = p.shown.see.as_ref();
     let part = see.is_some_and(|s| s.w.is_some() || s.h.is_some());
-    let own = placed(size, at, false);
-    let seen = if p.clip || part { at } else { own };
+    let fit = placed(size, at, false);
+    let seen = if p.clip || part { at } else { fit };
     let round = l.round(p).min(seen[2] / 2.0).min(seen[3] / 2.0);
     Laid {
         all: match see {
@@ -72,7 +97,7 @@ pub fn laid(p: &Part, l: &Live, size: [f32; 2], at: Frame, whole: bool) -> Laid 
         },
         seen,
         round,
-        cut: whole || p.clip || round > 0.0 || see.is_some() || p.shown.tube.is_some(),
+        cut: own.whole || p.clip || round > 0.0 || see.is_some() || p.shown.tube.is_some(),
     }
 }
 

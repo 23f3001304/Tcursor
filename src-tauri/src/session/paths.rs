@@ -58,6 +58,9 @@ impl ProjectPaths {
     pub fn edit(&self) -> PathBuf {
         self.folder.join("edit.json")
     }
+    pub fn objects(&self) -> PathBuf {
+        self.folder.join("objects")
+    }
     pub fn manifest(&self) -> PathBuf {
         self.folder.join("project.tcursor")
     }

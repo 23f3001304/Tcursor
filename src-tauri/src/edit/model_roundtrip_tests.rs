@@ -88,6 +88,7 @@ fn full_house() -> EditDoc {
         rect: Some([0.35, 0.40, 0.30, 0.20]),
         strength: Some(0.03),
         roundness: Some(0.1),
+        object: None,
     };
     d.effects.push(mask.clone());
     mask.id = "e1".into();

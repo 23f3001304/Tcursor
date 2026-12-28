@@ -5,10 +5,10 @@ Laying whole pictures on the page: those from the shelf, which go through the at
 ## Print
 
 ```rust
-pub struct Print { pub shown: Option<([f32; 4], f32)>, pub alpha: f32, pub light: Rgb, pub tint: [Rgb; 2], pub much: f32, pub soft: f32, pub tube: f32 }
+pub struct Print { pub shown: Option<([f32; 4], f32)>, pub alpha: f32, pub light: Rgb, pub tint: [Rgb; 2], pub much: f32, pub soft: f32, pub tube: f32, pub alone: bool, pub back: Option<f32> }
 ```
 
-How a picture is laid. `shown` is the box in which it can be seen and the radius of its corners. `light` multiplies its colours: white leaves them, yellow is a felt pen. `tint` takes the place of its dark and its light parts as far as `much` says. `soft` is how many units it is out of focus and `tube` how much it looks like an old television.
+How a picture is laid. `shown` is the box in which it can be seen and the radius of its corners. `light` multiplies its colours: white leaves them, yellow is a felt pen. `tint` takes the place of its dark and its light parts as far as `much` says. `soft` is how many units it is out of focus and `tube` how much it looks like an old television. `alone` is a cut-out, with nothing around the object. `back` draws only its shape, so many units larger and in the colour of `light`: the line around it, or its shadow.
 
 ## Print::seen
 

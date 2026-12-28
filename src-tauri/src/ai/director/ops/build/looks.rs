@@ -1,4 +1,4 @@
-use super::{edit, known, newest, span, wire, Args, Ops, NEW};
+use super::{edit, known, newest, only, span, wire, Args, Ops, NEW};
 use crate::edit::art::GRAPHIC;
 use crate::edit::effect::STRENGTH_RANGE;
 use crate::edit::look::LookValue;
@@ -172,7 +172,7 @@ pub fn mix(a: &Args) -> Ops {
     }])
 }
 
-pub fn mark(a: &Args) -> Ops {
+pub fn mark(a: &Args, doc: &EditDoc) -> Ops {
     let (start_ms, end_ms) = span(a)?;
     let kind: EffectKind = a.get("kind").ok_or("it needs \"kind\"")?;
     fits(kind, a)?;
@@ -188,13 +188,18 @@ pub fn mark(a: &Args) -> Ops {
         end_ms,
         layer: a.get("layer"),
     };
-    newest(marked(a, NEW), first)
+    newest(marked(a, NEW, doc), first)
 }
 
 fn fits(kind: EffectKind, a: &Args) -> Result<(), String> {
     let hides = matches!(kind, EffectKind::Blur | EffectKind::Pixelate);
     if a.has("box") && kind == EffectKind::Spotlight {
         return Err("spotlight follows the pointer and takes no \"box\". Use highlight".into());
+    }
+    if a.has("object") && kind != EffectKind::Spotlight {
+        return Err(
+            "\"object\" is for spotlight. To blur an object use the look blur with \"only\"".into(),
+        );
     }
     if a.has("strength") && !hides {
         return Err("\"strength\" is for blur and pixelate. Use \"dim\"".into());
@@ -205,12 +210,16 @@ fn fits(kind: EffectKind, a: &Args) -> Result<(), String> {
     Ok(())
 }
 
-fn marked(a: &Args, id: &str) -> Result<EditOp, String> {
+fn marked(a: &Args, id: &str, doc: &EditDoc) -> Result<EditOp, String> {
     let (lo, hi) = STRENGTH_RANGE;
-    edit(json!({
+    let mut v = json!({
         "op": "update_effect", "id": id, "rect": a.get::<[f32; 4]>("box"), "dim": a.num("dim"),
         "strength": a.num("strength").map(|s| lo + s * (hi - lo)),
-    }))
+    });
+    if let (Some(v), Some(o)) = (v.as_object_mut(), only::lit(a, doc)?.as_object()) {
+        v.extend(o.clone());
+    }
+    edit(v)
 }
 
 pub fn mark_change(a: &Args, id: &str, doc: &EditDoc) -> Result<EditOp, String> {
@@ -223,7 +232,7 @@ pub fn mark_change(a: &Args, id: &str, doc: &EditDoc) -> Result<EditOp, String> 
         return Err("the kind of a mark cannot change. Remove it and make a new one".into());
     }
     fits(old.kind, a)?;
-    let mut v = serde_json::to_value(marked(a, id)?).unwrap_or_default();
+    let mut v = serde_json::to_value(marked(a, id, doc)?).unwrap_or_default();
     v["start_ms"] = json!(a.ms("from"));
     v["end_ms"] = json!(a.ms("to"));
     v["layer"] = json!(a.get::<u32>("layer"));

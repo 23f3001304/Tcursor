@@ -1,84 +1,21 @@
-use super::shared::{moves_window, share, Shared};
+use super::cast::{moves_for, Cast};
+use super::shared::{share, Shared};
 use crate::edit::art::part::film::Film;
+use crate::edit::object::Of;
 use crate::export::looks::catalog::Place;
-use crate::export::looks::core::space::{mix, P2};
-use crate::export::looks::plan::draft::Draft;
+use crate::export::looks::core::space::{mix, smooth};
+use crate::export::looks::plan::draft::{Draft, Panel};
 use crate::export::looks::plan::live::covers;
-use crate::export::looks::plan::numbers::Role;
+use crate::export::looks::plan::numbers::{row, Role};
+use crate::export::looks::plan::only::Why;
 use crate::export::looks::plan::told::Told;
 use crate::export::looks::plan::Draw;
+use crate::export::looks::story::gear::PLAIN;
 
-// What is on in this frame, sorted by what it is drawn on.
-pub struct Cast<'a> {
-    // Window shapes, from the innermost to the one that holds all the others.
-    pub shapes: Vec<&'a Told<'a>>,
-    // Everything else.
-    pub rest: Vec<&'a Told<'a>>,
-    pub mid: P2,
-    // How much of the window there is at all.
-    pub alpha: f32,
-}
+// How far into a change-over an object that stays begins to turn into what it is after it.
+const HOLDS: f32 = 0.6;
 
 const ON_WINDOW: [Place; 4] = [Place::Depth, Place::Point, Place::Click, Place::Blur];
-
-// How much each shape still says about where the window is: the outer one all, the others only for as
-// long as the ones around them come or go.
-pub fn weights(takes: &[f32]) -> Vec<f32> {
-    let left = |i: usize| takes[i + 1..].iter().map(|own| 1.0 - own).product();
-    (0..takes.len()).map(left).collect()
-}
-
-impl<'a> Cast<'a> {
-    // The clicks play on the window, so what they do to it happens inside every shape in space.
-    pub fn of(told: &'a [Told<'a>], mid: P2, alpha: f32) -> Cast<'a> {
-        let (mut shapes, rest): (Vec<_>, Vec<_>) = told.iter().partition(|t| t.is_shape());
-        shapes.sort_by_key(|t| t.place() != Place::Click);
-        Cast {
-            shapes,
-            rest,
-            mid,
-            alpha,
-        }
-    }
-
-    // How far each shape has taken over from what was there before it: from the shapes inside it, or
-    // from a window that only stands somewhere else.
-    pub fn takes(&self) -> Vec<f32> {
-        let moved = self.rest.iter().filter(|t| moves_window(t));
-        let mut over = moved.map(|t| t.show()).fold(0.0, f32::max);
-        let own = self.shapes.iter().map(|t| {
-            let own = t.takes(over);
-            over = over.max(t.show());
-            own
-        });
-        own.collect()
-    }
-
-    fn of_place(&self, place: Place) -> Vec<&'a Told<'a>> {
-        let of = self.rest.iter().filter(|t| t.place() == place);
-        of.copied().collect()
-    }
-
-    fn lights(&self, behind: bool) -> Vec<&'a Told<'a>> {
-        let mut all = self.of_place(Place::Light);
-        all.retain(|t| t.live.gear.behind == behind);
-        all
-    }
-
-    fn with(&self, shapes: &[(&Told, f32)]) -> Shared {
-        let rest = self.rest.iter().map(|t| (*t, 1.0));
-        share(
-            &rest.chain(shapes.iter().copied()).collect::<Vec<_>>(),
-            self.mid,
-        )
-    }
-
-    // What all looks together say about the window in the finished picture.
-    pub fn shared(&self) -> Shared {
-        let k = weights(&self.takes());
-        self.with(&self.shapes.iter().copied().zip(k).collect::<Vec<_>>())
-    }
-}
 
 // Draws the shapes `..n` into the window's own picture, one into the other, so the next one holds them.
 fn hold(d: &mut Draft, c: &Cast, held: &mut usize, n: usize) {
@@ -105,8 +42,9 @@ fn hold(d: &mut Draft, c: &Cast, held: &mut usize, n: usize) {
 }
 
 // The window in space: the first `n` shapes, or only its new place when there is none. A shape that
-// comes or goes dissolves into the picture as it is without it, which is drawn first.
-fn stand(d: &mut Draft, c: &Cast, held: &mut usize, n: usize, pen: bool) {
+// comes or goes dissolves into the picture as it is without it, which is drawn first. `over`: that one is
+// there already.
+fn stand(d: &mut Draft, c: &Cast, held: &mut usize, n: usize, pen: bool, over: bool) {
     let Some((outer, inner)) = c.shapes[..n].split_last() else {
         let mut all = c.with(&[]);
         if all.posed {
@@ -119,9 +57,9 @@ fn stand(d: &mut Draft, c: &Cast, held: &mut usize, n: usize, pen: bool) {
     let own = c.takes()[n - 1];
     let mut all = c.with(&[(outer, 1.0)]);
     all.show = own * c.alpha;
-    let without = all.show < 1.0 && (!inner.is_empty() || c.with(&[]).posed);
+    let without = !over && all.show < 1.0 && (!inner.is_empty() || c.with(&[]).posed);
     if without {
-        stand(d, c, held, n - 1, false);
+        stand(d, c, held, n - 1, false, false);
     }
     hold(d, c, held, n - 1);
     let bare = Role {
@@ -149,23 +87,64 @@ fn join(d: &mut Draft, all: &Shared, pen: bool) {
             Draw::Join,
             all,
             Role {
-                pen,
+                pen: pen && !d.marked,
                 ..Role::default()
             },
         );
     }
 }
 
-pub fn draw(d: &mut Draft, c: &Cast, before: bool, webcam: bool) {
-    let n = c.shapes.len();
-    let own = c.takes().last().map_or(1.0, |v| v * c.alpha);
+// The pointer on the plain picture, where the recording has it.
+fn mark(d: &mut Draft, hand: f32) {
+    let still = share(&[], [0.0; 2]);
+    let (fx, dabs, many) = (PLAIN, "", 0);
+    d.bare(Draw::Fx { fx, dabs, many }, &still, Role::default());
+    let step = d.steps.last_mut().expect("just added");
+    step.u.0[row::CUR][3] = hand;
+    step.pen = true;
+    d.marked = true;
+}
+
+// Puts the window where the looks want it: first for everybody, then for one object after the other. Every one
+// of those is drawn over the picture without it and stays in the shape of its object.
+fn stands<'a>(d: &mut Draft, c: &Cast<'a>, pen: bool) -> Cast<'a> {
+    let mut now = c.among(|t| moves_for(t).is_none());
+    let mut held = 0;
+    stand(d, &now, &mut held, now.shapes.len(), pen, false);
+    for p in c.parts() {
+        let next = c.among(|t| {
+            let there = moves_for(t).is_none_or(|o| o == p);
+            there || now.has(t)
+        });
+        d.only(Some(p), Why::Moves(next.gone(p)), |d| {
+            stand(d, &next, &mut held, next.shapes.len(), false, true)
+        });
+        if p.rest {
+            now = next;
+        }
+    }
+    for s in &mut d.steps {
+        s.moves |= matches!(
+            s.draw,
+            Draw::Scene | Draw::Mesh { .. } | Draw::Join | Draw::Keep
+        );
+    }
+    now
+}
+
+pub fn draw(d: &mut Draft, c: &Cast, before: bool, panel: Option<Panel>) {
+    let split = !c.parts().is_empty();
+    let all = c.among(|t| moves_for(t).is_none());
+    let n = all.shapes.len();
+    let own = all.takes().last().map_or(1.0, |v| v * c.alpha);
     // INVARIANT: the pointer is painted once. A single shape does it itself. When the window's picture
     // is needed more than once, the pointer is painted on that picture and nowhere else.
     // A drawing that shows the window shows the pointer on it too.
     let films = |t: &&Told| t.shows.contains(&Film::Screen);
     let filmed = c.alpha >= 0.001 && c.rest.iter().any(films);
-    let posed = c.with(&[]).posed;
-    let on_picture = n > 1 || (n == 1 && own < 1.0 && posed) || (filmed && (n == 1 || posed));
+    let posed = all.with(&[]).posed;
+    let on_picture =
+        split || n > 1 || (n == 1 && own < 1.0 && posed) || (filmed && (n == 1 || posed));
     if on_picture || filmed {
         let all = d.all;
         let role = Role {
@@ -174,14 +153,21 @@ pub fn draw(d: &mut Draft, c: &Cast, before: bool, webcam: bool) {
         };
         d.bare(Draw::Hand, &all, role);
     }
-    stand(d, c, &mut 0, n, !on_picture);
+    if split {
+        mark(d, d.all.hand);
+    }
+    let now = stands(d, c, !on_picture);
     let from = d.steps.len();
-    let lies: Vec<_> = ON_WINDOW.iter().flat_map(|&p| c.of_place(p)).collect();
+    // Somebody in the webcam is only there once the webcam is.
+    let late = |t: &&Told| t.only.is_some_and(|p| p.of == Of::Cam);
+    let lies = ON_WINDOW.iter().flat_map(|&p| c.of_place(p));
+    let (late, lies): (Vec<_>, Vec<_>) = lies.partition(late);
     // A written effect does with the pointer what it does with everything else, so it has to be there first.
-    // The same goes for a flat ground, which covers it, and for a drawing: it lies on the whole picture.
+    // The same goes for a flat ground, which covers it, for a drawing, which lies on the whole picture, and for
+    // a look that is not for everything.
     let written = |t: &&Told| {
         let look = t.live.look;
-        look.made.is_some() || look.art.is_some() || covers(look)
+        look.made.is_some() || look.art.is_some() || covers(look) || t.only.is_some()
     };
     let free = c.alpha >= 0.001 && n == 0 && !on_picture;
     let first = free
@@ -193,7 +179,7 @@ pub fn draw(d: &mut Draft, c: &Cast, before: bool, webcam: bool) {
     if first {
         d.hand(from);
     }
-    d.on_window(&lies);
+    d.each(&lies, Why::Look, |d, some| d.on_window(some));
     let cut = c.of_place(Place::Cut);
     let moved = before || !cut.is_empty() || d.all.posed || d.steps.len() > from;
     if free && moved && !first {
@@ -208,21 +194,28 @@ pub fn draw(d: &mut Draft, c: &Cast, before: bool, webcam: bool) {
         ..Role::default()
     };
     for t in cut {
-        d.mesh(t, &all, free);
-        d.fx(t, &all, Role::default());
+        let far = t.live.run / t.live.len.max(0.001);
+        d.only(t.only, Why::Cut(smooth(far, HOLDS, 1.0)), |d| {
+            d.mesh(t, &all, free);
+            d.fx(t, &all, Role::default());
+        });
     }
-    if n == 0 {
+    if now.shapes.is_empty() {
         for t in c.lights(true) {
             d.fx(t, &all, Role::default());
         }
     }
-    if webcam {
+    if panel.is_some() {
         d.bare(Draw::Camera, &all, Role::default());
+        d.panel = panel;
     }
-    for t in c.lights(false) {
-        d.fx(t, &all, Role::default());
-    }
-    d.words(&c.of_place(Place::Words));
+    d.each(&late, Why::Look, |d, some| d.on_window(some));
+    d.each(&c.lights(false), Why::Look, |d, some| {
+        some.iter().for_each(|t| d.fx(t, &all, Role::default()))
+    });
+    d.each(&c.of_place(Place::Words), Why::Stands, |d, some| {
+        d.words(some)
+    });
 }
 
 #[cfg(test)]

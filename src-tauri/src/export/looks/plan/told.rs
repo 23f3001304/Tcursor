@@ -1,6 +1,7 @@
 use super::clicks::Click;
 use super::live::Live;
-use super::near::films;
+use super::near::{cuts, films};
+use super::only::{Known, Part};
 use super::seen::{clicks, hits, room, speed};
 use super::spoken::spoken;
 use crate::edit::art::part::film::Film;
@@ -9,7 +10,7 @@ use crate::edit::look::Look;
 use crate::export::coordmap::to_panel;
 use crate::export::looks::catalog::Place;
 use crate::export::looks::core::clock::Clock;
-use crate::export::looks::core::films::Films;
+use crate::export::looks::core::films::{CutOut, Films};
 use crate::export::looks::core::opts::Opts;
 use crate::export::looks::core::space::{mix, smooth, soft, P2};
 use crate::export::looks::core::state::{Hit, Near, Now, Spoken, State};
@@ -40,6 +41,7 @@ pub struct Moment<'a> {
     pub webcam: bool,
     // The size of the webcam's picture, whether the scene shows it or not.
     pub face: Option<(u32, u32)>,
+    pub known: &'a [Known],
     pub guard: &'a Guard,
 }
 
@@ -107,12 +109,14 @@ pub struct Told<'a> {
     // What a drawing shows of the recording, and its moments.
     pub shows: Vec<Film>,
     pub moments: Vec<u32>,
+    pub cuts: Vec<CutOut>,
     face: Option<[f32; 2]>,
     // How bright the flash of a written effect may be now.
     pub flash: f32,
     dt: f32,
     // Where the webcam's picture lies among all of them.
     pub last: usize,
+    pub only: Option<Part>,
 }
 
 impl<'a> Told<'a> {
@@ -132,6 +136,8 @@ impl<'a> Told<'a> {
             _ => Some(units.from_px([m.follow.x, m.follow.y])),
         };
         let (shows, moments) = m.shown(look, live.before);
+        let cuts = cuts(look, live.before).into_iter();
+        let cuts = cuts.filter_map(|c| m.cut_out(c)).collect();
         let mut told = Told {
             live,
             o: Opts::new(live.entry, &look.set),
@@ -150,11 +156,13 @@ impl<'a> Told<'a> {
             stills: [0, 0],
             shows,
             moments,
+            cuts,
             flash: m
                 .guard
                 .now(look, m.out_ms, m.all_ms, m.out.0 as f32 / m.out.1 as f32),
             face: m.face.map(|(w, h)| [w as f32, h as f32]),
             last: 1,
+            only: None,
             dt: m.dt,
             units,
         };
@@ -199,6 +207,7 @@ impl<'a> Told<'a> {
                 moments: &self.moments,
                 first: 1 + self.stills[0],
                 last: self.last,
+                cuts: &self.cuts,
             },
             dt: self.dt,
         }

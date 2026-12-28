@@ -33,12 +33,27 @@ pub fn next<'a>(looks: &'a [Look], look: &Look) -> Option<&'a Art> {
     next.art.as_deref()
 }
 
-// What of the recording a drawing shows, and the one before it as long as something of that is still on its way.
-pub fn films(look: &Look, before: Option<Near>) -> (Vec<Film>, Vec<u32>) {
+// A drawing, and the one before it as long as something of that is still on its way.
+fn both<'a>(look: &'a Look, before: Option<Near<'a>>) -> impl Iterator<Item = &'a Art> {
     let arts = [Some(look), before.map(|n| n.look)];
-    let arts = arts.into_iter().flatten().filter_map(|k| k.art.as_deref());
+    arts.into_iter().flatten().filter_map(|k| k.art.as_deref())
+}
+
+// The objects they cut out of the recording.
+pub fn cuts(look: &Look, before: Option<Near>) -> Vec<(Film, String)> {
+    let mut out: Vec<(Film, String)> = Vec::new();
+    for c in both(look, before).flat_map(Art::cut_outs) {
+        if !out.contains(&c) {
+            out.push(c);
+        }
+    }
+    out
+}
+
+// What of the recording they show.
+pub fn films(look: &Look, before: Option<Near>) -> (Vec<Film>, Vec<u32>) {
     let mut out = (Vec::new(), Vec::new());
-    for a in arts {
+    for a in both(look, before) {
         let new: Vec<_> = a
             .films()
             .into_iter()

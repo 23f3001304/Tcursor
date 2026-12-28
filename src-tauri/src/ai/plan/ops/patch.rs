@@ -68,6 +68,7 @@ impl Patch {
                 rect: self.rect,
                 strength: self.strength,
                 roundness: None,
+                object: None,
             },
             ItemKind::Text => EditOp::UpdateText {
                 id,

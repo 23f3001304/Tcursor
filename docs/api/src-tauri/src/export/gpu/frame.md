@@ -29,10 +29,10 @@ A moment of the recording that a look shows beside the live window. `key` change
 ## LooksIn
 
 ```rust
-pub struct LooksIn<'a> { pub plan: &'a Plan, pub on_window: &'a [FxState], pub after: &'a [FxState], pub stills: &'a [Still] }
+pub struct LooksIn<'a> { pub plan: &'a Plan, pub on_window: &'a [FxState], pub after: &'a [FxState], pub stills: &'a [Still], pub shapes: &'a [Option<ShapeIn>], pub cuts: &'a [Option<ShapeIn>] }
 ```
 
-What a frame with looks adds: the plan, the clip's own effects placed on the window's picture, what lies over everything (the grade), and the stills.
+What a frame with looks adds: the plan, the clip's own effects placed on the window's picture, what lies over everything (the grade), the stills, and the shapes of the objects that the plan and its cut-outs ask for.
 
 ## FrameIn
 
@@ -121,6 +121,22 @@ pub fn cover_rect(src: (u32, u32), panel: (f32, f32)) -> RectF
 ```
 
 The largest centred part of a `src` picture with the panel's aspect. The webcam is decoded once at its own shape and every panel crops it this way, so no panel stretches it.
+
+## Form
+
+```rust
+pub enum Form { Box { rect: [f32; 4], round: f32, }, Sheet { key: (u64, u32), size: (u32, u32), px: Arc<Vec<u8>>, } }
+```
+
+The shape of an object at one moment. A sheet has a key, so that it is sent to the graphics card only once.
+
+## ShapeIn
+
+```rust
+pub struct ShapeIn { pub form: Form, pub there: f32 }
+```
+
+`there` is how much of it there is, for coming and going softly.
 
 ## FrameEngine::glance
 

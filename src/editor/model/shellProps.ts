@@ -1,6 +1,8 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { EditDoc } from "../../shared/edit";
 import type { ShellProps } from "../shell/shellProps";
+import type { Objects } from "../hooks/doc/useObjects";
+import type { Picking } from "../hooks/input/usePicking";
 import type { Picks } from "../hooks/input/usePicks";
 import type { useEditorSession } from "../hooks/doc/useEditorSession";
 import type { useEditorCallbacks } from "../hooks/input/useEditorCallbacks";
@@ -11,6 +13,8 @@ import { hasWebcamSignal } from "./editorData";
 export interface ShellView {
   sel: string | null;
   picks: Picks;
+  objects: Objects;
+  picking: Picking;
   timeMsRef: RefObject<number>;
   muted: boolean;
   volume: number;

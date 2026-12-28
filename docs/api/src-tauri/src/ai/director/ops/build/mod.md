@@ -6,6 +6,10 @@ Turns one op of the AI into the edits it stands for. Everything the edit itself 
 
 Graphics (`graphic`). See `drawn.md`.
 
+## gone
+
+What takes blocks and objects away. See `gone.md`.
+
 ## looks
 
 Effects, mixes and marks. See `looks.md`.
@@ -13,6 +17,10 @@ Effects, mixes and marks. See `looks.md`.
 ## motion
 
 Zooms, layouts and the webcam. See `motion.md`.
+
+## only
+
+The object that a look is for. See `only.md`.
 
 ## own
 
@@ -66,6 +74,10 @@ pub fn build(v: &Value, f: &Facts) -> Result<Vec<EditOp>, String>
 
 Reads the op and builds it. More than one `EditOp` comes back when a new block is made and then given its details, which name it `$new`.
 
+## made
+
+The edits of the op itself. `build` then lays over them which object they are for.
+
 ## join
 
 A split undone: the later clip goes and the earlier one takes its video. Refused for the last clip, and where the later one does not go on where the earlier one ends.
@@ -85,14 +97,6 @@ A scene is changed with the fields of the op `scene`; other clips cannot be chan
 ## change
 
 Changes a block. A changed begin or end is measured against the block's other end; the edit would otherwise pull that one along and leave a block without length.
-
-## remove
-
-The op that takes a block away.
-
-## clear
-
-Removes every block of one kind. Refused when there are none.
 
 ## known
 

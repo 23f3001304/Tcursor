@@ -127,6 +127,10 @@ fn what(blocks: &[Block], acts: &[Act]) -> String {
         match a.op {
             EditOp::SetTrim { .. } => said.push("new start and end".into()),
             EditOp::SetAspect { .. } => said.push("new shape".into()),
+            EditOp::AddObject { ref with } => {
+                let name = with.name.as_deref().unwrap_or_default();
+                said.push(format!("object \"{name}\""));
+            }
             EditOp::SetStyle { ref style } => {
                 said.extend(style::said(style).into_iter().map(String::from));
             }
@@ -168,7 +172,12 @@ pub fn settled(steps: &[Step], draft: &EditDoc) -> Vec<Step> {
             ..s.clone()
         };
         step.what = what(&step.blocks, &step.acts);
-        step.at_ms = step.blocks.iter().map(|b| b.from).min().unwrap_or(0);
+        let found = step.acts.iter().find_map(|a| match &a.op {
+            EditOp::AddObject { with } => with.at_ms,
+            _ => None,
+        });
+        let first = step.blocks.iter().map(|b| b.from).min();
+        step.at_ms = first.or(found).unwrap_or(0);
         out.push(step);
     }
     out

@@ -54,6 +54,7 @@ fn look(w: &mut Workspace, at: Vec<At>, a: &Args, strip: bool) -> Result<Reply, 
         ));
     }
     let part: Option<[f32; 4]> = a.get("box");
+    let finished = at.iter().any(|at| matches!(at, At::Finished(..)));
     let mut cells = Vec::new();
     for (i, at) in at.into_iter().enumerate() {
         let (ms, frame) = match at {
@@ -68,8 +69,14 @@ fn look(w: &mut Workspace, at: Vec<At>, a: &Args, strip: bool) -> Result<Reply, 
     let said: Vec<String> = cells.iter().map(|c| c.label.replace("   ", ": ")).collect();
     let picture = sheet(cells, strip)?;
     w.pictures += 1;
+    let missed = if finished {
+        w.eyes.missed()
+    } else {
+        Vec::new()
+    };
+    let missed: String = missed.iter().map(|m| format!(" {m}")).collect();
     Ok(Reply {
-        text: format!("In reading order: {}.", said.join(", ")),
+        text: format!("In reading order: {}.{missed}", said.join(", ")),
         pictures: vec![picture],
         error: false,
     })

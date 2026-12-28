@@ -106,6 +106,7 @@ Discriminated union of all edit verbs. Each variant is tagged by the `op` string
 - `remove_look` / `clear_looks` - deletes one, or all of them.
 - `words` in `add_look` and `update_look` is a `WordsChange` (`words/types.md`) for a free text. One the engine cannot take is dropped and the text stays as it was; `freeTextTry` (`ipc/looks.md`) says why.
 - `text_to_free` - takes an old text out and puts a free text with a new id in its place, at the same time and spot. `tone` is the accent colour of the settings, for the older styles that use it.
+- `add_object`, `update_object`, `remove_object` - what was found on the recording (`objects/types.md`). When an object is removed, the effects that were for it alone are for everything again.
 - `add_mix` - adds every effect of a mix over the given time. A change-over in it keeps its own short length.
 - `add_camera_move` - sets the webcam PiP keyframe (`CameraMove`) at `t_ms` with position `x`/`y`, `size`, and optionally its `shape`/`roundness` (absent = `"layout"` / the backend default). An instant that already holds a keyframe is updated in place, not duplicated (Rust `EditOp::AddCameraMove`), so a slider committing twice before the doc round-trips cannot stack a stale twin.
 - `update_camera_move` - patches any subset of a camera-move keyframe's fields by `id`: time, position, size, `easing`, `shape`, `roundness`.

@@ -31,6 +31,8 @@ pub const GRAPHIC: &str = "graphic";
 pub const MAX_SAY: usize = 200;
 pub const MAX_ALL: usize = 1200;
 pub const MAX_DEEP: usize = 8;
+// How far drawings from the shelf that hold others are followed.
+const DEEP: u8 = 3;
 pub const MAX_LISTS: usize = 12;
 // An icon, a colour or a picture that each row of the table brings.
 pub const OF_ROW: &str = "row";
@@ -169,32 +171,70 @@ impl Art {
         out
     }
 
-    // Every picture that a part or a row of a table names.
-    fn pictures(&self) -> Vec<&str> {
+    // Every picture that a part or a row of a table names, and the object of it that a part cuts out.
+    fn pictures(&self) -> Vec<(&str, &str)> {
         let whole = self.whole();
-        let parts = whole.iter().flat_map(|a| a.all());
-        let parts = parts.map(|p| p.asset.as_str());
         let rows = whole.iter().flat_map(|a| a.data.values().flatten());
-        let rows = rows.map(|r| r.asset.as_str());
-        let named = parts.filter(|a| *a != OF_ROW).chain(rows);
-        named.filter(|a| !a.is_empty()).collect()
-    }
-
-    // What it shows of the recording, also in the drawings from the shelf that lie in it.
-    pub fn films(&self) -> Vec<Film> {
-        fn into(art: &Art, deep: u8, out: &mut Vec<Film>) {
-            for asset in art.pictures() {
-                if let Some(f) = film(asset) {
-                    if !out.contains(&f) {
-                        out.push(f);
-                    }
-                } else if let Some(own) = crate::shelf::drawing(asset).filter(|_| deep > 0) {
-                    into(&own, deep - 1, out);
-                }
+        let rows: Vec<_> = rows.map(|r| (r.asset.as_str(), "")).collect();
+        let mut out = rows.clone();
+        for p in whole.iter().flat_map(|a| a.all()) {
+            let only = p.shown.only.as_str();
+            match p.asset.as_str() {
+                OF_ROW => out.extend(rows.iter().map(|r| (r.0, only))),
+                own => out.push((own, only)),
             }
         }
+        out.retain(|(asset, _)| !asset.is_empty());
+        out
+    }
+
+    // Everything of the recording in it, also in the drawings from the shelf that lie in it.
+    fn recorded(&self, deep: u8, each: &mut impl FnMut(Film, &str)) {
+        for (asset, only) in self.pictures() {
+            if let Some(f) = film(asset) {
+                each(f, only);
+            } else if let Some(own) = crate::shelf::drawing(asset).filter(|_| deep > 0) {
+                own.recorded(deep - 1, each);
+            }
+        }
+    }
+
+    // Shows all of a picture again where it showed only this object.
+    pub fn forget(&mut self, object: &str) {
+        fn of(parts: &mut [Part], object: &str) {
+            for p in parts {
+                if p.shown.only == object {
+                    p.shown.only.clear();
+                }
+                if let Some(own) = &mut p.art {
+                    own.forget(object);
+                }
+                of(&mut p.parts, object);
+            }
+        }
+        of(&mut self.parts, object);
+    }
+
+    // What it shows of the recording.
+    pub fn films(&self) -> Vec<Film> {
         let mut out = Vec::new();
-        into(self, 3, &mut out);
+        self.recorded(DEEP, &mut |f, _| {
+            if !out.contains(&f) {
+                out.push(f);
+            }
+        });
+        out
+    }
+
+    // The objects it cuts out of the recording, and out of which picture.
+    pub fn cut_outs(&self) -> Vec<(Film, String)> {
+        let mut out = Vec::new();
+        self.recorded(DEEP, &mut |f, only| {
+            let own = (f, only.to_string());
+            if !only.is_empty() && !out.contains(&own) {
+                out.push(own);
+            }
+        });
         out
     }
 
@@ -209,7 +249,7 @@ impl Art {
 
     // The pictures and models it uses.
     pub fn assets(&self) -> Vec<&str> {
-        let mut out = self.pictures();
+        let mut out: Vec<_> = self.pictures().into_iter().map(|p| p.0).collect();
         out.retain(|a| !a.starts_with(SIGN));
         out.sort_unstable();
         out.dedup();

@@ -219,6 +219,7 @@ export interface EditDoc {
   texts: TextItem[];
   clips: Clip[];
   clip_ms: number;
+  objects?: FilmObject[];
 }
 ```
 
@@ -231,6 +232,7 @@ The complete editable state for one recording session. Loaded from `edit.json` i
 - `speed: Speed[]` - speed-ramp segments.
 - `layout: LayoutSeg[]` - output-layout segments; typically one segment covering the full recording, overridden for specific time ranges.
 - `effects: EffectRegion[]` - editable effect regions (v1: spotlight); empty is a no-op. *Why separate from `layout`:* effects overlay on top of whichever layout is active rather than replacing it, and can overlap each other (stacked via each region's `layer`).
+- `objects?: FilmObject[]` - what was found on the recording, so that an effect can be for it alone (`objects/types.md`). Missing while there is none.
 - `camera_moves: CameraMove[]` - webcam PiP keyframes; empty is a no-op (byte-identical to before the feature existed).
 - `aspect: Aspect` - output frame aspect ratio; `"source"` (the default) matches today's behavior exactly, so a doc saved before this field existed loads unchanged.
 - `settings: Settings` - snapshot of the recorder settings at the time of capture. *Why embedded:* the exporter is fully self-contained per project; it must not depend on the current live settings, which may have changed since recording.
@@ -286,12 +288,13 @@ export interface EffectRegion {
   id: string; kind: EffectKind; start_ms: number; end_ms: number;
   fade_in_ms: number; fade_out_ms: number;
   mode?: string; dim?: number; radius?: number; feather?: number; layer: number;
-  rect?: [number, number, number, number]; strength?: number; roundness?: number;
+  rect?: [number, number, number, number]; strength?: number; roundness?: number; object?: string;
 }
 ```
 
 An editable effect region on the timeline: Spotlight, plus the three mask kinds. Held in `EditDoc.effects`. The `add_effect` / `update_effect` / `remove_effect` `EditOp`s mutate it; the timeline lays them into layers (`layoutRegions`) and draws each as a draggable pill. `layer: number` doubles as that timeline row-stacking index and, for regions overlapping at the same instant, an explicit priority - the preview's `spotlightPreview.ts` picks the highest-`layer` region active at a given time among `"spotlight"`-kind regions only (ties go to the last one in the array), mirroring the Rust `max_by_key` overlap rule.
 
+- `object?: string` - *Spotlight: the object that stays lit, wherever the pointer is.*
 - `rect?: [number, number, number, number]` - *mask kinds only: `[x, y, w, h]` in CANVAS-FRACTION space - fractions of the recorded canvas, `[0, 1]` on each axis, `(0,0)` at its top left (spec 1.1). Absent on every doc written before masks existed, and on every Spotlight region forever.*
 - `strength?: number` - *blur radius or pixel-cell size, as a fraction of the RECORDING's height (the video's own pixels, not the output's, so a camera zoom scales the effect with the content). Absent = the kind's default (unused by Highlight). Clamped to 0.002..0.12 (Rust `STRENGTH_RANGE`) on write and again when drawn.*
 - `roundness?: number` - *corner rounding of the mask rect, as a fraction of its SHORT side, 0..0.5. Absent = 0.06.*

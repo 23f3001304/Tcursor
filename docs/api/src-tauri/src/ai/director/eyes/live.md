@@ -48,4 +48,16 @@ The bare screen. A film often ends a little before its recording does, so it loo
 
 ## draft
 
-The finished picture, from `export::preview::draft::DraftView`, which draws exactly what the export draws. The renderer is kept between pictures and only made anew when the edit changed something that needs it (`DraftView::fits`).
+The finished picture, from `export::preview::draft::DraftView`, which draws exactly what the export draws. Before it draws it waits for the shapes of the draft's objects (`shapes.md`). The renderer is kept between pictures and only made anew when the edit changed something that needs it (`DraftView::fits`).
+
+## object
+
+Looks at an object with the models of this computer (`objects/job.md`).
+
+## follow
+
+Has the shapes of these objects found.
+
+## missed
+
+What is still missing in the pictures.

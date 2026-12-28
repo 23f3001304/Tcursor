@@ -34,6 +34,7 @@ import type { StageBg } from "./canvas/stageBg";
 import type { PicturePress } from "./pick/thingAt";
 import type { MenuPoint } from "../menu/types";
 import type { TimeMap } from "../../shared/math/remap";
+import type { Picking } from "../hooks/input/usePicking";
 
 export interface StageProps {
   folder: string;
@@ -78,6 +79,9 @@ export interface StageProps {
   arrangeSeg: LayoutSeg | null;
   sel: string | null;
   outline: [number, number, number, number] | null;
+  picking: Picking;
+  // The ids of the objects whose shapes are there.
+  found: string;
   camDraftRef: RefObject<CamPose | null>;
   onTime: (ms: number) => void;
   onSeek: (ms: number) => void;

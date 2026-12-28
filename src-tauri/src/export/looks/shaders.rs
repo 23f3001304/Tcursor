@@ -6,6 +6,7 @@ use std::sync::OnceLock;
 pub const COMMON: &str = include_str!("shaders/common.wgsl");
 pub const SCENE: &str = include_str!("shaders/scene.wgsl");
 pub const ONTO: &str = include_str!("shaders/onto.wgsl");
+pub const ONLY: &str = include_str!("shaders/only.wgsl");
 pub const SEA: &str = include_str!("shaders/sea.wgsl");
 pub const COPY: &str = include_str!("shaders/copy.wgsl");
 pub const DOWN: &str = include_str!("shaders/down.wgsl");

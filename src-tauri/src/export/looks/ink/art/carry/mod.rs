@@ -18,7 +18,7 @@ use crate::export::looks::core::state::Now;
 use crate::export::looks::ink::pen::turn::{of, Turn, STILL};
 use crate::export::looks::ink::pen::Pen;
 pub use home::{goes_home, sends_home};
-pub use spot::{on_way, Spot};
+pub use spot::{change, on_way, Spot};
 use std::cell::RefCell;
 use std::collections::HashMap;
 
@@ -184,6 +184,7 @@ pub fn ties<'a>(pen: &Pen, art: &'a Art, n: &Now<'a>, aside: f32) -> Ties<'a> {
             round: n.corner,
             alpha: 1.0,
             tall: 0.0,
+            shade: 0.0,
         }),
         home: goes_home(art).is_some(),
         only: None,
@@ -202,11 +203,20 @@ pub fn stretches(p: &Part) -> bool {
 }
 
 impl<'a> Ties<'a> {
+    fn old_part(&self, id: &str) -> Option<&'a Part> {
+        let art = self.before.as_ref()?.now.art?;
+        art.all().into_iter().find(|p| p.id == id)
+    }
+
     // Whether that part of the old drawing can take any size.
     pub fn stretched(&self, id: &str) -> bool {
-        let art = self.before.as_ref().and_then(|b| b.now.art);
-        let old = art.and_then(|a| a.all().into_iter().find(|p| p.id == id));
-        old.is_some_and(stretches)
+        self.old_part(id).is_some_and(stretches)
+    }
+
+    // Whether one hides the other where both are. What is cut out only hides the same object at the same moment.
+    pub fn alike(&self, p: &Part, id: &str) -> bool {
+        let old = self.old_part(id).filter(|o| o.shown.only == p.shown.only);
+        old.is_some_and(|o| p.shown.only.is_empty() || o.asset == p.asset)
     }
 
     // The way that a copy of a part is on now.
@@ -214,8 +224,12 @@ impl<'a> Ties<'a> {
         // One that swings is past its end for a moment and not there yet.
         let (come, here, go) = (moved.p, moved.even >= 1.0, moved.leaves());
         let window = |m: &Move| film(&m.part) == Some(Film::Screen);
+        // What is cut out of the window comes from the place it has in there.
+        let cut = film(l.asset(p)).filter(|f| *f == Film::Screen);
+        let cut = cut.and_then(|f| l.films.cut(f, &p.shown.only));
+        let place = |s: Spot| cut.map_or(s, |c| s.part(c.around));
         let there = |far: f32| Trip {
-            from: self.window.map(|s| (0, s)).into_iter().collect(),
+            from: self.window.map(|s| (0, place(s))).into_iter().collect(),
             far,
             was: None,
         };
@@ -257,15 +271,6 @@ impl<'a> Ties<'a> {
             };
             on_page(pen, &fit(art, pen, &b.now), &b.now, b.aside, ties);
         });
-    }
-}
-
-// How much of the new part and of the old one is there on the way. Two boxes change over without a hole between
-// them; of anything else one goes while the other one comes.
-pub fn change(both: bool, far: f32) -> [f32; 2] {
-    match both {
-        true => [1.0, 1.0 - smooth(far, 0.0, 0.6)],
-        false => [smooth(far, 0.15, 0.7), 1.0 - smooth(far, 0.1, 0.6)],
     }
 }
 

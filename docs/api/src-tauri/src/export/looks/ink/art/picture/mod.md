@@ -101,3 +101,11 @@ pub fn picture(pen: &mut Pen, p: &Part, l: &Live, at: Frame, t: f32)
 ```
 
 `t` is the seconds since the part came, which `play` overrides. `round` rounds the corners. `shade` draws a box shadow for a cut picture, else a shadow of the picture's own outline. The marks come last.
+
+## From::rim
+
+```rust
+fn rim(&self, pen: &mut Pen, on: Frame, wide: f32, light: [f32; 3])
+```
+
+An even line around a cut-out, as wide as `thick`, like the paper around a sticker.

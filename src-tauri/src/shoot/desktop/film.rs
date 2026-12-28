@@ -31,7 +31,7 @@ pub fn film(
     watch: &Watch,
 ) -> Result<PathBuf, Stop> {
     shot.check()?;
-    let mut eyes = eyes::engine::open();
+    let mut eyes = eyes::engine::open(watch)?;
     let stage = stage(&shot.at, platform)?;
     let spec = TakeSpec {
         base: takes_dir(),
@@ -71,7 +71,7 @@ pub fn propose(
     platform: &Arc<Platform>,
     watch: &Watch,
 ) -> Result<Vec<Step>, String> {
-    let mut eyes = eyes::engine::open();
+    let mut eyes = eyes::engine::open(watch)?;
     if !eyes.see() {
         return Err(NO_EYES.into());
     }

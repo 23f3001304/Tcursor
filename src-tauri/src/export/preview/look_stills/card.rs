@@ -60,6 +60,7 @@ fn own(look: &str, made: Option<&Ready>, words: Option<Words>) -> Box<Look> {
         parts: Vec::new(),
         stills: Vec::new(),
         stand: Default::default(),
+        only: None,
         layer: 0,
         flush: (false, false),
     })

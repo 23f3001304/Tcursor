@@ -3,10 +3,11 @@ use super::engine::{pick, Engine, Order, Vision};
 use super::setup::Bench;
 use super::watch::Watch;
 use super::{text, Ask, Kind, Made, What};
+use crate::card::turn::{hold, With};
 use crate::ports::secrets::SecretPort;
 use crate::shelf::add::{made, New};
 use crate::shelf::{self, Asset, Image};
-use std::fs::{File, TryLockError};
+use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -21,17 +22,11 @@ pub(super) const SMALL: usize = 320;
 // Of the whole way to a 3D model, the picture for it takes about this much.
 const PICTURE_PART: f32 = 0.2;
 
-// INVARIANT: one at a time on this computer. The window and the program that an AI talks to are two
-// programs, so the lock is a file, and the system opens it again when its program ends.
+// INVARIANT: one at a time on this computer.
 pub(super) fn alone(b: &Bench) -> Result<File, String> {
-    let kept = |e: std::io::Error| format!("The folder of TCursor cannot be written: {e}");
-    std::fs::create_dir_all(&b.own).map_err(kept)?;
-    let lock = File::create(b.own.join("making.lock")).map_err(kept)?;
-    match lock.try_lock() {
-        Ok(()) => Ok(lock),
-        Err(TryLockError::WouldBlock) => Err(ONE.into()),
-        Err(TryLockError::Error(e)) => Err(kept(e)),
-    }
+    hold(&b.own.join("making.lock"), With::Nobody, &mut || {
+        Err(ONE.into())
+    })
 }
 
 pub fn busy(b: &Bench) -> bool {

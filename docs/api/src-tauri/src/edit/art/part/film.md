@@ -92,10 +92,10 @@ The most moments of the recording in one drawing. Each is a still on the graphic
 ## Shown
 
 ```rust
-pub struct Shown { pub see: Option<See>, pub tint: Option<Tint>, pub tube: Option<Num>, pub marks: Vec<Mark> }
+pub struct Shown { pub see: Option<See>, pub tint: Option<Tint>, pub tube: Option<Num>, pub marks: Vec<Mark>, pub only: String }
 ```
 
-All of it together. `tube` is how much the picture looks like an old television, 0 to 1.
+All of it together. `tube` is how much the picture looks like an old television, 0 to 1. `only` is the id of an object: the picture then shows that alone, with nothing around it. `line` and `thick` of the part put an even line around it and `shade` a shadow under it.
 
 ## Shown::numbers
 

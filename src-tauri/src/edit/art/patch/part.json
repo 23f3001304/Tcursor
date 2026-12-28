@@ -14,7 +14,7 @@
     "kind": "", "data": "", "columns": [""], "focus": [""], "before": "", "after": "", "digits": 0, "sort": true,
     "most": 0, "least": 0, "numbers": true, "names": true, "grid": true, "mark": {"value": 0, "name": ""}, "thick": 0
   },
-  "see": {"x": 0, "y": 0, "w": 1, "h": 1, "zoom": 1}, "tint": {"tones": [""], "much": 1}, "tube": 0,
+  "see": {"x": 0, "y": 0, "w": 1, "h": 1, "zoom": 1}, "tint": {"tones": [""], "much": 1}, "only": "", "tube": 0,
   "marks": [{"kind": "", "on": [[0, 0, 1, 1]], "tone": "", "at": 0, "secs": 0, "names": [""]}],
   "z": 0, "deep": 0, "stuff": "", "shape": "",
   "eye": {"turn": 0, "tip": 0, "roll": 0, "zoom": 1, "near": 0, "x": 0, "y": 0, "z": 0, "on": "", "focus": 0, "sharp": "", "far": 0, "drift": 0,

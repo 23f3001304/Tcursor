@@ -1,7 +1,7 @@
 mod says;
 
 pub use says::{area, line, name_of};
-use says::{look_more, mark_more, mark_name, music_more, num, own, sound_more, speech_more};
+use says::{look_more, mark_more, mark_name, music_more, num, only, own, sound_more, speech_more};
 
 use crate::edit::model::{EditDoc, ZoomTarget};
 use crate::export::looks::catalog::entry;
@@ -163,6 +163,7 @@ pub fn blocks(doc: &EditDoc) -> Vec<Block> {
                 (name, format!("\"{}\", {}", k.look, look_more(k)))
             }
         };
+        let more = more + &only(k);
         // An effect that is on all the time may still know when it was a block.
         let span = if k.whole {
             (0, 0)
@@ -249,6 +250,12 @@ pub fn blocks(doc: &EditDoc) -> Vec<Block> {
     all
 }
 
+// The ids of all blocks and all objects.
 pub fn ids(doc: &EditDoc) -> BTreeSet<String> {
-    blocks(doc).into_iter().map(|b| b.id).collect()
+    let objects = doc.objects.iter().map(|o| o.id.clone());
+    blocks(doc)
+        .into_iter()
+        .map(|b| b.id)
+        .chain(objects)
+        .collect()
 }

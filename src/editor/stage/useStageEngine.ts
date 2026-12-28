@@ -72,10 +72,10 @@ export function useStageEngine(p: StageProps, el: StageElements, canvasW: number
     folder: p.folder,
     playing: p.playing,
     outMs: tOut,
-    draft: p.moveMode || arranging,
+    draft: p.moveMode || arranging || !!p.picking.pick,
     looks: p.looks,
     dirtyRef,
-    deps: [...sceneDeps, p.moveMode, p.bg],
+    deps: [...sceneDeps, p.moveMode, p.bg, p.found],
   });
   // The video itself starts with the first picture, a moment after the button when one has to be drawn.
   const playing = engine.rolling;

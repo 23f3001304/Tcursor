@@ -17,7 +17,7 @@ fn paint(v: V, px: vec2f) -> vec4f {
     for (var j = 1; j < 8; j++) {
       let q = u.cards[j]; let l = u.lifts[j]; if (l.x < 0.5) { continue; }
       let h = (q.zw - q.xy) * 0.5; let m = (q.xy + q.zw) * 0.5; let go = clamp(l.x / 30.0, 0.0, 1.0);
-      let hole = clamp(0.5 - box(v.uv - m, h, l.y) / fw, 0.0, 1.0);
+      let hole = clamp(0.5 - box(v.uv - m, h, l.y) / fw, 0.0, 1.0); seat.w *= 1.0 - hole * go;
       col = mix(col, mix(vec3f(0.80, 0.84, 0.90), whole(textureSampleLevel(apps, samp, m / u.win.xy, i32(u.pics.y), 7.0)).rgb, 0.25), hole * go * 0.9 * sits());
       col = mix(col, col * vec3f(0.20, 0.26, 0.42), 0.72 * go * soft_box(v.uv - m - vec2f(0.42, 0.62) / 0.66 * l.x * 0.55, h, l.y, 5.0 + l.x * 0.16));
     }
@@ -48,7 +48,7 @@ fn paint(v: V, px: vec2f) -> vec4f {
     for (var j = 1; j < 8; j++) {
       let q = u.cards[j]; let a = u.lifts[j].x; if (abs(a) < 0.01) { continue; }
       let h = (q.zw - q.xy) * 0.5; let m = (q.xy + q.zw) * 0.5; let go = clamp(abs(a) * 3.0, 0.0, 1.0);
-      let hole = clamp(0.5 - box(v.uv - m, h, 6.0) / fw, 0.0, 1.0);
+      let hole = clamp(0.5 - box(v.uv - m, h, 6.0) / fw, 0.0, 1.0); seat.w *= 1.0 - hole * go;
       col = mix(col, vec3f(0.86, 0.85, 0.84), hole * go * sits());
       let tall = h.y * 2.0 * sin(abs(a)); let s = vec2f(m.x + tall * 0.30, q.w + tall * 0.02 - tall * 0.30);
       col = mix(col, col * vec3f(0.24, 0.28, 0.42), 0.62 * go * soft_box(v.uv - s, vec2f(h.x, tall * 0.30 + 3.0), 4.0, 6.0 + tall * 0.09));
@@ -198,6 +198,7 @@ fn paint(v: V, px: vec2f) -> vec4f {
   if (s > 0.0) {
     let soft = 1.5 + s / H * 26.0; let cover = clamp(0.5 - box(at_ - u.win.xy * 0.5, u.win.xy * 0.5, u.look.x) / soft, 0.0, 1.0);
     let w = whole(textureSampleLevel(apps, samp, at_ / u.win.xy, i32(u.pics.y), log2(soft))); c = mix(c, w.rgb * vec3f(0.80, 0.84, 0.92) * exp(-s / H * 0.7), cover * w.a);
+    sat(at_, vec2f(soft, 0.0), vec2f(0.0)); seat.w = cover * w.a;
   }
   let fresnel = 0.42 + 0.58 * pow(1.0 - abs(eye.y), 3.0);
   c = mix(vec3f(0.03, 0.05, 0.10), c, mix(fresnel, 1.0, 0.35));

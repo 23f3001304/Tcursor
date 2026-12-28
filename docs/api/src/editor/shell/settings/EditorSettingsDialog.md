@@ -23,10 +23,10 @@ Fine-tune holds `ZoomTuning`, the accent colour used by titles and captions, the
 ## EditorSettingsDialog
 
 ```tsx
-export function EditorSettingsDialog({ at, onClose, settings, onSaveSettings, onApplyToAll }): JSX.Element
+export function EditorSettingsDialog({ at, objects, onClose, settings, onSaveSettings, onApplyToAll }): JSX.Element
 ```
 
-`ProjectSettings` in a `Sheet`, with `AiSettings` (`ai/AiSettings.md`) and `MakingSettings` (`making/MakingSettings.md`) last. `at` is empty while the sheet is closed; `"all"` opens it at the top `"ai"` at the AI and `"making"` at making pictures.
+`ProjectSettings` in a `Sheet`, with `AiSettings` (`ai/AiSettings.md`), `MakingSettings` (`making/MakingSettings.md`) and `FindingSettings` (`finding/FindingSettings.md`) last. `at` is empty while the sheet is closed; `"all"` opens it at the top `"ai"` at the AI and `"making"` at making pictures.
 
 ### Used by
 

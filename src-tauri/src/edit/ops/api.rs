@@ -2,6 +2,7 @@ use crate::edit::model::{CameraMove, EditDoc, Trim, ZoomTarget, DEFAULT_CAM_ROUN
 use crate::edit::ops::ids::{next_cam_id, next_layout_id};
 use crate::edit::ops::looks::LookChange;
 use crate::edit::ops::motion;
+use crate::edit::ops::objects::ObjectChange;
 use crate::edit::ops::region::{
     clamp_order, dur_bound, valid_cam_shape, valid_easing, valid_layout, CAM_KF_SNAP_MS,
 };
@@ -153,6 +154,12 @@ pub enum EditOp {
         strength: Option<f32>,
         #[serde(default)]
         roundness: Option<f32>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "crate::edit::ops::arrangement::double_option"
+        )]
+        object: Option<Option<String>>,
     },
     RemoveEffect {
         id: String,
@@ -173,6 +180,18 @@ pub enum EditOp {
         id: String,
     },
     ClearLooks,
+    AddObject {
+        #[serde(flatten)]
+        with: ObjectChange,
+    },
+    UpdateObject {
+        id: String,
+        #[serde(flatten)]
+        with: ObjectChange,
+    },
+    RemoveObject {
+        id: String,
+    },
     AddSound {
         kind: String,
         start_ms: u32,
@@ -327,6 +346,7 @@ pub fn apply(doc: &mut EditDoc, op: EditOp) {
     for op in crate::edit::ops::batch::flatten(op) {
         apply_one(doc, op);
     }
+    crate::edit::ops::objects::cover(doc);
     before.settle(doc);
 }
 
@@ -492,6 +512,9 @@ pub(crate) fn apply_one(doc: &mut EditDoc, op: EditOp) {
         | EditOp::RemoveLook { .. }
         | EditOp::ClearLooks
         | EditOp::AddMix { .. }) => crate::edit::ops::looks::apply_look(doc, op),
+        op @ (EditOp::AddObject { .. }
+        | EditOp::UpdateObject { .. }
+        | EditOp::RemoveObject { .. }) => crate::edit::ops::objects::apply_object(doc, op),
         op @ (EditOp::AddSound { .. }
         | EditOp::UpdateSound { .. }
         | EditOp::SplitSpeech { .. }

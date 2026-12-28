@@ -20,6 +20,7 @@ fn spot() -> EffectRegion {
         rect: None,
         strength: None,
         roundness: None,
+        object: None,
     }
 }
 

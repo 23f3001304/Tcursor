@@ -58,14 +58,6 @@ pub fn wanted(&mut self, p: &Past) -> Vec<&TextureView>
 
 The layers this picture has to go to: none most of the time, one when a new number begins. Numbers that were never drawn, because the player was late or the effect has only begun, get the same picture.
 
-## Chain::give
-
-```rust
-pub fn give(&mut self, r: Reg)
-```
-
-Gives a picture back that was only drawn to be remembered.
-
 ## Chain::forget_pasts
 
 ```rust

@@ -76,6 +76,7 @@ impl FrameRenderer {
         FramePose {
             ev_t,
             out_t,
+            film_t: t_clip_abs.saturating_sub(self.video_start) as u32,
             scene,
             cur,
             cam,

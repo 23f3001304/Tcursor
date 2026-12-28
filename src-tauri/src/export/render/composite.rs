@@ -97,6 +97,8 @@ impl FrameRenderer {
                     on_window: &r.on_window,
                     after: &after,
                     stills: &r.stills,
+                    shapes: &r.shapes,
+                    cuts: &r.cuts,
                 }),
             },
         )

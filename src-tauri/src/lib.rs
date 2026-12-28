@@ -13,6 +13,7 @@ pub mod encode;
 pub mod events;
 pub mod export;
 pub mod make;
+pub mod objects;
 pub mod platform;
 pub mod ports;
 pub mod process;
@@ -78,6 +79,14 @@ pub fn run() {
             edit::art::commands::graphic_try,
             edit::art::commands::graphic_area,
             edit::art::commands::graphic_icons,
+            objects::commands::objects_find,
+            objects::commands::objects_stop,
+            objects::commands::objects_tidy,
+            objects::commands::object_glimpse,
+            objects::commands::objects_models,
+            objects::commands::objects_fetch,
+            objects::commands::objects_fetch_stop,
+            objects::commands::objects_remove,
             shelf::commands::asset_list,
             shelf::commands::asset_photos,
             shelf::commands::asset_add,

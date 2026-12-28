@@ -13,6 +13,8 @@ fn with(plan: &Plan) -> LooksIn<'_> {
         on_window: &[],
         after: &[],
         stills: &[],
+        shapes: &[],
+        cuts: &[],
     }
 }
 

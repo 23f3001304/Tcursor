@@ -3,6 +3,7 @@ use crate::edit::captions::Caption;
 use crate::edit::model::{EditDoc, EffectRegion};
 use crate::export::camera::moves::CameraMoveTrack;
 use crate::export::remap::TimeMap;
+use crate::export::render::looks::spots::split;
 use crate::export::render::spans::{self, SpanTrack};
 use crate::export::scene::layout::LayoutTrack;
 use crate::export::types::{Layout, ZoomConfig, ZoomRegion};
@@ -25,6 +26,7 @@ pub(crate) struct EditState {
     pub clip_mix: crate::export::render::clipmix::ClipMixTrack,
     pub looks: Vec<crate::edit::look::Look>,
     pub still_masks: Vec<EffectRegion>,
+    pub objects: Vec<crate::edit::object::Object>,
 }
 
 impl EditState {
@@ -85,20 +87,22 @@ impl EditState {
         );
         let regions = crate::export::render::fromedit::regions_from_doc(&doc, sw, sh);
         let cam_moves = CameraMoveTrack::from_doc(&doc.camera_moves);
+        let (effects, spots) = split(&doc.effects, &settings.clickfx);
         EditState {
             map,
             settings,
             cfg,
             track,
             regions,
-            effects: doc.effects.clone(),
+            effects,
             captions: doc.captions.clone(),
             texts: doc.texts.clone(),
             cam_moves,
             grade,
             clip_mix,
-            looks: doc.looks.clone(),
+            looks: [spots, doc.looks.clone()].concat(),
             still_masks: raw.effects.clone(),
+            objects: raw.objects.clone(),
         }
     }
 }
@@ -127,7 +131,7 @@ mod tests {
             .filter_map(|l| l.split_once(':'))
             .map(|(name, _)| name)
             .collect();
-        assert_eq!(fields.len(), 13, "fields found: {fields:?}");
+        assert_eq!(fields.len(), 14, "fields found: {fields:?}");
         for f in fields {
             assert!(
                 reload.contains(&format!(" = es.{f};"))

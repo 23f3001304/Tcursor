@@ -16,6 +16,7 @@ fn region(kind: EffectKind, rect: Option<[f32; 4]>) -> EffectRegion {
         rect,
         strength: None,
         roundness: None,
+        object: None,
     }
 }
 

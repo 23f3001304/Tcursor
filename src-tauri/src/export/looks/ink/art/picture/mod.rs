@@ -15,7 +15,7 @@ use crate::export::looks::ink::pen::print::Print;
 use crate::export::looks::ink::pen::Pen;
 use crate::shelf::{self, Image, BEYOND, ROOM};
 pub use laid::placed;
-use laid::{laid, Laid};
+use laid::{laid, Laid, Own};
 use std::borrow::Cow;
 use std::sync::Arc;
 
@@ -25,6 +25,8 @@ pub const DEEP: u8 = 4;
 const WIDE: f32 = 1.7;
 // How dark the rest of a picture gets around the places in focus.
 const REST: f32 = 0.3;
+// The line around an object that is cut out, in units.
+const RIM: f32 = 10.0;
 
 // A drawing in a drawing plays from the moment at which its part comes. One with a camera or a ground of its own
 // fills its box and ends there, and so does one that is cut.
@@ -102,22 +104,46 @@ pub fn graphic(pen: &mut Pen, p: &Part, l: &Live, at: Frame, t: f32) {
 enum From {
     Shelf(String, u32, Arc<Image>),
     Film(usize),
+    // Only an object of the recording.
+    Cut(usize),
 }
 
 impl From {
-    fn of(p: &Part, l: &Live, t: f32) -> Option<(From, [f32; 2])> {
+    fn of(p: &Part, l: &Live, t: f32) -> Option<(From, Own)> {
         let name = l.asset(p);
         if let Some(f) = film(name) {
-            return Some((From::Film(l.films.nth(f)?), l.films.size(f)));
+            let (nth, size) = (l.films.nth(f)?, l.films.size(f));
+            let cut = l.films.cut(f, &p.shown.only);
+            if cut.is_none() && !p.shown.only.is_empty() {
+                return None;
+            }
+            let own = Own {
+                size,
+                whole: f != Film::Cam && cut.is_none(),
+                around: cut.map(|c| c.around),
+            };
+            let from = cut.map_or(From::Film(nth), |c| From::Cut(c.nth));
+            return Some((from, own));
         }
         let (nth, image) = shelf::image(name, t)?;
-        let size = image.size.map(|v| v as f32);
-        Some((From::Shelf(name.to_string(), nth, image), size))
+        let own = Own {
+            size: image.size.map(|v| v as f32),
+            whole: false,
+            around: None,
+        };
+        Some((From::Shelf(name.to_string(), nth, image), own))
     }
 
     fn lay(&self, pen: &mut Pen, on: Frame, how: &Print) {
         match self {
             From::Film(nth) => pen.film(*nth, on, how),
+            From::Cut(nth) => {
+                let how = Print {
+                    alone: true,
+                    ..*how
+                };
+                pen.film(*nth, on, &how)
+            }
             From::Shelf(name, nth, image) => {
                 let one = on[2] / image.size[0].max(1) as f32;
                 let by = shelf::coarse(how.soft * WIDE / one.max(1e-4));
@@ -135,9 +161,21 @@ impl From {
     }
 
     // The shadow of a picture that is not cut follows its outline.
-    fn shade(&self, pen: &mut Pen, on: Frame, much: f32) {
-        let From::Shelf(name, nth, image) = self else {
-            return;
+    fn shade(&self, pen: &mut Pen, on: Frame, [seen, much, rim]: [f32; 3]) {
+        let (name, nth, image) = match self {
+            From::Shelf(name, nth, image) => (name, nth, image),
+            From::Film(_) => return,
+            From::Cut(nth) => {
+                let [x, y, w, h] = on;
+                let how = Print {
+                    alone: true,
+                    back: Some(rim),
+                    light: [0.0; 3],
+                    soft: seen * 0.03,
+                    ..Print::seen(0.42 * much * pen.darkness())
+                };
+                return pen.film(*nth, [x, y + seen * 0.035, w, h], &how);
+            }
         };
         let Some(dark) = shelf::shadow(name, *nth, image) else {
             return;
@@ -147,6 +185,19 @@ impl From {
         let on = [x - room, y - room + down, w + 2.0 * room, h + 2.0 * room];
         let p = Print::seen(0.42 * much * pen.darkness());
         pen.image(&format!("{name}/{nth}/shadow"), dark, on, &p);
+    }
+
+    // An even line around an object, like the paper around a sticker.
+    fn rim(&self, pen: &mut Pen, on: Frame, wide: f32, light: [f32; 3]) {
+        if let From::Cut(nth) = self {
+            let how = Print {
+                alone: true,
+                back: Some(wide),
+                light,
+                ..Print::default()
+            };
+            pen.film(*nth, on, &how);
+        }
     }
 }
 
@@ -184,21 +235,27 @@ pub fn picture(pen: &mut Pen, p: &Part, l: &Live, at: Frame, t: f32) {
     if let Some(art) = shelf::drawing(l.asset(p)).filter(|_| l.deep < DEEP) {
         return inner(pen, &art, l, at, (p.clip, l.round(p)), t);
     }
-    let Some((from, size)) = From::of(p, l, t) else {
+    let Some((from, own)) = From::of(p, l, t) else {
         return;
     };
-    let whole = film(l.asset(p)).is_some_and(|f| f != Film::Cam);
-    let on = laid(p, l, size, at, whole);
+    let on = laid(p, l, &own, at);
     let [x, y, w, h] = on.seen;
+    let rim = match p.line.is_empty() {
+        true => 0.0,
+        false => l.or(&p.thick, RIM),
+    };
+    let shade = l.shade(p);
     if on.cut {
         let by = (w.min(h) * 0.16).clamp(12.0, 60.0);
         let round = on.round.max(l.or(&p.shown.tube, 0.0) * w.min(h) * 0.085);
-        if p.shade > 0.0 {
-            let much = 0.36 * p.shade * l.lit();
-            pen.shade([x, y, x + w, y + h], round, by, by * 0.5, much);
+        if shade > 0.0 {
+            pen.shade([x, y, x + w, y + h], round, by, by * 0.5, 0.36 * shade);
         }
-    } else if p.shade > 0.0 {
-        from.shade(pen, on.all, p.shade * l.lit());
+    } else if shade > 0.0 {
+        from.shade(pen, on.all, [w.max(h), shade, rim]);
+    }
+    if rim > 0.0 {
+        from.rim(pen, on.all, rim, l.ink(&p.line));
     }
     let how = dressed(p, l, &on);
     let rest = marks::come(p, l, Marks::Focus);

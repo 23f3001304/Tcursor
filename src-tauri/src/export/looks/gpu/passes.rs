@@ -1,7 +1,7 @@
 use super::pipes::Stand;
 use super::rooms::Reg;
 use super::{Chain, Sources};
-use crate::export::gpu::device::{bind, pass};
+use crate::export::gpu::device::{bind, pass, FORMAT};
 use crate::export::looks::ink::pen::own::Own;
 use crate::export::looks::plan::numbers::row;
 use crate::export::looks::plan::{Draw, Step};
@@ -34,19 +34,13 @@ impl Chain {
         );
         let before = self.before.take();
         let (a, b) = match (&before, s.two) {
-            (Some(b), true) => (b, Some(&last.all)),
+            (Some(b), true) => (b.as_ref(), Some(&last.all)),
             _ => (last, second.map(|r| &r.all)),
         };
         let done = match s.draw {
             Draw::Mesh { mesh, verts, count } => {
                 let second = sheet.or(b);
-                let holds = s.u.0[row::SHADE][2] > 0.5;
-                let stand = match (s.inner, holds) {
-                    (true, _) => Stand::Inner,
-                    (_, true) => Stand::Holds,
-                    _ => Stand::Alone,
-                };
-                let shape = (mesh, stand, s.own.as_deref(), verts, count);
+                let shape = (mesh, Stand::of(s), s.own.as_deref(), verts, count);
                 self.shape(enc, &main, shape, [Some(&a.all), second], to)
             }
             Draw::Fx { fx, dabs, many } => {
@@ -90,7 +84,7 @@ impl Chain {
                     })
                     .is_some()
             }
-            Draw::Camera | Draw::Hand | Draw::Keep => false,
+            _ => false,
         };
         self.before = before;
         self.sheet = paper.or(self.sheet.take());
@@ -98,30 +92,35 @@ impl Chain {
     }
 
     // Lays the pointer over the window's own picture, or puts a finished shape in its place.
-    // INVARIANT: a pass cannot read the picture it draws on, so the window is not bound here.
     pub(super) fn onto(&mut self, enc: &mut CommandEncoder, s: &Step, from: Sources, last: &Reg) {
+        let Some(window) = self.window.take() else {
+            return;
+        };
+        self.over(enc, s, [from.hand, Some(&last.all)], window.top(0), FORMAT);
+        self.window = Some(window);
+        self.window_done(enc, 0);
+    }
+
+    pub(super) fn over(
+        &mut self,
+        enc: &mut CommandEncoder,
+        s: &Step,
+        [hand, last]: [Option<&TextureView>; 2],
+        to: &TextureView,
+        format: wgpu::TextureFormat,
+    ) {
         let fs = if s.draw == Draw::Hand {
             "fs_hand"
         } else {
             "fs_keep"
         };
-        let Some(pipe) = self.pipes.onto(fs) else {
+        let Some(pipe) = self.pipes.onto(fs, format) else {
             return;
         };
         let at = self.numbers(&s.u);
-        let main = [
-            self.numbers[at].as_entire_binding(),
-            BindingResource::Sampler(&self.sampler),
-            BindingResource::TextureView(from.wall),
-            BindingResource::TextureView(&self.blanks),
-            BindingResource::TextureView(from.hand.unwrap_or(&self.blank)),
-            BindingResource::TextureView(&self.blue),
-            BindingResource::TextureView(&self.blanks),
-        ];
-        let main = bind(&self.device, &self.pipes.main, main.into());
-        let pics = self.pictures([Some(&last.all), None, None]);
-        let Some(window) = &self.window else { return };
-        let mut p = pass(enc, fs, window.top(0), true);
+        let main = self.main_without_window(at, hand);
+        let pics = self.pictures([last, None, None]);
+        let mut p = pass(enc, fs, to, true);
         let k = s.u.0[row::FLIP][3] as f64;
         p.set_pipeline(&pipe);
         p.set_blend_constant(wgpu::Color {
@@ -133,8 +132,6 @@ impl Chain {
         p.set_bind_group(0, &main, &[]);
         p.set_bind_group(1, &pics, &[]);
         p.draw(0..3, 0..1);
-        drop(p);
-        self.window_done(enc, 0);
     }
 
     fn shape(
@@ -149,7 +146,7 @@ impl Chain {
             return false;
         };
         let light = self.pictures([a, b, None]);
-        let (shadow, [colour, depth]) = self.rooms.space(&self.pipes, &self.sampler);
+        let (shadow, space) = self.rooms.space(&self.pipes, &self.sampler);
         {
             let mut p = pass(enc, "look shadow", &shadow.one[0], false);
             p.set_pipeline(&dark);
@@ -161,27 +158,7 @@ impl Chain {
         let r = r.map(|v| BindingResource::TextureView(v.unwrap_or(&self.blank)));
         let pics = bind(&self.device, &self.pipes.pictures, r.into());
         shadow.shrink(enc, &mut self.pipes);
-        let mut p = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-            label: Some("look shape"),
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: colour,
-                resolve_target: Some(&to.one[0]),
-                ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
-                    store: wgpu::StoreOp::Discard,
-                },
-            })],
-            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                view: depth,
-                depth_ops: Some(wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(1.0),
-                    store: wgpu::StoreOp::Discard,
-                }),
-                stencil_ops: None,
-            }),
-            timestamp_writes: None,
-            occlusion_query_set: None,
-        });
+        let mut p = in_space(enc, space, to, wgpu::Color::BLACK);
         p.set_bind_group(0, main, &[]);
         p.set_bind_group(1, &pics, &[]);
         p.set_pipeline(&under);
@@ -190,4 +167,34 @@ impl Chain {
         p.draw(0..verts, 0..count);
         true
     }
+}
+
+// A pass with depth and four samples to every pixel, which end as one in `to`.
+pub(super) fn in_space<'e>(
+    enc: &'e mut CommandEncoder,
+    [colour, depth]: &[TextureView; 2],
+    to: &Reg,
+    clear: wgpu::Color,
+) -> wgpu::RenderPass<'e> {
+    enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+        label: Some("look shape"),
+        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+            view: colour,
+            resolve_target: Some(&to.one[0]),
+            ops: wgpu::Operations {
+                load: wgpu::LoadOp::Clear(clear),
+                store: wgpu::StoreOp::Discard,
+            },
+        })],
+        depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+            view: depth,
+            depth_ops: Some(wgpu::Operations {
+                load: wgpu::LoadOp::Clear(1.0),
+                store: wgpu::StoreOp::Discard,
+            }),
+            stencil_ops: None,
+        }),
+        timestamp_writes: None,
+        occlusion_query_set: None,
+    })
 }

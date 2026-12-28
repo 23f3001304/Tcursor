@@ -8,6 +8,7 @@ fn spot(on: Turn, frame: Frame) -> Spot {
         round: 10.0,
         alpha: 1.0,
         tall: 0.0,
+        shade: 0.0,
     }
 }
 

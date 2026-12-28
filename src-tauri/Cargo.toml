@@ -37,6 +37,7 @@ ab_glyph = "0.2"
 ab_glyph_rasterizer = "0.1"
 ureq = { version = "2", features = ["json"] }
 flate2 = "1.0"
+libloading = "0.8"
 quick-xml = "0.39"
 base64 = "0.22"
 png = "0.17"

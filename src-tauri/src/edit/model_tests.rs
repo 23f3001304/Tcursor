@@ -70,8 +70,15 @@ fn sample_doc() -> EditDoc {
             made: None,
             art: None,
             stand: Default::default(),
+            only: None,
             layer: 1,
             flush: (false, false),
+        }],
+        objects: vec![crate::edit::object::Object {
+            id: "o1".into(),
+            name: "Card".into(),
+            rect: Some([0.1, 0.1, 0.2, 0.2]),
+            ..Default::default()
         }],
         effects: vec![],
         camera_moves: vec![],

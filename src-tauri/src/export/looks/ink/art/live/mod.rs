@@ -12,11 +12,13 @@ use along::Values;
 use come::led;
 
 // Everything a part can know about this moment and about which copy it is.
-// A part on its way from another one: how round its corners are by now, and how much of its shadow and glow there is.
+// A part on its way from another one: how round its corners are by now, how much of its glow there is, and how dark
+// its shadow is.
 #[derive(Clone, Copy)]
 pub struct OnWay {
     pub round: f32,
     pub lit: f32,
+    pub shade: f32,
 }
 
 #[derive(Clone, Copy)]
@@ -87,6 +89,10 @@ impl<'a> Live<'a> {
 
     pub fn lit(&self) -> f32 {
         self.on_way.map_or(1.0, |w| w.lit)
+    }
+
+    pub fn shade(&self, p: &Part) -> f32 {
+        self.on_way.map_or(p.shade, |w| w.shade)
     }
 
     // The same at another moment.

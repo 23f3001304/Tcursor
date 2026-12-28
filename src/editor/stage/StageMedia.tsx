@@ -53,7 +53,7 @@ export function StageMedia({
   onRetry: () => void;
   onScreenLoadedData: () => void;
   onScreenSeeked: () => void;
-  onScreenEnded: () => void;
+  onScreenEnded: (e: SyntheticEvent<HTMLVideoElement>) => void;
   onScreenLoadedMetadata: (e: SyntheticEvent<HTMLVideoElement>) => void;
   onScreenError: (e: SyntheticEvent<HTMLVideoElement>) => void;
   onWebcamLoadedData: () => void;

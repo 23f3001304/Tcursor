@@ -20,6 +20,7 @@ use crate::settings::model::Settings;
 use anyhow::{Context, Result};
 mod meta;
 pub use composite::Shot;
+pub(crate) use meta::{even_screen, webcam_size};
 pub use meta::{FramePose, RenderMeta};
 
 pub const OUT_FPS: u64 = 60;
@@ -211,6 +212,7 @@ impl FrameRenderer {
                 looks: {
                     let mut own = looks::LookState::new(es.looks);
                     own.stills.masks = es.still_masks;
+                    own.shapes = looks::shapes::Shapes::new(paths, full_dur_ms, es.objects);
                     own.stills.film = looks::stills::Film {
                         path: paths.video(),
                         crop: screen_crop,

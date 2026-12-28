@@ -1,4 +1,5 @@
 use super::build::motion::FEELS;
+use super::build::only;
 use super::build::{sound, style};
 use super::kinds::{may, must, Field, Kind, OpSpec};
 use crate::edit::ops::looks::MAX_PARTS;
@@ -40,6 +41,7 @@ pub const CLEARS: [&str; 13] = [
 pub(super) const FROM: Field = must("from", Kind::At, "");
 pub(super) const TO: Field = must("to", Kind::At, "");
 pub(super) const LAYER: Field = may("layer", Kind::Count(20), "The row. A higher row wins.");
+const ONLY: Field = may("only", Kind::Part(only::ONLY), "Not for everything, but for one object, as in {\"object\": \"o1\"}. Read how_to objects first.");
 
 pub static OPS: [OpSpec; 25] = [
     OpSpec {
@@ -124,6 +126,7 @@ pub static OPS: [OpSpec; 25] = [
             may("words", Kind::Settings, "How it looks, stands and moves, as in {\"style\": \"tight\", \"motion\": \"line-up\", \"spot\": {\"at\": [0.5, 0.2]}}. null puts a part back."),
             may("made", Kind::Settings, "An effect that works on the letters themselves, as in {\"like\": \"wet-ink\"}, or one of your own: how_to effects."),
             may("set", Kind::Settings, "The sliders of that effect."),
+            ONLY,
             LAYER,
         ],
     },
@@ -139,6 +142,7 @@ pub static OPS: [OpSpec; 25] = [
             may("set", Kind::Settings, "Its sliders, such as {\"far\": 0.8}. null puts one back."),
             may("strength", Kind::Num(0.0, 1.0), "Only for effects whose formulas use `s`."),
             may("box", Kind::Area, "[x, y, width, height] of the part it is about, in parts of the recorded screen."),
+            ONLY,
             LAYER,
         ],
     },
@@ -150,6 +154,7 @@ pub static OPS: [OpSpec; 25] = [
             TO,
             may("like", Kind::Words(40), "A ready-made one from list_looks graphics, or one the user keeps from list_assets, to begin with."),
             may("art", Kind::Settings, "The drawing, or what is different from the ready-made one, as in {\"say\": \"Hours saved\", \"data\": {\"rows\": [[\"Before\", 6], [\"Now\", 1]]}}. In `parts`, an object changes parts by their id."),
+            ONLY,
             LAYER,
         ],
     },
@@ -182,6 +187,7 @@ pub static OPS: [OpSpec; 25] = [
             may("parts", Kind::Areas(MAX_PARTS), "Several such boxes, for effects that need parts."),
             may("moments", Kind::Moments(4), "Up to four moments to show, for effects that need moments."),
             may("stand", Kind::Settings, "Only for words: {\"at\": [right, down] from its place in parts of the picture, \"size\": 1, \"turn\": degrees, \"alpha\": 0 to 1, \"light\": 0 to 2, and \"dark\", \"soft\": 0 to 1 how the picture behind is dimmed and blurred}. null puts one back."),
+            ONLY,
             LAYER,
         ],
     },
@@ -200,6 +206,7 @@ pub static OPS: [OpSpec; 25] = [
             may("box", Kind::Area, "[x, y, width, height] in parts of the recorded screen. Needed for all but spotlight."),
             may("strength", Kind::Num(0.0, 1.0), "How much blur or how coarse the pixels."),
             may("dim", Kind::Num(0.0, 1.0), "How dark the rest gets, for spotlight and highlight."),
+            may("object", Kind::Id, "For spotlight: the object that stays bright, wherever the pointer is."),
             LAYER,
         ],
     },
@@ -238,7 +245,7 @@ pub static OPS: [OpSpec; 25] = [
     },
     OpSpec {
         name: "remove",
-        say: "Take blocks away. A clip takes its video with it: to undo a split use join.",
+        say: "Take blocks or objects away. A clip takes its video with it: to undo a split use join.",
         fields: &[must("ids", Kind::Ids, "")],
     },
     OpSpec {

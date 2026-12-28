@@ -1,12 +1,12 @@
 use super::super::places::Frame;
-use crate::export::looks::core::space::mix;
+use crate::export::looks::core::space::{mix, smooth};
 use crate::export::looks::ink::pen::turn::{after, flat, put, undo, Turn, STILL};
 use std::f32::consts::{PI, TAU};
 
 const LEAST: f32 = 1e-3;
 
 // Where a part is on the page: its box in its own units, how these lie on the page, how round its corners are, how
-// much of it can be seen, and how high a line of its letters is, or 0 when it has none.
+// much of it can be seen, how high a line of its letters is, or 0 when it has none, and how dark its shadow is.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Spot {
     pub on: Turn,
@@ -14,6 +14,7 @@ pub struct Spot {
     pub round: f32,
     pub alpha: f32,
     pub tall: f32,
+    pub shade: f32,
 }
 
 // The same as a box on the page: its middle, its size, its turn, and whatever else it does, such as a lean.
@@ -57,6 +58,16 @@ impl Flat {
 }
 
 impl Spot {
+    // A part of it, said in shares of its box.
+    pub fn part(self, [x, y, w, h]: [f32; 4]) -> Spot {
+        let [ax, ay, aw, ah] = self.frame;
+        Spot {
+            frame: [ax + x * aw, ay + y * ah, w * aw, h * ah],
+            round: 0.0,
+            ..self
+        }
+    }
+
     // A little smaller all around, by so many units of the page.
     pub fn within(self, by: f32) -> Spot {
         let (m, [x, y, w, h]) = (&self.on, self.frame);
@@ -140,6 +151,15 @@ pub fn on_way(own: &Spot, (a, b): (&Spot, &Spot), k: f32, stretches: bool) -> Sp
         on: on(unit.map(|u| u * grows)),
         alpha,
         ..*own
+    }
+}
+
+// How much of the new part and of the old one is there on the way. Two boxes change over without a hole between
+// them; of anything else one goes while the other one comes.
+pub fn change(both: bool, far: f32) -> [f32; 2] {
+    match both {
+        true => [1.0, 1.0 - smooth(far, 0.0, 0.6)],
+        false => [smooth(far, 0.15, 0.7), 1.0 - smooth(far, 0.1, 0.6)],
     }
 }
 

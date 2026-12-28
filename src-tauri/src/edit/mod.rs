@@ -10,6 +10,7 @@ pub mod look;
 pub mod made;
 mod migrate;
 pub mod model;
+pub mod object;
 pub mod ops;
 pub mod remap_doc;
 pub mod scene;

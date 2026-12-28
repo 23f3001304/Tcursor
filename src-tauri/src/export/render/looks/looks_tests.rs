@@ -40,6 +40,7 @@ fn a_change_over_that_is_tried_on_leaves_another_moment() {
     let last = FramePose {
         ev_t: 0,
         out_t: 990,
+        film_t: 990,
         scene,
         cur: at,
         cam: VIEW.0,

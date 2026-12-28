@@ -20,6 +20,8 @@ The rest comes from hooks:
 - `useEditorSession` - the project, its media, the undo history, the edit queue and the export state.
 - `usePicks` - what is picked and which sidebar section is open.
 - `useEditing` - adding and changing things, the timeline engine, captions, and the AI and tidy plan.
+- `useObjects` - the shapes of the objects that effects are for, found while the user works.
+- `usePicking` - showing such an object in the picture.
 - `useEditorCallbacks` - playback, seeking and aspect.
 - `useMoveModeGuard`, `useArrangeMode`, `useEditorModals`, `useEditorKeymap` with `keyJobs`.
 
@@ -28,7 +30,7 @@ The rest comes from hooks:
 ### Rules
 
 - Aiming a zoom needs a picked zoom with a fixed target. It is off while camera Move mode or arranging is on, because all three use the pointer on the picture.
-- While arranging, Escape belongs to arrange mode (`escOwned`).
+- While arranging, Escape belongs to arrange mode (`escOwned`), and while an object is picked it ends that.
 - The project's theme and accent are applied whenever its interface settings change.
 - Until the project is read it shows "Opening your recording", or the error notice.
 

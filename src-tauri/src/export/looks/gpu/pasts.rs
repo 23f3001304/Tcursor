@@ -92,11 +92,6 @@ impl Pasts {
 }
 
 impl Chain {
-    // A picture that was only drawn to be remembered.
-    pub fn give(&mut self, r: Reg) {
-        self.rooms.give(r);
-    }
-
     // What an effect remembers belongs to the run of pictures it was made in.
     pub fn forget_pasts(&mut self) {
         self.pasts.forget();

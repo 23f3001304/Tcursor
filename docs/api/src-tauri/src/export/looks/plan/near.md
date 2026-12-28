@@ -18,6 +18,22 @@ pub fn next<'a>(looks: &'a [Look], look: &Look) -> Option<&'a Art>
 
 The drawing that goes on with parts of this one.
 
+## both
+
+```rust
+fn both<'a>(look: &'a Look, before: Option<Near<'a>>) -> impl Iterator<Item = &'a Art>
+```
+
+The drawing and the one it goes on from, for as long as both are drawn.
+
+## cuts
+
+```rust
+pub fn cuts(look: &Look, before: Option<Near>) -> Vec<(Film, String)>
+```
+
+The objects both cut out of the recording, each once.
+
 ## films
 
 ```rust

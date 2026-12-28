@@ -8,7 +8,6 @@ use crate::edit::art::{Art, Tone, OF_ROW};
 use crate::export::looks::core::films::Films;
 use crate::export::looks::core::formula::{drawn, Table};
 use crate::export::looks::ink::kit::rnd;
-pub use along::Along;
 use along::Values;
 use come::led;
 

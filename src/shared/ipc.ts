@@ -189,5 +189,6 @@ export * from "./ipc/takes";
 export * from "./ipc/preview";
 export * from "./ipc/graphics";
 export * from "./ipc/looks";
+export * from "./ipc/sounds";
 export * from "./ipc/media";
 export * from "./ipc/asr";

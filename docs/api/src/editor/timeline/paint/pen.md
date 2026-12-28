@@ -43,10 +43,10 @@ A vertical gradient.
 ## writeIn
 
 ```ts
-export function writeIn(pen: CanvasRenderingContext2D, text: string, x: number, y: number, max: number): void
+export function writeIn(pen: CanvasRenderingContext2D, text: string, x: number, y: number, max: number): number
 ```
 
-Cuts text to fit with an ellipsis. Draws nothing when only one character is left.
+Cuts text to fit with an ellipsis. Draws nothing when only one character is left. The answer is the width of what was drawn.
 
 ## smooth
 

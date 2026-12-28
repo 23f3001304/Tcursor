@@ -11,7 +11,7 @@ import { useDocSettings } from "./useDocSettings";
 
 const UNSAVED = "That change was not saved";
 // These do not move the camera or the layout, so nothing worked out from the document is read again.
-const DRAWN_ONLY = /_(effect|looks?|mix)$/;
+const DRAWN_ONLY = /_(effect|looks?|mix|sounds?)$/;
 
 export function useEditorSession(folder: string, quality: number, vidDurMs: number) {
   const [rev, setRev] = useState(0);
@@ -59,7 +59,8 @@ export function useEditorSession(folder: string, quality: number, vidDurMs: numb
           setDoc(d);
           docRef.current = d;
           setNotice(null);
-          if (!DRAWN_ONLY.test(op.op)) bumpRev();
+          if (DRAWN_ONLY.test(op.op)) markSaved(d);
+          else bumpRev();
           return d;
         } catch (e) {
           if (token) unrecord(token);
@@ -68,7 +69,7 @@ export function useEditorSession(folder: string, quality: number, vidDurMs: numb
           return null;
         }
       }),
-    [enqueue, record, unrecord, folder, setDoc, setNotice, bumpRev],
+    [enqueue, record, unrecord, folder, setDoc, setNotice, markSaved, bumpRev],
   );
   const reloadDoc = useCallback(() => {
     void enqueue(async () => {

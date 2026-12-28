@@ -27,6 +27,7 @@ export const Stage = memo(function Stage(p: StageProps) {
   const screenB = useRef<HTMLVideoElement>(null);
   const webcam = useRef<HTMLVideoElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
+  const film = useRef<HTMLAudioElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -45,7 +46,7 @@ export const Stage = memo(function Stage(p: StageProps) {
     timeRef,
     playRef,
     onTimeRef,
-  } = useStageEngine(p, { screen, screenB, webcam, audio, canvas }, canvasW, canvasH);
+  } = useStageEngine(p, { screen, screenB, webcam, audio, film, canvas }, canvasW, canvasH);
 
   const { targetUnderPointer, reticle, aimDrag, onReticleDown } = useStagePointer({
     canvasRef: canvas,
@@ -161,9 +162,11 @@ export const Stage = memo(function Stage(p: StageProps) {
           wantsScreenB={wantsScreenB}
           webcamRef={webcam}
           audioRef={audio}
+          filmRef={film}
           src={p.src}
           webcamSrc={p.webcamSrc}
           audioSrc={p.audioSrc}
+          filmSrc={p.filmSrc}
           err={err}
           onScreenLoadedData={() => {
             setErr(null);

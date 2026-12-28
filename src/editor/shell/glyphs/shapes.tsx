@@ -9,6 +9,7 @@ export type Mark =
   | "captions"
   | "effects"
   | "sound"
+  | "music"
   | "zoom"
   | "recording"
   | "layout"
@@ -39,6 +40,7 @@ export const HUE_OF: Record<Mark, Hue> = {
   highlight: "pink",
   spotlight: "pink",
   sound: "cyan",
+  music: "cyan",
   zoom: "blue",
   speed: "teal",
   graphics: "teal",
@@ -126,6 +128,7 @@ export const SHAPES: Record<Mark, ReactNode> = {
       ))}
     </g>
   ),
+  music: <path d="M9.4 6.4 20.4 3.8v11.4a3.8 3.2 0 1 1-2.2-2.9V8.6l-6.6 1.6v7.2a3.8 3.2 0 1 1-2.2-2.9Z" />,
   zoom: (
     <>
       <circle cx="10.6" cy="10.6" r="6.6" opacity=".34" />

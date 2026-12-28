@@ -5,7 +5,7 @@ Everything the person can add, and where and how it is added.
 ## ThingId
 
 ```ts
-export type ThingId = "zoom" | "text" | EffectKind | "layout" | "camera" | "speed" | "cut" | "look" | "mix"
+export type ThingId = "zoom" | "text" | EffectKind | "layout" | "camera" | "speed" | "cut" | "look" | "mix" | "sound" | "music"
 ```
 
 ## MadeThing
@@ -16,13 +16,21 @@ export interface MadeThing { id: string; kept: boolean; say: string; still?: str
 
 A ready-made effect, or one the person kept. `still` names the picture of it.
 
+## SoundThing
+
+```ts
+export interface SoundThing { kind: string; style?: string; wave: string; hit: number }
+```
+
+`kind` is the effect or "music", `wave` its picture, and `hit` the time in ms after which it is strongest.
+
 ## Thing
 
 ```ts
-export interface Thing { id; name; hint; words; mark; kind; len; layout?; look?; like?; made?; rect?; art?; pic? }
+export interface Thing { id; name; hint; words; mark; kind; len; layout?; look?; like?; made?; rect?; art?; pic?; sound? }
 ```
 
-`words` are extra search words, `len` the default length. `look` is the key in the catalogue of an effect or a mix, `like` the ready text a free text begins as, `made` the effect somebody made that it brings, and `rect` its box. `art` is the drawing a graphic begins with and `pic` a picture file of it. Those things are made in `lookThings.ts` and `graphicThings.ts`.
+`words` are extra search words, `len` the default length. `look` is the key in the catalogue of an effect or a mix, `like` the ready text a free text begins as, `made` the effect somebody made that it brings, and `rect` its box. `art` is the drawing a graphic begins with and `pic` a picture file of it. Those things are made in `lookThings.ts`, `graphicThings.ts` and `soundThings.ts`.
 
 ## keyOf
 
@@ -31,12 +39,6 @@ export const keyOf = (t: Thing): string
 ```
 
 One of a kind for every thing. The `id` is not: all effects have the same.
-
-## Spot
-
-```ts
-export interface Spot extends Span { row: number }
-```
 
 ## THINGS
 
@@ -98,7 +100,7 @@ export const SHORTEST_NEW = 800
 export const startFor = (t: Thing, playhead: number): number
 ```
 
-Starts a little before the playhead, so the ramp in is done at the frame the person is looking at.
+Starts a little before the playhead, so the ramp in is done at the frame the person is looking at. A sound starts so that its strongest moment is there.
 
 ## probeFor
 
@@ -114,7 +116,7 @@ A stand-in block for placement tests and the drag preview.
 export function spotFor(t: Thing, blocks: readonly Block[], dur: number, want: number): Spot | null
 ```
 
-Effects, texts and layouts keep the time and take a free row. A zoom starts after one that is in the way and shrinks to the gap, or moves to another gap if under 800ms. `null` means no room.
+Effects, texts, sounds and layouts keep the time and take a free row. Music goes where `musicSpot` says. A zoom starts after one that is in the way and shrinks to the gap, or moves to another gap if under 800ms. `null` means no room.
 
 ## addOp
 

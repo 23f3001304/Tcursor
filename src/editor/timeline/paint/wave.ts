@@ -8,7 +8,7 @@ export interface WaveLook {
   playing: boolean;
 }
 
-function loudest({ peaks }: AudioPeaks, from: number, to: number): number {
+export function loudest(peaks: readonly number[], from: number, to: number): number {
   if (to - from < 1) {
     const i = Math.floor(from);
     const g = from - i;
@@ -44,7 +44,7 @@ export function drawWave(p: Paint, id: "mic" | "system", look: WaveLook): void {
   const px = view.x(look.playhead);
   const per = (look.sound?.per_sec ?? 0) / 1000;
   for (let x = Math.floor(left / 3) * 3; x < end; x += 3) {
-    const m = look.sound ? loudest(look.sound, view.t(x) * per, view.t(x + 3) * per) : 0;
+    const m = look.sound ? loudest(look.sound.peaks, view.t(x) * per, view.t(x + 3) * per) : 0;
     const near = look.playing ? 1 + 0.35 * Math.exp(-(((x - px) / 34) ** 2)) : 1;
     const v = Math.max(0.75, Math.min(top, m * top * near * (look.gain || 1)));
     pen.fillStyle = x < px ? lit : dim;

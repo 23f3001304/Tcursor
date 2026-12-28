@@ -45,6 +45,7 @@ export function buildShellProps(a: {
     playing: s.playing,
     srcUrl: s.srcUrl,
     audioUrl: s.audioUrl,
+    film: s.film,
     bg: s.bg,
     track: s.track,
     layout: s.layout,

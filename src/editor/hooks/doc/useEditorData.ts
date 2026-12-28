@@ -11,6 +11,7 @@ import type { EditDoc } from "../../../shared/edit";
 import type { CamSample, ClickSample, PreviewLayout, LayoutPresets } from "../../../shared/ipc";
 import type { Notice } from "../../stage/StageNotice";
 import { useCursorData } from "./useCursorData";
+import { useFilmSounds } from "./useFilmSounds";
 import { useMediaAssets } from "./useMediaAssets";
 import { usePreviewBg } from "./usePreviewBg";
 
@@ -93,6 +94,7 @@ export function useEditorData(folder: string, rev: number, quality: number) {
   const bg = usePreviewBg(folder, doc);
   const cursor = useCursorData(folder, doc);
   const media = useMediaAssets(folder, quality, setPlaying, saved?.settings);
+  const film = useFilmSounds(folder, saved);
 
   return {
     doc,
@@ -107,6 +109,7 @@ export function useEditorData(folder: string, rev: number, quality: number) {
     bg,
     ...cursor,
     ...media,
+    film,
     playing,
     setPlaying,
   };

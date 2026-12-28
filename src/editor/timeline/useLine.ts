@@ -7,6 +7,7 @@ import { Engine } from "./engine/Engine";
 import type { EngineEvents, Look } from "./engine/state";
 import { menuAt } from "./menus/menuAt";
 import { overBlocks, type Block, type TrackId } from "./model/blocks";
+import { allMuted } from "./menus/trackState";
 import { thingOf } from "./model/things";
 import { useTones } from "./useTones";
 
@@ -76,10 +77,11 @@ export function useLine(p: ShellProps, blocks: readonly Block[], draw: (line: En
   const { picks } = p.picks;
   const off = useMemo(() => {
     const ids: (TrackId | false)[] = [mic === 0 && "mic", system === 0 && "system", !shown && "caption"];
-    return new Set(ids.filter((id): id is TrackId => !!id));
-  }, [mic, system, shown]);
+    const silent = (["sound", "music"] as const).filter((id) => allMuted(blocks, id));
+    return new Set([...ids.filter((id): id is TrackId => !!id), ...silent]);
+  }, [mic, system, shown, blocks]);
   const clicks = useMemo(() => p.clicks.map((c) => c.t), [p.clicks]);
-  const { sound, thumbs, dur, playing, lineUi, hasWebcam } = p;
+  const { sound, film, thumbs, dur, playing, lineUi, hasWebcam } = p;
   const hints = useMemo(() => overBlocks(p.hints, blocks), [p.hints, blocks]);
   useEffect(() => {
     line?.set({
@@ -91,6 +93,7 @@ export function useLine(p: ShellProps, blocks: readonly Block[], draw: (line: En
       has: { mic: !!sound.mic, system: !!sound.system, webcam: hasWebcam },
       ...sound,
       gain: { mic, system },
+      waves: film.waves,
       clicks,
       thumbs,
       dur: Math.max(1, dur),
@@ -107,6 +110,7 @@ export function useLine(p: ShellProps, blocks: readonly Block[], draw: (line: En
     sound,
     mic,
     system,
+    film.waves,
     clicks,
     thumbs,
     dur,

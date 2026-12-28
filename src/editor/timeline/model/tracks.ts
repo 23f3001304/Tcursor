@@ -10,6 +10,8 @@ export const TRACK_H: Record<TrackId, number> = {
   film: 64,
   mic: 48,
   system: 36,
+  sound: 28,
+  music: 36,
   zoom: 44,
   caption: 28,
   layout: 28,
@@ -20,6 +22,8 @@ const SMALL: Record<TrackId, number> = {
   film: 36,
   mic: 20,
   system: 20,
+  sound: 20,
+  music: 20,
   zoom: 20,
   caption: 20,
   layout: 20,
@@ -33,6 +37,8 @@ export const TRACK_NAMES: Record<TrackId, string> = {
   film: "Recording",
   mic: "Microphone",
   system: "Computer sound",
+  sound: "Sounds",
+  music: "Music",
   zoom: "Zoom",
   caption: "Captions",
   layout: "Layout",
@@ -68,19 +74,22 @@ export function rowsUsed(blocks: readonly Block[], id: TrackId): number {
   return blocks.reduce((n, b) => (b.track === id ? Math.max(n, b.row + 1) : n), 1);
 }
 
+const ORDER = [
+  ...(["film", "mic", "system", "sound", "music"] as const),
+  ...(["zoom", "caption", "layout", "camera", "effect"] as const),
+];
+const WHEN_USED: ReadonlySet<TrackId> = new Set(["camera", "sound", "music"]);
 const moved = (b: Block) => b.kind === "layout" && b.label !== LAYOUT_NAMES.screen;
 
 export function tracksFor(blocks: readonly Block[], has: Has, also: TrackId | null = null): TrackId[] {
-  return (["film", "mic", "system", "zoom", "caption", "layout", "camera", "effect"] as const).filter(
-    (id) => {
-      if (id === also) return true;
-      if (id === "mic") return has.mic;
-      if (id === "system") return has.system;
-      if (id === "layout") return has.webcam || blocks.some(moved);
-      if (id === "camera") return blocks.some((b) => b.track === id);
-      return true;
-    },
-  );
+  return ORDER.filter((id) => {
+    if (id === also) return true;
+    if (id === "mic") return has.mic;
+    if (id === "system") return has.system;
+    if (id === "layout") return has.webcam || blocks.some(moved);
+    if (WHEN_USED.has(id)) return blocks.some((b) => b.track === id);
+    return true;
+  });
 }
 
 function sizeAt(id: TrackId, level: number): number {

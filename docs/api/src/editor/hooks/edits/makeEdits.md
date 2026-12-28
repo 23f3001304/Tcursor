@@ -16,6 +16,8 @@ It is also what turns an old text into a free one (`text_to_free`), since that m
 
 **`looks`** is everything about the effects of the catalogue (`makeLooks.ts`). `add` passes effects, ready-made and kept ones and mixes on to it, so cards, menus, the ask field and a drop on the timeline all call `add`. A ready-made graphic is dressed in the style that was chosen last (`dressed`).
 
+**Music.** A film has one music at a time. New music takes the free stretch it is put into and goes with the whole video when that is all of it. On top of music that is there it only changes the style of that one. `placeMusic.test.ts` covers this.
+
 **`io.view(ms)`** is the camera at that moment. A new effect that points something out gets its box from it.
 
 - `picks the new speed and not the rest of the older one it was put into`

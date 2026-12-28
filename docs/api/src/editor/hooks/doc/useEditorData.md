@@ -11,7 +11,7 @@ export function useEditorData(folder: string, rev: number, quality: number): {
   track: CamSample[]; layout: PreviewLayout | null; layoutPresets: LayoutPresets | null;
   clicks: ClickSample[]; bg: StageBg;
   cursorSpr: CursorPackDto | null; cursorKnd: CursorKindSample[]; cursorLyr: CursorLayerDto | null; osCursor: boolean;
-  thumbs: string[]; sound: Sound; silences: [number, number][]; audioUrl: string; srcUrl: string;
+  thumbs: string[]; sound: Sound; silences: [number, number][]; audioUrl: string; film: FilmAudio; srcUrl: string;
   playing: boolean; setPlaying: (p: boolean) => void;
   retryMedia: () => void;
 }
@@ -25,7 +25,7 @@ export function useEditorData(folder: string, rev: number, quality: number): {
 
 ### Returns
 
-A flat object: the state pairs `doc`/`setDoc`, `notice`/`setNotice` and `playing`/`setPlaying`, `markSaved`, and the read-only `track`, `layout`, `layoutPresets`, `clicks`, `bg`, the cursor fields and the media fields (`thumbs`, `sound`, `silences`, `audioUrl`, `srcUrl`, `webcamSrc`). `retryMedia` is a function, see Behavior.
+A flat object: the state pairs `doc`/`setDoc`, `notice`/`setNotice` and `playing`/`setPlaying`, `markSaved`, and the read-only `track`, `layout`, `layoutPresets`, `clicks`, `bg`, the cursor fields and the media fields (`thumbs`, `sound`, `silences`, `audioUrl`, `srcUrl`, `webcamSrc`), and `film`, the file with the added sounds (`useFilmSounds.md`). `retryMedia` is a function, see Behavior.
 
 ### Behavior
 

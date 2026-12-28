@@ -66,6 +66,8 @@ export interface StageProps {
   capStyle: CaptionStyle;
   accent: [number, number, number];
   audioSrc: string;
+  // The added sounds, on the clock of the finished film.
+  filmSrc: string;
   muted: boolean;
   volume: number;
   timeMs: number;

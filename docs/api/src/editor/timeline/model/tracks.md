@@ -86,7 +86,7 @@ At least 1.
 export function tracksFor(blocks: readonly Block[], has: Has, also: TrackId | null = null): TrackId[]
 ```
 
-Sound tracks only with sound. Layout only with a webcam or a layout other than screen only. Camera only with moves. `also` forces a track in, for a card being carried.
+Sound tracks only with sound. Layout only with a webcam or a layout other than screen only. Camera, sounds and music only when something lies on them. `also` forces a track in, for a card being carried.
 
 ## fitTracks
 

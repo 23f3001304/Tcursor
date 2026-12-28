@@ -19,6 +19,7 @@ import type { ToastMsg } from "./dialogs/Toast";
 import type { Picks } from "../hooks/input/usePicks";
 import type { Auto } from "../hooks/edits/makeAuto";
 import type { Edits } from "../hooks/edits/makeEdits";
+import type { FilmAudio } from "../hooks/doc/useFilmSounds";
 import type { Sound } from "../hooks/doc/useMediaAssets";
 import type { Engine } from "../timeline/engine/Engine";
 import type { Block, Span } from "../timeline/model/blocks";
@@ -64,6 +65,7 @@ export interface ShellProps {
   srcUrl: string;
   webcamSrc: string;
   audioUrl: string;
+  film: FilmAudio;
   bg: StageBg;
   map: TimeMap;
   outDoc: EditDoc;

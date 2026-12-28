@@ -21,6 +21,7 @@ import { TRACK_NAMES } from "../model/tracks";
 import { captionItems } from "./captionItems";
 import { addEffect } from "./effects/addEffect";
 import { addGraphic } from "./effects/addGraphic";
+import { addSound } from "./effects/addSound";
 import { changeOver } from "./effects/changeOver";
 import { SPEEDS } from "./kindItems";
 import { allOf, choices, icon, nearest, type Choice } from "./parts";
@@ -68,6 +69,7 @@ function filmItems(p: ShellProps, t: number, add: MenuItem): MenuItem[] {
     add,
     addEffect(p, t),
     addGraphic(p, t),
+    addSound(p, t),
     changeOver(p, t),
     p.edits.canSplit(t) && {
       label: "Split here",
@@ -168,10 +170,15 @@ export function placeMenu(p: ShellProps, track: TrackId | null, t: number, at: M
             run: () => setShown(p, id, volume === 0),
           },
           ...quietAll(p),
+          "-",
+          addSound(p, t),
         ],
         "Ask about the sound",
       );
     }
+    case "sound":
+    case "music":
+      return make([addSound(p, t), ...allOf(p, id), "-", snap], "Ask for sounds or music");
     case "layout":
       return make([put("layout", "Change the layout here"), ...allOf(p, id), "-", snap], "Ask for a layout");
     case "camera":

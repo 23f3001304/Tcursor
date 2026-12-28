@@ -24,9 +24,11 @@ export function StageMedia({
   wantsScreenB,
   webcamRef,
   audioRef,
+  filmRef,
   src,
   webcamSrc,
   audioSrc,
+  filmSrc,
   err,
   onRetry,
   onScreenLoadedData,
@@ -42,9 +44,11 @@ export function StageMedia({
   wantsScreenB: boolean;
   webcamRef: RefObject<HTMLVideoElement | null>;
   audioRef: RefObject<HTMLAudioElement | null>;
+  filmRef: RefObject<HTMLAudioElement | null>;
   src: string;
   webcamSrc: string;
   audioSrc: string;
+  filmSrc: string;
   err: string | null;
   onRetry: () => void;
   onScreenLoadedData: () => void;
@@ -96,6 +100,7 @@ export function StageMedia({
         />
       )}
       {audioSrc && <audio ref={audioRef} src={audioSrc} preload="auto" />}
+      {filmSrc && <audio ref={filmRef} src={filmSrc} preload="auto" />}
       {err && <StageNotice title="The video did not open" text={err} onRetry={onRetry} />}
     </>
   );

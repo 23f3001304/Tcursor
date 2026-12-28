@@ -1,0 +1,13 @@
+/* The sound page: cards with the wave of each sound. A press plays it, the plus adds it. */
+.e-wave { color: var(--e-g-cyan-2); }
+.e-wave > svg { grid-area: 1 / 1; width: calc(100% - 24px); height: calc(100% - 16px); max-height: 40px; fill: currentColor; opacity: .5; }
+.e-wave > .lit { opacity: 1; animation: e-heard linear both; }
+@keyframes e-heard { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+
+.e-sounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 8px; }
+.e-sound { position: relative; display: grid; align-content: start; min-width: 0; }
+.e-sound-play { display: grid; align-content: start; min-width: 0; padding: 0; border: 0; border-radius: var(--e-r); background: none; color: var(--e-fg); font: inherit; font-size: 12px; line-height: 16px; text-align: left; touch-action: none; }
+.e-sound-play .e-card-art { height: 56px; margin-bottom: 8px; background: none; box-shadow: none; }
+.e-sound-play .e-card-name { margin: 0; padding-right: 32px; line-height: 24px; }
+.e-sound-play small { font-size: 12px; line-height: 16px; color: var(--e-mut); text-wrap: pretty; }
+.e-sound-add { position: absolute; top: 64px; right: 0; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--e-r-xs); background: var(--e-fill); box-shadow: var(--e-lift); color: var(--e-fg); }

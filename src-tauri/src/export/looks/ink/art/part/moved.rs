@@ -37,6 +37,15 @@ impl Moved {
         of(self.come) * of(self.go)
     }
 
+    // The same for what grows by itself: all of it is there soon, however long the growing takes.
+    pub fn opened(&self) -> f32 {
+        let of = |(how, _, _): (How, f32, f32), k: f32| match how {
+            How::Draw => k.clamp(0.0, 1.0),
+            _ => 1.0,
+        };
+        of(self.come, self.even * 6.0) * of(self.go, self.go.1 * 1.8)
+    }
+
     pub fn apply(&self, pen: &mut Pen, at: Frame, mid: [f32; 2]) {
         for (nth, (how, p, far)) in [self.come, self.go].into_iter().enumerate() {
             if how == How::None || (p - 1.0).abs() < 1e-4 {

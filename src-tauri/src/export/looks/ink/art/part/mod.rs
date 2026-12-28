@@ -81,7 +81,10 @@ impl<'a> Sheet<'a> {
             pen.alpha *= alpha;
             own.moved.apply(pen, at, mid);
             if !lined(p) {
-                pen.alpha *= (own.moved.drawn() * 1.8).clamp(0.0, 1.0);
+                pen.alpha *= match p.kind {
+                    Kind::Chart => own.moved.opened(),
+                    _ => (own.moved.drawn() * 1.8).clamp(0.0, 1.0),
+                };
             }
             if pen.alpha <= 0.002 {
                 return;

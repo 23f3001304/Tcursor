@@ -20,7 +20,7 @@ How it looks right:
 - One accent. Only what the title speaks of wears `accent`; everything else is `ink`, `quiet` or `rest`. `second`, `third`, `fourth` only when things must be told apart.
 - On a sheet of 1600 units: the hero number 200 to 430, the title 60 to 70, names 38 to 48, the source 28. Nothing smaller. Two weights are enough, such as 760 and 540.
 - Line up: one left edge, equal gaps, 24 to 60 units of room around things. Leave a third of the sheet empty.
-- Order in time: the title first, then the frame, then the marks one after the other, the important one last. `each` 0.08 to 0.5. Things arrive in 0.4 to 0.8 s and then rest. It must rest for at least 2 s, and longer when there is more to read: 0.35 s for each word and 0.5 s for each mark.
+- Order in time: the title first, then the frame, then the marks one after the other, the important one last. `each` 0.08 to 0.5 for marks. Each arrives in 0.4 to 0.8 s and then stands. Reading takes 0.3 s for each word and 0.4 s for each mark, and people read while things arrive: with much to read let the next thing come when the last one has been read (`each` 1 to 2), not all at once. When the last has come, all of it rests for 2 to 3 s, never over 4: then it is a slide.
 - What the user has added makes it theirs, so look at list_assets first. A logo stands alone and large, or small in a corner. A product gets `shade` and a slow `scale`. A character stands beside the chart, about a third as high as the sheet, and looks at what matters.
 - Data never overshoots: `ease` "over" is only for badges, cards and characters.
 

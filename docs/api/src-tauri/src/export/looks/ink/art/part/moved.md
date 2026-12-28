@@ -34,6 +34,14 @@ The state of a part's ways at this moment, with its delays.
 
 How much of its lines a `draw` way leaves drawn, 1 without one.
 
+## Moved::opened
+
+```rust
+pub fn opened(&self) -> f32
+```
+
+How visible a chart is that comes by `draw`: it grows by itself, so all of it is there after a sixth of the time, however long the growing takes.
+
 ## Moved::apply
 
 ```rust

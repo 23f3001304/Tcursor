@@ -87,7 +87,7 @@ impl<'a> Live<'a> {
     pub fn say(&self, formula: &str) -> f32 {
         let v = [
             self.t,
-            self.len - self.t,
+            (self.len - self.t).max(0.0),
             self.len,
             self.p,
             1.0 - (1.0 - self.grown).powi(3),

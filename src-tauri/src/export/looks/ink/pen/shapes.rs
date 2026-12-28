@@ -37,6 +37,11 @@ impl Pen {
         self.boxed(at, round, Edge::line(wide), p.into());
     }
 
+    // What a shadow is still worth while its card fades: it goes first, or it would show through the card.
+    pub fn darkness(&self) -> f32 {
+        self.alpha * self.alpha
+    }
+
     pub fn shade(
         &mut self,
         [x0, y0, x1, y1]: [f32; 4],
@@ -46,7 +51,12 @@ impl Pen {
         alpha: f32,
     ) {
         let at = [x0, y0 + down, x1, y1 + down];
-        self.boxed(at, round, Edge::soft(by), Paint::from(NIGHT).thin(alpha));
+        self.boxed(
+            at,
+            round,
+            Edge::soft(by),
+            Paint::from(NIGHT).thin(alpha * self.darkness()),
+        );
     }
 
     // A card: a filled box over its soft shadow. `lift` is how strong the shadow is.
@@ -105,7 +115,7 @@ impl Pen {
             soft: by,
             ..Edge::line(wide)
         };
-        self.pieces(points, e, Paint::from(NIGHT).thin(alpha));
+        self.pieces(points, e, Paint::from(NIGHT).thin(alpha * self.darkness()));
     }
 
     // What lies between a line and the ground.

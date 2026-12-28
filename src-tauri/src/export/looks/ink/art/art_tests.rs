@@ -1,5 +1,6 @@
-use super::live::Live;
+use super::live::{leaving, Live};
 use super::part::sheet;
+use super::{fading, hidden, lasts};
 use crate::edit::art::{patched, Art};
 use crate::export::looks::ink::pen::{Ink, Page, Pen};
 use serde_json::{json, Value};
@@ -37,6 +38,42 @@ fn what_is_drawn_in_is_not_there_before() {
         assert_eq!(seen(0.5), 0, "{name}");
         assert!(seen(3.0) > 0, "{name}");
     }
+}
+
+#[test]
+fn the_recording_does_not_shine_through_a_drawing_that_leaves() {
+    let art = json!({"behind": {"tone": "ground", "much": 1}});
+    let art = patched(&Art::default(), &art).unwrap();
+    let (b, shut) = (&art.behind, (false, false));
+    for len in [0.8, 2.0, 6.0] {
+        for i in 0..=200 {
+            let t = len * i as f32 / 200.0;
+            let stay = lasts(b, len, shut);
+            let part = leaving(&fading(stay), stay - t, 0.0);
+            let ground = hidden(b, (t, len), shut);
+            assert!(
+                t < len / 2.0 || part < 0.05 || ground > 0.8,
+                "{t} of {len}: {part} on {ground}"
+            );
+        }
+        assert!(hidden(b, (0.0, len), shut) < 0.01);
+        assert!(hidden(b, (len, len), shut) < 0.01);
+    }
+}
+
+#[test]
+fn a_chart_that_takes_its_time_is_not_pale_until_the_end() {
+    let rows = json!([["a", 3], ["b", 2], ["c", 1]]);
+    let chart = |come: Value, t: f32| {
+        let mut part = json!({"kind": "chart", "w": 900, "h": 500, "chart": {"kind": "bars"}});
+        if !come.is_null() {
+            part["come"] = come;
+        }
+        whole(json!({"data": {"t": rows}, "parts": [part]}), t).quads
+    };
+    // A quarter of the way in both: the second one grows by itself and has nothing that fades.
+    let slow = chart(json!({"how": "draw", "secs": 2.8}), 0.7);
+    assert_eq!(slow, chart(Value::Null, 0.35));
 }
 
 #[test]

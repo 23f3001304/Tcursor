@@ -9,7 +9,7 @@ pub mod stage;
 
 use crate::edit::art::part::moves::{How, Move};
 use crate::edit::art::{Art, Fit};
-use crate::edit::words::place::Hold;
+use crate::edit::words::place::{Behind, Hold};
 use crate::export::looks::core::space::{smooth, times, Pose, FLAT};
 use crate::export::looks::core::state::{Now, State};
 use crate::export::looks::ink::pen::paint::Paint;
@@ -18,11 +18,16 @@ use crate::export::looks::ink::pen::Pen;
 use crate::export::looks::plan::told::{DARKEST, SOFTEST};
 pub use area::area;
 use live::Live;
+pub use part::due::GROWS;
 
 // How much of the picture's width and height a drawing takes at the most.
 const ROOM: [f32; 2] = [0.88, 0.84];
 const WINDOW: f32 = 864.0;
 const FADE: f32 = 0.35;
+// A ground that hides everything is there before its drawing and stays until the drawing has gone, or the
+// recording would shine through the drawing. Seconds: how fast it comes, how fast it goes, and how much
+// earlier the drawing is gone.
+const HIDES: [f32; 3] = [0.35, 0.4, 0.3];
 
 // How large one unit of the sheet is on a page of this size.
 pub fn unit(art: &Art, page: [f32; 2]) -> f32 {
@@ -44,6 +49,37 @@ fn there(n: &Now) -> f32 {
         smooth(t, len - side, len)
     };
     come * (1.0 - go)
+}
+
+// Short blocks have less time for it.
+fn hides(len: f32) -> [f32; 3] {
+    HIDES.map(|v| v * (len / 2.0).min(1.0))
+}
+
+// How much of the ground is there at `t` of `len` seconds. `open` is as in `Now`.
+fn hidden(b: &Behind, (t, len): (f32, f32), open: (bool, bool)) -> f32 {
+    let [come, go, _] = hides(len);
+    let here = 1.0 - (1.0 - t / come).clamp(0.0, 1.0).powi(3);
+    let still = smooth(len - t, 0.0, go);
+    b.much * if open.0 { 1.0 } else { here } * if open.1 { 1.0 } else { still }
+}
+
+// How long the drawing on it is there.
+fn lasts(b: &Behind, len: f32, open: (bool, bool)) -> f32 {
+    let early = if b.hides() && !open.1 {
+        hides(len)[2]
+    } else {
+        0.0
+    };
+    len - early
+}
+
+fn fading(len: f32) -> Move {
+    Move {
+        how: How::Fade,
+        secs: FADE.min(len * 0.3),
+        ..Move::default()
+    }
 }
 
 pub fn tell(n: &Now) -> State {
@@ -79,7 +115,13 @@ fn ground(pen: &mut Pen, art: &Art, much: f32) {
 
 pub fn ink(pen: &mut Pen, n: &Now, _: &State) {
     let Some(art) = n.art else { return };
-    ground(pen, art, art.behind.much * there(n));
+    let b = &art.behind;
+    let much = if b.hides() {
+        hidden(b, (n.c.run, n.c.len), n.open)
+    } else {
+        b.much * there(n)
+    };
+    ground(pen, art, much);
     let (mut page, [w, h]) = (pen.page.size, art.size);
     if art.hold == Hold::Picture && art.fit == Fit::Inside {
         let [top, low] = n.lines.map(|part| part * page[1]);
@@ -97,12 +139,9 @@ pub fn ink(pen: &mut Pen, n: &Now, _: &State) {
     pen.shift(page[0] / 2.0, page[1] / 2.0);
     pen.scale(k, k);
     pen.shift(-w / 2.0, -h / 2.0);
-    let live = Live::of(art, n.c.run, n.c.len);
-    let fade = Move {
-        how: How::Fade,
-        secs: FADE.min(n.c.len * 0.3),
-        ..Move::default()
-    };
+    let len = lasts(b, n.c.len, n.open);
+    let live = Live::of(art, n.c.run, len);
+    let fade = fading(len);
     let go = art.go.as_ref().unwrap_or(&fade);
     part::sheet(pen, &live, art.come.as_ref(), go);
 }

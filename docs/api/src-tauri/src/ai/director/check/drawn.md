@@ -1,6 +1,6 @@
 # src-tauri/src/ai/director/check/drawn.rs
 
-What goes wrong with graphics: on too short to be read, letters too small, and two that fill the picture at once. Looks for the whole video are not checked.
+What goes wrong with graphics: on too short to be read, standing still for so long that they look like a slide, letters too small, and two that fill the picture at once. Looks for the whole video are not checked.
 
 ## PAGE
 
@@ -38,6 +38,14 @@ const PER_MARK: f32 = 0.4;
 
 Seconds to take in a mark of a chart or a counting number.
 
+## SLIDE
+
+```rust
+const SLIDE: f32 = 4.5;
+```
+
+The seconds after which a drawing without any movement looks like a slide.
+
 ## drawings
 
 The graphics of the edit with their art.
@@ -73,6 +81,22 @@ pub fn too_short(doc: &EditDoc, clock: &Clock) -> Vec<String>
 ```
 
 Graphics that are on, in the finished video, for less than the time to come and rest, or to read what is in them, which counts for at most 12 s.
+
+## settled
+
+```rust
+fn settled(art: &Art) -> Option<f32>
+```
+
+When nothing moves in it any more: the last arrival and the last key of its numbers. `None` for one that goes on moving: a formula with the time in it, a race, a stage with depth, and pictures, which may be moving ones.
+
+## too_long
+
+```rust
+pub fn too_long(doc: &EditDoc, clock: &Clock) -> Vec<String>
+```
+
+Names each drawing that hides the recording and stands still for longer than `SLIDE`. One that lies beside the recording may stand, because the recording goes on.
 
 ## too_small
 

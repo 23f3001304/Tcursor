@@ -42,6 +42,14 @@ pub fn frame(&mut self, at: [f32; 4], round: f32, wide: f32, p: impl Into<Paint>
 
 The edge of a box as a line.
 
+## darkness
+
+```rust
+pub fn darkness(&self) -> f32
+```
+
+What a shadow is still worth while the pen fades. It goes before its card, or it would show through it as a grey tint.
+
 ## shade
 
 ```rust

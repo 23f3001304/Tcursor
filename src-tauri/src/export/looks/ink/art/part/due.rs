@@ -9,7 +9,7 @@ use crate::edit::art::row::Row;
 use std::f32::consts::TAU;
 
 // How long bars grow and numbers count when nothing else is said.
-const GROWS: f32 = 1.4;
+pub const GROWS: f32 = 1.4;
 
 // The way in and out that a part takes over from the group around it, and how much later it is than the others.
 #[derive(Clone, Copy, Default)]

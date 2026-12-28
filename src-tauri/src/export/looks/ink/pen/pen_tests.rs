@@ -110,3 +110,18 @@ fn letters_that_come_later_are_in_the_atlas_already() {
     };
     assert_eq!(id(1), id(5));
 }
+
+#[test]
+fn a_shadow_does_not_show_through_a_card_that_fades() {
+    for i in 1..10 {
+        let mut pen = pen([1920.0, 1080.0]);
+        pen.alpha = i as f32 / 10.0;
+        pen.card([0.0, 0.0, 400.0, 300.0], 20.0, [1.0; 3], 1.0);
+        let much = |q: &Quad| (q.0[6][0] / 4096.0).floor() / 4095.0;
+        let ink = pen.done();
+        // A shadow too thin to be seen is not drawn at all.
+        let (card, dark) = ink.quads.split_last().unwrap();
+        let (card, dark) = (much(card), dark.iter().map(much).sum::<f32>());
+        assert!(dark * (1.0 - card) < 0.04, "{dark} under {card}");
+    }
+}

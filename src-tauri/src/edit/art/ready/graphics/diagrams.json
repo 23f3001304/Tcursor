@@ -15,7 +15,7 @@
      "data": {"steps": [{"name": "Record", "note": "Pick a window and press the red button", "icon": "player-record"}, {"name": "Shape it", "note": "Zooms and words fall into place", "icon": "wand"}, {"name": "Share", "note": "One file that looks right everywhere", "icon": "send"}]},
      "parts": [
      {"id": "title", "kind": "words", "text": "Three steps to a finished video", "x": 0, "y": 0, "w": 1600, "h": 90, "size": 62, "weight": 760, "side": "middle", "come": {"how": "rise", "secs": 0.6}},
-     {"id": "step", "kind": "group", "x": 0, "y": 180, "w": "(1600 - 40 * (n - 1)) / n", "h": 540, "many": {"data": "steps", "lay": "across", "gap": 40}, "come": {"how": "up", "at": 0.4, "secs": 0.7, "each": 0.5, "far": 80}, "parts": [
+     {"id": "step", "kind": "group", "x": 0, "y": 180, "w": "(1600 - 40 * (n - 1)) / n", "h": 540, "many": {"data": "steps", "lay": "across", "gap": 40}, "come": {"how": "up", "at": 0.4, "secs": 0.7, "each": 1.8, "far": 80}, "parts": [
        {"id": "card", "kind": "box", "w": "(1600 - 40 * (n - 1)) / n", "h": 540, "round": 34, "fill": "card", "line": "line", "thick": 1.5, "shade": 0.5},
        {"id": "icon", "kind": "icon", "icon": "row", "x": 48, "y": 52, "w": 96, "fill": "accent", "thick": 7},
        {"id": "number", "kind": "words", "text": "{i + 1:0}", "x": "(1600 - 40 * (n - 1)) / n - 140", "y": 48, "w": 92, "h": 104, "size": 84, "weight": 800, "fill": "rest", "side": "right"},
@@ -98,20 +98,20 @@
 
   {"key": "hub", "name": "One in the middle", "group": "diagrams", "secs": 7, "say": "One thing in the middle and what it is connected to.", "when": "many things come together in one place",
    "art": {"say": "One in the middle", "size": [1400, 900], "behind": {"tone": "ground", "much": 1}, "parts": [
-     {"id": "l1", "kind": "link", "from": "core", "to": "n1", "bend": "curve", "line": "rest", "thick": 4, "dash": [14, 12], "come": {"how": "draw", "at": 0.7, "secs": 0.7}},
-     {"id": "l2", "kind": "link", "from": "core", "to": "n2", "bend": "curve", "line": "rest", "thick": 4, "dash": [14, 12], "come": {"how": "draw", "at": 0.85, "secs": 0.7}},
-     {"id": "l3", "kind": "link", "from": "core", "to": "n3", "bend": "curve", "line": "rest", "thick": 4, "dash": [14, 12], "come": {"how": "draw", "at": 1, "secs": 0.7}},
-     {"id": "l4", "kind": "link", "from": "core", "to": "n4", "bend": "curve", "line": "rest", "thick": 4, "dash": [14, 12], "come": {"how": "draw", "at": 1.15, "secs": 0.7}},
+     {"id": "l1", "kind": "link", "from": "core", "to": "n1", "bend": "curve", "line": "rest", "thick": 4, "dash": [14, 12], "come": {"how": "draw", "at": 0.6, "secs": 0.7}},
+     {"id": "l2", "kind": "link", "from": "core", "to": "n2", "bend": "curve", "line": "rest", "thick": 4, "dash": [14, 12], "come": {"how": "draw", "at": 1.2, "secs": 0.7}},
+     {"id": "l3", "kind": "link", "from": "core", "to": "n3", "bend": "curve", "line": "rest", "thick": 4, "dash": [14, 12], "come": {"how": "draw", "at": 1.8, "secs": 0.7}},
+     {"id": "l4", "kind": "link", "from": "core", "to": "n4", "bend": "curve", "line": "rest", "thick": 4, "dash": [14, 12], "come": {"how": "draw", "at": 2.4, "secs": 0.7}},
      {"id": "core", "kind": "group", "x": 550, "y": 300, "w": 300, "h": 300, "come": {"how": "pop", "at": 0.1, "secs": 0.7}, "parts": [
        {"id": "core-disc", "kind": "oval", "w": 300, "h": 300, "fill": "accent", "shade": 0.8, "glow": 0.35},
        {"id": "core-name", "kind": "words", "text": "Your video", "x": 30, "y": 70, "w": 240, "h": 160, "size": 54, "weight": 760, "fill": "#ffffff", "side": "middle"}]},
-     {"id": "n1", "kind": "group", "x": 20, "y": 90, "w": 320, "h": 150, "come": {"how": "pop", "at": 1.2, "secs": 0.5}, "parts": [
+     {"id": "n1", "kind": "group", "x": 20, "y": 90, "w": 320, "h": 150, "come": {"how": "pop", "at": 1.1, "secs": 0.5}, "parts": [
        {"id": "n1-card", "kind": "box", "w": 320, "h": 150, "round": 28, "fill": "card", "line": "line", "thick": 1.5, "shade": 0.5}, {"id": "n1-name", "kind": "words", "text": "Screen", "x": 20, "y": 20, "w": 280, "h": 110, "size": 44, "weight": 640, "side": "middle"}]},
-     {"id": "n2", "kind": "group", "x": 1060, "y": 90, "w": 320, "h": 150, "come": {"how": "pop", "at": 1.35, "secs": 0.5}, "parts": [
+     {"id": "n2", "kind": "group", "x": 1060, "y": 90, "w": 320, "h": 150, "come": {"how": "pop", "at": 1.7, "secs": 0.5}, "parts": [
        {"id": "n2-card", "kind": "box", "w": 320, "h": 150, "round": 28, "fill": "card", "line": "line", "thick": 1.5, "shade": 0.5}, {"id": "n2-name", "kind": "words", "text": "Camera", "x": 20, "y": 20, "w": 280, "h": 110, "size": 44, "weight": 640, "side": "middle"}]},
-     {"id": "n3", "kind": "group", "x": 20, "y": 660, "w": 320, "h": 150, "come": {"how": "pop", "at": 1.5, "secs": 0.5}, "parts": [
+     {"id": "n3", "kind": "group", "x": 20, "y": 660, "w": 320, "h": 150, "come": {"how": "pop", "at": 2.3, "secs": 0.5}, "parts": [
        {"id": "n3-card", "kind": "box", "w": 320, "h": 150, "round": 28, "fill": "card", "line": "line", "thick": 1.5, "shade": 0.5}, {"id": "n3-name", "kind": "words", "text": "Voice", "x": 20, "y": 20, "w": 280, "h": 110, "size": 44, "weight": 640, "side": "middle"}]},
-     {"id": "n4", "kind": "group", "x": 1060, "y": 660, "w": 320, "h": 150, "come": {"how": "pop", "at": 1.65, "secs": 0.5}, "parts": [
+     {"id": "n4", "kind": "group", "x": 1060, "y": 660, "w": 320, "h": 150, "come": {"how": "pop", "at": 2.9, "secs": 0.5}, "parts": [
        {"id": "n4-card", "kind": "box", "w": 320, "h": 150, "round": 28, "fill": "card", "line": "line", "thick": 1.5, "shade": 0.5}, {"id": "n4-name", "kind": "words", "text": "Music", "x": 20, "y": 20, "w": 280, "h": 110, "size": 44, "weight": 640, "side": "middle"}]}]}},
 
   {"key": "venn", "name": "Two circles", "group": "diagrams", "secs": 6, "say": "Two circles that overlap, with what they share.", "when": "two things have something in common",

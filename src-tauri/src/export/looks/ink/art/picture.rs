@@ -61,7 +61,7 @@ pub fn picture(pen: &mut Pen, p: &Part, l: &Live, at: Frame, t: f32) {
                 &format!("{}/{nth}/shadow", p.asset),
                 dark,
                 on,
-                0.42 * p.shade,
+                0.42 * p.shade * pen.darkness(),
             );
         }
     }

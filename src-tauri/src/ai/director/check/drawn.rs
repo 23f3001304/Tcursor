@@ -3,13 +3,13 @@ use crate::ai::director::draft::time::{say, Clock};
 use crate::edit::art::num::Num;
 use crate::edit::art::part::chart::{Chart, Plot};
 use crate::edit::art::part::kinds::Kind;
-use crate::edit::art::part::moves::Move;
+use crate::edit::art::part::moves::{How, Move};
 use crate::edit::art::part::Part;
 use crate::edit::art::row::Row;
 use crate::edit::art::Art;
 use crate::edit::look::Look;
 use crate::edit::model::EditDoc;
-use crate::export::looks::ink::art::unit;
+use crate::export::looks::ink::art::{unit, GROWS};
 
 const PAGE: [f32; 2] = [1920.0, 1080.0];
 // Letters lower than this, in pixels of a picture 1080 high, are not read on a phone or in a small player.
@@ -18,6 +18,8 @@ const RESTS: f32 = 1.6;
 // Less than this and even somebody quick has to give up; the guide asks for more.
 const PER_WORD: f32 = 0.3;
 const PER_MARK: f32 = 0.4;
+// After this long without any movement a picture is a slide.
+const SLIDE: f32 = 4.5;
 
 fn drawings(doc: &EditDoc) -> impl Iterator<Item = (&Look, &Art)> {
     let looks = doc.looks.iter().filter(|k| !k.whole);
@@ -76,15 +78,17 @@ fn load(art: &Art) -> (usize, usize) {
 fn there(art: &Art) -> f32 {
     fn last(parts: &[Part], art: &Art, late: f32) -> f32 {
         let one = |p: &Part| {
-            let n = p
-                .many
-                .as_ref()
-                .map_or(1, |m| match art.table(&m.data).len() {
-                    0 => m.n as usize,
-                    n if !m.data.is_empty() => n,
-                    _ => m.n as usize,
-                });
-            let of = |m: &Move| m.at + m.secs + m.each * (n.max(p.parts.len()).max(1) - 1) as f32;
+            let n = match &p.many {
+                Some(m) if m.data.is_empty() => m.n as usize,
+                Some(m) => art.table(&m.data).len(),
+                None => p.parts.len(),
+            };
+            let counts = p.kind == Kind::Chart || p.text.contains('>');
+            let secs = |m: &Move| match counts && m.how != How::Draw {
+                true => m.secs.max(GROWS),
+                false => m.secs,
+            };
+            let of = |m: &Move| m.at + secs(m) + m.each * (n.max(1) - 1) as f32;
             let own = late + p.come.as_ref().map_or(0.0, of);
             own.max(last(&p.parts, art, late))
         };
@@ -110,6 +114,45 @@ pub fn too_short(doc: &EditDoc, clock: &Clock) -> Vec<String> {
                 say((shown * 1000.0) as u32),
                 say((come * 1000.0) as u32),
                 say((needs * 1000.0) as u32),
+            )
+        })
+    };
+    drawings(doc).filter_map(line).collect()
+}
+
+// When its numbers have stopped changing. Nothing for a drawing that goes on moving by itself.
+fn settled(art: &Art) -> Option<f32> {
+    let goes_on = |f: &str| {
+        f.split(|c: char| !c.is_alphanumeric())
+            .any(|w| w == "t" || w == "left")
+    };
+    let mut last = there(art);
+    for p in art.all() {
+        let races = p.chart.as_ref().is_some_and(|c| c.kind == Chart::Race);
+        if races || matches!(p.kind, Kind::Stage | Kind::Picture) {
+            return None;
+        }
+        for (_, n, _, _) in p.clone().numbers() {
+            match n {
+                Num::Says(f) if goes_on(f) => return None,
+                Num::Keys(keys) => last = keys.iter().map(|k| k.at).fold(last, f32::max),
+                _ => {}
+            }
+        }
+    }
+    Some(last)
+}
+
+pub fn too_long(doc: &EditDoc, clock: &Clock) -> Vec<String> {
+    let line = |(k, art): (&Look, &Art)| {
+        let shown = clock.shown_ms(k.start_ms, k.end_ms) as f32 / 1000.0;
+        let still = shown - settled(art)?;
+        (art.behind.hides() && still > SLIDE).then(|| {
+            format!(
+                "{} (\"{}\") fills the picture and stands still for {} s after the last of it has come. Let its things come at the pace at which they are read (a larger `each`), or end it sooner.",
+                k.id,
+                art.say,
+                say((still * 1000.0) as u32)
             )
         })
     };

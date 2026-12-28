@@ -64,6 +64,46 @@ const FADE: f32 = 0.35;
 
 The seconds of the fade at the end of a drawing without its own `go`. It is at most 0.3 of the block.
 
+## HIDES
+
+```rust
+const HIDES: [f32; 3] = [0.35, 0.4, 0.3];
+```
+
+For a ground that hides the whole recording: the seconds it takes to come, the seconds it takes to go, and how much earlier the drawing on it is gone. Without this the recording would shine through a drawing that is still there.
+
+## hides
+
+```rust
+fn hides(len: f32) -> [f32; 3]
+```
+
+`HIDES` for a block of `len` seconds. Blocks under two seconds get less of it.
+
+## hidden
+
+```rust
+fn hidden(b: &Behind, (t, len): (f32, f32), open: (bool, bool)) -> f32
+```
+
+How much of such a ground is there at `t` of `len` seconds. It comes fast and goes last. An open end does not fade.
+
+## lasts
+
+```rust
+fn lasts(b: &Behind, len: f32, open: (bool, bool)) -> f32
+```
+
+How long the drawing is there: the whole block, or a little less on a ground that hides everything and goes at the end.
+
+## fading
+
+```rust
+fn fading(len: f32) -> Move
+```
+
+How a drawing without its own `go` leaves.
+
 ## unit
 
 ```rust
@@ -90,7 +130,7 @@ The blur, darkness and push back of `behind`. A drawing pushed back shrinks the 
 
 ## ground
 
-The flat colour over the whole picture, with `behind.much` as its share. It does not move with the drawing.
+The flat colour over the whole picture, with `behind.much` as its share. A full one follows `hidden`, a thin one `there`. It does not move with the drawing.
 
 ## ink
 

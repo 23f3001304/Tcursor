@@ -31,6 +31,7 @@ pub fn check(w: &mut Workspace) -> Vec<String> {
         free::covering(w, &clock),
         over,
         drawn::too_short(&w.draft, &clock),
+        drawn::too_long(&w.draft, &clock),
         drawn::too_small(&w.draft),
         drawn::two_at_once(&w.draft, &clock),
         pace::cut_words(&w.draft),

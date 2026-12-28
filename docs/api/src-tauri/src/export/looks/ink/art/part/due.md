@@ -5,7 +5,7 @@ When each part comes and goes: the order of parts that follow one another, the c
 ## GROWS
 
 ```rust
-const GROWS: f32 = 1.4;
+pub const GROWS: f32 = 1.4;
 ```
 
 The seconds in which bars grow and numbers count when the part does not come by `draw`.

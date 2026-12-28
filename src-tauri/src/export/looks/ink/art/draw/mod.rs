@@ -55,7 +55,7 @@ fn soft_under(
             pen.shape(
                 lines,
                 Edge::soft(by),
-                Paint::from(NIGHT).thin(0.42 * p.shade),
+                Paint::from(NIGHT).thin(0.42 * p.shade * pen.darkness()),
             );
         });
     }

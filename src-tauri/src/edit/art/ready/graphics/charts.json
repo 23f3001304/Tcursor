@@ -5,8 +5,8 @@
      "parts": [
      {"id": "title", "kind": "words", "text": "Editing takes the most time", "x": 0, "y": 0, "w": 1600, "h": 90, "size": 66, "weight": 760, "side": "left", "come": {"how": "rise", "secs": 0.6}},
      {"id": "sub", "kind": "words", "text": "Minutes for one demo video", "x": 0, "y": 94, "w": 1600, "h": 56, "size": 36, "weight": 520, "fill": "quiet", "side": "left", "come": {"how": "fade", "at": 0.2}},
-     {"id": "chart", "kind": "chart", "x": 0, "y": 210, "w": 1600, "h": 610, "size": 42, "chart": {"kind": "bars", "data": "rows", "focus": ["Editing"], "after": " min"}, "come": {"how": "draw", "at": 0.4, "secs": 1.4}},
-     {"id": "source", "kind": "words", "text": "Source: put yours here", "x": 0, "y": 850, "w": 1600, "h": 44, "size": 28, "weight": 480, "fill": "quiet", "side": "left", "come": {"how": "fade", "at": 1.4}}]}},
+     {"id": "chart", "kind": "chart", "x": 0, "y": 210, "w": 1600, "h": 610, "size": 42, "chart": {"kind": "bars", "data": "rows", "focus": ["Editing"], "after": " min"}, "come": {"how": "draw", "at": 0.4, "secs": 2.8}},
+     {"id": "source", "kind": "words", "text": "Source: put yours here", "x": 0, "y": 850, "w": 1600, "h": 44, "size": 28, "weight": 480, "fill": "quiet", "side": "left", "come": {"how": "fade", "at": 2.8}}]}},
 
   {"key": "columns", "name": "Columns", "group": "charts", "secs": 7.5, "say": "Columns that rise side by side.", "when": "a few amounts are compared, or a few periods",
    "art": {"say": "Columns", "size": [1600, 900], "behind": {"tone": "ground", "much": 1},
@@ -14,8 +14,8 @@
      "parts": [
      {"id": "title", "kind": "words", "text": "Wednesday is the busiest day", "x": 0, "y": 0, "w": 1600, "h": 90, "size": 66, "weight": 760, "side": "left", "come": {"how": "rise", "secs": 0.6}},
      {"id": "sub", "kind": "words", "text": "Recordings per day", "x": 0, "y": 94, "w": 1600, "h": 56, "size": 36, "weight": 520, "fill": "quiet", "side": "left", "come": {"how": "fade", "at": 0.2}},
-     {"id": "chart", "kind": "chart", "x": 0, "y": 200, "w": 1600, "h": 620, "size": 44, "chart": {"kind": "columns", "data": "rows", "focus": ["Wed"]}, "come": {"how": "draw", "at": 0.4, "secs": 1.4}},
-     {"id": "source", "kind": "words", "text": "Source: put yours here", "x": 0, "y": 850, "w": 1600, "h": 44, "size": 28, "weight": 480, "fill": "quiet", "side": "left", "come": {"how": "fade", "at": 1.4}}]}},
+     {"id": "chart", "kind": "chart", "x": 0, "y": 200, "w": 1600, "h": 620, "size": 44, "chart": {"kind": "columns", "data": "rows", "focus": ["Wed"]}, "come": {"how": "draw", "at": 0.4, "secs": 2.8}},
+     {"id": "source", "kind": "words", "text": "Source: put yours here", "x": 0, "y": 850, "w": 1600, "h": 44, "size": 28, "weight": 480, "fill": "quiet", "side": "left", "come": {"how": "fade", "at": 2.8}}]}},
 
   {"key": "line", "name": "Lines", "group": "charts", "secs": 6, "say": "Two to four lines that draw themselves over time.", "when": "it is about how something changed, and against what",
    "art": {"say": "Lines", "size": [1600, 900], "behind": {"tone": "ground", "much": 1},
@@ -40,8 +40,8 @@
      "data": {"rows": [["Demo videos", 46], ["Lessons", 27], ["Bug reports", 18], ["Other", 9]]},
      "parts": [
      {"id": "title", "kind": "words", "text": "Almost half of them are demos", "x": 0, "y": 0, "w": 1600, "h": 90, "size": 66, "weight": 760, "side": "middle", "come": {"how": "rise", "secs": 0.6}},
-     {"id": "chart", "kind": "chart", "x": 0, "y": 170, "w": 1600, "h": 660, "size": 46, "chart": {"kind": "donut", "data": "rows", "focus": ["Demo videos"], "after": "%"}, "come": {"how": "draw", "at": 0.3, "secs": 1.5}},
-     {"id": "source", "kind": "words", "text": "Source: put yours here", "x": 0, "y": 856, "w": 1600, "h": 44, "size": 28, "weight": 480, "fill": "quiet", "side": "middle", "come": {"how": "fade", "at": 1.4}}]}},
+     {"id": "chart", "kind": "chart", "x": 0, "y": 170, "w": 1600, "h": 660, "size": 46, "chart": {"kind": "donut", "data": "rows", "focus": ["Demo videos"], "after": "%"}, "come": {"how": "draw", "at": 0.3, "secs": 2.4}},
+     {"id": "source", "kind": "words", "text": "Source: put yours here", "x": 0, "y": 856, "w": 1600, "h": 44, "size": 28, "weight": 480, "fill": "quiet", "side": "middle", "come": {"how": "fade", "at": 2.4}}]}},
 
   {"key": "gauge", "name": "Gauge", "group": "charts", "secs": 5, "say": "An open ring that fills up to one number.", "when": "one number has a known end, such as a score out of 100",
    "art": {"say": "Gauge", "size": [900, 900], "behind": {"tone": "ground", "much": 1},
@@ -53,8 +53,8 @@
      "data": {"rows": [["Watched to the end", 62], ["Left halfway", 23], ["Left at once", 15]]},
      "parts": [
      {"id": "title", "kind": "words", "text": "Most people watch to the end", "x": 0, "y": 0, "w": 1600, "h": 90, "size": 66, "weight": 760, "side": "middle", "come": {"how": "rise", "secs": 0.6}},
-     {"id": "chart", "kind": "chart", "x": 0, "y": 170, "w": 1600, "h": 660, "size": 44, "chart": {"kind": "waffle", "data": "rows", "after": "%"}, "come": {"how": "draw", "at": 0.3, "secs": 1.8}},
-     {"id": "source", "kind": "words", "text": "Source: put yours here", "x": 0, "y": 856, "w": 1600, "h": 44, "size": 28, "weight": 480, "fill": "quiet", "side": "middle", "come": {"how": "fade", "at": 1.4}}]}},
+     {"id": "chart", "kind": "chart", "x": 0, "y": 170, "w": 1600, "h": 660, "size": 44, "chart": {"kind": "waffle", "data": "rows", "after": "%"}, "come": {"how": "draw", "at": 0.3, "secs": 2.4}},
+     {"id": "source", "kind": "words", "text": "Source: put yours here", "x": 0, "y": 856, "w": 1600, "h": 44, "size": 28, "weight": 480, "fill": "quiet", "side": "middle", "come": {"how": "fade", "at": 2.4}}]}},
 
   {"key": "people", "name": "So many out of ten", "group": "charts", "secs": 5, "say": "People, some of them in colour.", "when": "a share of people is meant, such as 7 out of 10",
    "art": {"say": "So many out of ten", "size": [1600, 700], "behind": {"tone": "ground", "much": 1},
@@ -73,7 +73,7 @@
      "data": {"rows": [["Visited", 12400], ["Tried it", 5100], ["Kept it", 2900], ["Told a friend", 1300]]},
      "parts": [
      {"id": "title", "kind": "words", "text": "More than half of those who try it stay", "x": 0, "y": 0, "w": 1600, "h": 90, "size": 62, "weight": 760, "side": "left", "come": {"how": "rise", "secs": 0.6}},
-     {"id": "chart", "kind": "chart", "x": 0, "y": 160, "w": 1600, "h": 680, "size": 42, "chart": {"kind": "funnel", "data": "rows", "focus": ["Kept it"]}, "come": {"how": "draw", "at": 0.3, "secs": 1.6}}]}},
+     {"id": "chart", "kind": "chart", "x": 0, "y": 160, "w": 1600, "h": 680, "size": 42, "chart": {"kind": "funnel", "data": "rows", "focus": ["Kept it"]}, "come": {"how": "draw", "at": 0.3, "secs": 2.4}}]}},
 
   {"key": "race", "name": "Race of bars", "group": "charts", "secs": 9, "say": "Bars that overtake each other while the years go by.", "when": "a ranking changed over many periods",
    "art": {"say": "Race of bars", "size": [1600, 900], "behind": {"tone": "ground", "much": 1},

@@ -27,6 +27,28 @@ fn a_graphic_that_is_gone_before_it_is_read_is_named_with_the_time_it_needs() {
 }
 
 #[test]
+fn a_picture_that_stands_still_like_a_slide_is_named() {
+    let still = |ops: Value| found(ops).into_iter().find(|l| l.contains("stands still"));
+    let steps = |to: u32, each: f32| json!([{"do": "graphic", "from": 1, "to": to, "like": "steps", "art": {"parts": {"step": {"come": {"how": "up", "secs": 0.5, "at": 0.4, "each": each}}}}}]);
+    let slide = still(steps(9, 0.3)).expect("seven seconds of nothing");
+    assert!(
+        slide.contains("steps") || slide.contains("Steps"),
+        "{slide}"
+    );
+    assert_eq!(still(steps(9, 2.2)), None, "they come while they are read");
+    let part = |turn: Value| json!([{"do": "graphic", "from": 1, "to": 9, "art": {"say": "Sun", "behind": {"tone": "ground", "much": 1}, "parts": [{"id": "sun", "kind": "box", "w": 300, "h": 300, "turn": turn}]}}]);
+    assert!(still(part(json!(10))).is_some());
+    assert_eq!(still(part(json!("4 * sin(t)"))), None, "it moves");
+    assert_eq!(
+        still(part(json!([[0, 0], [6, 90]]))),
+        None,
+        "it turned until then"
+    );
+    let beside = json!([{"do": "graphic", "from": 1, "to": 9, "art": {"say": "Chip", "parts": [{"id": "chip", "kind": "box", "w": 300, "h": 90}]}}]);
+    assert_eq!(still(beside), None, "the recording goes on beside it");
+}
+
+#[test]
 fn letters_nobody_can_read_are_named_by_their_part() {
     let art = json!({"say": "Tiny", "parts": [{"id": "foot", "kind": "words", "text": "Source", "size": 12}]});
     let all = found(json!([{"do": "graphic", "from": 1, "to": 6, "art": art}]));
@@ -47,7 +69,13 @@ fn every_ready_made_graphic_has_the_time_it_says_and_letters_that_can_be_read() 
             crate::export::looks::plan::given::Given::look(GRAPHIC, 0, (g.secs * 1000.0) as u32);
         k.art = Some(Box::new(art));
         doc.looks.push(k);
-        let all = [too_short(&doc, &Clock::of(&doc, 600_000)), too_small(&doc)].concat();
+        let clock = Clock::of(&doc, 600_000);
+        let all = [
+            too_short(&doc, &clock),
+            too_long(&doc, &clock),
+            too_small(&doc),
+        ]
+        .concat();
         found.extend(
             all.into_iter()
                 .map(|l| format!("{} for {} s: {l}", g.key, g.secs)),

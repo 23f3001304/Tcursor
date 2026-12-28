@@ -46,6 +46,14 @@ Everything that stands in a stage at one moment. `tags` has a number for each th
 
 The lowest point of all things.
 
+## Cast::cut
+
+```rust
+pub fn cut(&self) -> Vec<bool>
+```
+
+Which things are only what a cut has left or opened, so that their corners are others a moment later.
+
 ## Cast::find
 
 ```rust

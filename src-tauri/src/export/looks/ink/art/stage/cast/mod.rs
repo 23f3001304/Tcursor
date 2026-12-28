@@ -60,6 +60,12 @@ impl Cast {
         low.reduce(f32::min).filter(|v| v.is_finite())
     }
 
+    // Which things are only what a cut has left or opened.
+    pub fn cut(&self) -> Vec<bool> {
+        let all = self.things.iter().zip(&self.whole);
+        all.map(|(t, whole)| !Arc::ptr_eq(&t.mesh, whole)).collect()
+    }
+
     // The part with a name. When that does not say which of its copies, it is number `i`, or else the first one
     // that is there.
     pub fn find(&self, name: &str, i: usize) -> Option<&Known> {

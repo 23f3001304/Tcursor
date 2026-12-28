@@ -58,10 +58,16 @@ fn floor(s: &Solid, l: &Live, room: &Room, cast: &Cast) -> Option<Ground> {
 // Gives each thing the place where it is a moment later. What is not there any more, or has begun its way again,
 // has none.
 fn led(now: &mut Cast, then: Cast) {
-    let mut there: HashMap<u64, Thing> = then.tags.into_iter().zip(then.things).collect();
-    for (t, tag) in now.things.iter_mut().zip(&now.tags) {
-        let Some(o) = there.remove(tag) else { continue };
-        let mesh = match o.mesh.points.len() == t.mesh.points.len() {
+    let (cut, other) = (now.cut(), then.cut());
+    let all = then.things.into_iter().zip(other);
+    let mut there: HashMap<u64, (Thing, bool)> = then.tags.into_iter().zip(all).collect();
+    for ((t, tag), cut) in now.things.iter_mut().zip(&now.tags).zip(cut) {
+        let Some((o, other)) = there.remove(tag) else {
+            continue;
+        };
+        // A cut that travels gives new corners each time, now and then just as many.
+        let same = !cut && !other && o.mesh.points.len() == t.mesh.points.len();
+        let mesh = match same {
             true => o.mesh,
             false => t.mesh.clone(),
         };
@@ -100,4 +106,47 @@ pub fn scene(
         things: std::mem::take(&mut cast.things),
     };
     (scene, cast)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::super::part::due::Over;
+    use super::super::super::places::Places;
+    use super::super::tests::art;
+    use super::*;
+    use crate::export::looks::solid::place::{long, sub};
+    use crate::export::looks::solid::Place;
+    use serde_json::json;
+
+    #[test]
+    fn a_body_that_stands_still_does_not_smear_when_its_cut_travels() {
+        let own = art(
+            json!([{"id": "s", "kind": "stage", "w": 1600, "h": 900, "parts": [
+                {"kind": "solid", "shape": "tube", "x": 530, "y": 200, "w": 540, "h": 470, "deep": 540,
+                    "round": 64, "shell": 14, "cut": {"x": -10, "z": [[0, 30], [1.5, -272]], "fill": "accent"}}
+            ]}]),
+        );
+        let at = |t: f32| {
+            let l = Live::of(&own, t, 8.0);
+            let over = Over::default();
+            let mut cast = Cast::default();
+            let on = [0.0, 0.0, 1600.0, 900.0];
+            cast.stage(&Places::of(&l), &own.parts[0], &l, over, &Place::STILL, on);
+            cast
+        };
+        for i in 0..90 {
+            let t = i as f32 / 60.0;
+            let mut now = at(t);
+            led(&mut now, at(t + 0.008));
+            for thing in &now.things {
+                let Some((mesh, place)) = &thing.then else {
+                    continue;
+                };
+                let all = thing.mesh.points.iter().zip(&mesh.points);
+                let far = all.map(|(a, b)| long(sub(place.put(*b), thing.place.put(*a))));
+                let most = far.fold(0.0, f32::max);
+                assert!(most < 3.0, "{most} at {t}");
+            }
+        }
+    }
 }

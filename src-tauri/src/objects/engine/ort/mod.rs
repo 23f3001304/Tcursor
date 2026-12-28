@@ -1,9 +1,10 @@
 // Runs ONNX models with ONNX Runtime. That is a library which is fetched on demand, not a part of TCursor.
 mod library;
+mod more;
 mod numbers;
 mod table;
 
-use library::{name, wide, Own};
+use library::{name, Own};
 use numbers::Of as Kind;
 use std::collections::HashMap;
 use std::ffi::{CStr, CString};
@@ -13,11 +14,20 @@ use std::rc::Rc;
 use table::*;
 
 pub use library::Runtime;
+pub use more::{more, Node};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Tensor {
     pub shape: Vec<i64>,
     pub data: Vec<f32>,
+}
+
+// How many threads work on it when there is no card. All of them are slower than some: a core that is slow or has
+// something else to do keeps the others waiting after every step.
+fn threads() -> i32 {
+    const MOST: usize = 8;
+    let all = std::thread::available_parallelism().map_or(2, usize::from);
+    (all / 2).clamp(1, MOST) as i32
 }
 
 // One file, ready to run.
@@ -29,8 +39,11 @@ pub struct Model {
 }
 
 impl Model {
-    pub fn open(of: &Rc<Runtime>, file: &File) -> Result<Model, String> {
+    // `more` is what `more()` has written, or nothing.
+    pub fn open(of: &Rc<Runtime>, file: &File, more: &[u8]) -> Result<Model, String> {
         let api = &of.api;
+        let mut bytes = std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
+        bytes.extend_from_slice(more);
         unsafe {
             let how = api.own(RELEASE_OPTIONS, |to| api.get::<Create>(CREATE_OPTIONS)(to))?;
             if of.on_card() {
@@ -47,10 +60,14 @@ impl Model {
                     values.as_ptr(),
                     options.len(),
                 ))?;
+            } else {
+                api.ok(api.get::<Threads>(THREADS)(how.it, threads()))?;
+                // Otherwise it keeps all it ever took between two pictures: 6 GB instead of 1, and is no faster.
+                api.ok(api.get::<Set>(KEEP_NO_MEMORY)(how.it))?;
             }
-            let path = wide(file);
             let create = api.get::<CreateSession>(CREATE_SESSION);
-            let session = api.made(|to| create(of.env, path.as_ptr(), how.it, to))?;
+            let from = bytes.as_ptr().cast();
+            let session = api.made(|to| create(of.env, from, bytes.len(), how.it, to))?;
             let mut m = Model {
                 session,
                 takes: HashMap::new(),

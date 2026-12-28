@@ -4,9 +4,12 @@ use std::ffi::{c_char, c_int, c_void};
 // INVARIANT: these places and types are those of `struct OrtApi` in its header `onnxruntime_c_api.h`.
 pub const ERROR_MESSAGE: usize = 2;
 pub const CREATE_ENV: usize = 3;
-pub const CREATE_SESSION: usize = 7;
+// From the bytes of a file.
+pub const CREATE_SESSION: usize = 8;
 pub const RUN: usize = 9;
 pub const CREATE_OPTIONS: usize = 10;
+pub const KEEP_NO_MEMORY: usize = 19;
+pub const THREADS: usize = 24;
 pub const INPUT_COUNT: usize = 30;
 pub const INPUT_TYPE: usize = 33;
 pub const INPUT_NAME: usize = 36;
@@ -51,7 +54,10 @@ pub type GetBase = unsafe extern "system" fn() -> *const Base;
 pub type Message = unsafe extern "system" fn(Status) -> Name;
 pub type CreateEnv = unsafe extern "system" fn(c_int, Name, *mut Any) -> Status;
 pub type Create = unsafe extern "system" fn(*mut Any) -> Status;
-pub type CreateSession = unsafe extern "system" fn(Any, Path, Any, *mut Any) -> Status;
+pub type Set = unsafe extern "system" fn(Any) -> Status;
+pub type Threads = unsafe extern "system" fn(Any, c_int) -> Status;
+pub type CreateSession =
+    unsafe extern "system" fn(Any, *const c_void, usize, Any, *mut Any) -> Status;
 pub type CpuMemory = unsafe extern "system" fn(c_int, c_int, *mut Any) -> Status;
 pub type CreateTensor =
     unsafe extern "system" fn(Any, Any, usize, *const i64, usize, c_int, *mut Any) -> Status;

@@ -1,3 +1,4 @@
+use super::draw::way::way;
 use super::live::Live;
 use crate::edit::art::part::film::film;
 use crate::edit::art::part::kinds::Kind;
@@ -101,8 +102,8 @@ pub fn frame(p: &Part, l: &Live) -> Frame {
         }
         Kind::Line => {
             let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
-            for [px, py] in &p.points {
-                b = [b[0].min(*px), b[1].min(*py), b[2].max(*px), b[3].max(*py)];
+            for [px, py] in way(p, l) {
+                b = [b[0].min(px), b[1].min(py), b[2].max(px), b[3].max(py)];
             }
             [x + b[0], y + b[1], b[2] - b[0], b[3] - b[1]]
         }

@@ -4,6 +4,8 @@ use crate::export::looks::ink::letters::text::{Style, Text};
 use std::ops::Range;
 
 const ROWS: usize = 12;
+// The least space between two words, in ems, when their font has that much.
+const AIR: f32 = 0.22;
 
 pub struct Line<'a> {
     pub text: &'a str,
@@ -61,6 +63,17 @@ fn parted(b: &Block, from: usize) -> Vec<(usize, Range<usize>)> {
     out
 }
 
+// Letters set close must not pull their words together: these stay as far apart as their font has them, or this.
+fn apart(mut t: Text) -> Text {
+    let track = t.style.track;
+    if track < 0.0 {
+        for w in t.words.iter_mut().filter(|w| w.gap > 0.0) {
+            w.gap = w.gap.max((w.gap - track).min(AIR) - track);
+        }
+    }
+    t
+}
+
 // Another line comes before smaller letters, so texts side by side keep one size.
 fn one(w: &Line, text: &str, size: f32, k: f32) -> Block {
     let align = match w.side {
@@ -68,7 +81,7 @@ fn one(w: &Line, text: &str, size: f32, k: f32) -> Block {
         Side::Middle => Align::Middle,
         Side::Right => Align::Right,
     };
-    let text = Text::new(w.style, text);
+    let text = apart(Text::new(w.style, text));
     let Some(wide) = w.wide.map(|wide| (wide * k).max(1.0)) else {
         return Block::at(text, size, f32::MAX, align);
     };

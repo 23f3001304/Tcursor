@@ -7,7 +7,7 @@ The formula language is the one of `export/looks/core/formula`. What the names m
 ## NAMES
 
 ```rust
-pub const NAMES: &[&str] = &["t", "left", "len", "p", "grow", "i", "n", "r", "j", "v", "v2", "v3", "most", "sum"];
+pub const NAMES: &[&str; 14]
 ```
 
 What a formula may name. The order must match the values that `Live::say` hands to the formula.
@@ -19,6 +19,14 @@ What a formula may name. The order must match the values that `Live::say` hands 
 - `r`: a chance number of this copy, the same in every frame.
 - `v`, `v2`, `v3`: the first three numbers of the copy's row.
 - `most`, `sum`: the largest first number of the table and all of them added.
+
+## ALONG
+
+```rust
+pub const ALONG: &[&str; 15]
+```
+
+The names for the two formulas of a line: those of `NAMES` and `u`, which goes from 0 at its start to 1 at its end.
 
 ## MAX_KEYS
 

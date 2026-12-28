@@ -30,6 +30,14 @@ pub fn copy(&self, i: usize, rows: &'a [Row], n: usize) -> Live<'a>
 
 The same for copy `i` of `n`. `j` becomes the number of the copy around it. With rows, `row`, `most` and `sum` are those of the table. Without rows they stay as they were. `r` follows from `i` and `j`, so it is the same in every frame.
 
+## Live::values
+
+```rust
+pub fn values(&self) -> [f32; NAMES.len()]
+```
+
+What the names of a formula stand for at this moment, in the order of `NAMES`.
+
 ## Live::still
 
 ```rust

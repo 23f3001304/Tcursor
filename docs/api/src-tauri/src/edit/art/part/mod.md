@@ -54,7 +54,8 @@ pub struct Part {
     pub soft: Option<Num>,
     pub draw: Option<Num>,
     pub part: Option<Num>,
-    pub points: Vec<[f32; 2]>,
+    pub points: Vec<[Num; 2]>,
+    pub curve: Option<[String; 2]>,
     pub d: String,
     pub into: String,
     pub morph: Option<Num>,
@@ -103,7 +104,8 @@ Paint:
 
 Shape:
 
-- `points`: the corners of a `line`, at most 400, counted from `x`, `y`.
+- `points`: the corners of a `line`, at most 400, counted from `x`, `y`. Each of their numbers can move.
+- `curve`: instead of them, two formulas for how far across and how far down, in which `u` goes from 0 at the start of the line to 1 at its end (`export/looks/ink/art/draw/way.md`).
 - `d`: the outline of a `path`, as in SVG.
 - `into`, `morph`: a second outline and how far `d` has turned into it, 0 to 1.
 - `tips`: what stands at the begin and at the end of a line.

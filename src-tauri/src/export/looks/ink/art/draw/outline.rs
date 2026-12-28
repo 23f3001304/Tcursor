@@ -1,4 +1,5 @@
 use super::line::{link, point, rounded};
+use super::way::way;
 use crate::edit::art::part::kinds::Kind;
 use crate::edit::art::part::Part;
 use crate::edit::art::shape::read::{oval, wedge};
@@ -87,8 +88,11 @@ pub fn outline(p: &Part, l: &Live, places: &Places, fine: f32) -> Vec<Vec<P2>> {
         }
         Kind::Line => {
             let (dx, dy) = (l.or(&p.x, 0.0), l.or(&p.y, 0.0));
-            let line: Vec<P2> = p.points.iter().map(|q| [q[0] + dx, q[1] + dy]).collect();
-            vec![rounded(&line, l.or(&p.round, 0.0))]
+            let line: Vec<P2> = way(p, l).iter().map(|q| [q[0] + dx, q[1] + dy]).collect();
+            match p.curve {
+                Some(_) => vec![line],
+                None => vec![rounded(&line, l.or(&p.round, 0.0))],
+            }
         }
         Kind::Oval => oval([x + w / 2.0, y + h / 2.0], [w / 2.0, h / 2.0]).flat(fine),
         Kind::Box => {

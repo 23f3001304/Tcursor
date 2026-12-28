@@ -97,3 +97,11 @@ pub fn objects_fetch_stop()
 ```
 
 Ends the fetch. What is there already stays and is not fetched again.
+
+## objects_remove
+
+```rust
+pub async fn objects_remove() -> Result<Models, String>
+```
+
+Deletes the models that were fetched, and answers how things are now. Not while they are being fetched.

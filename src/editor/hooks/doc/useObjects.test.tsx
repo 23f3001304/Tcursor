@@ -9,7 +9,7 @@ import { useObjects, type Objects } from "./useObjects";
 type See = (e: { payload: unknown }) => void;
 const { events, ipc } = vi.hoisted(() => ({
   events: new Map<string, See>(),
-  ipc: { find: vi.fn(), tidy: vi.fn(), models: vi.fn(), fetch: vi.fn(), stop: vi.fn() },
+  ipc: { remove: vi.fn(), find: vi.fn(), tidy: vi.fn(), models: vi.fn(), fetch: vi.fn(), stop: vi.fn() },
 }));
 vi.mock("@tauri-apps/api/event", () => ({
   listen: async (name: string, see: See) => {
@@ -24,6 +24,7 @@ vi.mock("../../../shared/ipc/objects", () => ({
   objectsTidy: ipc.tidy,
   objectsModels: ipc.models,
   objectsFetch: ipc.fetch,
+  objectsRemove: ipc.remove,
   objectsFetchStop: ipc.stop,
   objectsStop: ipc.stop,
 }));
@@ -100,6 +101,17 @@ describe("the objects of the open project", () => {
     expect(o.models?.there).toBe(true);
     expect(o.fetching).toBeNull();
     expect(ipc.find).toHaveBeenLastCalledWith(FOLDER, [{ id: "o1" }], "o1");
+  });
+
+  it("know that the models are gone, or why they are not", async () => {
+    ipc.models.mockResolvedValue({ ...none, there: true });
+    await show(doc());
+    ipc.remove.mockRejectedValue("They are in use.");
+    await act(async () => o.remove());
+    expect([o.models?.there, o.fetchWhy]).toEqual([true, "They are in use."]);
+    ipc.remove.mockResolvedValue(none);
+    await act(async () => o.remove());
+    expect([o.models?.there, o.fetchWhy]).toEqual([false, ""]);
   });
 
   it("say why the models could not be fetched", async () => {

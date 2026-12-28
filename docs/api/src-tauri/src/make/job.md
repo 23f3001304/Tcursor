@@ -64,7 +64,7 @@ How much of the way to a model the picture takes.
 pub(super) fn alone(b: &Bench) -> Result<File, String>
 ```
 
-Takes the lock file, or says that something is being made.
+Takes the lock file (`card/turn.md`), or says that something is being made.
 
 ## busy
 

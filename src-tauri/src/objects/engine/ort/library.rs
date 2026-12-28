@@ -96,8 +96,8 @@ impl Api {
 }
 
 impl Runtime {
-    // `card` is the library that lets it work on the graphics card.
-    pub fn open(library: &File, card: &File) -> Result<Rc<Runtime>, String> {
+    // `card` is the library that lets it work on the graphics card, if there is room for it there.
+    pub fn open(library: &File, card: Option<&File>) -> Result<Rc<Runtime>, String> {
         unsafe {
             let own = Library::new(library).map_err(|e| e.to_string())?;
             let base = own
@@ -115,11 +115,11 @@ impl Runtime {
             let env =
                 api.made(|to| api.get::<CreateEnv>(CREATE_ENV)(ERRORS_ONLY, id.as_ptr(), to))?;
             let memory = api.made(|to| api.get::<CpuMemory>(CPU_MEMORY)(ARENA, USUAL, to))?;
-            let cards = cards(&api, env, card).unwrap_or_default();
+            let cards = card.and_then(|c| cards(&api, env, c).ok());
             Ok(Rc::new(Runtime {
                 env,
                 memory,
-                cards,
+                cards: cards.unwrap_or_default(),
                 api,
             }))
         }

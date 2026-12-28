@@ -41,4 +41,5 @@ export const objectGlimpse = (folder: string, object: FilmObject, corners: boole
   invoke<Lit>("object_glimpse", { folder, object, corners });
 export const objectsModels = () => invoke<Models>("objects_models");
 export const objectsFetch = () => invoke<Models>("objects_fetch");
+export const objectsRemove = () => invoke<Models>("objects_remove");
 export const objectsFetchStop = () => invoke<void>("objects_fetch_stop");

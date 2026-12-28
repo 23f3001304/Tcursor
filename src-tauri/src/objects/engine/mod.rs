@@ -5,18 +5,31 @@ mod thing;
 
 use super::eyes::{Ask, Eyes};
 use super::fetch;
+use crate::card::{self, Need, Way};
 use crate::edit::object::Kind;
 use ort::{Runtime, Tensor};
 use std::path::Path;
+
+// An estimate in MiB, not measured with the real models yet: the larger of the two, its numbers for one picture, and
+// the library.
+const NEED: Need = Need {
+    least: 1500,
+    most: 1500,
+};
 
 pub fn open(folder: &Path, ask: &Ask) -> Result<Box<dyn Eyes>, String> {
     let library = |of: &str, name: &str| {
         let all = fetch::within(&folder.join(of), name);
         all.ok_or_else(|| format!("{name} is missing. Fetch the models again."))
     };
+    // Slower on the processor, but it finds the same.
+    let card = match card::way(NEED) {
+        Way::Full(_) => None,
+        _ => Some(library(fetch::CARD, fetch::CARD_LIBRARY)?),
+    };
     let of = Runtime::open(
         &library(fetch::RUNTIME, fetch::RUNTIME_LIBRARY)?,
-        &library(fetch::CARD, fetch::CARD_LIBRARY)?,
+        card.as_deref(),
     )?;
     Ok(match ask.kind {
         Kind::Person => Box::new(person::Person::open(&of, folder, ask)?),

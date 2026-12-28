@@ -120,6 +120,18 @@ pub async fn objects_fetch(app: tauri::AppHandle) -> Result<Models, String> {
 }
 
 #[tauri::command]
+pub async fn objects_remove() -> Result<Models, String> {
+    aside(|b| {
+        if FETCHING.lock().unwrap_or_else(|e| e.into_inner()).is_some() {
+            return Err("The models are being fetched. Stop that first.".into());
+        }
+        b.remove_models()?;
+        Ok(models(b))
+    })
+    .await
+}
+
+#[tauri::command]
 pub fn objects_fetch_stop() {
     let now = FETCHING.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(stop) = now.as_ref() {

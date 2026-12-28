@@ -1,17 +1,37 @@
-use super::eyes::{Ask, Eyes, Program};
+use super::eyes::{Ask, Eyes, Program, Told};
 use super::fetch::{self, Pack, FINDING};
 use super::file;
 use super::find::{self, Glimpse, How};
 use super::watch::{Beside, Watch};
+use crate::card::turn::{hold, seeing, With};
 use crate::edit::object::Object;
 use crate::session::paths::{takes_dir, ProjectPaths};
-use std::fs::{File, TryLockError};
+use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 // INVARIANT: everything fetched lies in a folder of this name, so that removing it never touches anything else.
 const FOLDER: &str = "TCursor finding";
-const WAIT: Duration = Duration::from_millis(300);
+const IN_USE: &str =
+    "TCursor is looking for something right now. Wait until it is done, and remove them then.";
+
+// The program that finds shapes, for as long as it has its turn on the card. INVARIANT: the turn ends after it.
+struct InTurn {
+    program: Program,
+    _turn: File,
+}
+
+impl Eyes for InTurn {
+    fn look(&mut self, rgb: &[u8], first: bool) -> Result<Told, String> {
+        self.program.look(rgb, first)
+    }
+}
+
+fn waits<'a>(w: &'a Watch, line: &'a str) -> impl FnMut() -> Result<(), String> + 'a {
+    move || {
+        w.say(line, 0.0);
+        w.check()
+    }
+}
 
 // Where things lie, and how the program that finds them is started. Tests have their own.
 #[derive(Clone, Debug)]
@@ -37,34 +57,42 @@ impl Bench {
         fetch::missing(&self.models, self.pack) == 0
     }
 
-    fn eyes(&self, ask: Ask) -> Result<Box<dyn Eyes>, String> {
+    // Where the locks lie, beside the folder of the models.
+    fn beside_models(&self) -> &Path {
+        self.models.parent().unwrap_or(&self.models)
+    }
+
+    fn eyes(&self, ask: Ask, w: &Watch) -> Result<Box<dyn Eyes>, String> {
         if !self.has_models() {
             return Err(format!(
                 "Finding this needs the models, and they are not on this computer yet ({}). They can be fetched on the page of any effect, under On. A box works without them.",
                 fetch::size(fetch::whole(self.pack))
             ));
         }
-        Ok(Box::new((self.start)(&self.models, &ask)?))
+        let wait = &mut waits(w, "Waiting until the demo is filmed");
+        let turn = seeing(self.beside_models(), With::Others, wait)?;
+        Ok(Box::new(InTurn {
+            program: (self.start)(&self.models, &ask)?,
+            _turn: turn,
+        }))
     }
 
-    // INVARIANT: one at a time on this computer. The window and the program that an AI talks to are two programs, so
-    // the lock is a file, and the system opens it again when its program ends.
+    // INVARIANT: one at a time on this computer.
     fn alone(&self, w: &Watch) -> Result<File, String> {
-        let kept = |e: std::io::Error| format!("The folder of TCursor cannot be written: {e}");
-        let place = self.models.parent().unwrap_or(&self.models);
-        std::fs::create_dir_all(place).map_err(kept)?;
-        let lock = File::create(place.join("finding.lock")).map_err(kept)?;
-        loop {
-            match lock.try_lock() {
-                Ok(()) => return Ok(lock),
-                Err(TryLockError::WouldBlock) => {
-                    w.say("Waiting for another one", 0.0);
-                    w.check()?;
-                    std::thread::sleep(WAIT);
-                }
-                Err(TryLockError::Error(e)) => return Err(kept(e)),
-            }
+        let lock = self.beside_models().join("finding.lock");
+        let wait = &mut waits(w, "Waiting for another one");
+        hold(&lock, With::Nobody, wait)
+    }
+
+    // Takes away everything that was fetched, also what is only half there.
+    pub fn remove_models(&self) -> Result<(), String> {
+        let busy = &mut || Err(IN_USE.to_string());
+        let _turn = seeing(self.beside_models(), With::Nobody, busy)?;
+        if !self.models.exists() {
+            return Ok(());
         }
+        let gone = std::fs::remove_dir_all(&self.models);
+        gone.map_err(|e| format!("{} could not be removed: {e}", self.models.display()))
     }
 
     fn beside(&self, w: &Watch) -> Result<Beside, String> {
@@ -90,7 +118,7 @@ pub fn find(b: &Bench, paths: &ProjectPaths, o: &Object, w: &Watch) -> Result<()
     if file(paths, o).exists() {
         return Ok(());
     }
-    find::find(paths, o, w, |ask| b.eyes(ask)).map(drop)
+    find::find(paths, o, w, |ask| b.eyes(ask, w)).map(drop)
 }
 
 // What it looks like at the moment somebody points at it. `corners`: the exact sides of a box, and how
@@ -104,7 +132,7 @@ pub fn glimpse(
 ) -> Result<Glimpse, String> {
     let _beside = b.beside(w)?;
     let plain = !b.has_models();
-    find::glimpse(paths, o, How { plain, corners }, w, |ask| b.eyes(ask))
+    find::glimpse(paths, o, How { plain, corners }, w, |ask| b.eyes(ask, w))
 }
 
 // Shapes that no object of the project belongs to any more.

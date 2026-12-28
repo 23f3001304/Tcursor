@@ -86,6 +86,7 @@ pub fn run() {
             objects::commands::objects_models,
             objects::commands::objects_fetch,
             objects::commands::objects_fetch_stop,
+            objects::commands::objects_remove,
             shelf::commands::asset_list,
             shelf::commands::asset_photos,
             shelf::commands::asset_add,

@@ -77,10 +77,10 @@ Starts it on a free port and waits until it answers. The program looks by itself
 ## Running
 
 ```rust
-struct Running { ask: Local, _engine: Engine }
+struct Running { ask: Local, _engine: Engine, _turn: File }
 ```
 
-The model together with its program.
+The model together with its program and its turn on the graphics card, which ends last.
 
 ## Running::find
 
@@ -101,7 +101,15 @@ Asks the model what to do now.
 ## open
 
 ```rust
-pub fn open() -> Box<dyn Eyes>
+pub fn open(watch: &Watch) -> Result<Box<dyn Eyes>, String>
 ```
 
-The best eyes on this computer that fit onto the graphics card now, or `Blind` when there are none.
+The best eyes on this computer that fit onto the graphics card now, or `Blind` when there are none. It waits until no object is being looked for (`card/turn.md`), says so, and ends when the work is stopped. The pack is chosen after that, by what is free then.
+
+## beside
+
+```rust
+pub fn beside(folder: &Path) -> PathBuf
+```
+
+Where the file lies that says whose turn it is: beside the folder of the models, the same place that `objects/job.md` uses.

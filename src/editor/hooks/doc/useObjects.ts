@@ -8,6 +8,7 @@ import {
   objectsFetchStop,
   objectsFind,
   objectsModels,
+  objectsRemove,
   objectsStop,
   objectsTidy,
   type Busy,
@@ -24,6 +25,7 @@ export interface Objects {
   fetchWhy: string;
   fetch: () => void;
   stopFetch: () => void;
+  remove: () => void;
   again: (id: string) => void;
   stop: () => void;
 }
@@ -101,6 +103,13 @@ export function useObjects(folder: string, doc: EditDoc | null): Objects {
       .finally(() => setFetching(null));
   }, [find, state.trouble]);
 
+  const remove = useCallback(() => {
+    setFetchWhy("");
+    objectsRemove()
+      .then(setModels)
+      .catch((e: unknown) => setFetchWhy(String(e)));
+  }, []);
+
   return {
     ...state,
     models,
@@ -108,6 +117,7 @@ export function useObjects(folder: string, doc: EditDoc | null): Objects {
     fetchWhy,
     fetch,
     stopFetch: () => void objectsFetchStop(),
+    remove,
     again: (id) => void find(id),
     stop: () => void objectsStop(),
   };

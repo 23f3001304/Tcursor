@@ -11,6 +11,7 @@ export const NO_OBJECTS: Objects = {
   fetchWhy: "",
   fetch: noop,
   stopFetch: noop,
+  remove: noop,
   again: noop,
   stop: noop,
 };

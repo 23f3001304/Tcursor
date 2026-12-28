@@ -85,10 +85,10 @@ Which kind of numbers a tensor has.
 ## Runtime::open
 
 ```rust
-pub fn open(library: &File, card: &File) -> Result<Rc<Runtime>, String>
+pub fn open(library: &File, card: Option<&File>) -> Result<Rc<Runtime>, String>
 ```
 
-Loads the library and the part of it that works on a graphics card. Without that part the processor does the work.
+Loads the library, and the part of it that works on a graphics card if one is given. Without that part the processor does the work.
 
 ## Runtime::on_card
 

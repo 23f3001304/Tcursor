@@ -49,3 +49,11 @@ const objectsFind
 ```
 
 Gives the objects as they are now and has the missing ones found.
+
+## objectsRemove
+
+```ts
+const objectsRemove: () => Promise<Models>
+```
+
+Deletes the models that were fetched, and answers how things are now.

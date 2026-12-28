@@ -19,6 +19,7 @@ export type PartKind =
   | "words"
   | "icon"
   | "picture"
+  | "graphic"
   | "chart"
   | "stage"
   | "solid"
@@ -39,6 +40,8 @@ export interface Row {
   more?: number[];
   tone?: string;
   icon?: string;
+  // The picture its copy shows, in a part whose `asset` is "row".
+  asset?: string;
   note?: string;
 }
 
@@ -113,11 +116,15 @@ export interface Part {
   slant?: Num;
   space?: Num;
   leap?: number;
+  // How large the circle is that the words run around. Below 0 they stand on its lower half.
+  ring?: Num;
   caret?: Num;
   star?: Star;
   icon?: string;
   asset?: string;
   play?: Num;
+  // A whole drawing in the box of a part of the kind "graphic". Its time begins when the part comes.
+  art?: Art;
   chart?: { kind: string; data?: string; focus?: string[] } & Record<string, unknown>;
   many?: { n?: number; data?: string } & Record<string, unknown>;
   come?: Move;
@@ -150,6 +157,8 @@ export interface Part {
 export interface Behind {
   tone?: string | null;
   much?: number;
+  // The lamp over the ground, 0 to 1. Without it only "ground" is lit.
+  light?: number;
   dark?: number;
   soft?: number;
   back?: number;
@@ -174,8 +183,9 @@ export interface Art {
 type Loose<T> = { [K in keyof T]?: T[K] | null };
 
 // What is different about a part. `in` names the group that a new one is put into.
-export type PartChange = Loose<Omit<Part, "chart">> & {
+export type PartChange = Loose<Omit<Part, "chart" | "art">> & {
   chart?: Partial<NonNullable<Part["chart"]>> | null;
+  art?: ArtChange | null;
   in?: string;
 };
 

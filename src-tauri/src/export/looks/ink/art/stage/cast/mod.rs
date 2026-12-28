@@ -146,6 +146,9 @@ impl Cast {
         let own = due(p, l, over);
         let l = &own.live;
         let at = frame(p, l);
+        if own.moved.cut {
+            return 0.0;
+        }
         let (body, seen) = own.moved.body(at);
         let scale = l.or(&p.scale, 1.0);
         let seen = seen * l.or(&p.alpha, 1.0).clamp(0.0, 1.0);

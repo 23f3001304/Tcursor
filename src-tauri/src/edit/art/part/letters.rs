@@ -62,6 +62,10 @@ pub struct Letters {
     pub leap: Option<f32>,
     #[serde(skip_serializing_if = "none")]
     pub star: Option<Star>,
+    // How large the circle is that the words run around, from its middle at x, y. Below 0 they stand on its lower
+    // half and are read from the left to the right.
+    #[serde(skip_serializing_if = "none")]
+    pub ring: Option<Num>,
     // The line where the next letter would be typed, and how much of it is seen.
     #[serde(skip_serializing_if = "none")]
     pub caret: Option<Num>,
@@ -73,6 +77,7 @@ impl Letters {
             ("stretch", &mut self.stretch, WIDTH[0], WIDTH[1]),
             ("slant", &mut self.slant, 0.0, SLANT),
             ("space", &mut self.space, -0.15, 2.0),
+            ("ring", &mut self.ring, -20000.0, 20000.0),
             ("caret", &mut self.caret, 0.0, 1.0),
         ]
     }

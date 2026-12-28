@@ -1,5 +1,6 @@
 use super::look::{asset, dir};
 use super::{Kind, CLEAR, FRAMES, FULL, PICTURE};
+use crate::edit::art::ready::photos::{photo, Photo};
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -12,7 +13,10 @@ pub struct Image {
     pub data: Vec<u8>,
 }
 
-type Key = (String, u32, bool);
+// Which picture, which of its moments, and what of it: `OWN`, its `SHADOW`, or how many times smaller.
+type Key = (String, u32, u32);
+const OWN: u32 = 0;
+const SHADOW: u32 = 1;
 
 // Pictures in use, the last used at the end.
 #[derive(Default)]
@@ -24,10 +28,39 @@ struct Kept {
 const MOST: usize = 256 << 20;
 static KEPT: Mutex<Option<Kept>> = Mutex::new(None);
 
-fn jpeg(file: &Path) -> Option<zune_jpeg::JpegDecoder<Cursor<Vec<u8>>>> {
+fn decoder(bytes: Vec<u8>) -> zune_jpeg::JpegDecoder<Cursor<Vec<u8>>> {
     let how = DecoderOptions::default().jpeg_set_out_colorspace(ColorSpace::RGBA);
-    let bytes = Cursor::new(std::fs::read(file).ok()?);
-    Some(zune_jpeg::JpegDecoder::new_with_options(bytes, how))
+    zune_jpeg::JpegDecoder::new_with_options(Cursor::new(bytes), how)
+}
+
+fn jpeg(file: &Path) -> Option<zune_jpeg::JpegDecoder<Cursor<Vec<u8>>>> {
+    Some(decoder(std::fs::read(file).ok()?))
+}
+
+pub(super) fn from_jpeg(bytes: &[u8]) -> Option<Image> {
+    let mut d = decoder(bytes.to_vec());
+    let data = d.decode().ok()?;
+    let (w, h) = d.dimensions()?;
+    Some(Image { size: [w, h], data })
+}
+
+// One that comes with TCursor. A thing without its ground has its outline as a second picture on the right.
+pub(super) fn bundled(p: &Photo) -> Option<Image> {
+    let all = from_jpeg(p.jpeg)?;
+    if !p.cut {
+        return Some(all);
+    }
+    let [w, h] = [all.size[0] / 2, all.size[1]];
+    let mut data = Vec::with_capacity(w * h * 4);
+    for row in all.data.chunks_exact(all.size[0] * 4) {
+        let (own, outline) = row.split_at(w * 4);
+        for (c, o) in own.chunks_exact(4).zip(outline.chunks_exact(4)) {
+            let a = o[0] as u32;
+            data.extend(c[..3].iter().map(|v| ((*v as u32 * a + 127) / 255) as u8));
+            data.push(a as u8);
+        }
+    }
+    Some(Image { size: [w, h], data })
 }
 
 fn is_full(file: &Path) -> bool {
@@ -50,10 +83,7 @@ pub(super) fn size(file: &Path) -> Option<[usize; 2]> {
 
 pub(super) fn read(file: &Path) -> Option<Image> {
     if is_full(file) {
-        let mut d = jpeg(file)?;
-        let data = d.decode().ok()?;
-        let (w, h) = d.dimensions()?;
-        return Some(Image { size: [w, h], data });
+        return from_jpeg(&std::fs::read(file).ok()?);
     }
     let mut decoder = png::Decoder::new(std::io::BufReader::new(std::fs::File::open(file).ok()?));
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
@@ -125,7 +155,10 @@ pub fn image(id: &str, at: f32) -> Option<(u32, Arc<Image>)> {
         Kind::Picture | Kind::Model => 0,
         Kind::Drawing => return None,
     };
-    let own = kept((id.to_string(), nth, false), || {
+    let own = kept((id.to_string(), nth, OWN), || {
+        if let Some(p) = photo(id) {
+            return bundled(p);
+        }
         let dir = dir(id)?;
         read(&match a.kind {
             Kind::Moving => frame(&dir, nth),
@@ -133,6 +166,53 @@ pub fn image(id: &str, at: f32) -> Option<(u32, Arc<Image>)> {
         })
     });
     Some((nth, own?))
+}
+
+// The clear texels around a smaller picture that is not cut off, so that its edges can run out.
+pub const ROOM: usize = 5;
+const COARSEST: u32 = 64;
+const FRAMED: u32 = 1 << 16;
+
+// How many times smaller a picture may be when it is out of focus by `r` of its own pixels. INVARIANT: a texel is
+// at most as wide as the gap between two of the points that the shader takes, or the points can be seen as steps.
+pub fn coarse(r: f32) -> u32 {
+    let most = (r * 0.3).max(1.0) as u32;
+    (1 << most.ilog2()).min(COARSEST)
+}
+
+fn less(of: &Image, by: usize, room: usize) -> Image {
+    let [w, h] = of.size;
+    let [sw, sh] = [w.div_ceil(by), h.div_ceil(by)];
+    let (tw, th) = (sw + 2 * room, sh + 2 * room);
+    let mut data = vec![0; tw * th * 4];
+    for y in 0..sh {
+        for x in 0..sw {
+            let (xs, ys) = (x * by..(x * by + by).min(w), y * by..(y * by + by).min(h));
+            let n = (xs.len() * ys.len()) as u32;
+            let mut sum = [0u32; 4];
+            for py in ys {
+                let row = &of.data[(py * w + xs.start) * 4..(py * w + xs.end) * 4];
+                for c in row.chunks_exact(4) {
+                    (0..4).for_each(|k| sum[k] += c[k] as u32);
+                }
+            }
+            let to = ((y + room) * tw + x + room) * 4;
+            (0..4).for_each(|k| data[to + k] = ((sum[k] + n / 2) / n) as u8);
+        }
+    }
+    Image {
+        size: [tw, th],
+        data,
+    }
+}
+
+// A picture so many times smaller, with clear texels around it if `framed`.
+pub fn smaller(id: &str, nth: u32, of: &Image, by: u32, framed: bool) -> Option<Arc<Image>> {
+    let some = of.size.iter().all(|v| *v > 0);
+    let (room, mark) = if framed { (ROOM, FRAMED) } else { (0, 0) };
+    kept((id.to_string(), nth, by | mark), || {
+        some.then(|| less(of, by as usize, room))
+    })
 }
 
 const SMALL: usize = 160;
@@ -192,5 +272,5 @@ fn dark(of: &Image) -> Image {
 // The soft shadow of a picture, whatever its outline is.
 pub fn shadow(id: &str, nth: u32, of: &Image) -> Option<Arc<Image>> {
     let some = of.size.iter().all(|v| *v > 0);
-    kept((id.to_string(), nth, true), || some.then(|| dark(of)))
+    kept((id.to_string(), nth, SHADOW), || some.then(|| dark(of)))
 }

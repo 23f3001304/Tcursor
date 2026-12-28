@@ -27,7 +27,7 @@ Nothing before the small pack is there.
 fn command(&self, large: bool, asks: &Path, out: &Path) -> Command
 ```
 
-How the program is called. Phonon runs on the processor, Qwen3-TTS on the graphics card.
+How the program is called. Both voices run on the processor: Phonon is small, and Qwen3-TTS took 7 s there for a sentence and 21 s on the graphics card, with 2.5 GB of it.
 
 ## Here::asks
 

@@ -40,7 +40,10 @@ The box of a part where it rests, in the units around it, without its turning, s
 
 - stage and paper: the size of the sheet.
 - box and oval 100 by 100, chart 800 by 480, icon 64.
-- picture and solid: the longer side of the asset is 400, and with only `w` or only `h` the other side follows its proportions.
+- graphic: the size of its own sheet.
+- picture and solid: the longer side of the asset is 400.
+
+For these three, with only `w` or only `h` the other side follows its proportions.
 - words with `w`: `w` wide from `x`. With `h` the box begins at `y`, without it it is 1.15 times the letter size for each line high and centred on `y`.
 - words without `w`: a width guessed from the number of characters, placed by `side`, and centred on `y` unless `h` is given.
 - path: the bounds of the outline, moved by `x`, `y`. Line: the bounds of its points.

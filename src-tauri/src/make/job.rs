@@ -11,13 +11,13 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
 const ONE: &str = "Something is being made already. Wait until it is done, or stop it.";
-const BROKEN: &str = "What came back is no picture. Try again.";
+pub(super) const BROKEN: &str = "What came back is no picture. Try again.";
 // Large enough to see what it is like, and not more to work on than needed.
 const LIKE_SIDE: usize = 1024;
 // The light grey behind a thing that was cut out, for a program that knows no opacity.
 const GROUND: u8 = 226;
-const LARGE: usize = 2400;
-const SMALL: usize = 320;
+pub(super) const LARGE: usize = 2400;
+pub(super) const SMALL: usize = 320;
 // Of the whole way to a 3D model, the picture for it takes about this much.
 const PICTURE_PART: f32 = 0.2;
 
@@ -77,7 +77,7 @@ fn straight(of: &Image) -> Pixels {
     }
 }
 
-fn seen(id: &str) -> Result<Pixels, String> {
+pub(super) fn seen(id: &str) -> Result<Pixels, String> {
     let image = shelf::image(id, 0.0).map(|(_, i)| straight(&i));
     image.ok_or_else(|| format!("There is no asset \"{id}\". It may have been removed."))
 }
@@ -208,7 +208,7 @@ impl Job<'_> {
     }
 }
 
-fn any_seed() -> u32 {
+pub(super) fn any_seed() -> u32 {
     let now = std::time::UNIX_EPOCH.elapsed().unwrap_or_default();
     shelf::add::number(&now.as_nanos().to_le_bytes()) & 0x7fff_ffff
 }

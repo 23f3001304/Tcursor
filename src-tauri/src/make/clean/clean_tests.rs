@@ -128,3 +128,28 @@ fn a_small_copy_keeps_colours_beside_holes() {
     assert_eq!(small.at(5, 5), [240, 10, 10, 128]);
     assert_eq!(small.on(0).at(5, 5), [120, 5, 5, 255]);
 }
+
+// The painter gives the place back a little lighter than it was. Where the thing stood there is then no
+// lighter patch.
+#[test]
+fn a_hole_is_filled_in_the_light_of_its_surroundings() {
+    let wall = |x: usize| 60 + (x / 4) as u8;
+    let thing = |x: usize, y: usize| (80..120).contains(&x) && (40..90).contains(&y);
+    let whole = Pixels::new(200, 130, |x, y| match thing(x, y) {
+        true => [250, 20, 20, 255],
+        false => [wall(x), wall(x), 40, 255],
+    });
+    let front = Pixels::new(200, 130, |x, y| [250, 20, 20, thing(x, y) as u8 * 255]);
+    let painted = Pixels::new(100, 65, |x, _| {
+        [wall(2 * x) + 24, wall(2 * x) + 24, 64, 255]
+    });
+    let back = super::healed(&whole, &front, &painted);
+    assert_eq!(back.at(10, 10), whole.at(10, 10));
+    for x in [78, 82, 100, 118, 122] {
+        let c = back.at(x, 60);
+        assert!(
+            c[0].abs_diff(wall(x)) <= 3 && c[2].abs_diff(40) <= 3,
+            "{x}: {c:?}"
+        );
+    }
+}

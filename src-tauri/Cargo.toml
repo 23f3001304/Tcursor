@@ -34,6 +34,7 @@ wgpu = "22"
 bytemuck = { version = "1", features = ["derive"] }
 pollster = "0.3"
 ab_glyph = "0.2"
+ab_glyph_rasterizer = "0.1"
 ureq = { version = "2", features = ["json"] }
 flate2 = "1.0"
 quick-xml = "0.39"
@@ -69,7 +70,7 @@ whisper-rs = { version = "0.16", default-features = false, features = ["vulkan"]
 
 [dependencies.windows]
 version = "0.58"
-features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_Graphics_DirectWrite", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Registry", "Win32_Storage_Xps", "Win32_Security", "Win32_Security_Credentials", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_LibraryLoader", "Win32_UI_Accessibility"]
+features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_Graphics_DirectWrite", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Registry", "Win32_Storage_Xps", "Win32_Security", "Win32_Security_Credentials", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_LibraryLoader", "Win32_System_Performance", "Win32_System_SystemInformation", "Win32_UI_Accessibility"]
 
 # The SAME `windows` package as above, at the version windows-capture builds against, under a
 # second name. NOT a second dependency: cargo unifies both entries onto the one 0.61.3 crate

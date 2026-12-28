@@ -44,6 +44,11 @@ fn first(font: Font, heavy: bool) -> usize {
     }
 }
 
+// The usual letters in their heavy cut.
+pub fn bold() -> Option<&'static ab_glyph::FontRef<'static>> {
+    file(BOLD)
+}
+
 // The fonts that may have a letter which the wanted one does not have.
 fn help(c: char) -> impl Iterator<Item = usize> {
     (OWN..FLEX).filter(move |&i| FILES[i].holds.contains(&(c as u32)))

@@ -11,6 +11,7 @@ export interface Table {
   columns: string[];
   notes: boolean;
   icons: boolean;
+  pictures: boolean;
   // The chart that shows it, with the rows it holds up and what stands behind its numbers.
   chart: { id: string; focus: string[]; after: string; named: boolean } | null;
 }
@@ -68,6 +69,7 @@ export function tablesOf(art: Art): Table[] {
       columns: columnsOf(use, rows),
       notes: use.said.includes("{note}") || rows.some((r) => r.note),
       icons: use.said.includes('"icon":"row"') || rows.some((r) => r.icon),
+      pictures: use.said.includes('"asset":"row"'),
       chart: chartOf(use),
     };
   });
@@ -87,11 +89,12 @@ export function moved<T>(all: readonly T[], from: number, to: number): T[] {
   return [...rest.slice(0, to), all[from], ...rest.slice(to)];
 }
 
-export const newRow = ({ rows, columns, icons }: Table): Row => ({
+export const newRow = ({ rows, columns, icons, pictures }: Table): Row => ({
   name: `New ${rows.length + 1}`,
   value: columns.length ? (rows[rows.length - 1]?.value ?? 1) : 0,
   ...(columns.length > 1 && { more: columns.slice(1).map((_, i) => rows[rows.length - 1]?.more?.[i] ?? 0) }),
   ...(icons && { icon: rows[rows.length - 1]?.icon ?? "star" }),
+  ...(pictures && { asset: rows[rows.length - 1]?.asset }),
 });
 
 type Charted = { focus?: string[]; after?: string; columns?: string[] };

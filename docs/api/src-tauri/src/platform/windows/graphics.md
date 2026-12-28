@@ -1,0 +1,51 @@
+# src-tauri/src/platform/windows/graphics.rs
+
+What is free on the graphics card. DXGI names the cards and their size. What all programs together use comes from the counters that the Task Manager shows, because DXGI only tells a program about itself.
+
+## cards
+
+```rust
+fn cards() -> Vec<DXGI_ADAPTER_DESC1>
+```
+
+All real cards. The drawing by software is not one.
+
+## counted
+
+```rust
+fn counted(counter: PCWSTR) -> Option<Vec<(String, u64)>>
+```
+
+The values of a counter in bytes, one for each card, with the name that holds the card's number.
+
+## free_of_computer
+
+```rust
+fn free_of_computer() -> u64
+```
+
+The free memory of the computer in bytes, for cards that have none of their own.
+
+## best
+
+```rust
+fn best() -> Option<DXGI_ADAPTER_DESC1>
+```
+
+The card with the most memory of its own, which is the one that local models are run on.
+
+## card_id
+
+```rust
+pub fn card_id() -> Option<[u32; 2]>
+```
+
+The maker and the number of that card.
+
+## card
+
+```rust
+pub fn card() -> Option<Card>
+```
+
+What all programs together have left of it. A card with under 1.5 GB of its own shares the memory of the computer, so that counts.

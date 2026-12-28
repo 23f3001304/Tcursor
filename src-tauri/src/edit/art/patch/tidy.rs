@@ -83,7 +83,11 @@ pub fn tidy(art: &mut Art) {
         .filter(|v| v.is_finite())
         .map(|v| v.clamp(0.0, 1.0));
     let b = &mut art.behind;
-    for v in [&mut b.dark, &mut b.soft, &mut b.back, &mut b.much] {
+    let light = b.light.as_mut();
+    for v in [&mut b.dark, &mut b.soft, &mut b.back, &mut b.much]
+        .into_iter()
+        .chain(light)
+    {
         *v = if v.is_finite() {
             v.clamp(0.0, 1.0)
         } else {

@@ -127,6 +127,12 @@ struct Now {
     line: String,
 }
 
+#[derive(Serialize, Clone)]
+struct Sketch {
+    folder: String,
+    pages: Vec<String>,
+}
+
 #[tauri::command]
 pub async fn director_run(
     app: tauri::AppHandle,
@@ -137,6 +143,14 @@ pub async fn director_run(
     let work = aside(move || {
         let p = paths(folder.clone());
         let driver = run::driver(&Choice::load_from(&choice::path()), secrets().as_ref(), &p)?;
+        let (to, own) = (app.clone(), folder.clone());
+        let drawn = move |pages: &[String]| {
+            let now = Sketch {
+                folder: own.clone(),
+                pages: pages.to_vec(),
+            };
+            let _ = to.emit("director-sketch", now);
+        };
         let tell = move |line: &str| {
             let now = Now {
                 folder: folder.clone(),
@@ -155,6 +169,7 @@ pub async fn director_run(
         let mut ws = Workspace::open(&p)?;
         ws.making.watch = making;
         ws.outside.watch = filming;
+        ws.drawn = Some(Box::new(drawn));
         run::direct(driver.as_ref(), &mut ws, &ask, &tell, &stop)
     });
     work.await.map_err(|_| AiError::crashed())?

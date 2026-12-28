@@ -10,6 +10,10 @@ Ready-made drawings. See `graphics/mod.md`.
 
 Signs. See `icons/mod.md`.
 
+## photos
+
+Photographs that come with TCursor. See `photos/mod.md`.
+
 ## styles
 
 Sets of colours. See `styles/mod.md`.

@@ -1,3 +1,4 @@
+use super::ring::Ring;
 use super::set::{Laid, Put};
 use super::typing;
 use crate::edit::art::part::moves::Move;
@@ -28,6 +29,8 @@ pub struct Dress<'a> {
     pub typed: f32,
     pub caret: f32,
     pub t: f32,
+    // How large the circle is that they run around. 0 is none.
+    pub ring: f32,
     // How blurred they are now, and whether they ever are.
     pub soft: f32,
     pub blurs: bool,
@@ -46,6 +49,7 @@ impl Dress<'_> {
             typed: 1.0,
             caret: 0.0,
             t: 0.0,
+            ring: 0.0,
             soft: 0.0,
             blurs: false,
             size: 0.0,
@@ -128,6 +132,13 @@ pub fn ink(pen: &mut Pen, all: &Laid, [x, y]: [f32; 2], how: &Dress) {
         false => typing::there(all, how.typed),
     };
     let words = all.words();
+    let ring = Ring::of(all, how.ring);
+    let letters = |pen: &mut Pen, p: &Put, on: Range<usize>, soft: f32, paint: Paint| match &ring {
+        Some(ring) => ring.each(pen, p, on, |pen, one| {
+            letters(pen, p, one, soft, paint, how.shade)
+        }),
+        None => letters(pen, p, on, soft, paint, how.shade),
+    };
     // Letters that are ever blurred are kept in a grain that knows so much around them, all of the time.
     let known = pen.far;
     pen.far = match how.blurs {
@@ -153,7 +164,7 @@ pub fn ink(pen: &mut Pen, all: &Laid, [x, y]: [f32; 2], how: &Dress) {
             let Some(steps) = &how.steps else {
                 pen.apart(|pen| {
                     small(pen);
-                    letters(pen, p, on, how.soft, paint, how.shade);
+                    letters(pen, p, on, how.soft, paint);
                 });
                 continue;
             };
@@ -163,11 +174,15 @@ pub fn ink(pen: &mut Pen, all: &Laid, [x, y]: [f32; 2], how: &Dress) {
                 let [a, b] = p.block.span(own.clone()).map(|v| (v + p.at[0]) / k);
                 let mid = (p.block.spots[own.start].y + p.at[1]) / k;
                 let at = [a, mid - size * 0.6, b - a, size * 1.2];
+                let mut middle = [(a + b) / 2.0, mid];
+                if let Some(ring) = &ring {
+                    middle = ring.at(middle);
+                }
                 pen.apart(|pen| {
-                    moved.apply(pen, at, [(a + b) / 2.0, mid]);
+                    moved.apply(pen, at, middle);
                     small(pen);
                     if pen.alpha > 0.002 {
-                        letters(pen, p, own.clone(), moved.blur(), paint, how.shade);
+                        letters(pen, p, own.clone(), moved.blur(), paint);
                     }
                 });
             }

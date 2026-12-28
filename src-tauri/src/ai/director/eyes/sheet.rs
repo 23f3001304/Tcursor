@@ -109,12 +109,31 @@ pub fn sheet(cells: Vec<Cell>, strip: bool) -> Result<Vec<u8>, String> {
             out.px[to..to + len].copy_from_slice(&f.px[from..from + len]);
         }
     }
+    jpeg(&out)
+}
+
+pub fn jpeg(f: &Frame) -> Result<Vec<u8>, String> {
     let mut jpg = Vec::new();
     let side = |v: u32| u16::try_from(v).map_err(|e| e.to_string());
     jpeg_encoder::Encoder::new(&mut jpg, QUALITY)
-        .encode(&out.px, side(sw)?, side(sh)?, jpeg_encoder::ColorType::Bgra)
+        .encode(&f.px, side(f.w)?, side(f.h)?, jpeg_encoder::ColorType::Bgra)
         .map_err(|e| e.to_string())?;
     Ok(jpg)
+}
+
+// The second picture as large as the first one: below it, or beside it when they stand upright.
+pub fn under(a: Frame, b: Frame) -> Result<Frame, String> {
+    let b = scaled(b, a.w, a.h)?;
+    let (w, h) = (a.w, a.h);
+    if w >= h {
+        let px = [a.px, b.px].concat();
+        return Ok(Frame { w, h: h * 2, px });
+    }
+    let rows =
+        a.px.chunks((w * 4) as usize)
+            .zip(b.px.chunks((w * 4) as usize));
+    let px = rows.flat_map(|(a, b)| [a, b].concat()).collect();
+    Ok(Frame { w: w * 2, h, px })
 }
 
 #[cfg(test)]

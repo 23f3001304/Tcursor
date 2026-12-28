@@ -16,7 +16,7 @@ The `assets` folders of those projects, the one read last at the end.
 pub fn home() -> PathBuf
 ```
 
-The user's shelf. When there is no config folder it lies in the temporary folder.
+The user's shelf. When there is no config folder it lies in the temporary folder. In a trial it is the shelf of the test bench (`make/setup.md`, `BENCH`).
 
 ## within
 

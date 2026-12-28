@@ -1,3 +1,4 @@
+pub mod board;
 pub mod check;
 pub mod desk;
 pub mod draft;

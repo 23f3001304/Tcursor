@@ -4,7 +4,7 @@ Draws a graphic with the pen. It is the story and the ink of the look `graphic`:
 
 The way of one frame:
 
-1. The flat ground, if `behind.tone` names one.
+1. The ground, if `behind.tone` names one, under a light (`ground.md`).
 2. The sheet is scaled and centred on the page, or on the window when `hold` is `window`.
 3. `part::sheet` draws the parts, each for this moment (`live.md`).
 
@@ -23,6 +23,10 @@ The charts. See `chart/mod.md`.
 ## draw
 
 Shapes, lines and words. See `draw/mod.md`.
+
+## ground
+
+The ground and its light. See `ground.md`.
 
 ## live
 
@@ -132,9 +136,13 @@ pub fn tell(n: &Now) -> State
 
 The blur, darkness and push back of `behind`. A drawing pushed back shrinks the video by up to 18%.
 
-## ground
+## floor
 
-The flat colour over the whole picture, with `behind.much` as its share. A full one follows `hidden`, a thin one `there`. It does not move with the drawing.
+```rust
+fn floor(pen: &mut Pen, art: &Art, much: f32, t: f32, within: Option<places::Frame>)
+```
+
+The ground of a drawing. The colour `ground` of a set of colours is lit by itself, any other only with `behind.light`. `within` is the box of a drawing that lies in another one.
 
 ## ink
 

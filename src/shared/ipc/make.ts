@@ -38,6 +38,8 @@ export interface MakeStatus {
   // Why it cannot be made now, if it cannot.
   no_picture: string | null;
   no_model: string | null;
+  // The memory of the graphics card in MiB, where it can be told.
+  card: { all: number; free: number } | null;
 }
 
 export interface MakeNow {

@@ -18,6 +18,70 @@ const PAINT: [f32; 2]
 
 Where on the way the painting begins and ends.
 
+## BESIDE
+
+```rust
+const BESIDE: u32 = 550;
+```
+
+What the program takes besides what it is told to keep to, in MiB.
+
+## LEAST
+
+```rust
+const LEAST: f32 = 1450.0;
+```
+
+The least it needs for the smallest picture. Like the two below measured with this model.
+
+## PER_MILLION
+
+```rust
+const PER_MILLION: f32 = 660.0;
+```
+
+What each million pixels adds.
+
+## PER_LIKE
+
+```rust
+const PER_LIKE: f32 = 250.0;
+```
+
+What each picture to go by adds.
+
+## MOST
+
+```rust
+const MOST: f32 = 2.2;
+```
+
+How many times the least is still of use. More does not make it faster.
+
+## SIDE
+
+```rust
+const SIDE: u32 = 16;
+```
+
+Sides are a whole number of these.
+
+## need
+
+```rust
+fn need([w, h]: [u32; 2], likes: usize) -> Need
+```
+
+What a picture takes of the graphics card. One of 1024 by 1024 works with 2.7 GB, one of 1920 by 1088 with 3.4 GB.
+
+## smaller
+
+```rust
+fn smaller([w, h]: [u32; 2]) -> Option<[u32; 2]>
+```
+
+The next smaller size, for a card with too little free. `None` below half a million pixels.
+
 ## Sd
 
 ```rust
@@ -37,10 +101,10 @@ pub fn new(folder: &Path) -> Option<Box<dyn Engine>>
 ## Sd::command
 
 ```rust
-fn command(&self, o: &Order, out: &Path, small: bool) -> std::io::Result<Command>
+fn command(&self, o: &Order, [w, h]: [u32; 2], out: &Path, most: Option<u32>) -> std::io::Result<Command>
 ```
 
-The call with all options. The words go through a file, so that no letter gets lost on the way.
+The call with all options. The words go through a file, so that no letter gets lost on the way. `most` is how much of the card it may take in MiB: it is always told, because the program fills the card otherwise.
 
 ## counted
 

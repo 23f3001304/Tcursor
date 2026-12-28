@@ -17,6 +17,8 @@ pub enum Kind {
     Words,
     Icon,
     Picture,
+    // A whole drawing of its own in its box, with its own tables, colours and camera: `art`.
+    Graphic,
     Chart,
     // A room with things in it, seen as a camera sees them: its parts are bodies and not flat.
     Stage,

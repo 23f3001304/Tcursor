@@ -42,13 +42,17 @@ pub fn frame(p: &Part, l: &Live) -> Frame {
         Kind::Box | Kind::Oval => or(100.0, 100.0),
         Kind::Chart => or(800.0, 480.0),
         Kind::Stage | Kind::Paper => or(l.art.size[0], l.art.size[1]),
-        Kind::Picture | Kind::Solid => {
+        Kind::Picture | Kind::Solid | Kind::Graphic => {
             // With one side given, the other follows from its proportions.
-            let own = match film(&p.asset) {
-                Some(f) => l.films.size(f),
-                None => asset(&p.asset).map_or([1.0; 2], |a| a.size.map(|v| v.max(1.0))),
+            let own = match (&p.art, film(l.asset(p))) {
+                (Some(art), _) => art.size.map(|v| v.max(1.0)),
+                (None, Some(f)) => l.films.size(f),
+                (None, None) => asset(l.asset(p)).map_or([1.0; 2], |a| a.size.map(|v| v.max(1.0))),
             };
-            let k = 400.0 / own[0].max(own[1]);
+            let k = match p.art {
+                Some(_) => 1.0,
+                None => 400.0 / own[0].max(own[1]),
+            };
             match (&p.w, &p.h) {
                 (Some(w), None) => {
                     let w = l.num(w);
@@ -64,6 +68,10 @@ pub fn frame(p: &Part, l: &Live) -> Frame {
         Kind::Icon => {
             let w = l.or(&p.w, 64.0);
             [x, y, w, l.or(&p.h, w)]
+        }
+        Kind::Words if p.letters.ring.is_some() => {
+            let far = l.or(&p.letters.ring, 0.0).abs() + size(p, l) * 0.6;
+            [x - far, y - far, 2.0 * far, 2.0 * far]
         }
         Kind::Words => {
             let lines = p.text.lines().count().max(1) as f32;

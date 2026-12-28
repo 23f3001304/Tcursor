@@ -10,6 +10,10 @@ From one op to the `EditOp`s it stands for. See `build/mod.md`.
 
 What a field may hold. See `kinds.md`.
 
+## near
+
+Names close to one that does not exist. See `near.md`.
+
 ## read
 
 Reading and checking what the AI sent. See `read.md`.

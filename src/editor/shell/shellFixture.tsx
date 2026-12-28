@@ -66,6 +66,7 @@ export const NO_PLAN: Plan = {
   outline: null,
   needs: null,
   doing: [],
+  sketch: [],
   hints: [],
   ask: async () => {},
   tidy: async () => {},

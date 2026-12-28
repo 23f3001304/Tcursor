@@ -144,9 +144,18 @@ pub fn stopped(e: &str) -> bool {
     e == STOPPED
 }
 
+// Tests play the programs with small scripts, a trial on a bench runs the real ones.
+fn ends() -> &'static str {
+    #[cfg(test)]
+    if std::env::var_os(super::setup::BENCH).is_none() {
+        return "cmd";
+    }
+    "exe"
+}
+
 // A program that came in a zip, wherever it lies in there.
 pub fn program(folder: &Path, zip: &str, name: &str) -> Option<PathBuf> {
-    let name = format!("{name}.{}", if cfg!(test) { "cmd" } else { "exe" });
+    let name = format!("{name}.{}", ends());
     let mut open = vec![folder.join(zip)];
     while let Some(dir) = open.pop() {
         for one in std::fs::read_dir(dir).ok()?.flatten().map(|e| e.path()) {

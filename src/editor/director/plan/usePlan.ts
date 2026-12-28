@@ -39,7 +39,7 @@ export function usePlan(io: PlanIo) {
   const [note, setNote] = useState("");
   const [error, setError] = useState<AiError | null>(null);
   const [needs, setNeeds] = useState<{ what: Need; text: string } | null>(null);
-  const { doing, running, during } = useDoing(io.folder);
+  const { doing, sketch, running, during } = useDoing(io.folder);
   const { offer, setOffer, skipped, flip, look, outline, hints } = useOffer(io.goTo);
 
   const quietDown = useCallback(() => {
@@ -165,6 +165,7 @@ export function usePlan(io: PlanIo) {
     error,
     needs,
     doing,
+    sketch: offer?.plan?.sketch ?? sketch,
     outline,
     hints,
     ask,

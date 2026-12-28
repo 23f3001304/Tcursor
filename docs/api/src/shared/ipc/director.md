@@ -24,7 +24,7 @@ One step. `why` is the reason in the user's words, `what` counts what is in it. 
 
 ## DirectorPlan
 
-The steps and the AI's closing words.
+The steps, the AI's closing words, and the pages of its storyboard if it drew one.
 
 ## directorStatus
 
@@ -61,3 +61,7 @@ Removes that one.
 ## onDirectorNow
 
 Hears each line of what a running director does.
+
+## onDirectorSketch
+
+Hears the pages of the storyboard each time a running director draws it.

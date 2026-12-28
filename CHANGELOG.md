@@ -8,16 +8,29 @@ uses the section of the version it is a candidate for.
 
 ## 0.3.0
 
-Graphics: numbers, charts, diagrams, figures and 3D scenes, made by you or by the AI. And 86 new text effects.
+The AI makes whole films: launch films, explainers and essays, from a recording or from one sentence. With graphics, 3D scenes, pictures, voices, music and sound.
+
+### Films by the AI
+
+- Ask for a film without having recorded anything. The AI thinks of an idea, draws a sketch of the main frames and of how each one turns into the next, and only then makes the film. You see the sketch while it works and beside its plan.
+- It makes pictures, 3D models and voices on your own graphics card, or with your own key at a service. Nothing is fetched before you say yes to the size.
+- It looks at how much memory of the graphics card is free before it uses it, takes only what fits, and always leaves some for your other programs. When it gets tight it paints smaller, works on the processor, or says what it needs. The settings show what is free.
+- Music that is written to fit the length and the cuts of the video, and sound effects.
+- It can film a website for you: it looks at the page with a vision model that runs on your computer, rehearses the steps and records them. It asks before it sends or changes anything.
+- It can work in Blender and After Effects and bring the result into your video. You see each script before it runs.
+- It checks its own work: flashing pictures, words that nobody can read in time, empty moments, frames that look alike.
 
 ### Graphics
 
-- A new page with 53 ready-made graphics in ten styles: big numbers, bars, lines, races, donuts, timelines, steps, a character that waves, and 3D scenes such as bars in a room, a podium or solid words. Change the words, the table, the colours, and every layer in them.
+- A new page with 95 ready-made graphics in ten styles: charts and big numbers, timelines and steps, pieces of an interface that type and switch by themselves, photos that come apart in layers, pages for essays, and 3D scenes. Change the words, the table, the colours, and every layer in them.
+- Graphics can be mixed: a whole graphic can lie in another one, such as a chart and a seal beside a photo. Its words and its table are changed in the same place.
+- Words can run around a circle, and 35 photos and cut-out things are there to be used.
 - Your own files: add or drop in characters, logos, photos, GIFs, clips, SVG drawings and 3D models (glb, gltf, obj). You and the AI can use them in every video, and a 3D character can play its own movements.
 - The AI can draw graphics itself, part by part, from shapes, icons, words and tables, flat or in a room with light and a camera.
 
 ### Text and effects
 
+- 98 new looks: dither, dots, print, old screens, paper, paint, light, and cuts out of grids, blocks and letters.
 - 86 new text effects: chat bubbles, a prompt box, stickers, ink, thread, smoke, a heat camera, words that react to your pointer, words around the window and more. Texts can have shapes that go with the words, such as bubbles, ticks, frames and arrows.
 - Moving, sizing or turning the frame of a text now moves everything that belongs to it.
 - The ground behind a text can be taken away, and the words have an opacity.

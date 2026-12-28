@@ -3,6 +3,7 @@ use super::online::Which;
 use super::setup::{Bench, Change, Models, Pictures, Voices};
 use super::watch::{Now, Watch};
 use super::{job, Ask, What};
+use crate::card::Card;
 use crate::platform::secrets;
 use crate::ports::secrets::Secret;
 use crate::shelf::commands::{shown, Shown};
@@ -36,6 +37,8 @@ pub struct Status {
     // Why a picture or a model cannot be made now, or nothing.
     no_picture: Option<String>,
     no_model: Option<String>,
+    // What is free on the graphics card, where somebody can tell.
+    card: Option<Card>,
 }
 
 type Stops = Mutex<Option<Arc<AtomicBool>>>;
@@ -66,6 +69,7 @@ fn status(b: &Bench) -> Status {
         packs: fetch::ALL.into_iter().map(line).collect(),
         no_picture: job::ready(b, s.as_ref(), What::Picture).err(),
         no_model: job::ready(b, s.as_ref(), What::Model).err(),
+        card: Card::now(),
         pictures: choice.pictures,
         models: choice.models,
         voices: choice.voices,

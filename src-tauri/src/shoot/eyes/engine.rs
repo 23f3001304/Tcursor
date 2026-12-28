@@ -1,6 +1,7 @@
 use super::local::Local;
 use super::pack::{self, LLAMA};
 use super::{Blind, Eyes};
+use crate::card::{self, Card};
 use crate::platform::Tie;
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
@@ -12,6 +13,8 @@ const NOT_UP: &str = "The eyes of TCursor did not start.";
 // Small writing gets lost when a picture is cut into fewer pieces.
 const PIECES: &str = "4096";
 const MEMORY: &str = "16384";
+// What stays free of a card nobody knows, in MiB.
+const KEPT: u32 = 1536;
 
 // The program with the model, ended when this is dropped.
 struct Engine {
@@ -53,13 +56,20 @@ fn start(folder: &Path, pack: &pack::Pack) -> Result<Engine, String> {
     };
     let free = TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr());
     let port = free.map_err(|e| format!("{NOT_UP} {e}"))?.port();
+    // INVARIANT: how many layers go onto the card is left to the program, which leaves so many MiB of it free
+    // and works out the rest on the processor. A number of layers would fill the card.
+    // It does not count the part that sees, which is a file of its own.
+    let sees = std::fs::metadata(weights(true)?).map_or(0, |m| m.len() >> 20) as u32;
+    let kept = Card::now().map_or(KEPT, |c| c.kept()) + sees;
     let mut c = Command::new(program);
+    card::only(&mut c);
     c.arg("-m")
         .arg(weights(false)?)
         .arg("--mmproj")
         .arg(weights(true)?);
     c.args(["--host", "127.0.0.1", "--port", &port.to_string()])
-        .args(["-ngl", "99", "-c", MEMORY, "--image-max-tokens", PIECES])
+        .args(["-c", MEMORY, "--image-max-tokens", PIECES])
+        .args(["--fit", "on", "--fit-target", &kept.to_string()])
         .args(["--jinja", "--no-webui", "--offline", "-np", "1"])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -108,7 +118,7 @@ impl Eyes for Running {
 // The best eyes there are on this computer.
 pub fn open() -> Box<dyn Eyes> {
     let folder = pack::folder();
-    let Some(pack) = pack::installed(&folder) else {
+    let Some(pack) = pack::best(&folder, Card::now()) else {
         return Box::new(Blind);
     };
     match start(&folder, pack) {

@@ -1,5 +1,6 @@
 use super::run::{run, NO_MEMORY};
 use super::{Engine, Order};
+use crate::card::{self, Need, Way};
 use crate::make::fetch;
 use crate::make::watch::Watch;
 use std::path::{Path, PathBuf};
@@ -9,6 +10,32 @@ use std::process::Command;
 const STEPS: u32 = 4;
 // The parts of the way: reading the weights, painting, and turning it into pixels.
 const PAINT: [f32; 2] = [0.25, 0.9];
+
+// What the program itself takes besides what it may be told to keep to, in MiB.
+const BESIDE: u32 = 550;
+// Measured with this model: so much for the smallest picture, and so much more for each million pixels.
+const LEAST: f32 = 1450.0;
+const PER_MILLION: f32 = 660.0;
+const PER_LIKE: f32 = 250.0;
+// More does not make it faster.
+const MOST: f32 = 2.2;
+const SIDE: u32 = 16;
+
+fn need([w, h]: [u32; 2], likes: usize) -> Need {
+    let millions = w as f32 * h as f32 / 1e6;
+    let own = LEAST + PER_MILLION * millions + PER_LIKE * likes as f32;
+    Need {
+        least: own as u32 + BESIDE,
+        most: (own * MOST) as u32 + BESIDE,
+    }
+}
+
+// Smaller and smaller, but not below half a million pixels, where a picture is no use in a film.
+fn smaller([w, h]: [u32; 2]) -> Option<[u32; 2]> {
+    let less = |v: u32| (v as f32 * 0.85) as u32 / SIDE * SIDE;
+    let next = [less(w), less(h)];
+    (next[0] * next[1] >= 500_000).then_some(next)
+}
 
 // FLUX.2 klein through the program of stable-diffusion.cpp. It puts weights that do not fit onto the card
 // into the memory of the computer by itself.
@@ -24,7 +51,15 @@ impl Sd {
         Some(Box::new(Self { program, folder }))
     }
 
-    fn command(&self, o: &Order, out: &Path, small: bool) -> std::io::Result<Command> {
+    // `most` is how much of the card it may take in MiB. INVARIANT: it is always told, because the program fills
+    // the card otherwise, and with it everything else on the screen begins to stumble.
+    fn command(
+        &self,
+        o: &Order,
+        [w, h]: [u32; 2],
+        out: &Path,
+        most: Option<u32>,
+    ) -> std::io::Result<Command> {
         let words = o.room.join("words.txt");
         std::fs::write(&words, o.text)?;
         let mut c = Command::new(&self.program);
@@ -33,7 +68,7 @@ impl Sd {
         c.arg("--vae").arg(self.folder.join(fetch::VAE));
         c.arg("--llm").arg(self.folder.join(fetch::WORDS));
         c.arg("--prompt-file").arg(&words);
-        c.args(["-W", &o.size[0].to_string(), "-H", &o.size[1].to_string()]);
+        c.args(["-W", &w.to_string(), "-H", &h.to_string()]);
         c.args(["--steps", &STEPS.to_string(), "--cfg-scale", "1.0"]);
         c.args(["--sampling-method", "euler", "-s", &o.seed.to_string()]);
         for (i, png) in o.like.iter().enumerate() {
@@ -44,8 +79,9 @@ impl Sd {
         if o.tile {
             c.arg("--circular");
         }
-        if small {
-            c.args(["--offload-to-cpu", "--vae-tiling"]);
+        if let Some(most) = most {
+            let own = most.saturating_sub(BESIDE) as f32 / 1024.0;
+            c.args(["--max-vram", &format!("{own:.2}"), "--vae-tiling"]);
         }
         c.arg("--disable-image-metadata").arg("-o").arg(out);
         Ok(c)
@@ -83,14 +119,36 @@ impl Engine for Sd {
 
     fn make(&self, o: &Order, w: &Watch) -> Result<Vec<u8>, String> {
         let out = o.room.join("out.png");
-        let once = |small: bool| {
-            let c = self.command(o, &out, small).map_err(|e| e.to_string())?;
+        let once = |size: [u32; 2], most: Option<u32>| {
+            let c = self.command(o, size, &out, most);
+            let c = c.map_err(|e| e.to_string())?;
             let mut painted = false;
             w.say("Getting ready", 0.0);
             run(c, w, &mut |line| heard(line, &mut painted, w))
         };
-        // Only the picture itself in the memory of the card, and in pieces: slower, but it fits.
-        once(false).or_else(|e| if e == NO_MEMORY { once(true) } else { Err(e) })?;
+        let mut size = o.size;
+        let mut of = need(size, o.like.len());
+        let mut way = card::way(of);
+        loop {
+            let made = match way {
+                Way::Card(most) => once(size, Some(most)),
+                Way::Unknown => once(size, Some(of.least)),
+                Way::Full(_) => Err(NO_MEMORY.to_string()),
+            };
+            match (made, smaller(size)) {
+                (Err(e), Some(less)) if e == NO_MEMORY => {
+                    size = less;
+                    of = need(size, o.like.len());
+                    way = card::at_once(of);
+                }
+                (Err(e), None) if e == NO_MEMORY => {
+                    let c = card::Card::now();
+                    return Err(c.map_or(e, |c| card::full(&c, "a picture", of.least)));
+                }
+                (Err(e), _) => return Err(e),
+                (Ok(()), _) => break,
+            }
+        }
         std::fs::read(out).map_err(|_| "The program ended without a picture.".into())
     }
 }

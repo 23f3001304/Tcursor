@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { stored } from "../../../shared/art/art.fixture";
 import type { Art, ArtChange, Row } from "../../../shared/art/types";
 import { writeDisclosure } from "../../controls/Controls";
 import { startAsk } from "../../ask/startAsk";
@@ -89,12 +90,12 @@ describe("the table of a graphic", () => {
   });
 
   it("changes the icon of a row", async () => {
-    await show("steps");
+    await show("toggles");
     await act(async () => field("Icon of row 1").click());
     await act(async () =>
       document.querySelector<HTMLElement>('[role="radio"][aria-label="rocket"]')!.click(),
     );
-    expect(sent()).toMatchObject([{ data: { steps: [{ icon: "rocket" }, {}, {}] } }]);
+    expect(sent()).toMatchObject([{ data: { rows: [{ icon: "rocket" }, {}, {}, {}] } }]);
   });
 });
 const menuRow = (name: string) =>
@@ -143,7 +144,7 @@ describe("the layers of a graphic", () => {
   });
 
   it("does not write over a number that moves by itself until that is asked for", async () => {
-    await show("friend");
+    await show("quote", { parts: [{ id: "arm-right", kind: "box", turn: "14 * sin(t * 9)" }] });
     await layer("Arm right");
     expect(text()).toContain("Moves by itself");
     expect(document.querySelectorAll('[role="slider"][aria-label="Turn"]')).toHaveLength(0);
@@ -178,5 +179,17 @@ describe("the whole graphic", () => {
     expect(field("Row 1, value")).toBeNull();
     expect(slider("Opacity")).not.toBeNull();
     expect(button("Keep for later")).toBeUndefined();
+  });
+});
+
+describe("a graphic that lies in another one", () => {
+  it("has its words, its table and its own place to be swapped", async () => {
+    const parts = [{ id: "left", kind: "graphic" as const, art: stored("bars") }];
+    await show("quote", { parts });
+    await write("Row 1, value", "7");
+    expect(last()).toEqual({ parts: { left: { art: { data: expect.any(Object) } } } });
+    fromPicker("Another graphic in the place of Left", "Columns");
+    await act(async () => {});
+    expect(last()).toEqual({ parts: { left: { art: { like: "columns" } } } });
   });
 });

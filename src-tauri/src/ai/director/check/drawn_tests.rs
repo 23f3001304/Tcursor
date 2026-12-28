@@ -101,3 +101,42 @@ fn words_said_twice_are_read_once_and_a_pen_counts_as_something_that_comes() {
 fn what_stands_between_braces_is_no_word_to_read() {
     assert_eq!(plain("{0>128} videos {name}, all of them"), 5);
 }
+
+#[test]
+fn a_film_of_graphics_without_a_sketch_is_told_so_until_there_is_one() {
+    let op = |i: u32| json!({"do": "graphic", "from": i * 6, "to": i * 6 + 5, "like": "bars", "art": {"say": "A"}});
+    let (mut w, _) = workspace();
+    let mut ask = |name: &str, given: Value| run(tool(name).unwrap(), &mut w, &given).text;
+    let two = ask("apply", json!({"why": "a", "ops": [op(0), op(1)]}));
+    assert!(!two.contains("no storyboard"), "{two}");
+    let three = ask("apply", json!({"why": "a", "ops": [op(2)]}));
+    assert!(three.contains("no storyboard"), "{three}");
+    assert!(ask("check", json!({})).contains("no storyboard"));
+    let frame = json!({"id": "a", "at": 0, "see": "Bars", "light": "From above", "things": [
+        {"id": "bars", "of": "data", "say": "bars", "at": [100, 100, 1200, 700]}]});
+    ask("storyboard", json!({"rule": "One line", "frames": [frame]}));
+    assert!(!ask("check", json!({})).contains("no storyboard"));
+}
+
+#[test]
+fn a_graphic_in_a_graphic_is_read_with_it_and_its_letters_are_as_small_as_they_look() {
+    let art = |h: f32| {
+        json!({"say": "Mixed", "parts": [{"id": "left", "kind": "graphic", "w": h * 16.0 / 9.0, "h": h,
+        "come": {"how": "up", "at": 1.5}, "art": {"parts": [
+            {"id": "note", "kind": "words", "text": "Sold out by spring", "size": 40, "come": {"how": "up", "at": 1}}
+        ]}}]})
+    };
+    let of = |h: f32| patched(&Default::default(), &art(h)).unwrap();
+    assert!(
+        (there(&of(900.0)) - 2.5).abs() < 0.6,
+        "{}",
+        there(&of(900.0))
+    );
+    assert!(load(&of(900.0)).0 > 0);
+    let small = |h: f32| {
+        let all = found(json!([{"do": "graphic", "from": 1, "to": 8, "art": art(h)}]));
+        all.iter()
+            .any(|l| l.contains("note") && l.contains("too small"))
+    };
+    assert!(!small(900.0) && small(250.0));
+}

@@ -7,7 +7,7 @@ mod roots;
 mod solid;
 
 pub use brought::bring;
-pub use image::{image, shadow, Image, BEYOND};
+pub use image::{coarse, image, shadow, smaller, Image, BEYOND, ROOM};
 pub use look::{asset, begin, drawing, first, forget, missing};
 pub use roots::{also, home, near};
 pub use solid::{model, Figure};

@@ -9,7 +9,7 @@ Write the text first, spoken or on the screen: short sentences, one thought in e
 - One thing goes through the whole film: a letter that travels, a drop, a coin, a message. The viewer follows IT, and never has to look for the place again.
 - One colour for the thing the film is about, one for what stands against it, everything else pale. A colour keeps its meaning to the end.
 - From large to small: the whole, then one part opens and the camera goes in; its inside is the next picture. Then back out, in the same way.
-- Comparisons that one can see: not "400 terabytes", but a stack beside a house. Only true ones, made of numbers that were given to you.
+- Comparisons that one can see: not "400 terabytes", but a stack beside a thing whose size everybody knows. Only true ones, made of numbers that were given to you.
 - Show the wrong way too, for a moment, and let it fail. Then the right one.
 - Names stand beside the thing with a thin line, short, and leave when they have been read. The large figure stands apart, at the lower left, and counts.
 - A process is a line with stations: draw it on one sheet, let the camera run along it, and step back at the end to show all of it.

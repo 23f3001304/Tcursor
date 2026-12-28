@@ -1,3 +1,4 @@
+use super::ring::Ring;
 use super::set::Put;
 use super::*;
 use crate::edit::art::{patched, Art};
@@ -223,4 +224,26 @@ fn a_felt_pen_runs_over_the_words_in_stars() {
     let plain = many(json!({"text": "read this first", "size": 100}), 0.5);
     let more = |t: f32| many(part.clone(), t) - plain;
     assert_eq!([0.5, 1.5, 3.0].map(more), [0, 1, 1]);
+}
+
+#[test]
+fn words_run_around_a_ring_and_close_when_they_are_nearly_as_long_as_the_way_round() {
+    let part = |ring: f32| json!({"text": "new and free new and free ", "size": 100, "x": 800, "y": 450, "ring": ring});
+    let straight = placed(part(0.0));
+    let round = |ring: f32| Ring::of(&straight, ring).unwrap();
+    let wide = straight.wide();
+    let near = |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).hypot(a[1] - b[1]) < 0.5;
+    assert!(Ring::of(&straight, 0.0).is_none());
+    // The middle of the line stands on top, or on the ground for a ring below 0, and goes on to the right.
+    assert!(near(round(900.0).at([0.0, 0.0]), [0.0, -900.0]));
+    assert!(near(round(-900.0).at([0.0, 0.0]), [0.0, 900.0]));
+    assert!(round(900.0).at([50.0, 0.0])[0] > 40.0);
+    assert!(round(-900.0).at([50.0, 0.0])[0] > 40.0);
+    // One that fits nearly has the same gap at its ends as between two words.
+    let ring = round(wide / std::f32::consts::TAU);
+    let [a, b] = [ring.at([-wide / 2.0, 0.0]), ring.at([wide / 2.0, 0.0])];
+    let gap = (a[0] - b[0]).hypot(a[1] - b[1]);
+    assert!((20.0..40.0).contains(&gap), "{gap}");
+    // Nothing is lost on the way, and every letter is as large as before.
+    assert_eq!(many(part(900.0), 1.0), many(part(0.0), 1.0));
 }

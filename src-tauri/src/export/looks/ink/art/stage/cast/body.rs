@@ -1,6 +1,6 @@
 use super::super::super::live::Live;
 use super::super::super::part::due::{Due, Over};
-use super::super::super::picture::{placed, DEEP};
+use super::super::super::picture::{placed, worn, DEEP};
 use super::super::super::places::{Frame, Places};
 use super::super::body::{bodies, dressed, figure, thick, Ask};
 use super::super::model;
@@ -51,6 +51,11 @@ impl Cast {
             self.drawing(&art, p, l, at, on, alpha, l.or(&p.play, t));
             return deep;
         }
+        if let Some(art) = p.art.as_deref().filter(|_| l.deep < DEEP) {
+            let art = worn(art, l.art);
+            self.drawing(&art, p, l, at, on, alpha, l.or(&p.play, t));
+            return deep;
+        }
         if model(p) {
             self.note(&p.asset, 0);
             let mut parts = Vec::new();
@@ -77,10 +82,11 @@ impl Cast {
         let mut skin = skin(p, l);
         skin.alpha *= alpha;
         if p.kind == Kind::Picture {
-            let Some((nth, image)) = shelf::image(&p.asset, l.or(&p.play, t)) else {
+            let name = l.asset(p);
+            let Some((nth, image)) = shelf::image(name, l.or(&p.play, t)) else {
                 return deep;
             };
-            self.note(&p.asset, nth);
+            self.note(name, nth);
             dressed(&mut skin, p, &image);
         }
         let ask = Ask {

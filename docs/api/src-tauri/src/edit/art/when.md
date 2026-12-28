@@ -66,7 +66,7 @@ Shows the moments of one movement.
 fn within(p: &mut Part, each: Each)
 ```
 
-Shows the moments of a value with keys.
+Shows the moments of a part, of what lies in it, and of its own drawing. That drawing counts from when its part comes, but a word of the narration is counted from the outer one, so its seconds are shown that way and put back.
 
 ## whens
 

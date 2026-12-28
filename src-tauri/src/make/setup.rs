@@ -77,6 +77,10 @@ impl Choice {
 // anything else in the folder the user picked.
 const FOLDER: &str = "TCursor making";
 
+// The folder that stands for the user's own in a trial of the real engines.
+#[cfg(test)]
+pub const BENCH: &str = "TCURSOR_BENCH";
+
 // Where things lie. Tests have a place of their own.
 #[derive(Clone, Debug)]
 pub struct Bench {
@@ -88,6 +92,14 @@ pub struct Bench {
 
 impl Bench {
     pub fn of_user() -> Self {
+        #[cfg(test)]
+        if let Some(own) = std::env::var_os(BENCH).map(PathBuf::from) {
+            return Self {
+                shelf: own.join("assets"),
+                takes: own.join("takes"),
+                own,
+            };
+        }
         let own = crate::settings::store::config_path();
         Self {
             own: own.parent().unwrap_or(&own).to_path_buf(),

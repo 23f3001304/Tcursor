@@ -1,6 +1,7 @@
 pub mod audio;
 pub mod capture;
 pub mod desk;
+pub mod graphics;
 pub mod input;
 pub mod secrets;
 pub mod stdio;

@@ -12,6 +12,10 @@ pub struct Graphic {
     #[serde(default)]
     pub when: String,
     pub secs: f32,
+    // A figure or a party thing made of shapes. People may pick it, the AI leaves it alone unless the
+    // user asks for a drawn look.
+    #[serde(default)]
+    pub playful: bool,
     pub art: Value,
 }
 

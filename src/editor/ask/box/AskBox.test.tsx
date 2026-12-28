@@ -115,3 +115,12 @@ it("shows each step with its reason, to look at, switch off, keep or discard", a
 });
 
 const LOOKING = { ...NO_PLAN, phase: "asking" as const };
+
+it("shows the sketch of the film while the AI works, and all of its pages when it is pressed", async () => {
+  const sketch = ["data:image/jpeg;base64,one", "data:image/jpeg;base64,two"];
+  await show({ ...LOOKING, doing: ["Sketching the film"], sketch });
+  const small = at.querySelector<HTMLButtonElement>(".e-sketch")!;
+  expect(small.querySelector("img")!.src).toBe(sketch[0]);
+  await act(async () => small.click());
+  expect(document.querySelectorAll(".e-sketch-pages img")).toHaveLength(2);
+});

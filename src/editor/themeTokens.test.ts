@@ -113,10 +113,10 @@ describe("editor palette: the light theme answers for every token", () => {
     expect(Object.fromEntries(tokensOf(system.body))).toEqual(Object.fromEntries(tokensOf(light.body)));
   });
 
-  it("moves every palette token between the themes except the two that cannot", () => {
+  it("moves every palette token between the themes except those of things that look the same in both", () => {
     const lightTokens = tokensOf(light.body);
     const same = [...tokensOf(dark.body)].filter(([k, v]) => lightTokens.get(k) === v).map(([k]) => k);
-    expect(same.sort()).toEqual(["--e-on-fill", "--e-plate"]);
+    expect(same.sort()).toEqual(["--e-on-fill", "--e-plate", "--e-sheet", "--e-sheet-ink"]);
   });
 
   it("leaves the dark palette as the default, so an editor with no theme attribute is unchanged", () => {

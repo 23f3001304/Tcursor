@@ -1,7 +1,8 @@
 use crate::edit::art::num::{Key, Num, ALONG, NAMES};
 use crate::edit::art::part::moves::{How, Move};
+use crate::edit::art::part::Part;
 use crate::edit::art::row::Row;
-use crate::edit::art::{Art, Tone};
+use crate::edit::art::{Art, Tone, OF_ROW};
 use crate::edit::words::motion::Ease;
 use crate::export::looks::core::films::Films;
 use crate::export::looks::core::formula::known;
@@ -149,6 +150,14 @@ impl<'a> Live<'a> {
 
     pub fn or(&self, n: &Option<Num>, usual: f32) -> f32 {
         n.as_ref().map_or(usual, |n| self.num(n))
+    }
+
+    // The picture of a part, where "row" is the one of this copy's row.
+    pub fn asset<'b>(&'b self, p: &'b Part) -> &'b str {
+        match p.asset.as_str() {
+            OF_ROW => self.row.map_or("", |r| r.asset.as_str()),
+            own => own,
+        }
     }
 
     // A colour as it is said, where "row" is the one of this copy's row.

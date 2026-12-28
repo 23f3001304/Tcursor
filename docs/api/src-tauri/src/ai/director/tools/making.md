@@ -1,6 +1,6 @@
 # src-tauri/src/ai/director/tools/making.rs
 
-The tools `make_picture` and `make_model`. They wait until the asset is there and answer with its id and a look at it. When making is not set up they say so in words and do nothing.
+The tools `make_picture`, `make_model` and `split_picture`. They wait until the asset is there and answer with its id and a look at it. When making is not set up they say so in words and do nothing.
 
 ## MOST
 
@@ -50,6 +50,14 @@ pub const MAKE_MODEL: Tool
 
 As in `{"say": "a wooden toy car", "like": ["a-wooden-toy-car-5e6f7a8b"]}`.
 
+## SPLIT_PICTURE
+
+```rust
+pub const SPLIT_PICTURE: Tool
+```
+
+As in `{"id": "a-hiker-1a2b3c4d", "front": "the hiker"}`. It answers with the two new assets and a look at both.
+
 ## Making
 
 ```rust
@@ -70,6 +78,30 @@ fn size(shape: Option<String>) -> [u32; 2]
 ```
 
 The size of a shape.
+
+## bench
+
+```rust
+fn bench(making: &Making, what: What) -> Result<Bench, String>
+```
+
+The folders for a run, or in words why nothing can be made now: it is not set up, or the run has made its most.
+
+## shown
+
+```rust
+fn shown(all: &[&Asset]) -> Vec<Vec<u8>>
+```
+
+A look at each of them.
+
+## apart
+
+```rust
+fn apart(w: &mut Workspace, a: &Args) -> Result<Reply, String>
+```
+
+Takes a photo apart. It counts as one made picture.
 
 ## made
 

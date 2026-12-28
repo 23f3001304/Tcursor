@@ -28,6 +28,8 @@ const ABOUT = {
     "Make a key at platform.tripo3d.ai and paste it here. Tripo charges your account about 40 cents for each model, and gets the picture it is made from.",
 };
 
+const gb = (mib: number) => `${(mib / 1024).toFixed(1).replace(".0", "")} GB`;
+
 export function MakingSettings({ open }: { open?: SettingsAt }) {
   const status = useMakeStatus();
   const [error, setError] = useState("");
@@ -38,7 +40,7 @@ export function MakingSettings({ open }: { open?: SettingsAt }) {
   }, [open, ready]);
   if (!status) return null;
 
-  const { pictures, models, voices, packs, keys, folder } = status;
+  const { pictures, models, voices, packs, keys, folder, card } = status;
   const tried = (work: Promise<unknown>) => {
     setError("");
     work.catch((e) => setError(String(e)));
@@ -92,6 +94,11 @@ export function MakingSettings({ open }: { open?: SettingsAt }) {
       )}
       {models === "tripo" && service("tripo")}
       <VoiceFields status={status} first={open === "voices"} choose={choose} tried={tried} />
+      {(pictures === "here" || models === "here") && card && (
+        <p>
+          {`Your graphics card has ${gb(card.free)} of ${gb(card.all)} free. TCursor takes only what is free, always leaves some for your other programs, and paints smaller when it gets tight.`}
+        </p>
+      )}
       {here && (
         <div className="e-ai-row">
           <span className="e-ai-path" title={folder}>

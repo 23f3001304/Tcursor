@@ -6,6 +6,7 @@ pub mod job;
 pub mod mark;
 mod online;
 pub mod setup;
+pub mod split;
 mod text;
 pub mod voice;
 pub mod watch;

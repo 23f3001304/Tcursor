@@ -1,4 +1,5 @@
 use super::during;
+use super::sheets::{sheets, Sheet};
 use crate::ai::director::draft::time::{say, Clock};
 use crate::edit::art::braces::{bits, Bit};
 use crate::edit::art::num::Num;
@@ -10,13 +11,15 @@ use crate::edit::art::row::Row;
 use crate::edit::art::Art;
 use crate::edit::look::Look;
 use crate::edit::model::EditDoc;
-use crate::export::looks::ink::art::{unit, GROWS};
+use crate::export::looks::ink::art::GROWS;
 use std::collections::BTreeSet;
 
-const PAGE: [f32; 2] = [1920.0, 1080.0];
 // Letters lower than this, in pixels of a picture 1080 high, are not read on a phone or in a small player.
 const LEAST: f32 = 20.0;
 const RESTS: f32 = 1.6;
+const FINE: f32 = 58.0;
+// A list with more words than this is skimmed.
+const SKIMS: usize = 8;
 // Less than this and even somebody quick has to give up; the guide asks for more.
 const PER_WORD: f32 = 0.3;
 const PER_MARK: f32 = 0.4;
@@ -41,16 +44,27 @@ fn plain(text: &str) -> usize {
     bare.collect::<String>().split_whitespace().count()
 }
 
-// How many words there are to read, and how many marks and figures to take in.
+// How many words there are to read, and how many marks and figures to take in. The small writing of an interface
+// is looked at, but not read word by word.
 fn load(art: &Art) -> (usize, usize) {
+    let all = sheets(art).into_iter().map(|s| load_of(&s));
+    all.fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
+}
+
+fn load_of(&Sheet { art, k, .. }: &Sheet) -> (usize, usize) {
     let (mut words, mut marks) = (0, 0);
+    let small = |p: &Part| {
+        let size = p.size.as_ref().and_then(Num::fixed);
+        size.is_some_and(|s| s * k < FINE)
+    };
+    let read_of = |small: bool, n: usize| if small { n.div_ceil(3) } else { n };
     // What is typed and then sent, or said again in another colour, is read once.
     let mut read = BTreeSet::new();
     for p in art.all() {
         match (p.kind, &p.chart) {
             (Kind::Words, _) if !read.insert(p.text.as_str()) => {}
             (Kind::Words, _) => {
-                words += plain(&p.text);
+                words += read_of(small(p), plain(&p.text));
                 marks += p.text.contains('>') as usize;
             }
             // The periods along an axis are not read one by one.
@@ -59,11 +73,17 @@ fn load(art: &Art) -> (usize, usize) {
             _ => {}
         }
     }
-    let said = |rows: &Vec<_>| -> usize {
-        rows.iter()
-            .take(12)
-            .map(|r: &Row| plain(&r.name) + plain(&r.note))
-            .sum()
+    // The words of a row are as large as the part that says them.
+    let fine = |what: &str| {
+        let all = art.all();
+        let mut says = all.iter().filter(|p| p.text.contains(what)).peekable();
+        says.peek().is_some() && says.all(|p| small(p))
+    };
+    let [name, note] = ["{name}", "{note}"].map(fine);
+    let said = |rows: &Vec<Row>| -> usize {
+        let of = |r: &Row| read_of(name, plain(&r.name)) + read_of(note, plain(&r.note));
+        let all: usize = rows.iter().take(12).map(of).sum();
+        all.min(SKIMS) + all.saturating_sub(SKIMS) / 2
     };
     let axis = |name: &String| {
         let plots = art.all().into_iter().filter_map(|p| p.chart.as_ref());
@@ -80,6 +100,11 @@ fn load(art: &Art) -> (usize, usize) {
 
 // When the last of it has come.
 fn there(art: &Art) -> f32 {
+    let all = sheets(art).into_iter().map(|s| s.late + there_of(s.art));
+    all.fold(0.0, f32::max)
+}
+
+fn there_of(art: &Art) -> f32 {
     fn last(parts: &[Part], art: &Art, late: f32) -> f32 {
         let one = |p: &Part| {
             let n = match &p.many {
@@ -128,12 +153,18 @@ pub fn too_short(doc: &EditDoc, clock: &Clock) -> Vec<String> {
 
 // When its numbers have stopped changing. Nothing for a drawing that goes on moving by itself.
 pub fn settled(art: &Art) -> Option<f32> {
+    let all = sheets(art).into_iter();
+    all.map(|s| Some(s.late + settled_of(s.art)?))
+        .try_fold(0.0, |a: f32, b| Some(a.max(b?)))
+}
+
+fn settled_of(art: &Art) -> Option<f32> {
     let goes_on = |f: &str| {
         f.split(|c: char| !c.is_alphanumeric())
             .any(|w| w == "t" || w == "left")
     };
     let stops = art.view.iter().map(|s| s.at.secs + s.secs);
-    let mut last = stops.fold(there(art), f32::max);
+    let mut last = stops.fold(there_of(art), f32::max);
     for p in art.all() {
         let races = p.chart.as_ref().is_some_and(|c| c.kind == Chart::Race);
         if races || matches!(p.kind, Kind::Stage | Kind::Picture) {
@@ -168,18 +199,16 @@ pub fn too_long(doc: &EditDoc, clock: &Clock) -> Vec<String> {
 
 pub fn too_small(doc: &EditDoc) -> Vec<String> {
     let line = |(k, art): (&Look, &Art)| {
-        let k_unit = unit(art, PAGE);
-        let small = |p: &&Part| match (p.kind, &p.size) {
-            (Kind::Words, Some(Num::Is(v))) => v * k_unit < LEAST,
+        let small = |p: &&Part, k: f32| match (p.kind, &p.size) {
+            (Kind::Words, Some(Num::Is(v))) => v * k < LEAST,
             _ => false,
         };
-        let all = art.all();
-        let found: Vec<&str> = all
-            .into_iter()
-            .filter(small)
-            .map(|p| p.id.as_str())
-            .collect();
-        (!found.is_empty()).then(|| {
+        let whole = sheets(art).into_iter().map(|s| {
+            let all = s.art.all().into_iter().filter(|p| small(p, s.k));
+            (s.k, all.map(|p| p.id.as_str()).collect::<Vec<&str>>())
+        });
+        let (k_unit, found) = whole.into_iter().find(|(_, found)| !found.is_empty())?;
+        Some({
             format!(
                 "{} (\"{}\"): the letters of {} are too small to read. Give them a size of at least {}, or make the sheet smaller.",
                 k.id,

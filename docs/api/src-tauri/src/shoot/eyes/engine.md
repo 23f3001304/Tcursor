@@ -34,6 +34,14 @@ const MEMORY: &str = "16384";
 
 How much the model can keep in mind, in pieces.
 
+## KEPT
+
+```rust
+const KEPT: u32 = 1536;
+```
+
+What stays free of the graphics card in MiB when nobody can tell how much there is.
+
 ## Engine
 
 ```rust
@@ -64,7 +72,7 @@ The program in the folder it was unpacked into.
 fn start(folder: &Path, pack: &pack::Pack) -> Result<Engine, String>
 ```
 
-Starts it on a free port and waits until it answers.
+Starts it on a free port and waits until it answers. The program looks by itself how much of the model fits onto the graphics card and leaves so much free as it is told; the rest is worked out on the processor.
 
 ## Running
 
@@ -96,4 +104,4 @@ Asks the model what to do now.
 pub fn open() -> Box<dyn Eyes>
 ```
 
-The best eyes on this computer, or `Blind` when there are none.
+The best eyes on this computer that fit onto the graphics card now, or `Blind` when there are none.

@@ -26,7 +26,10 @@ describe("the parts of a graphic", () => {
       ["g", 0, "rows"],
       ["b", 1, "rows"],
     ]);
-    expect(partOf(stored("steps"), "card")?.kind).toBe("box");
+    const art = stored("quote", {
+      parts: [{ id: "g", kind: "group", parts: [{ id: "card", kind: "box" }] }],
+    });
+    expect(partOf(art, "card")?.kind).toBe("box");
   });
 
   it("have names that a person can read", () => {
@@ -72,15 +75,15 @@ describe("the words of a graphic", () => {
   it("are only those that are written in the drawing itself", () => {
     expect(fromTable("{name}")).toBe(true);
     expect(fromTable("{0>40}%")).toBe(false);
-    expect(ownWords(stored("steps")).map((p) => p.id)).toEqual(["title"]);
+    expect(ownWords(stored("timeline")).map((p) => p.id)).toEqual(["title"]);
     expect(ownWords(stored("bars")).map((p) => p.id)).toEqual(["title", "sub", "source"]);
   });
 });
 
 describe("the tables of a graphic", () => {
   it("say what each row has", () => {
-    const [steps] = tablesOf(stored("steps"));
-    expect(steps).toMatchObject({ columns: [], notes: true, icons: true, chart: null });
+    const [toggles] = tablesOf(stored("toggles"));
+    expect(toggles).toMatchObject({ columns: [], notes: true, icons: true, chart: null });
     const [bars] = tablesOf(stored("bars"));
     expect(bars).toMatchObject({ name: "Table", columns: [""], icons: false });
     expect(bars.chart).toMatchObject({ id: "chart", focus: ["Editing"], after: " min", named: false });

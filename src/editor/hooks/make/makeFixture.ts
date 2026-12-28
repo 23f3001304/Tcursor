@@ -14,6 +14,7 @@ export const READY: MakeStatus = {
   ],
   no_picture: null,
   no_model: "Making 3D models is not switched on.",
+  card: { all: 16376, free: 13500 },
 };
 
 export const EMPTY: MakeStatus = {

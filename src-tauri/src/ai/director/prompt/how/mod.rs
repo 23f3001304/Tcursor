@@ -1,6 +1,7 @@
 // What the director looks up only when it writes something of its own, so that nobody pays for it otherwise.
-pub const TOPICS: [&str; 23] = [
+pub const TOPICS: [&str; 25] = [
     "films",
+    "craft",
     "explainers",
     "essays",
     "voice",
@@ -16,6 +17,7 @@ pub const TOPICS: [&str; 23] = [
     "charts",
     "drawing",
     "letters",
+    "mixing",
     "space",
     "world",
     "scenes",
@@ -28,6 +30,7 @@ pub const TOPICS: [&str; 23] = [
 pub fn part(about: &str) -> Option<&'static str> {
     Some(match about {
         "films" => include_str!("films.md"),
+        "craft" => include_str!("craft.md"),
         "explainers" => include_str!("explainers.md"),
         "essays" => include_str!("essays.md"),
         "voice" => include_str!("voice.md"),
@@ -43,6 +46,7 @@ pub fn part(about: &str) -> Option<&'static str> {
         "charts" => include_str!("charts.md"),
         "drawing" => include_str!("drawing.md"),
         "letters" => include_str!("letters.md"),
+        "mixing" => include_str!("mixing.md"),
         "space" => include_str!("space.md"),
         "world" => include_str!("world.md"),
         "scenes" => include_str!("scenes.md"),

@@ -1,6 +1,6 @@
 # src-tauri/src/make/mod.rs
 
-Pictures and 3D models that TCursor makes itself. A request is plain data; `job.rs` works on it, `engine` paints, `clean` makes it usable, `mark` notes that a model made it, and `shelf/add/made.rs` puts it on the shelf. See `setup.rs` for what the user picked and `fetch` for what has to be on the computer.
+Pictures and 3D models that TCursor makes itself. A request is plain data; `job.rs` works on it, `split.rs` takes a photograph apart, `engine` paints, `clean` makes it usable, `mark` notes that a model made it, and `shelf/add/made.rs` puts it on the shelf. See `setup.rs` for what the user picked and `fetch` for what has to be on the computer.
 
 ## What
 

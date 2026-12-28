@@ -21,10 +21,15 @@ One `apply` call. `why` is the AI's reason in the user's words, `what` counts wh
 ## Plan
 
 ```rust
-pub struct Plan { pub steps: Vec<Step>, pub note: String }
+pub struct Plan {
+    pub steps: Vec<Step>,
+    pub note: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sketch: Vec<String>,
+}
 ```
 
-Everything that is offered, with the AI's closing words. This is also the shape of `ai-plan.json`.
+Everything that is offered, with the AI's closing words and the pages of its storyboard, if it drew one. This is also the shape of `ai-plan.json`.
 
 ## id_of
 

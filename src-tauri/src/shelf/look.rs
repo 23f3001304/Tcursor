@@ -1,5 +1,7 @@
+use super::image;
 use super::roots::find;
 use super::{Asset, Kind, ABOUT, DRAWING, FIRST, LIKE};
+use crate::edit::art::ready::photos::photo;
 use crate::edit::art::Art;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -22,11 +24,32 @@ pub(super) fn read(dir: &Path) -> Option<Asset> {
     (own == Some(asset.id.as_str())).then_some(asset)
 }
 
+// A photograph that comes with TCursor. It has no folder.
+fn bundled(id: &str) -> Option<Known> {
+    let p = photo(id)?;
+    let asset = Asset {
+        id: id.to_string(),
+        name: p.name.into(),
+        kind: Kind::Picture,
+        size: image::bundled(p)?.size.map(|v| v as f32),
+        ..Asset::default()
+    };
+    Some(Known {
+        asset: Arc::new(asset),
+        dir: PathBuf::new(),
+        drawing: None,
+    })
+}
+
 fn known(id: &str) -> Option<Known> {
     let mut lock = KNOWN.lock().unwrap_or_else(|e| e.into_inner());
     let all = lock.get_or_insert_default();
     if let Some(k) = all.get(id) {
         return Some(k.clone());
+    }
+    if let Some(k) = bundled(id) {
+        all.insert(id.to_string(), k.clone());
+        return Some(k);
     }
     let dir = find(id)?;
     let asset = Arc::new(read(&dir)?);

@@ -72,6 +72,30 @@ pub fn free_bytes(folder: &std::path::Path) -> Option<u64> {
     }
 }
 
+// The memory of the graphics card, or nothing where nobody can tell.
+pub fn card() -> Option<crate::card::Card> {
+    #[cfg(windows)]
+    {
+        windows::graphics::card()
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
+}
+
+// The maker and the number of that card.
+pub fn card_id() -> Option<[u32; 2]> {
+    #[cfg(windows)]
+    {
+        windows::graphics::card_id()
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
+}
+
 // The voices this computer has by itself.
 pub fn voice() -> Box<dyn crate::ports::voice::VoicePort> {
     #[cfg(windows)]

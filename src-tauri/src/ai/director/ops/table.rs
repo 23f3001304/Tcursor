@@ -165,7 +165,7 @@ pub static OPS: [OpSpec; 25] = [
     },
     OpSpec {
         name: "captions",
-        say: "Subtitles for all that speak said, from its own words. They take the place of the ones that are there.",
+        say: "Subtitles for all that speak said, from its own words. Only when the user wants to read what is spoken. They take the place of the ones that are there.",
         fields: &[],
     },
     OpSpec {

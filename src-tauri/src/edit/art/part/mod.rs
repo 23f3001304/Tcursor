@@ -7,7 +7,7 @@ pub mod spot;
 pub mod stage;
 
 use super::num::Num;
-use super::usual;
+use super::{usual, Art};
 use crate::edit::words::ink::Side;
 use chart::Plot;
 use film::Shown;
@@ -129,6 +129,9 @@ pub struct Part {
     pub play: Option<Num>,
     #[serde(skip_serializing_if = "none")]
     pub chart: Option<Plot>,
+    // The drawing of a part of the kind "graphic". Its time begins when the part comes.
+    #[serde(skip_serializing_if = "none")]
+    pub art: Option<Box<Art>>,
     #[serde(flatten)]
     pub shown: Shown,
     #[serde(flatten)]

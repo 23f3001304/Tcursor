@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { graphicOf } from "../../../shared/art/ready";
 import { Item, Picker } from "../../controls/Controls";
 import { useAssets } from "../../hooks/assets/assets";
+import { usePhotos } from "../../hooks/assets/photos";
 import { dressed, readStyle, writeStyle } from "../../model/graphic";
 import type { ShellProps } from "../../shell/shellProps";
 import { findThings } from "../../timeline/add/findThings";
@@ -21,7 +22,8 @@ import { AssetShelf } from "./yours/AssetShelf";
 import { useAddFiles } from "./yours/useAddFiles";
 import { useFileDrop } from "./yours/useFileDrop";
 
-const [YOURS, STYLE, ...GROUPS] = GRAPHIC_SHELVES;
+const [YOURS, STYLE, ...REST] = GRAPHIC_SHELVES;
+const GROUPS = REST.filter((s) => s.value !== "photos");
 
 export function GraphicsPanel({ p }: { p: ShellProps }) {
   const page = useRef<HTMLDivElement>(null);
@@ -29,6 +31,7 @@ export function GraphicsPanel({ p }: { p: ShellProps }) {
   const [query, setQuery] = useState("");
   const [style, setStyle] = useState(readStyle);
   const assets = useAssets();
+  const photos = usePhotos();
   const pics = useStills(p);
   const files = useAddFiles();
   const { over, bind } = useFileDrop((all) => {
@@ -55,7 +58,7 @@ export function GraphicsPanel({ p }: { p: ShellProps }) {
       thing: t,
     };
   };
-  const everything = [...assets.map(assetThing), ...GRAPHIC_THINGS];
+  const everything = [...assets.map(assetThing), ...GRAPHIC_THINGS, ...photos.map(assetThing)];
   const found = query.trim() ? findThings(everything, query) : null;
   return (
     <div ref={page} className={`e-effects e-graphics${over ? " over" : ""}`} {...bind}>
@@ -99,6 +102,14 @@ export function GraphicsPanel({ p }: { p: ShellProps }) {
               <Gallery label={label} cards={thingsOn(label).map(card)} carry={carry} />
             </Shelf>
           ))}
+          {photos.length > 0 && (
+            <Shelf of="photos" name="Photos" count={photos.length}>
+              <p>
+                They come with TCursor, for you and the AI. A picture model made them, and nobody in them is real.
+              </p>
+              <Gallery label="Photos" cards={photos.map(assetThing).map(card)} carry={carry} />
+            </Shelf>
+          )}
         </>
       )}
       <Pulled carry={carry} art={(t) => <ThingArt of={t} pics={pics} />} />

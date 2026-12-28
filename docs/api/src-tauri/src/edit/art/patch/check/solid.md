@@ -26,6 +26,14 @@ pub fn space(sheet: &Sheet, p: &Part) -> Result<(), String>
 
 Whether everything exists that the space around a part speaks of: the colours of a cut and a pin, the stage of a pin, the way of a stream, and what the eye looks at.
 
+## brought
+
+```rust
+pub fn brought(asset: &str) -> Result<(), String>
+```
+
+Whether a name that begins with `@` stands for something: a moment of the recording or a photo that comes with TCursor. The error lists what there is.
+
 ## figure
 
 ```rust

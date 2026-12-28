@@ -1,5 +1,6 @@
 mod ink;
 mod mixed;
+mod ring;
 mod run;
 pub mod said;
 mod set;
@@ -147,6 +148,7 @@ pub fn part(pen: &mut Pen, p: &Part, l: &Live, own: Paint, (moved, over): (&Move
         typed: moved.typed(),
         caret: l.or(&p.letters.caret, 0.0),
         t: l.t,
+        ring: l.or(&p.letters.ring, 0.0),
         soft: moved.blur(),
         blurs: moved.blurs() || blurs(over.come) || blurs(over.go),
         size: size(p, l),

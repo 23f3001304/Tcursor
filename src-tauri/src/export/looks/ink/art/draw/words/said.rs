@@ -29,6 +29,15 @@ fn digits(said: &str) -> usize {
         .map_or(0, |(_, d)| d.len().min(4))
 }
 
+// `plain` leaves the commas out, as in a year.
+fn styled(v: f32, how: &str, usual: usize) -> String {
+    let how = how.trim();
+    if how == "plain" {
+        return number(v, 0).replace(',', "");
+    }
+    number(v, how.parse().unwrap_or(usual).min(6))
+}
+
 // A text with its braces filled in for this moment: {0>128}, {name}, {note}, {v} and any formula. {{ is a brace.
 pub fn said(text: &str, l: &Live) -> String {
     let mut out = String::new();
@@ -45,17 +54,18 @@ pub fn said(text: &str, l: &Live) -> String {
             "name" => row(|r| &r.name),
             "note" => row(|r| &r.note),
             own if own.contains('>') => {
+                let (own, how) = own.rsplit_once(':').unwrap_or((own, ""));
                 let (a, b) = own.split_once('>').unwrap_or_default();
                 let read = |s: &str| s.trim().replace(',', "").parse::<f32>().unwrap_or(0.0);
                 let v = read(a) + (read(b) - read(a)) * counted(l);
-                number(v, digits(a).max(digits(b)))
+                styled(v, how, digits(a).max(digits(b)))
             }
             own => {
-                let (formula, n) = own.rsplit_once(':').unwrap_or((own, ""));
+                let (formula, how) = own.rsplit_once(':').unwrap_or((own, ""));
                 let v = l.say(formula);
                 let whole = (v - v.round()).abs() < 1e-3;
                 let usual = if whole { 0 } else { 1 };
-                number(v, n.trim().parse().unwrap_or(usual).min(6))
+                styled(v, how, usual)
             }
         };
     }

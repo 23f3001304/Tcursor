@@ -45,3 +45,24 @@ fn icons_are_found_by_what_they_show() {
         .all(|n| n.contains("arrow") && n.contains("up")));
     assert!(icon("heart-filled").is_some() && icon("nothing-like-it").is_none());
 }
+
+#[test]
+fn the_pictures_of_rows_are_known_like_those_of_parts() {
+    let art = |asset: &str| {
+        let rows = json!([{"name": "One", "asset": asset}, {"name": "Two", "asset": "@12.5"}]);
+        let part = json!([{"kind": "picture", "asset": "row", "many": {"data": "cards"}}]);
+        patched(
+            &Art::default(),
+            &json!({"data": {"cards": rows}, "parts": part}),
+        )
+    };
+    let own = art("a1").unwrap();
+    assert_eq!((own.assets(), own.moments()), (vec!["a1"], vec![12_500]));
+    assert!(
+        art("@photo-harbour").unwrap().assets().is_empty(),
+        "it needs no copy in a project"
+    );
+    assert!(art("@photo-nowhere")
+        .unwrap_err()
+        .contains("@photo-harbour"));
+}

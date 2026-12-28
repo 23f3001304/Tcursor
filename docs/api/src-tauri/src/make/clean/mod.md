@@ -2,6 +2,10 @@
 
 Makes a painted picture usable: cut out, cropped, without a seam.
 
+## heal
+
+Closes the hole that a thing leaves in a photograph. See `heal.md`.
+
 ## SEEN
 
 ```rust

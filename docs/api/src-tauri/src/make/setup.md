@@ -75,6 +75,14 @@ const FOLDER: &str
 
 The name of the folder of ours, also inside a folder the user picked.
 
+## BENCH
+
+```rust
+pub const BENCH: &str = "TCURSOR_BENCH";
+```
+
+Only in tests: the environment variable that names a folder which stands for the user's own, so that a trial of the real engines never touches it.
+
 ## Bench
 
 ```rust

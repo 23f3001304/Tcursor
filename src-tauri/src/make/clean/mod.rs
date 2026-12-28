@@ -1,9 +1,11 @@
 mod cut;
 mod ground;
+mod heal;
 mod pixels;
 mod seam;
 
 pub use cut::cut;
+pub use heal::healed;
 pub use pixels::Pixels;
 pub use seam::joined;
 

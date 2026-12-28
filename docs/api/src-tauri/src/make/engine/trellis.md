@@ -18,6 +18,14 @@ pub fn new(folder: &Path) -> Option<Box<dyn Engine>>
 
 `None` when the program is not there.
 
+## NEED
+
+```rust
+const NEED: Need
+```
+
+What it takes of the graphics card in MiB, measured. It puts one of its models after the other onto it. With less free it says so and does not start.
+
 ## stage
 
 ```rust

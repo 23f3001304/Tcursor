@@ -15,6 +15,7 @@ pub enum Kind {
     Words,
     Icon,
     Picture,
+    Graphic,
     Chart,
     Stage,
     Solid,
@@ -22,7 +23,7 @@ pub enum Kind {
 }
 ```
 
-`Group` is the default. `Line` is straight pieces through `points` or one line that follows its `curve`, `Path` any SVG outline, and `Link` a line from one part to another that follows both. `Stage` is a room with things in it that are seen by a camera, its parts are bodies (`stage.md`). `Solid` is a body that no flat part stands for, by its `shape`. `Paper` is a ground of dots or lines without an end.
+`Group` is the default. `Line` is straight pieces through `points` or one line that follows its `curve`, `Path` any SVG outline, and `Link` a line from one part to another that follows both. `Graphic` is a whole drawing of its own in the box of the part. `Stage` is a room with things in it that are seen by a camera, its parts are bodies (`stage.md`). `Solid` is a body that no flat part stands for, by its `shape`. `Paper` is a ground of dots or lines without an end.
 
 ## Paper
 

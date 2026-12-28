@@ -67,6 +67,9 @@ fn why(status: ExitStatus, last: &[String]) -> String {
         "failed to allocate",
         "bad_alloc",
         "alloc failed",
+        "device memory precheck",
+        "devicelost",
+        "device lost",
     ];
     if memory.iter().any(|m| said.contains(m)) {
         return NO_MEMORY.into();
@@ -90,6 +93,7 @@ fn why(status: ExitStatus, last: &[String]) -> String {
 pub fn run(mut c: Command, w: &Watch, hear: &mut dyn FnMut(&str)) -> Result<(), String> {
     w.check()?;
     quiet(&mut c);
+    crate::card::only(&mut c);
     let mut child = c
         .spawn()
         .map_err(|e| format!("The program that makes it does not start: {e}"))?;

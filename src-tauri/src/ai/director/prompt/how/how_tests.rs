@@ -62,10 +62,12 @@ fn every_drawing_in_the_guide_can_be_drawn() {
         "charts",
         "drawing",
         "letters",
+        "mixing",
         "space",
         "world",
         "scenes",
         "films",
+        "craft",
         "explainers",
         "essays",
     ] {
@@ -79,7 +81,8 @@ fn every_drawing_in_the_guide_can_be_drawn() {
     }
     let text = part("graphics").unwrap();
     for g in art::ready::graphics::graphics() {
-        assert!(text.contains(&g.key), "{}", g.key);
+        let named = text.contains(&g.key);
+        assert_eq!(named, !g.playful, "{}", g.key);
     }
 }
 

@@ -26,10 +26,11 @@ pub struct Moved {
     go: (How, f32, f32),
     pub p: f32,
     pub even: f32,
+    pub cut: bool,
 }
 ```
 
-For each way: what it is, how far it is (1 is all there) and how far it travels. `p` is how far the part has come in, `even` the same without the curve.
+For each way: what it is, how far it is (1 is all there) and how far it travels. `p` is how far the part has come in, `even` the same without the curve. `cut` is true while a part whose way is `none` with an `at` is not there yet, or is gone already.
 
 ## Moved::of
 

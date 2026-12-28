@@ -57,13 +57,9 @@ pub fn sd(args: &[String]) {
         "-s",
         "-r",
         "-o",
+        "--max-vram",
     ];
-    let flags = [
-        "--circular",
-        "--offload-to-cpu",
-        "--vae-tiling",
-        "--disable-image-metadata",
-    ];
+    let flags = ["--circular", "--vae-tiling", "--disable-image-metadata"];
     let all = options(args, &pairs, &flags);
     let one = |n: &str| all.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone());
     let need = |n: &str| one(n).unwrap_or_else(|| panic!("{n} is missing"));
@@ -71,7 +67,8 @@ pub fn sd(args: &[String]) {
         assert!(Path::new(&need(file)).is_file(), "{file}");
     }
     let words = std::fs::read_to_string(need("--prompt-file")).unwrap();
-    let small = one("--offload-to-cpu").is_some() && one("--vae-tiling").is_some();
+    let own: f32 = need("--max-vram").parse().unwrap();
+    assert!(own > 1.0, "{own}");
     let bar = |c: char, n: u32, of: u32| {
         let full: String = (0..n * 20 / of).map(|_| c).collect();
         said(&format!("\r  |{full:<20}| {n}/{of} - 0.01s/it\x1b[K"));
@@ -79,8 +76,11 @@ pub fn sd(args: &[String]) {
     said("[I] loading model\n");
     (1..=10).for_each(|n| bar('#', n * 100, 1000));
     said("\n");
-    if words.contains("NOMEM") && !small {
-        eprintln!("[E] ggml_vulkan: Device memory allocation failed: ErrorOutOfDeviceMemory");
+    let side = |n: &str| need(n).parse::<u32>().unwrap();
+    if words.contains("NOMEM") && side("-W") * side("-H") > 800_000 {
+        eprintln!(
+            "[W] device memory precheck on Vulkan0: need 2060.35 MB device / 1090.36 MB budget"
+        );
         std::process::exit(1);
     }
     if words.contains("FAIL") {
@@ -164,7 +164,7 @@ pub fn audio(args: &[String]) {
                 assert!(Path::new(own).is_file(), "{own}");
             }
             "qwen3_tts" => {
-                assert_eq!(one("--backend"), "vulkan");
+                assert_eq!(one("--backend"), "cpu");
                 assert_eq!(ask["voice_id"], "ryan");
                 assert_eq!(
                     (&ask["instruct"], &ask["language"]),
@@ -215,7 +215,7 @@ pub fn triangle() -> Vec<u8> {
 
 pub fn trellis(args: &[String]) {
     let pairs = ["--image", "--output", "--models", "--res", "--seed"];
-    let all = options(args, &pairs, &["--require-gpu"]);
+    let all = options(args, &pairs, &["--require-gpu", "--box-uv"]);
     let one = |n: &str| all.iter().find(|(k, _)| k == n).unwrap().1.clone();
     assert_eq!(one("--res"), "512");
     for name in [

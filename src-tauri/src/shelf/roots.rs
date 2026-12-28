@@ -9,6 +9,10 @@ static OPEN: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 
 // Where the user's own shelf is.
 pub fn home() -> PathBuf {
+    #[cfg(test)]
+    if let Some(own) = std::env::var_os(crate::make::setup::BENCH) {
+        return PathBuf::from(own).join("assets");
+    }
     dirs_next::config_dir()
         .unwrap_or_else(std::env::temp_dir)
         .join("TCursor")

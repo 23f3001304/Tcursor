@@ -1,6 +1,7 @@
 use super::screen::say_shot;
+use super::went::{scenes, went};
 use super::{Reply, Tool};
-use crate::ai::director::check::{check, voice};
+use crate::ai::director::check::{check, sketched, voice};
 use crate::ai::director::draft::blocks::{blocks, line, name_of, Block, BlockKind};
 use crate::ai::director::draft::plan::Act;
 use crate::ai::director::draft::time::{say, say_span, to_ms};
@@ -200,30 +201,6 @@ fn made(w: &mut Workspace, op: &Value, acts: &[Act]) -> String {
     }
 }
 
-fn scenes(w: &Workspace) -> Vec<Block> {
-    let mut all = blocks(&w.draft);
-    all.retain(|b| b.op() == "scene");
-    all
-}
-
-// A scene that gets longer or goes moves the ones behind it, with all that stands on them.
-fn went(was: &[Block], now: &[Block]) -> String {
-    let old = |b: &Block| was.iter().find(|o| o.id == b.id).cloned();
-    let moved = now
-        .iter()
-        .filter(|b| old(b).is_some_and(|o| o.from != b.from));
-    let said: Vec<String> = moved
-        .map(|b| format!("{} is at {} now", b.id, say_span(b.from, b.to)))
-        .collect();
-    match said.is_empty() {
-        true => String::new(),
-        false => format!(
-            ", and with all that stands on it, scene {}",
-            said.join(", ")
-        ),
-    }
-}
-
 fn apply(w: &mut Workspace, a: &Args) -> Result<Reply, String> {
     let ops: Vec<Value> = a.get("ops").unwrap_or_default();
     let (mut said, mut all, mut refused) = (Vec::new(), Vec::new(), 0);
@@ -257,7 +234,12 @@ fn apply(w: &mut Workspace, a: &Args) -> Result<Reply, String> {
         n => format!("{} applied, {n} refused.", ops.len() - n),
     };
     Ok(Reply {
-        text: format!("{head} {}.\n{}", lengths(w), said.join("\n")),
+        text: format!(
+            "{head} {}.\n{}{}",
+            lengths(w),
+            said.join("\n"),
+            sketched::after(w, &ops)
+        ),
         pictures: Vec::new(),
         error: none,
     })

@@ -14,6 +14,8 @@ mod pace;
 mod plain;
 mod rhythm;
 mod scenes;
+mod sheets;
+pub mod sketched;
 pub mod voice;
 mod zooms;
 
@@ -43,11 +45,13 @@ pub fn check(w: &mut Workspace) -> Vec<String> {
         pace::cut_words(&w.draft),
         scenes::empty(&w.draft),
         plain::window_only(&w.draft, &clock),
+        sketched::missing(w),
         rhythm,
         halfway,
         cuts::flashes(looks, &clock),
         crowd::one_change(looks),
         crowd::moving_words(&words(&w.draft), looks),
+        crowd::captioned(&w.draft),
         crowd::two_cameras(&all, looks),
         crowd::too_much(&all, looks),
         crowd::many_changes(looks),

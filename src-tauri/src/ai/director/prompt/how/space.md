@@ -2,7 +2,7 @@
 
 Things with depth: solid words and numbers, bars on a floor, a logo, a character, a 3D file of the user. A `stage` is a part of a graphic with a room in it. What lies in its `parts` becomes solid and stands in one light, throws one shadow and is seen by one eye. Titles stay flat, over the stage.
 
-Ready-made: solid-word, solid-number, solid-icon, solid-bars, podium, stairs, coins, layers-apart, orbit, trophy, sunny (a character), solid-confetti. Take one through `like` and change its data, words, icon and tones. Bodies that are cut open or come apart, labels that hold on to them, streams of things and an eye that goes from place to place: read "world".
+Ready-made: solid-word, solid-number, solid-icon, solid-bars, podium, stairs, coins, layers-apart, orbit. Take one through `like` and change its data, words, icon and tones. Bodies that are cut open or come apart, labels that hold on to them, streams of things and an eye that goes from place to place: read "world".
 
 The stage has a box as every part. In it x and y count from its corner, y down, in the units of the sheet; `z` comes towards the viewer. `deep` is how deep a part is. Kinds in a stage:
 
@@ -10,7 +10,7 @@ The stage has a box as every part. In it x and y count from its corner, y down, 
 - solid with `shape`: cube, ball, capsule, cone, tube (`thick` its wall), ring (`thick` its body), turned: a bowl, a bottle or a cup from `points` [[how far out, how high], ...] from the bottom up.
 - Not in a stage: chart, link. Build them from boxes with `many` and `data`.
 
-`stuff` is what a part is made of: matte, clay (soft, for characters), glossy, metal (coins, cups), glass, glow. `round` its edges. `fill` one colour. `tip`, `flip` and `turn` lean it, swing it like a door and roll it, in degrees; `about` is the point it turns around.
+`stuff` is what a part is made of: matte, clay, glossy, metal (coins, cups), glass, glow. `round` its edges. `fill` one colour. `tip`, `flip` and `turn` lean it, swing it like a door and roll it, in degrees; `about` is the point it turns around.
 
 - `eye` {"turn": -20, "tip": 14, "zoom": 1.1, "near": 0.4}: turn walks around, tip looks down from above, near 0 is a long lens and 1 a wide one, x, y, z the point it looks at. A camera that never stops says depth: "turn": [[0, -40], [1.6, -18, "out"], [-0.01, -8, "even"]]. Tip 8 to 24, turn within 40.
 - `floor` {"y": 600} carries the shadows; {} puts it under the lowest thing. Leave it out when things float.
@@ -18,7 +18,7 @@ The stage has a box as every part. In it x and y count from its corner, y down, 
 
 A model (glb, gltf, obj) is a picture part with its `asset`. list_assets with its id says its parts and movements. `act` is one of its movements and `play` its second. `joints` moves parts of it by name: {"Head": {"turn": "8 * sin(t * 2)"}, "Arm.R": {"tip": -40}}; also flip, x, y, z, scale. A model without movements lives through joints and a little bob of its `y`. `fill` gives all of it one colour.
 
-A character from solids: a ball for the body, balls pressed flat for the eyes (`deep` small, `z` just out of the body), capsules for arms and legs with `about` at the joint, clay for all of it. The ready-made sunny is a whole one to learn from.
+Never build people, animals or things of daily life out of solids, it looks like a toy: take a model or a picture. Solids are for letters, numbers, marks, data, layers, abstract forms and the inside of a machine.
 
 What looks right:
 

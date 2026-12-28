@@ -82,3 +82,22 @@ fn a_picture_is_made_shown_and_can_be_used_by_its_id() {
     );
     assert!(r.error && r.text.contains("12 already"));
 }
+
+#[test]
+fn a_photo_is_taken_apart_into_two_that_fit_on_each_other() {
+    let (mut w, _) = workspace();
+    let p = Place::new("ai-split").with(&PICTURES);
+    w.making.bench = Some(p.0.clone());
+    let given = json!({"say": "one red ring on a wall", "kind": "photo", "seed": 920_003});
+    let r = ask(&mut w, "make_picture", given);
+    let id = r.text.split(' ').find(|s| s.starts_with("one-red-ring-"));
+    let id = id.unwrap().trim_end_matches(':').to_string();
+    let r = ask(
+        &mut w,
+        "split_picture",
+        json!({"id": id, "front": "the red ring"}),
+    );
+    assert!(!r.error, "{}", r.text);
+    assert_eq!((r.pictures.len(), w.making.count), (2, 2));
+    assert!(r.text.contains("behind-the-red-ring-"), "{}", r.text);
+}

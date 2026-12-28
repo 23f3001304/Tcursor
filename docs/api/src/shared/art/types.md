@@ -95,7 +95,7 @@ Where a stage is looked at from: `turn` goes around it, `tip` over it, `near` is
 export interface Part { id?: string; kind: PartKind; ... }
 ```
 
-One part of the drawing with its place, its colours and what it shows. A group has parts of its own, and `many` makes copies of them, one for every row of a table. The parts of a stage are bodies: `deep` is how thick one is, `stuff` its material, and `act` the movement of a 3D file. A stage has its `eye`, its light and maybe a floor. `cut` opens a body, `apart` moves the parts of a group away from each other, `stream` lets copies ride along a line, and `pin` lets a flat part hold on to a spot in a stage.
+One part of the drawing with its place, its colours and what it shows. A group has parts of its own, and `many` makes copies of them, one for every row of a table. The parts of a stage are bodies: `deep` is how thick one is, `stuff` its material, and `act` the movement of a 3D file. A part of the kind `graphic` holds a whole drawing in `art`. A stage has its `eye`, its light and maybe a floor. `cut` opens a body, `apart` moves the parts of a group away from each other, `stream` lets copies ride along a line, and `pin` lets a flat part hold on to a spot in a stage.
 
 ## Behind
 
@@ -116,10 +116,10 @@ The whole drawing. `like` names the ready-made one or the asset it began with, `
 ## PartChange
 
 ```ts
-export type PartChange = Loose<Omit<Part, "chart">> & { chart?: ... | null; in?: string }
+export type PartChange = Loose<Omit<Part, "chart" | "art">> & { chart?: ... | null; art?: ArtChange | null; in?: string }
 ```
 
-What is different about a part. `null` takes a value away, and `in` names the group that a new part is put into.
+What is different about a part. `null` takes a value away, `art` is a change of the drawing in it, and `in` names the group that a new part is put into.
 
 ## ArtChange
 

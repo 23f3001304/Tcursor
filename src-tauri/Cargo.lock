@@ -4447,6 +4447,7 @@ name = "tcursor-scaffold"
 version = "0.3.0"
 dependencies = [
  "ab_glyph",
+ "ab_glyph_rasterizer",
  "anyhow",
  "base64 0.22.1",
  "bytemuck",

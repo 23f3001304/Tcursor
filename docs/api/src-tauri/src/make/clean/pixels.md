@@ -73,3 +73,11 @@ pub fn small(&self, side: usize) -> Self
 ```
 
 Small enough for a square, with the right colours beside holes.
+
+## Pixels::sized
+
+```rust
+pub fn sized(&self, [w, h]: [usize; 2]) -> Self
+```
+
+Stretched to a size, for a picture that came back a little larger or smaller than it was asked for.

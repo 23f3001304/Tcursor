@@ -1,4 +1,5 @@
 mod faulty;
+mod nest;
 mod solid;
 
 use crate::edit::art::braces::{bits, Bit};
@@ -10,12 +11,13 @@ use crate::edit::art::ready::icons::{find, icon};
 use crate::edit::art::ready::styles::{style, styles};
 use crate::edit::art::row::Row;
 use crate::edit::art::shape::read::read;
-use crate::edit::art::{Art, MAX_ALL, MAX_DEEP, MAX_LISTS};
+use crate::edit::art::{Art, MAX_DEEP, MAX_LISTS};
 use crate::export::looks::core::formula::Formula;
 use std::collections::HashSet;
 
 pub use faulty::faulty;
-use solid::{figure, paper, space};
+use nest::nested;
+use solid::{brought, figure, paper, space};
 
 const FONTS: [&str; 6] = [
     "rounded",
@@ -105,6 +107,7 @@ impl Sheet<'_> {
 
     fn row(&self, r: &Row) -> Result<(), String> {
         self.colour(&r.tone)?;
+        brought(&r.asset)?;
         match r.icon.is_empty() || icon(&r.icon).is_some() {
             true => Ok(()),
             false => Err(no_icon(&r.icon)),
@@ -178,6 +181,11 @@ impl Sheet<'_> {
                 return Err(at("asset")("a picture needs the id of an asset".into()));
             }
             Kind::Picture => figure(p)?,
+            Kind::Graphic if p.art.is_none() => {
+                return Err(at("art")(
+                    "a graphic needs its drawing: \"art\": {\"like\": \"columns\", \"data\": {...}}".into(),
+                ));
+            }
             Kind::Solid if p.solid.shape == Body::Turned && p.points.len() < 2 => {
                 return Err(at("points")(
                     "a turned body needs at least two points: [how far out, how high]".into(),
@@ -216,13 +224,8 @@ fn formulas(text: &str) -> impl Iterator<Item = &str> {
 }
 
 pub fn check(art: &Art) -> Result<(), String> {
+    nested(art)?;
     let all = art.all();
-    if all.len() > MAX_ALL {
-        return Err(format!(
-            "it has {} parts, and {MAX_ALL} is the most",
-            all.len()
-        ));
-    }
     if deep(&art.parts) > MAX_DEEP {
         return Err(format!(
             "groups lie more than {MAX_DEEP} deep in each other"

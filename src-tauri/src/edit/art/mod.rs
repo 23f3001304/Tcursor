@@ -30,6 +30,8 @@ pub const MAX_SAY: usize = 200;
 pub const MAX_ALL: usize = 1200;
 pub const MAX_DEEP: usize = 8;
 pub const MAX_LISTS: usize = 12;
+// An icon, a colour or a picture that each row of the table brings.
+pub const OF_ROW: &str = "row";
 pub const SIDES: (f32, f32) = (40.0, 8000.0);
 
 pub(crate) fn usual<T: Default + PartialEq>(v: &T) -> bool {
@@ -128,15 +130,34 @@ impl Art {
         own.or_else(first).map_or(&[], |rows| rows)
     }
 
+    // It and every drawing that lies in it, however deep.
+    pub fn whole(&self) -> Vec<&Art> {
+        let mut out = vec![self];
+        let own = self.all().into_iter().filter_map(|p| p.art.as_deref());
+        out.extend(own.flat_map(Art::whole));
+        out
+    }
+
+    // Every picture that a part or a row of a table names.
+    fn pictures(&self) -> Vec<&str> {
+        let whole = self.whole();
+        let parts = whole.iter().flat_map(|a| a.all());
+        let parts = parts.map(|p| p.asset.as_str());
+        let rows = whole.iter().flat_map(|a| a.data.values().flatten());
+        let rows = rows.map(|r| r.asset.as_str());
+        let named = parts.filter(|a| *a != OF_ROW).chain(rows);
+        named.filter(|a| !a.is_empty()).collect()
+    }
+
     // What it shows of the recording, also in the drawings from the shelf that lie in it.
     pub fn films(&self) -> Vec<Film> {
         fn into(art: &Art, deep: u8, out: &mut Vec<Film>) {
-            for p in art.all().iter().filter(|p| !p.asset.is_empty()) {
-                if let Some(f) = film(&p.asset) {
+            for asset in art.pictures() {
+                if let Some(f) = film(asset) {
                     if !out.contains(&f) {
                         out.push(f);
                     }
-                } else if let Some(own) = crate::shelf::drawing(&p.asset).filter(|_| deep > 0) {
+                } else if let Some(own) = crate::shelf::drawing(asset).filter(|_| deep > 0) {
                     into(&own, deep - 1, out);
                 }
             }
@@ -157,8 +178,8 @@ impl Art {
 
     // The pictures and models it uses.
     pub fn assets(&self) -> Vec<&str> {
-        let mut out: Vec<&str> = self.all().iter().map(|p| p.asset.as_str()).collect();
-        out.retain(|a| !a.is_empty() && !a.starts_with(SIGN));
+        let mut out = self.pictures();
+        out.retain(|a| !a.starts_with(SIGN));
         out.sort_unstable();
         out.dedup();
         out

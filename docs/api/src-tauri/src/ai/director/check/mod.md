@@ -38,6 +38,10 @@ Times. See `pace.md`.
 
 What zooms really show. See `zooms.md`.
 
+## sketched
+
+A film out of graphics without a storyboard. See `sketched.md`.
+
 ## voice
 
 What can go wrong with a narration. See `voice.md`.

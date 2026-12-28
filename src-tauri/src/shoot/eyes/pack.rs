@@ -1,3 +1,4 @@
+use crate::card::Card;
 use std::path::{Path, PathBuf};
 
 // One file from the internet, in the shape TCursor fetches others in. INVARIANT: the address names one fixed
@@ -90,8 +91,50 @@ fn there(folder: &Path, f: &File) -> bool {
     }
 }
 
-// The better one of those that are there completely.
+// What a model takes on the card in MiB: its weights, and what it remembers of the pictures it has seen.
+const BESIDE: u32 = 1700;
+
+fn takes(p: &Pack) -> u32 {
+    let weights = p.files.iter().filter(|f| f.to.ends_with(".gguf"));
+    (weights.map(|f| f.bytes).sum::<u64>() >> 20) as u32 + BESIDE
+}
+
+// The first one for which there is room now. Where there is room for none it is the last, the smallest, and part
+// of it then works on the processor.
+fn fitting(all: &[&'static Pack], card: Option<Card>) -> Option<&'static Pack> {
+    let fits = |p: &&'static Pack| card.is_none_or(|c| c.room() >= takes(p));
+    all.iter().copied().find(fits).or(all.last().copied())
+}
+
+// Of those that are there completely the better one that fits.
+pub fn best(folder: &Path, card: Option<Card>) -> Option<&'static Pack> {
+    let whole = |p: &&'static Pack| p.files.iter().all(|f| there(folder, f));
+    let all: Vec<_> = [&LARGE, &SMALL].into_iter().filter(whole).collect();
+    fitting(&all, card)
+}
+
 pub fn installed(folder: &Path) -> Option<&'static Pack> {
-    let whole = |p: &&Pack| p.files.iter().all(|f| there(folder, f));
-    [&LARGE, &SMALL].into_iter().find(whole)
+    best(folder, None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_eyes_that_fit_are_opened() {
+        let of = |all: &[&'static Pack], free| {
+            let card = Card {
+                all: 16 * 1024,
+                free,
+            };
+            fitting(all, Some(card)).map(|p| p.key)
+        };
+        assert_eq!(of(&[], 16_000), None);
+        assert_eq!(of(&[&SMALL], 900), Some(SMALL.key));
+        assert_eq!(of(&[&LARGE, &SMALL], 15_000), Some(LARGE.key));
+        assert_eq!(of(&[&LARGE, &SMALL], 11_000), Some(SMALL.key));
+        assert_eq!(of(&[&LARGE, &SMALL], 900), Some(SMALL.key));
+        assert_eq!(fitting(&[&LARGE, &SMALL], None).unwrap().key, LARGE.key);
+    }
 }

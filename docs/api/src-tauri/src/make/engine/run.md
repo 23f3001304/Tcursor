@@ -1,6 +1,6 @@
 # src-tauri/src/make/engine/run.rs
 
-Runs an engine's program: without a window, below other programs, tied to TCursor, with every line it says handed on.
+Runs an engine's program: without a window, below other programs, on the right graphics card, tied to TCursor, with every line it says handed on.
 
 ## LOOK_UP
 
@@ -32,7 +32,7 @@ How many of its last lines are kept to explain a failure.
 pub const NO_MEMORY: &str
 ```
 
-The error when the graphics card is too small.
+The error when the graphics card is too small or too full. A lost card counts too: that is what a full one looks like to a program.
 
 ## lines
 

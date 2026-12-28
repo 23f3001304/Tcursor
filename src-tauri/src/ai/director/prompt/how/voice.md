@@ -50,4 +50,4 @@ Music goes under the voice by itself. Take "ambient", "serious" or "warm":
 
 {"do": "sound", "kind": "music", "whole": true, "gain": 0.8, "music": {"style": "ambient"}}
 
-No effect lies over a word; put it into the pause before or after. If the recording has a voice of its own, cut there or stay silent: two voices at once are none. {"do": "captions"} in apply makes subtitles out of what was said, for films that are watched without sound. check names words that are cut off, two voices at once, and long sentences during which nothing happens.
+No effect lies over a word; put it into the pause before or after. If the recording has a voice of its own, cut there or stay silent: two voices at once are none. {"do": "captions"} in apply makes subtitles out of what was said. Leave them out unless the user asks for subtitles or for a video that is watched without sound, and never let them lie over a graphic that fills the picture. check names words that are cut off, two voices at once, and long sentences during which nothing happens.

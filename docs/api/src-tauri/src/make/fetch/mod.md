@@ -113,3 +113,11 @@ pub fn program(folder: &Path, zip: &str, name: &str) -> Option<PathBuf>
 ```
 
 Finds a program in an unpacked folder.
+
+## ends
+
+```rust
+fn ends() -> &'static str
+```
+
+What the name of a program ends with. Tests play the programs with small scripts, a trial on a bench (`setup.md`, `BENCH`) runs the real ones.

@@ -77,6 +77,22 @@ How many bytes still fit where a folder is. `None` where nobody can tell.
 
 `Tie`, which ends another program together with this one, is handed on from `windows/tie.md`.
 
+## card
+
+```rust
+pub fn card() -> Option<Card>
+```
+
+The graphics card that local models are run on, with what is free of it. `None` where nobody can tell.
+
+## card_id
+
+```rust
+pub fn card_id() -> Option<[u32; 2]>
+```
+
+The maker and the number of that card.
+
 ## open_window
 
 ```rust

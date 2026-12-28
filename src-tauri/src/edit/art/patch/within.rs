@@ -1,4 +1,7 @@
+use super::patched;
+use crate::edit::art::Art;
 use crate::edit::words::patch::{lay, unknown};
+use crate::edit::words::place::Behind;
 use serde_json::{json, Value};
 use std::sync::OnceLock;
 
@@ -20,6 +23,39 @@ fn known(part: &Value, way: &str) -> Result<(), String> {
         known(p, &format!("{way}.parts[{i}]"))?;
     }
     Ok(())
+}
+
+// A drawing in a part is changed like any other. One that begins as a ready-made one lies on the ground and wears
+// the colours of the drawing around it, unless it says that it has its own.
+fn inner(part: &mut Value, change: &Value) -> Result<(), String> {
+    let id = part["id"].as_str().unwrap_or("a part").to_string();
+    let own = part.get("art").filter(|a| a.is_object()).cloned();
+    let now: Art = own
+        .map(serde_json::from_value)
+        .transpose()
+        .map_err(|e| e.to_string())?
+        .unwrap_or_default();
+    let mut art = patched(&now, change).map_err(|e| format!("in the graphic \"{id}\": {e}"))?;
+    if change.get("like").is_some_and(|k| !k.is_null()) {
+        let says = |key: &str| change.get(key).is_some();
+        if !says("behind") {
+            art.behind = Behind::default();
+        }
+        if !says("style") {
+            art.style = String::new();
+        }
+    }
+    part["art"] = serde_json::to_value(art).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn inners(part: &mut Value) -> Result<(), String> {
+    if let Some(art) = part.get("art").filter(|a| !a.is_null()).cloned() {
+        part["art"] = Value::Null;
+        inner(part, &art)?;
+    }
+    let all = part.get_mut("parts").and_then(Value::as_array_mut);
+    all.into_iter().flatten().try_for_each(inners)
 }
 
 fn find<'a>(parts: &'a mut Value, id: &str) -> Option<&'a mut Value> {
@@ -93,8 +129,8 @@ fn one(on: &mut Value, id: &str, change: &Value) -> Result<(), String> {
     let mut own = change.clone();
     let taken = own
         .as_object_mut()
-        .map(|o| (o.remove("in"), o.remove("parts")));
-    let (into, inner) =
+        .map(|o| ((o.remove("in"), o.remove("art")), o.remove("parts")));
+    let ((into, art), all) =
         taken.ok_or_else(|| format!("\"parts.{id}\" has to be an object or null"))?;
     known(&own, &format!("parts.{id}"))?;
     if find(on, id).is_none() {
@@ -119,7 +155,12 @@ fn one(on: &mut Value, id: &str, change: &Value) -> Result<(), String> {
     }
     let part = find(on, id).expect("it is there or was just added");
     lay(part, &own);
-    match inner {
+    match art {
+        Some(Value::Null) => part["art"] = Value::Null,
+        Some(art) => inner(part, &art)?,
+        None => {}
+    }
+    match all {
         Some(all) => parts(part, &all),
         None => Ok(()),
     }
@@ -132,7 +173,12 @@ pub fn parts(on: &mut Value, with: &Value) -> Result<(), String> {
             for (i, p) in all.iter().enumerate() {
                 known(p, &format!("parts[{i}]"))?;
             }
-            on["parts"] = with.clone();
+            let mut all = with.clone();
+            all.as_array_mut()
+                .into_iter()
+                .flatten()
+                .try_for_each(inners)?;
+            on["parts"] = all;
             Ok(())
         }
         Value::Object(all) => {

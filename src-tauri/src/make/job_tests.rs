@@ -137,10 +137,15 @@ fn scenes_stay_whole_and_textures_are_asked_to_go_on() {
 }
 
 #[test]
-fn too_little_memory_is_tried_again_in_pieces() {
+fn too_little_memory_is_tried_again_with_a_smaller_picture() {
     let p = Place::new("nomem").with(&PICTURES);
-    made(&p, ask("NOMEM ring", Kind::Object, 910_008)).unwrap();
-    assert!(asked(910_008).contains("--vae-tiling"));
+    let large = Ask {
+        size: [1024, 1024],
+        ..ask("NOMEM hills", Kind::Scene, 910_008)
+    };
+    let a = made(&p, large).unwrap();
+    assert!(a.size[0] < 1000.0 && a.size[0] > 700.0, "{:?}", a.size);
+    assert!(asked(910_008).contains("--max-vram"));
 }
 
 #[test]
@@ -233,4 +238,25 @@ fn a_model_is_made_from_a_picture_that_is_painted_first() {
     };
     let b = made(&p, from).unwrap();
     assert_eq!(b.made.unwrap().by, "TRELLIS.2");
+}
+
+#[test]
+#[ignore = "TCURSOR_BENCH has the engines, and TCURSOR_ASKS is a file with a list of what to make"]
+fn make_the_listed() {
+    let list = std::fs::read(std::env::var("TCURSOR_ASKS").unwrap()).unwrap();
+    let asks: Vec<Ask> = serde_json::from_slice(&list).unwrap();
+    let bench = crate::make::setup::Bench::of_user();
+    for ask in asks {
+        let from = std::time::Instant::now();
+        let say = ask.say.clone();
+        match make(
+            &bench,
+            crate::platform::secrets().as_ref(),
+            ask,
+            &Watch::default(),
+        ) {
+            Ok(one) => println!("{} {:.0} s: {say}", one.id, from.elapsed().as_secs_f32()),
+            Err(e) => println!("NOT {say}: {e}"),
+        }
+    }
 }

@@ -2,6 +2,7 @@ mod area;
 mod cam;
 mod chart;
 mod draw;
+mod ground;
 mod live;
 mod part;
 mod picture;
@@ -13,8 +14,7 @@ use crate::edit::art::{Art, Fit};
 use crate::edit::words::place::{Behind, Hold};
 use crate::export::looks::core::space::{smooth, times, Pose, FLAT};
 use crate::export::looks::core::state::{Now, State};
-use crate::export::looks::ink::pen::paint::Paint;
-use crate::export::looks::ink::pen::turn::{after, of, STILL};
+use crate::export::looks::ink::pen::turn::{after, of};
 use crate::export::looks::ink::pen::Pen;
 use crate::export::looks::plan::haze::{DARKEST, SOFTEST};
 pub use area::area;
@@ -100,19 +100,18 @@ pub fn tell(n: &Now) -> State {
     }
 }
 
-// A flat ground over the whole picture. It does not move with the drawing.
-fn ground(pen: &mut Pen, art: &Art, much: f32) {
-    let said = art.behind.tone.as_deref().and_then(|t| art.tone(t));
-    let Some((tone, alpha)) = said else { return };
-    let [w, h] = pen.page.size;
-    pen.apart(|p| {
-        p.at = STILL;
-        p.fill(
-            [-2.0, -2.0, w + 2.0, h + 2.0],
-            0.0,
-            Paint::from(tone).thin(alpha * much),
-        );
-    });
+// INVARIANT: only the ground of a set of colours is lit by itself. A colour that somebody picked stays flat
+// unless they ask for light.
+fn floor(pen: &mut Pen, art: &Art, much: f32, t: f32, within: Option<places::Frame>) {
+    let Some(said) = art.behind.tone.as_deref() else {
+        return;
+    };
+    let Some((tone, alpha)) = art.tone(said) else {
+        return;
+    };
+    let usual = if said == "ground" { 1.0 } else { 0.0 };
+    let lamp = art.behind.light.unwrap_or(usual);
+    ground::ground(pen, tone, alpha * much, lamp, t, within);
 }
 
 // A camera that flies over the sheet needs a shutter. `blur` says how long it is open, as a part of a frame.
@@ -125,7 +124,8 @@ pub fn ink(pen: &mut Pen, n: &Now, _: &State) {
     if open <= 0.0 {
         return drawn(pen, art, n, 0.0);
     }
-    if art.all().iter().any(|p| stage::solid(p)) {
+    let solid = |a: &&Art| a.all().into_iter().any(stage::solid);
+    if art.whole().iter().any(solid) {
         let mut scout = pen.scout();
         scout.apart(|pen| drawn(pen, art, n, -open / 2.0));
         drawn(&mut scout, art, n, open / 2.0);
@@ -144,7 +144,7 @@ fn drawn(pen: &mut Pen, art: &Art, n: &Now, aside: f32) {
     } else {
         b.much * there(n)
     };
-    ground(pen, art, much);
+    floor(pen, art, much, n.c.run + aside, None);
     let (mut page, [w, h]) = (pen.page.size, art.size);
     let flies = !art.view.is_empty();
     if art.hold == Hold::Picture && art.fit == Fit::Inside && !flies {

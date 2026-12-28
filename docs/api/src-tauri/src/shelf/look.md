@@ -18,6 +18,14 @@ pub(super) fn read(dir: &Path) -> Option<Asset>
 
 The `asset.json` of a folder. Its id must be the folder's name.
 
+## bundled
+
+```rust
+fn bundled(id: &str) -> Option<Known>
+```
+
+A photograph that comes with TCursor (`edit/art/ready/photos`). It has no folder, so a project never takes a copy of it.
+
 ## known
 
 The asset of an id, from the cache or from the first folder that has it.

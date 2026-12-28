@@ -16,6 +16,8 @@ pub struct Moved {
     go: (How, f32, f32),
     pub p: f32,
     pub even: f32,
+    // It is there, or gone, from one frame to the next, and at this moment it is not there.
+    pub cut: bool,
 }
 
 impl Moved {
@@ -24,11 +26,17 @@ impl Moved {
         let out = go.map_or(1.0, |m| leaving(m, l.len - l.t, soon));
         let how = |m: Option<&Move>| m.map_or(How::None, |m| m.how);
         let far = |m: Option<&Move>| m.and_then(|m| m.far).unwrap_or(FAR);
+        let hard = |m: &&Move| m.how == How::None && m.at.secs > 0.0;
+        let before = come.filter(hard).is_some_and(|m| l.t < m.at.secs + late);
+        let past = go
+            .filter(hard)
+            .is_some_and(|m| l.len - l.t < m.at.secs + soon);
         Moved {
             come: (how(come), p, far(come)),
             go: (how(go), out, far(go)),
             p,
             even,
+            cut: before || past,
         }
     }
 

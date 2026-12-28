@@ -1,7 +1,7 @@
 use super::{edit, span, Args, Facts, Ops};
 use crate::ai::director::draft::time::{say, to_ms};
 use crate::ai::director::ops::kinds::{may, must, Field, Kind};
-use crate::ai::director::ops::read::or_near;
+use crate::ai::director::ops::near::or_near;
 use crate::edit::ops::api::EditOp;
 use crate::edit::sound::{SoundItem, MUSIC};
 use crate::edit::speech::SPEECH;

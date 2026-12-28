@@ -28,7 +28,7 @@ The seventeen tools, defined once: name, description, schema and function. The C
 
 ## making
 
-`make_picture` and `make_model`. See `making.md`.
+`make_picture`, `make_model` and `split_picture`. See `making.md`.
 
 ## outside
 
@@ -41,6 +41,14 @@ The seventeen tools, defined once: name, description, schema and function. The C
 ## seeing
 
 `see` and `see_motion`. See `seeing.md`.
+
+## sketch
+
+`storyboard`. See `sketch.md`.
+
+## went
+
+Which scenes an op moved. See `went.md`.
 
 ## Reply
 

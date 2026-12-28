@@ -3,6 +3,7 @@ use super::plan::{act, settled, Act, Plan, Step};
 use super::sight::Sight;
 use super::time::Clock;
 use crate::ai::context::take::Take;
+use crate::ai::director::board::Board;
 use crate::ai::director::eyes::Eyes;
 use crate::ai::director::tools::making::Making;
 use crate::ai::director::tools::outside::Outside;
@@ -13,7 +14,7 @@ use crate::make::setup::Bench;
 use crate::session::paths::ProjectPaths;
 
 // The most pictures of one run. Every picture is sent again with each question that follows it.
-pub const MOST_PICTURES: usize = 24;
+pub const MOST_PICTURES: usize = 28;
 
 // One recording on the AI's table: the facts about it, a draft of its edit, and the steps so far.
 // INVARIANT: nothing here writes the project. Only the user's Keep does (`desk::keep`).
@@ -22,6 +23,11 @@ pub struct Workspace {
     pub take: Take,
     pub has_webcam: bool,
     pub draft: EditDoc,
+    pub board: Board,
+    // The board as pictures, for the user.
+    pub sketch: Vec<String>,
+    // Who wants to see it as soon as it is drawn.
+    pub drawn: Option<Box<dyn Fn(&[String]) + Send>>,
     pub steps: Vec<Step>,
     pub done: Option<String>,
     pub eyes: Box<dyn Eyes>,
@@ -47,6 +53,9 @@ impl Workspace {
             draft: take.doc.clone(),
             take,
             has_webcam,
+            board: Board::default(),
+            sketch: Vec::new(),
+            drawn: None,
             steps: Vec::new(),
             done: None,
             eyes,
@@ -90,6 +99,7 @@ impl Workspace {
     pub fn take_over(&mut self, plan: Plan) {
         replay(&mut self.draft, &plan, &[]);
         self.done = Some(plan.note).filter(|n| !n.is_empty());
+        self.sketch = plan.sketch;
         self.steps = plan.steps;
     }
 
@@ -97,6 +107,7 @@ impl Workspace {
         Plan {
             steps: settled(&self.steps, &self.draft),
             note: self.done.clone().unwrap_or_default(),
+            sketch: self.sketch.clone(),
         }
     }
 }

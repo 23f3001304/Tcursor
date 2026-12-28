@@ -9,13 +9,13 @@ What to take, by what it says:
 - one number: big-number, counter-card while the recording goes on. Two numbers: face-off, change. Three: stat-row. On its way to a goal: progress, gauge.
 - which is larger: bars, columns. Over time: line, area. Parts of a whole: donut, strip, waffle; people for "7 out of 10". Lost on the way: funnel. Then and now: slope. Ranking over years: race. Parts of each of several things: stacked. Two numbers for each thing: dots. Days against hours: heat.
 - an order: steps, timeline, cycle. What belongs together: flow, hub, layers, venn, pyramid. Yes and no: compare, checklist.
-- with depth, for a name, a win or an opening: solid-word, solid-number, solid-icon, solid-bars, podium, stairs, coins, layers-apart, orbit, trophy, sunny, solid-confetti. Read "space".
+- with depth, for a name, a win or an opening: solid-word, solid-number, solid-icon, solid-bars, podium, stairs, coins, layers-apart, orbit. Read "space".
 - a moment of a film, already in motion. An interface: prompt (typed, sent, answered), picked-up, switch, calling, resize, toggles, notices, browser (a page builds itself), search, calendar, app-wall, chat, together (pointers with names), code, speaking. One thing to the next with a flying camera: way-of-tiles. Many of a kind: card-wheel. A name: ring-of-shapes. A promise: soft-cloud. One thing behind many: same-shape. Time: a-day. One word: rows-of-a-word; with letters that change shape wave-of-width, wall-that-breathes, one-pushes-the-other, each-gets-heavy. Many become one: gathering.
 - an explainer or an essay: questions, chapter, year, meaning, article (print under a felt pen), photo-note, road (a story from station to station), headlines (cut-outs), then-and-now (two pictures), drive, columns-of-letters.
 - an explainer told in space: device-open, three-stations, chart-town, slab-stack. Read "world".
-- a person: name-card. What somebody said: quote. A shortcut: keyboard. One spot on the screen: hand-arrow, ring-around. The seconds until something: countdown. A smile: friend, bubble, confetti, badge.
+- a person: name-card. What somebody said: quote. A shortcut: keyboard. One spot on the screen: hand-arrow, ring-around. A seal: badge. The seconds until something: countdown.
 
-Begin with a ready-made one through `like` and change its `data`, `tones` and the parts whose words are yours. Draw freely when none of them says it: read "drawing", "charts" or "space".
+Begin with a ready-made one through `like` and change its `data`, `tones` and the parts whose words are yours. Draw freely when none of them says it: read "drawing", "charts" or "space". Several on one page, layouts: "mixing". Before the first one of a film read "craft": light, depth, one set of assets, round movement.
 
 How it looks right:
 
@@ -24,14 +24,14 @@ How it looks right:
 - On a sheet of 1600 units: the hero number 200 to 430, the title 60 to 70, names 38 to 48, the source 28. Nothing smaller. Two weights are enough.
 - One left edge, equal gaps, 24 to 60 units of room around things. A third of the sheet stays empty.
 - Order in time: the title first, then the frame, then the marks one after the other, the important one last. `each` 0.08 to 0.5 for marks. Each arrives in 0.4 to 0.8 s and then stands. Reading takes 0.3 s a word and 0.4 s a mark: with much to read let the next thing come when the last one has been read (`each` 1 to 2). In the end all of it rests for 2 to 3 s, never over 4: then it is a slide.
-- What the user has added makes it theirs, so look at list_assets first. A logo stands alone and large, or small in a corner. A product gets `shade` and a slow `scale`. A character stands beside the chart, about a third as high as the sheet, and looks at what matters.
-- Data never overshoots: `ease` "over" is only for badges, cards and characters.
+- What the user has added makes it theirs, so look at list_assets first. A logo stands alone and large, or small in a corner. A product gets `shade` and a slow `scale`.
+- Data never overshoots: `ease` "over" is only for cards and signs.
 
 Where it stands:
 
-- `behind` {"tone": "ground", "much": 1} hides the recording: for a chart or a diagram that needs all attention. {"dark": 0.5, "soft": 0.6} keeps it there, dim and blurred. Without `behind` it lies on the recording: for small things.
+- `behind` {"tone": "ground", "much": 1} hides the recording: for a chart or a diagram that needs all attention; `light` 0 makes it one flat colour. {"dark": 0.5, "soft": 0.6} keeps it there, dim and blurred. Without `behind` it lies on the recording: for small things.
 - `size` is the shape of the sheet, such as [1600, 900]. It is fitted in with room around it. A small card at the side: keep the shape of the picture and put the card into a corner. For a phone video make the sheet tall, such as [900, 1600].
-- `fit` "cover" fills the picture to its edges, for confetti and grounds. `hold` "window" lays it on the recorded window, so that it moves with zooms: for arrows and rings.
+- `fit` "cover" fills the picture to its edges, for grounds. `hold` "window" lays it on the recorded window, so that it moves with zooms: for arrows and rings.
 
 The keys of `art`: `say` what it shows, its name on the timeline, `like`, `style`, `size`, `fit`, `hold`, `font`, `tones`, `data`, `parts`, `behind`, `come`, `go`, and `svg`: a whole SVG as text, which becomes parts with the ids it has.
 
@@ -47,4 +47,4 @@ Whole ones:
 
 {"like": "bars", "say": "Time per task", "data": {"rows": [["Editing", 14], ["Recording", 9], ["Zooming", 6]]}, "parts": {"title": {"text": "Editing takes the most time"}, "sub": {"text": "Minutes for one video"}, "source": null}}
 {"like": "stat-row", "style": "day", "say": "The week in numbers", "data": {"facts": [["videos", 12], ["zooms", 90]]}, "parts": {"title": {"text": "One week"}}}
-{"like": "name-card", "say": "Who speaks", "parts": {"name": {"text": "Ada Berg"}, "role": {"text": "Research"}, "icon": {"icon": "user"}}}
+{"like": "name-card", "say": "Who speaks", "parts": {"name": {"text": "Ada Berg"}, "does": {"text": "leads the research"}}}

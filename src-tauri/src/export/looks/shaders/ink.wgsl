@@ -213,5 +213,7 @@ fn paper(i: I, dx: vec2f, dy: vec2f) -> f32 {
     else { c = clamp(0.5 - (d - e.y) / w, 0.0, 1.0); if (e.z > -1e5 && kind == LETTER) { c -= clamp(0.5 - (d - e.z) / w, 0.0, 1.0); } }
   }
   var fill = vec4f(0.0); if (i.own.w > 0.5 && kind == LETTER) { fill = stuffed(i, d, dx, dy); } else { fill = paint(i); }
+  // Half a step of chance, or a wide run of colours shows its steps as bands.
+  if (e.w > 0.0 || i.tones.x != i.tones.w) { fill = vec4f(max(fill.rgb + (hash(i.pos.xy) - 0.5) / 255.0 * fill.a, vec3f(0.0)), fill.a); }
   return fill * clamp(c, 0.0, 1.0) * left * in_box(q, i.half, i.along.w, qx, qy, 0.0);
 }

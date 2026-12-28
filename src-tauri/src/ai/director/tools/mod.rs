@@ -15,7 +15,9 @@ pub mod making;
 pub mod outside;
 pub mod screen;
 mod seeing;
+mod sketch;
 mod speak;
+mod went;
 
 #[derive(Debug, Default)]
 pub struct Reply {
@@ -53,9 +55,10 @@ pub struct Tool {
     run: Run,
 }
 
-pub static TOOLS: [Tool; 18] = [
+pub static TOOLS: [Tool; 20] = [
     facts::LOOK_AT_RECORDING,
     screen::LOOK_AT_SCREEN,
+    sketch::STORYBOARD,
     seeing::SEE,
     seeing::SEE_MOTION,
     looks::LIST_LOOKS,
@@ -63,6 +66,7 @@ pub static TOOLS: [Tool; 18] = [
     assets::LIST_ASSETS,
     making::MAKE_PICTURE,
     making::MAKE_MODEL,
+    making::SPLIT_PICTURE,
     speak::SPEAK,
     outside::LOOK_AT_PAGE,
     outside::SHOOT,

@@ -37,10 +37,10 @@ How far one word has come. Without `far` it travels half the height of its lette
 ## Dress
 
 ```rust
-pub struct Dress<'a> { pub paint: Paint, pub shade: f32, pub star: Option<Paint>, pub mark: Option<(Paint, f32)>, pub typed: f32, pub caret: f32, pub t: f32, pub soft: f32, pub blurs: bool, pub size: f32, pub steps: Option<Steps<'a>> }
+pub struct Dress<'a> { pub paint: Paint, pub shade: f32, pub star: Option<Paint>, pub mark: Option<(Paint, f32)>, pub typed: f32, pub caret: f32, pub t: f32, pub ring: f32, pub soft: f32, pub blurs: bool, pub size: f32, pub steps: Option<Steps<'a>> }
 ```
 
-How the words look at this moment: their colour and shadow, the colour of words in stars, the felt pen with how much of its way it has gone, how much is typed, how much is seen of the caret, how blurred they are and whether they ever are.
+How the words look at this moment: their colour and shadow, the colour of words in stars, the felt pen with how much of its way it has gone, how much is typed, how much is seen of the caret, how large the circle is that they run around (0 is none), how blurred they are and whether they ever are.
 
 ## Dress::plain
 

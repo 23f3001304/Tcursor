@@ -52,6 +52,14 @@ pub const MAX_LISTS: usize = 12;
 
 The most tables in `data`.
 
+## OF_ROW
+
+```rust
+pub const OF_ROW: &str = "row"
+```
+
+An icon, a colour or a picture that each row of the table brings.
+
 ## SIDES
 
 ```rust
@@ -109,6 +117,22 @@ pub fn table(&self, name: &str) -> &[Row]
 ```
 
 The table of that name. An empty name takes the first table by the order of the names. A name that does not exist gives no rows.
+
+## Art::whole
+
+```rust
+pub fn whole(&self) -> Vec<&Art>
+```
+
+The drawing and every one that lies in it, at any depth.
+
+## Art::pictures
+
+```rust
+fn pictures(&self) -> Vec<&str>
+```
+
+Every picture that a part or a row of a table names, those of the recording included.
 
 ## Art::assets
 

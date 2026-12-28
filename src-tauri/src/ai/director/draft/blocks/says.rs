@@ -128,9 +128,15 @@ fn parts(art: &Art) -> String {
         let rows = serde_json::to_string(&art.data).unwrap_or_default();
         out.push(format!("data {rows}"));
     }
-    let part = |p: &&crate::edit::art::part::Part| match p.text.is_empty() {
-        true => format!("{} {}", name_of(&p.kind), p.id),
-        false => format!("{} {} \"{}\"", name_of(&p.kind), p.id, p.text),
+    let part = |p: &&crate::edit::art::part::Part| {
+        let own = p.art.as_deref().map(|a| match a.like.is_empty() {
+            true => a.say.as_str(),
+            false => a.like.as_str(),
+        });
+        match own.unwrap_or(&p.text) {
+            "" => format!("{} {}", name_of(&p.kind), p.id),
+            said => format!("{} {} \"{said}\"", name_of(&p.kind), p.id),
+        }
     };
     let all = art.all();
     let mut named: Vec<String> = all.iter().take(MOST_PARTS).map(part).collect();

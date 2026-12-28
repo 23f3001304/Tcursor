@@ -39,6 +39,8 @@ export interface Asset {
 
 // What the user keeps for graphics, the newest first. A film has its own copy of what it uses.
 export const assetList = () => invoke<Asset[]>("asset_list");
+// The photographs that come with TCursor.
+export const assetPhotos = () => invoke<Asset[]>("asset_photos");
 export const assetAdd = (path: string) => invoke<Asset>("asset_add", { path });
 
 // Files from the desktop arrive without their paths, so their bytes are sent. All of one drop belong together: a

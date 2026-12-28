@@ -51,13 +51,16 @@ fn said(g: &Graphic) -> String {
 }
 
 pub fn list() -> String {
-    let all: Vec<String> = graphics().iter().map(said).collect();
+    let (playful, all): (Vec<&Graphic>, Vec<&Graphic>) = graphics().iter().partition(|g| g.playful);
+    let all: Vec<String> = all.into_iter().map(said).collect();
+    let playful: Vec<&str> = playful.iter().map(|g| g.key.as_str()).collect();
     let styles = styles::styles()
         .iter()
         .map(|s| format!("{}: {}", s.key, s.say));
     format!(
-        "Give one as \"like\".\n{}\n\nSets of colours, for \"style\":\n{}",
+        "Give one as \"like\".\n{}\n\nOnly when the user asks for something drawn or childlike: {}.\n\nSets of colours, for \"style\":\n{}",
         all.join("\n"),
+        playful.join(", "),
         styles.collect::<Vec<_>>().join("\n")
     )
 }

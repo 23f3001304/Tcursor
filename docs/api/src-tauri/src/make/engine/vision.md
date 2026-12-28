@@ -18,6 +18,14 @@ pub fn new(folder: &Path) -> Option<Self>
 
 `None` when one of the two is not there.
 
+## NEED
+
+```rust
+const NEED: Need
+```
+
+What it takes of the graphics card. With less free it works on the processor, which takes a few seconds longer.
+
 ## Vision::cut
 
 ```rust

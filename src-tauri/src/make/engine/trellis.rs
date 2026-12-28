@@ -1,9 +1,16 @@
 use super::run::run;
 use super::{Engine, Order};
+use crate::card::{self, Need, Way};
 use crate::make::fetch;
 use crate::make::watch::Watch;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+// Measured in MiB. It puts one of its models after the other onto the card, so the largest one counts.
+const NEED: Need = Need {
+    least: 1700,
+    most: 1700,
+};
 
 // TRELLIS.2 through the program of trellis.cpp: a picture becomes a model with its surface.
 pub struct Trellis {
@@ -50,7 +57,11 @@ impl Engine for Trellis {
             "--seed",
             &o.seed.to_string(),
             "--require-gpu",
+            "--box-uv",
         ]);
+        if let Way::Full(c) = card::way(NEED) {
+            return Err(card::full(&c, "a 3D model", NEED.least));
+        }
         w.say("Looking at the picture", 0.0);
         run(c, w, &mut |line| {
             if let Some((n, of)) = stage(line) {

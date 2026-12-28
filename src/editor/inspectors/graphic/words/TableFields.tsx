@@ -12,6 +12,8 @@ import {
 import { hexOf } from "../../../../shared/art/read/tones";
 import type { ArtChange, Row } from "../../../../shared/art/types";
 import { Btn } from "../../../controls/Controls";
+import { useAssets } from "../../../hooks/assets/assets";
+import { usePhotos } from "../../../hooks/assets/photos";
 import { Cell } from "../parts/Cell";
 import type { GraphicProps } from "../parts/props";
 import { RowFields } from "./RowFields";
@@ -29,6 +31,8 @@ function OneTable({ table, art, send }: GraphicProps & { table: Table }) {
   const [signsAt, setSignsAt] = useState<number | null>(null);
   // Two quick changes must not undo each other, so the next one starts from the last that was sent.
   const rows = useRef(table.rows);
+  const [own, photos] = [useAssets(), usePhotos()];
+  const pictures = [...own, ...photos].filter((a) => a.kind === "picture" || a.kind === "moving");
   useEffect(() => void (rows.current = table.rows), [table.rows]);
   const put = (next: Row[], change: ArtChange = tableChange(table, next)) => {
     rows.current = next;
@@ -61,6 +65,7 @@ function OneTable({ table, art, send }: GraphicProps & { table: Table }) {
           at={i}
           accent={hexOf(art, "accent") ?? "currentColor"}
           signs={signsAt === i}
+          pictures={pictures}
           onSigns={() => setSignsAt(signsAt === i ? null : i)}
           onName={(name) => {
             const next = rows.current.map((r, k) => (k === i ? { ...r, name } : r));

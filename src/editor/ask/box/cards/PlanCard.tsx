@@ -1,11 +1,13 @@
 import { Btn, SwitchRow } from "../../../controls/Controls";
 import type { Plan } from "../../../director/plan/usePlan";
 import { Glyph } from "../../../shell/glyphs/Glyph";
+import { SketchCard } from "./SketchCard";
 
 export function PlanCard({ plan }: { plan: Plan }) {
   return (
     <>
       <h3>{plan.note || "Here is what would change"}</h3>
+      <SketchCard pages={plan.sketch} />
       <ul className="e-scroll">
         {plan.rows!.map((r) => (
           <li key={r.id} className={plan.skipped.has(r.id) ? "off" : undefined}>

@@ -37,6 +37,7 @@ export const KIND_NAME: Record<PartKind, string> = {
   words: "Words",
   icon: "Icon",
   picture: "Picture",
+  graphic: "Graphic",
   chart: "Chart",
   stage: "3D scene",
   solid: "3D object",

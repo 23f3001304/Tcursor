@@ -14,6 +14,10 @@ Words in stars. See `mixed.md`.
 
 A cut that runs through the letters. See `run.md`.
 
+## ring
+
+Words around a circle. See `ring.md`.
+
 ## said
 
 What a text says. See `said.md`.

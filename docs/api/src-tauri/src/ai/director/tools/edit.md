@@ -62,22 +62,6 @@ One op: built, applied, and taken back if nothing of the video would be left, or
 
 The blocks an op made, with their ids. A new or changed zoom also says what it shows and what its edge runs through.
 
-## scenes
-
-```rust
-fn scenes(w: &Workspace) -> Vec<Block>
-```
-
-The scenes of the draft.
-
-## went
-
-```rust
-fn went(was: &[Block], now: &[Block]) -> String
-```
-
-Names the scenes that an op moved and their new times. The model would otherwise put the next graphic where the scene was.
-
 ## apply
 
 Each op on its own: one that is refused does not stop the others. The answer names what was made and what was refused and why. A call in which nothing went through makes no step. A `remove` that makes the video shorter says by how much: a clip takes its video with it, which an AI that only wants to undo a split does not expect.

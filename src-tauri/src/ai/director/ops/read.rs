@@ -1,5 +1,6 @@
 use super::kinds::{round, Field, Kind, OpSpec};
 use super::table::{spec, CHANGE, OPS};
+use crate::ai::director::board::Frame;
 use crate::ai::director::draft::time::{say, to_ms};
 use crate::shoot::steps::Step;
 use serde_json::{Map, Value};
@@ -10,31 +11,6 @@ pub struct Args(Map<String, Value>);
 
 const END_SLACK_MS: u32 = 50;
 const SHORTEST_MS: u32 = 100;
-
-pub fn near<'a>(word: &str, all: impl Iterator<Item = &'a str>) -> Vec<&'a str> {
-    let word = word.to_lowercase().replace([' ', '_'], "-");
-    let parts: Vec<&str> = word.split('-').filter(|p| p.len() > 2).collect();
-    let mut found: Vec<(usize, &str)> = all
-        .filter_map(|k| {
-            let shared = parts.iter().filter(|p| k.contains(**p)).count();
-            let same_start = k
-                .chars()
-                .zip(word.chars())
-                .take_while(|(a, b)| a == b)
-                .count();
-            (shared > 0 || same_start > 2).then_some((shared * 10 + same_start, k))
-        })
-        .collect();
-    found.sort_by_key(|f| std::cmp::Reverse(f.0));
-    found.into_iter().take(3).map(|f| f.1).collect()
-}
-
-pub fn or_near<'a>(word: &str, all: impl Iterator<Item = &'a str>) -> String {
-    match near(word, all) {
-        v if v.is_empty() => String::new(),
-        v => format!(" Did you mean {}?", v.join(" or ")),
-    }
-}
 
 fn at(v: &Value, key: &str, dur_ms: u32) -> Result<(), String> {
     let ms = v
@@ -82,6 +58,14 @@ fn tone(v: &Value) -> Option<[u8; 3]> {
 }
 
 const AREA: &str = "[x, y, width, height], each from 0 to 1, all inside the screen";
+
+// Whether it is a list of one to `most` of a type, and else what is wrong with one of them.
+fn listed<T: serde::de::DeserializeOwned>(v: &Value, most: usize) -> (bool, String) {
+    let all: Result<Vec<T>, _> = serde_json::from_value(v.clone());
+    let good = all.as_ref().is_ok_and(|a| (1..=most).contains(&a.len()));
+    let why = all.err().map(|e| format!(" ({e})")).unwrap_or_default();
+    (good, why)
+}
 
 fn check(f: &Field, v: &Value, dur_ms: u32) -> Result<(), String> {
     let key = f.key;
@@ -141,10 +125,12 @@ fn check(f: &Field, v: &Value, dur_ms: u32) -> Result<(), String> {
         Kind::Tone => ok(tone(v).is_some(), "a colour as #rrggbb".into()),
         Kind::Part(of) => fields(v, key, of, true, dur_ms).map(drop),
         Kind::Steps(most) => {
-            let all: Result<Vec<Step>, _> = serde_json::from_value(v.clone());
-            let good = all.as_ref().is_ok_and(|a| (1..=most).contains(&a.len()));
-            let why = all.err().map(|e| format!(" ({e})")).unwrap_or_default();
+            let (good, why) = listed::<Step>(v, most);
             ok(good, format!("a list of one to {most} steps{why}"))
+        }
+        Kind::Frames(most) => {
+            let (good, why) = listed::<Frame>(v, most);
+            ok(good, format!("a list of one to {most} frames{why}"))
         }
         Kind::Ops(most) => ok(some(v, most, |_| true), format!("one to {most} ops")),
     }

@@ -16,6 +16,22 @@ fn full() -> &'static Value
 
 `part.json`, an example with every key a part may have. A new field of `Part` must be added there.
 
+## inner
+
+```rust
+fn inner(part: &mut Value, change: &Value) -> Result<(), String>
+```
+
+Changes the drawing of a `graphic` part like any other drawing. When the change has `like`, the ready-made one loses its ground and its style, unless the change says its own: it then lies on the drawing around it and wears its colours. What is wrong is said with the id of the part.
+
+## inners
+
+```rust
+fn inners(part: &mut Value) -> Result<(), String>
+```
+
+The same for a part that is written whole, and for all parts in it.
+
 ## known
 
 ```rust

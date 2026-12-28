@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { directorStop, onDirectorNow } from "../../../shared/ipc/director";
+import { directorStop, onDirectorNow, onDirectorSketch } from "../../../shared/ipc/director";
 
 const MOST = 5;
 // "Painting, 40 %" and "Painting, 45 %" are the same thing going on.
@@ -9,6 +9,7 @@ const what = (line = "") => line.replace(/, \d+ %$/, "");
 // would see the answer, and each picture costs the user money.
 export function useDoing(folder: string) {
   const [doing, setDoing] = useState<string[]>([]);
+  const [sketch, setSketch] = useState<string[]>([]);
   const running = useRef(false);
 
   useEffect(() => {
@@ -19,7 +20,10 @@ export function useDoing(folder: string) {
         return [...before, now.line].slice(-MOST);
       });
     });
-    return () => void sub.then((off) => off());
+    const drawn = onDirectorSketch((now) => {
+      if (running.current && now.folder === folder) setSketch(now.pages);
+    });
+    return () => void Promise.all([sub, drawn]).then((all) => all.forEach((off) => off()));
   }, [folder]);
   useEffect(
     () => () => {
@@ -29,14 +33,18 @@ export function useDoing(folder: string) {
   );
 
   const during = useCallback(async <T>(work: () => Promise<T>): Promise<T> => {
+    const clear = () => {
+      setDoing([]);
+      setSketch([]);
+    };
     running.current = true;
-    setDoing([]);
+    clear();
     try {
       return await work();
     } finally {
       running.current = false;
-      setDoing([]);
+      clear();
     }
   }, []);
-  return { doing, running, during };
+  return { doing, sketch, running, during };
 }

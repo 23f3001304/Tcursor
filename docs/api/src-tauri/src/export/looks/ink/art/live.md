@@ -70,6 +70,14 @@ The same at a place along a line or a text, from 0 to 1, which its formula knows
 
 A `Num` that may be missing, with the usual value.
 
+## Live::asset
+
+```rust
+pub fn asset<'b>(&'b self, p: &'b Part) -> &'b str
+```
+
+The picture of a part. `row` stands for the one that this copy's row of the table names.
+
 ## Live::tone
 
 ```rust

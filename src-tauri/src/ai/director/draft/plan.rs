@@ -31,6 +31,9 @@ pub struct Step {
 pub struct Plan {
     pub steps: Vec<Step>,
     pub note: String,
+    // Pages of the storyboard, as addresses that hold the picture.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sketch: Vec<String>,
 }
 
 pub fn id_of(op: &EditOp) -> Option<String> {

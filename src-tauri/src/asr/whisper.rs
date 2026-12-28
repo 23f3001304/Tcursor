@@ -1,4 +1,5 @@
 use crate::asr::words::RawToken;
+use crate::card::{self, Need, Way};
 use std::ffi::{c_int, c_void};
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -20,6 +21,17 @@ pub fn default_threads() -> i32 {
         .unwrap_or(4) as i32
 }
 
+// Whether there is room for the model on the graphics card. Its own numbers take about as much again.
+fn fits(model: &std::path::Path) -> bool {
+    let bytes = std::fs::metadata(model).map_or(0, |m| m.len());
+    let own = (bytes >> 20) as u32 * 2 + 300;
+    let need = Need {
+        least: own,
+        most: own,
+    };
+    !matches!(card::way(need), Way::Full(_))
+}
+
 // INVARIANT: one whisper run per process at a time. ggml's Vulkan backend keeps global state, and
 // two contexts initialised concurrently crash with STATUS_ACCESS_VIOLATION (seen in the tests).
 static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
@@ -31,7 +43,10 @@ pub fn transcribe(
     cancel: &dyn Fn() -> bool,
 ) -> Result<Vec<RawToken>, String> {
     let _serial = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
-    let ctx = WhisperContext::new_with_params(&p.model_path, WhisperContextParameters::default())
+    let mut how = WhisperContextParameters::default();
+    how.use_gpu(fits(&p.model_path));
+    how.gpu_device(card::nth().unwrap_or(0) as c_int);
+    let ctx = WhisperContext::new_with_params(&p.model_path, how)
         .map_err(|e| format!("could not load the caption model: {e}"))?;
     let mut state = ctx
         .create_state()

@@ -74,6 +74,7 @@ pub struct Part {
     pub asset: String,
     pub play: Option<Num>,
     pub chart: Option<Plot>,
+    pub art: Option<Box<Art>>,
     pub shown: Shown,
     pub solid: Solid,
     pub many: Option<Many>,
@@ -119,6 +120,7 @@ Words, signs, pictures and charts:
 - `icon`: the name of a sign. `row` takes the one of the copy's row.
 - `asset`: the id of something on the shelf. `play`: the second of its movement. Without it, it plays from when the part comes.
 - `chart`: what a chart shows.
+- `art`: the drawing of a part of the kind `graphic`, with its own tables, colours, ids and camera. Its time begins when the part comes.
 - `shown`: what a picture shows, its tint and its marks (`film.md`), flat in the part.
 - `solid`: the keys of stages and solid things (`stage.md`), flat in the part.
 

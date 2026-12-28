@@ -5,9 +5,9 @@ use crate::ai::director::ops::kinds::{may, must, Kind};
 use crate::ai::director::ops::read::Args;
 use crate::make::setup::Bench;
 use crate::make::watch::Watch;
-use crate::make::{self, job, Ask, What};
+use crate::make::{self, job, split, Ask, What};
 use crate::platform::secrets;
-use crate::shelf;
+use crate::shelf::{self, Asset};
 
 // The most of one run. Each takes time, and at a service it costs the user money.
 const MOST: usize = 12;
@@ -43,6 +43,18 @@ pub const MAKE_MODEL: Tool = Tool {
     run: |w, a| made(w, a, What::Model),
 };
 
+pub const SPLIT_PICTURE: Tool = Tool {
+    name: "split_picture",
+    title: "Taking a picture apart",
+    say: "Takes a photo or a scene from the shelf apart into two new assets, both as large as the picture: what stands in front, cut out, and the place behind it as it looks without it. A graphic lays them on each other and moves them at different speeds, with words between them if you like, and a still photo becomes a room. Read how_to with assets first. It takes about a minute and counts as a made picture.",
+    timed: false,
+    fields: &[
+        must("id", Kind::Id, "The photo or scene, not cut out. One thing has to stand clearly in front, all of it inside the picture."),
+        must("front", Kind::Words(80), "What stands in front, in a few words: \"the man in the hat\"."),
+    ],
+    run: apart,
+};
+
 // What the making of assets needs in a run. Without a bench there is none, as in most tests.
 #[derive(Default)]
 pub struct Making {
@@ -63,20 +75,45 @@ fn size(shape: Option<String>) -> [u32; 2] {
 }
 
 // INVARIANT: this never fetches anything and never sets anything up. It only says what is missing.
-fn made(w: &mut Workspace, a: &Args, what: What) -> Result<Reply, String> {
+fn bench(making: &Making, what: What) -> Result<Bench, String> {
     let not = |why: String| {
-        format!("{why} Only the user can do that, and it is up to them. Draw what you need as a graphic, or say in finish which picture would help.")
+        format!("{why} Only the user can do that, and it is up to them. Do without it: letters, light, data, pieces of an interface, the recording itself. Do NOT build the thing out of shapes instead. Say in finish which pictures would help.")
     };
-    let making = &mut w.making;
     let bench = making.bench.clone();
     let bench = bench.ok_or_else(|| not("Making pictures is not possible here.".into()))?;
-    let secrets = secrets();
-    job::ready(&bench, secrets.as_ref(), what).map_err(not)?;
+    job::ready(&bench, secrets().as_ref(), what).map_err(not)?;
     if making.count == MOST {
         return Err(format!(
             "That were {MOST} already. Work with what is there."
         ));
     }
+    Ok(bench)
+}
+
+fn shown(all: &[&Asset]) -> Vec<Vec<u8>> {
+    let one = |a: &&Asset| shelf::image(&a.id, 0.0).and_then(|(_, i)| seen(&i));
+    all.iter().filter_map(one).collect()
+}
+
+fn apart(w: &mut Workspace, a: &Args) -> Result<Reply, String> {
+    let making = &mut w.making;
+    let bench = bench(making, What::Picture)?;
+    let id = a.text("id").unwrap_or_default();
+    let front = a.text("front").unwrap_or_default();
+    let two = split::split(&bench, secrets().as_ref(), &id, &front, &making.watch)?;
+    making.count += 1;
+    let mut reply = Reply::text(format!(
+        "In front: {}\nThe place behind it: {}\nLay both at the same x, y, w and h, the place first.",
+        said(&two.front),
+        said(&two.back)
+    ));
+    reply.pictures = shown(&[&two.front, &two.back]);
+    Ok(reply)
+}
+
+fn made(w: &mut Workspace, a: &Args, what: What) -> Result<Reply, String> {
+    let making = &mut w.making;
+    let bench = bench(making, what)?;
     let ask = Ask {
         what,
         say: a.text("say").unwrap_or_default(),
@@ -85,11 +122,10 @@ fn made(w: &mut Workspace, a: &Args, what: What) -> Result<Reply, String> {
         size: size(a.text("shape")),
         seed: a.get("seed"),
     };
-    let one = job::make(&bench, secrets.as_ref(), ask, &making.watch)?;
+    let one = job::make(&bench, secrets().as_ref(), ask, &making.watch)?;
     making.count += 1;
     let mut reply = Reply::text(format!("It is on the shelf as {}", said(&one)));
-    let picture = shelf::image(&one.id, 0.0).and_then(|(_, i)| seen(&i));
-    reply.pictures.extend(picture);
+    reply.pictures = shown(&[&one]);
     Ok(reply)
 }
 

@@ -75,6 +75,27 @@ impl Pixels {
         out
     }
 
+    // Stretched to a size, for a picture that came back a little larger or smaller than it was asked for.
+    pub fn sized(&self, [w, h]: [usize; 2]) -> Self {
+        if [w, h] == [self.w, self.h] {
+            return self.clone();
+        }
+        let place = |v: usize, n: usize, own: usize| {
+            let at = (v as f32 + 0.5) * own as f32 / n as f32 - 0.5;
+            let at = at.clamp(0.0, (own - 1) as f32);
+            (at as usize, (at as usize + 1).min(own - 1), at.fract())
+        };
+        Self::new(w, h, |x, y| {
+            let ((x0, x1, u), (y0, y1, v)) = (place(x, w, self.w), place(y, h, self.h));
+            let all = [(x0, y0), (x1, y0), (x0, y1), (x1, y1)].map(|(x, y)| self.at(x, y));
+            [0, 1, 2, 3].map(|k| {
+                let c = all.map(|c| c[k] as f32);
+                let row = |i: usize| c[i] * (1.0 - u) + c[i + 1] * u;
+                (row(0) * (1.0 - v) + row(2) * v).round() as u8
+            })
+        })
+    }
+
     // Small enough to fit into a square, each pixel the mean of those it stands for.
     pub fn small(&self, side: usize) -> Self {
         let long = self.w.max(self.h);

@@ -132,6 +132,19 @@ fn within(p: &mut Part, each: Each) {
         }
     }
     p.parts.iter_mut().for_each(|p| within(p, each));
+    // A drawing in this one counts from when its part comes, but the narration counts from the outer one.
+    let late = p.come.as_ref().map_or(0.0, |m| m.at.secs);
+    if let Some(art) = &mut p.art {
+        art.whens(&mut |w, leaves| {
+            let by = match w.cue.is_some() && leaves.is_none() {
+                true => late,
+                false => 0.0,
+            };
+            w.secs += by;
+            each(w, leaves);
+            w.secs -= by;
+        });
+    }
 }
 
 impl Art {

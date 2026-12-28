@@ -1,5 +1,6 @@
 use super::add::{add, keep, list, remove, rename};
 use super::*;
+use crate::edit::art::ready::photos::PHOTOS;
 use crate::edit::art::{patched, Art};
 use serde_json::json;
 use std::path::PathBuf;
@@ -246,4 +247,53 @@ fn a_drawing_with_a_chart_cannot_stand_in_a_stage() {
     assert!(why.contains("\"logo\" with its \"sales\""), "{why}");
     assert!(on("group").is_ok());
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn the_photos_that_come_along_are_there_without_a_file_and_are_never_missing() {
+    for p in &PHOTOS {
+        let a = asset(p.id).unwrap();
+        let (_, i) = image(p.id, 0.0).unwrap();
+        assert_eq!(i.size.map(|v| v as f32), a.size, "{}", p.id);
+        assert!(
+            a.size[0] >= 400.0 && a.size[1] >= 250.0 && i.data.len() == i.size[0] * i.size[1] * 4
+        );
+        let clear = i.data.chunks_exact(4).filter(|c| c[3] == 0).count() * 4;
+        if p.cut {
+            let part = clear as f32 / i.data.len() as f32;
+            assert!(
+                (0.1..0.75).contains(&part),
+                "{} has no ground: {part}",
+                p.id
+            );
+            assert!(i
+                .data
+                .chunks_exact(4)
+                .all(|c| c[..3].iter().all(|v| *v <= c[3])));
+        } else {
+            assert_eq!(clear, 0, "{} has no holes", p.id);
+        }
+    }
+}
+
+#[test]
+fn a_picture_out_of_focus_is_taken_smaller_with_the_same_light_in_it() {
+    assert_eq!([0.0, 3.0, 7.0, 30.0, 900.0].map(coarse), [1, 1, 2, 8, 64]);
+    let (_, whole) = image("@photo-orange", 0.0).unwrap();
+    let light = |i: &Image| {
+        let sum = i.data.chunks_exact(4).map(|c| c[3] as f64).sum::<f64>();
+        sum / 255.0
+    };
+    for framed in [false, true] {
+        let small = smaller("@photo-orange", 0, &whole, 8, framed).unwrap();
+        let room = if framed { 2 * ROOM } else { 0 };
+        assert_eq!(small.size, whole.size.map(|v| v.div_ceil(8) + room));
+        let part = light(&small) * 64.0 / light(&whole);
+        assert!((part - 1.0).abs() < 0.01, "{part}");
+        if framed {
+            assert!(small.data[..small.size[0] * 4 * ROOM]
+                .iter()
+                .all(|v| *v == 0));
+        }
+    }
 }

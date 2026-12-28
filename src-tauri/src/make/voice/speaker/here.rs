@@ -34,7 +34,9 @@ const LARGE: [(&str, &str, &str); 9] = [
 const TONGUES: [&str; 10] = ["en", "zh", "fr", "de", "it", "ja", "ko", "pt", "ru", "es"];
 
 // Voices that audio.cpp makes on this computer: Phonon, which is small and speaks English, and Qwen3-TTS, which
-// speaks ten languages and understands in words how to say something, but wants a graphics card.
+// speaks ten languages and understands in words how to say something. INVARIANT: both speak on the processor.
+// It is faster there (7 s against 21 s for a sentence, on a computer with 24 cores and a large card), and the
+// memory of the card stays free.
 pub struct Here {
     b: Bench,
     program: PathBuf,
@@ -51,14 +53,15 @@ impl Here {
     }
 
     fn command(&self, large: bool, asks: &Path, out: &Path) -> Command {
-        let (family, model, on) = match large {
-            true => ("qwen3_tts", fetch::QWEN, "vulkan"),
-            false => ("gradium_phonon", fetch::PHONON, "cpu"),
+        let (family, model) = match large {
+            true => ("qwen3_tts", fetch::QWEN),
+            false => ("gradium_phonon", fetch::PHONON),
         };
         let threads = std::thread::available_parallelism().map_or(1, |n| n.get() / 2);
         let mut c = Command::new(&self.program);
         c.args(["--task", "tts", "--family", family, "--model"]);
-        c.arg(self.b.folder().join(model)).args(["--backend", on]);
+        c.arg(self.b.folder().join(model))
+            .args(["--backend", "cpu"]);
         c.args(["--threads", &threads.clamp(1, MOST_THREADS).to_string()]);
         c.arg("--request-sequence").arg(asks);
         c.arg("--out-dir").arg(out).arg("--metrics");

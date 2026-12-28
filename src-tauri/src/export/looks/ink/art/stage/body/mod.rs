@@ -31,7 +31,7 @@ fn usual(p: &Part, l: &Live, [w, h]: [f32; 2]) -> f32 {
         Kind::Oval if p.part.is_some() => side * 0.2,
         Kind::Box | Kind::Oval | Kind::Solid => side,
         Kind::Words => super::super::places::size(p, l) * 0.22,
-        Kind::Picture => (side * 0.03).max(2.0),
+        Kind::Picture | Kind::Graphic => (side * 0.03).max(2.0),
         _ => side * 0.2,
     }
 }

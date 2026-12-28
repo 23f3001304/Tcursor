@@ -6,7 +6,7 @@ use super::cam::Cam;
 use super::chart;
 use super::draw::{paint, paper, riding, shape, sign, words};
 use super::live::Live;
-use super::picture::picture;
+use super::picture::{graphic, picture};
 use super::places::{frame, Frame, Places};
 use super::stage::{self, stage, Held};
 use crate::edit::art::part::kinds::{Fill, Kind};
@@ -63,7 +63,7 @@ pub fn sheet<'a>(
         apart: cam.map(|c| (c, on, whole)),
         held: (l.art.all().iter().any(|p| p.solid.pin.is_some())).then(Default::default),
     };
-    if pen.alpha > 0.002 {
+    if pen.alpha > 0.002 && !moved.cut {
         s.many(pen, &l.art.parts, l, over);
     }
     pen.alpha = was;
@@ -126,7 +126,7 @@ impl<'a> Sheet<'a> {
         let l = &own.live;
         let alpha = l.or(&p.alpha, 1.0).clamp(0.0, 1.0);
         let scale = l.or(&p.scale, 1.0);
-        if alpha <= 0.0 || scale <= 0.0 {
+        if own.moved.cut || alpha <= 0.0 || scale <= 0.0 {
             return;
         }
         pen.apart(|pen| {
@@ -195,6 +195,7 @@ impl<'a> Sheet<'a> {
             Kind::Icon => sign(pen, p, l, drawn),
             Kind::Chart => chart::draw(pen, p, l, at),
             Kind::Picture => picture(pen, p, l, at, l.t - inner.since),
+            Kind::Graphic => graphic(pen, p, l, at, l.t - inner.since),
             Kind::Paper => paper(pen, p, l),
             Kind::Stage => {
                 let drawn = stage(pen, p, l, at, inner, &self.places);

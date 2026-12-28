@@ -4,6 +4,7 @@ pub mod asr;
 pub mod audio;
 pub mod bridge;
 pub mod capture;
+pub mod card;
 pub mod commands;
 pub mod consent;
 pub mod domain;
@@ -78,6 +79,7 @@ pub fn run() {
             edit::art::commands::graphic_area,
             edit::art::commands::graphic_icons,
             shelf::commands::asset_list,
+            shelf::commands::asset_photos,
             shelf::commands::asset_add,
             shelf::commands::asset_lay,
             shelf::commands::asset_dropped,

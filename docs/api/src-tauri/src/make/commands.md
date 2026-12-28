@@ -22,10 +22,11 @@ pub struct Status {
     packs: Vec<Line>,
     no_picture: Option<String>,
     no_model: Option<String>,
+    card: Option<Card>,
 }
 ```
 
-Everything the settings and the graphics page show. Of a key only whether there is one.
+Everything the settings and the graphics page show. Of a key only whether there is one, and of the graphics card what is free of it now.
 
 ## Stops
 

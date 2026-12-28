@@ -2,7 +2,7 @@ use super::live::{leaving, Live};
 use super::part::sheet;
 use super::{fading, hidden, lasts};
 use crate::edit::art::{patched, Art};
-use crate::export::looks::ink::pen::{Ink, Page, Pen};
+use crate::export::looks::ink::pen::{Ink, Page, Pen, Quad};
 use serde_json::{json, Value};
 
 fn drawn(parts: Value, t: f32) -> Ink {
@@ -117,4 +117,73 @@ fn a_scale_has_a_few_lines_however_far_it_goes() {
         let far = json!([["a", 1e9, 1e9], ["b", 1e9, 1e9]]);
         few(&far, json!({"kind": kind, "grid": true}));
     }
+}
+
+#[test]
+fn each_copy_shows_the_picture_of_its_row() {
+    let rows = |all: &[&str]| -> Value { all.iter().map(|a| json!({"asset": a})).collect() };
+    let seen = |all: &[&str]| {
+        let part = json!([{"kind": "picture", "asset": "row", "w": 90, "h": 60, "many": {"data": "p", "gap": 9}}]);
+        whole(json!({"data": {"p": rows(all)}, "parts": part}), 3.0)
+            .quads
+            .len()
+    };
+    let one = seen(&["@photo-dune"]);
+    assert!(one > 0);
+    assert_eq!(seen(&["@photo-dune", "@photo-cup", "@photo-mara"]), 3 * one);
+    assert_eq!(
+        seen(&["@photo-dune", ""]),
+        one,
+        "a row without one stays empty"
+    );
+}
+
+#[test]
+fn a_drawing_in_a_drawing_is_the_same_one_smaller() {
+    let own = json!({"parts": [{"kind": "box", "x": 100, "y": 50, "w": 400, "h": 200, "fill": "accent"}]});
+    let inside = |more: Value| {
+        let mut part =
+            json!({"kind": "graphic", "x": 200, "y": 100, "w": 800, "h": 450, "art": own});
+        let more = more.as_object().unwrap().clone();
+        part.as_object_mut().unwrap().extend(more);
+        drawn(json!([part]), 3.0).quads
+    };
+    let by_hand =
+        json!([{"kind": "box", "x": 250, "y": 125, "w": 200, "h": 100, "fill": "accent"}]);
+    // Its scale, its way and its box, as the place on the page.
+    let place = |q: &Quad| {
+        let ([a, _, _, d], [x, y, ..], b) = (q.0[0], q.0[1], q.0[2]);
+        [b[0] * a + x, b[1] * d + y, b[2] * a + x, b[3] * d + y]
+    };
+    let (small, own) = (inside(json!({})), drawn(by_hand, 3.0).quads);
+    assert_eq!(small.len(), own.len());
+    assert_eq!(place(&small[0]), place(&own[0]));
+    assert_eq!(small[0].0[9], own[0].0[9], "nothing cuts it");
+    let late = json!({"come": {"how": "none", "at": 4}});
+    assert!(inside(late).is_empty(), "it comes with its part");
+}
+
+#[test]
+fn a_drawing_in_a_drawing_has_a_ground_only_where_it_says_so() {
+    let quads = |own: Value| {
+        let part = json!([{"kind": "graphic", "w": 800, "h": 450, "art": own}]);
+        drawn(part, 3.0).quads.len()
+    };
+    let part = json!([{"kind": "box", "w": 90, "h": 90, "fill": "ink"}]);
+    let bare = quads(json!({ "parts": part }));
+    let lit = quads(json!({"parts": part, "behind": {"tone": "ground", "much": 1}}));
+    assert!(lit > bare, "{lit} {bare}");
+}
+
+#[test]
+fn a_drawing_without_colours_of_its_own_wears_those_around_it() {
+    let quads = |around: &str, own: Value| {
+        let part = json!([{"kind": "graphic", "w": 1600, "h": 900, "art": own}]);
+        whole(json!({"style": around, "parts": part}), 3.0).quads
+    };
+    let own = json!({"parts": [{"kind": "box", "w": 90, "h": 90, "fill": "accent"}]});
+    assert_ne!(quads("paper", own.clone()), quads("terminal", own.clone()));
+    let mut styled = own;
+    styled["style"] = json!("swiss");
+    assert_eq!(quads("paper", styled.clone()), quads("terminal", styled));
 }

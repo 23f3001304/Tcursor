@@ -1,6 +1,7 @@
 use super::kinds::OpSpec;
+use super::near::or_near;
 use super::old::OLD_TEXT;
-use super::read::{fields, or_near, read, Args};
+use super::read::{fields, read, Args};
 use super::table::{spec, CHANGE};
 use crate::ai::director::draft::blocks::{blocks, name_of, Block, BlockKind};
 use crate::ai::director::draft::time::say_span;

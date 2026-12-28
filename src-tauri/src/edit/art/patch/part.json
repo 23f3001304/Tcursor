@@ -4,11 +4,11 @@
   "fill": {"tones": [""], "turn": 0}, "line": "", "thick": 0, "dash": [0, 0], "round": 0, "shade": 0, "glow": 0,
   "soft": 0, "draw": 0, "part": 0,
   "points": [[0, 0, 0]], "curve": ["", ""], "d": "", "into": "", "morph": 0, "tips": [""], "from": "", "to": "", "bend": "", "paper": "",
-  "text": "", "size": 0, "font": "", "weight": 0, "side": "", "stretch": 100, "slant": 0, "space": 0, "leap": 1, "caret": 0,
+  "text": "", "size": 0, "font": "", "weight": 0, "side": "", "stretch": 100, "slant": 0, "space": 0, "leap": 1, "ring": 0, "caret": 0,
   "star": {
     "font": "", "weight": 0, "stretch": 100, "size": 1, "fill": {"tones": [""], "turn": 0}, "mark": "", "at": 0, "secs": 0
   },
-  "icon": "", "asset": "", "play": 0,
+  "icon": "", "asset": "", "play": 0, "art": null,
   "chart": {
     "kind": "", "data": "", "columns": [""], "focus": [""], "before": "", "after": "", "digits": 0, "sort": true,
     "most": 0, "least": 0, "numbers": true, "names": true, "grid": true, "mark": {"value": 0, "name": ""}, "thick": 0

@@ -1,0 +1,196 @@
+[
+  {"key": "cut-number", "name": "A number too large for the picture", "kind": "form", "family": "numbers", "secs": 5, "carry": "number",
+   "for": "One figure is the news and has to be felt.",
+   "words": "big number statistic single figure huge headline stat shocking percent one fact",
+   "keeps": true},
+
+  {"key": "number-over-a-photo", "name": "A number over a photo", "kind": "form", "family": "numbers", "secs": 6, "carry": "big",
+   "for": "One number that has to be felt: it lies huge over the photo of what it is about.",
+   "words": "big number statistic hero stat full bleed photo background headline figure impact",
+   "art": {"say": "A number over a photo", "style": "keynote", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74"},
+     "parts": [
+      {"id": "photo", "kind": "picture", "x": 0, "y": 0, "w": "wide", "h": "high", "asset": "@photo-street", "clip": true, "see": {"zoom": [[0, 1], [8, 1.12, "out"]]}, "come": {"how": "fade", "secs": 0.6}},
+      {"id": "shade", "kind": "box", "x": 0, "y": "high * 0.25", "w": "wide", "h": "high * 0.75", "fill": {"tones": ["#0b0f14/0", "#0b0f14/0.85"], "turn": 90}},
+      {"id": "big", "kind": "words", "x": "mix(30, 24, up)", "y": "high - mix(110, 190, up)", "text": "{0>41}", "size": "mix(620, 620, up)", "side": "left", "level": "bottom", "weight": 800, "space": -0.08, "fill": "#ffffff", "come": {"how": "fade", "at": 0.3}},
+      {"id": "what", "kind": "words", "x": "mix(790, 40, up)", "y": "high - mix(110, 60, up)", "w": "mix(700, 800, up)", "text": "days of rain, one after the other", "size": "mix(84, 62, up)", "side": "left", "level": "bottom", "weight": 640, "space": -0.03, "leap": 1, "fill": "#ffffff", "come": {"how": "fade", "at": 1.2}}]}},
+
+  {"key": "a-number-in-its-sentence", "name": "A number in its sentence", "kind": "form", "family": "numbers", "secs": 6.8, "carry": "big",
+   "for": "A figure that says nothing alone: the whole sentence stands there and the number is the largest word of it.",
+   "words": "statistic sentence fact text inline figure emphasised key message one number context",
+   "art": {"say": "A number in its sentence", "style": "oxblood", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74", "my": "mix(440, high * 0.47, up)"},
+     "parts": [
+      {"id": "before", "kind": "words", "x": "mix(60, 50, up)", "y": "mix(50, 110, up)", "w": "wide - 100", "text": "A hummingbird's heart beats", "size": "mix(104, 82, up)", "side": "left", "level": "top", "weight": 600, "space": -0.03, "leap": 1, "come": {"how": "fade"}},
+      {"id": "big", "kind": "words", "x": "mix(36, 34, up)", "y": "my", "text": "{0>1260}", "size": "mix(600, 370, up)", "side": "left", "even": true, "weight": 800, "space": -0.08, "fill": "accent", "come": {"how": "fade", "at": 0.4}},
+      {"id": "after", "kind": "words", "x": "mix(60, 50, up)", "y": "high - mix(44, 90, up)", "w": "wide - 100", "text": "times a minute, and once in four seconds when it sleeps.", "size": "mix(72, 72, up)", "side": "left", "level": "bottom", "weight": 600, "space": -0.03, "leap": 1, "come": {"how": "fade", "at": 1.8}}]}},
+
+  {"key": "rolling-digits", "name": "Rolling digits", "kind": "form", "family": "numbers", "secs": 6.5, "carry": "cell",
+   "for": "A number that is reached before our eyes, digit by digit like a counter in a car. Up to six digits.",
+   "words": "odometer counter rolling digits milestone users reached million kilometre meter count up",
+   "keeps": true,
+   "art": {"say": "Rolling digits", "style": "graphite", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"digits": [["a", 0, 4, 8, 2, 1, 7]]},
+     "beats": {"up": "high > wide * 0.74", "cw": "(wide - 2 * x0 + 12) / 6", "x0": "mix(60, 40, up)", "ch": "min(cw * 1.7, high * 0.6)", "my": "high * mix(0.42, 0.42, up)"},
+     "parts": [
+      {"id": "cell", "kind": "box", "x": "x0 + i * cw", "y": "my - ch / 2", "w": "cw - 12", "h": "ch", "many": {"n": 6, "lay": "still"}, "round": 18, "fill": "card", "come": {"how": "fade", "secs": 0.3, "each": 0.05}},
+      {"id": "window", "kind": "group", "x": "x0", "y": "my - ch / 2", "w": "6 * cw", "h": "ch", "clip": true, "parts": [{"id": "digit", "kind": "words", "x": "(mod(i, 6) + 0.5) * cw - 6", "y": "ch / 2 + (floor(i / 6) - val(0, mod(i, 6)) * smoothstep(0.4 + mod(i, 6) * 0.25, 1.5 + mod(i, 6) * 0.3, t)) * ch * 0.9", "text": "{mod(floor(i / 6) + 0, 10):0}", "size": "ch * 0.86", "even": true, "many": {"n": 66, "lay": "still"}, "weight": 720, "space": -0.02, "fill": {"tones": ["ink", "accent"], "at": "mod(i, 6) > 4.5"}}]},
+      {"id": "head", "kind": "words", "x": "mix(60, 50, up)", "y": "high - 56", "w": "wide - 100", "text": "Kilometres on the first tyres", "size": "mix(96, 80, up)", "side": "left", "level": "bottom", "leap": 1, "space": -0.02, "come": {"how": "rise", "secs": 0.7}},
+      {"id": "small", "kind": "words", "x": "wide - 60", "y": 70, "text": "and one flat", "size": "mix(40, 36, up)", "side": "right", "fill": "quiet", "come": {"how": "fade", "at": 3}}]}},
+
+  {"key": "a-sum-with-a-surprise", "name": "A sum with a surprise", "kind": "form", "family": "numbers", "secs": 6, "carry": "sum",
+   "for": "Two or three things added up, with the result as the point. Rows [sign, place across from 0 to 1, tone 0 to 2] and a word in the note.",
+   "words": "equation sum plus equals adds up result one plus one combine formula simple math",
+   "art": {"say": "A sum with a surprise", "style": "riso", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [{"name": "1", "value": 0.085, "more": [0], "note": "hour"}, {"name": "+", "value": 0.215, "more": [1], "note": ""}, {"name": "9", "value": 0.35, "more": [0], "note": "guests"}, {"name": "=", "value": 0.5, "more": [1], "note": ""}, {"name": "10h", "value": 0.76, "more": [2], "note": "of work"}]},
+     "beats": {"up": "high > wide * 0.74"},
+     "parts": [
+      {"id": "sum", "kind": "words", "x": "v * wide", "y": "high * 0.4", "text": "{name}", "size": "wide * 0.235", "even": true, "many": {"data": "rows", "lay": "still"}, "weight": 780, "space": -0.06, "fill": {"tones": ["ink", "quiet", "accent"], "at": "v2 / 2"}, "come": {"how": "grow", "at": 0.1, "secs": 0.4, "each": 0.4}},
+      {"id": "word", "kind": "words", "x": "v * wide", "y": "high * 0.4 + wide * 0.16", "text": "{note}", "size": "mix(46, 34, up)", "many": {"data": "rows", "lay": "still"}, "weight": 600, "fill": "quiet", "come": {"how": "fade", "at": 0.3, "secs": 0.4, "each": 0.4}},
+      {"id": "head", "kind": "words", "x": 50, "y": "high - 50", "w": "wide - 100", "text": "What a meeting really takes", "size": "mix(120, 90, up)", "side": "left", "level": "bottom", "come": {"how": "rise", "at": 2.2, "secs": 0.7}, "leap": 1, "space": -0.02}]}},
+
+  {"key": "one-large-two-beside", "name": "One figure leads, two follow", "kind": "form", "family": "numbers", "secs": 6.4, "carry": "big",
+   "for": "Three key figures of which one is the most important: it takes the room, the others stand beside it.",
+   "words": "kpi key figures metrics dashboard three numbers stats summary results quarter highlights",
+   "art": {"say": "One figure leads, two follow", "style": "day", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [{"name": "14 min", "value": 1, "note": "from the depot to the door"}, {"name": "0.4 l", "value": 1, "note": "of fuel for a hundred parcels"}]},
+     "beats": {"up": "high > wide * 0.74", "nx": "mix(1080, 44, up)"},
+     "parts": [
+      {"id": "big", "kind": "words", "x": "mix(40, 30, up)", "y": "mix(high * 0.4, high * 0.28, up)", "text": "{0>38}%", "size": "mix(470, 405, up)", "side": "left", "even": true, "weight": 800, "space": -0.08, "fill": "accent", "come": {"how": "fade"}},
+      {"id": "big_note", "kind": "words", "x": "mix(60, 44, up)", "y": "mix(high - 50, high * 0.28 + 230, up)", "w": "mix(760, 800, up)", "text": "of all parcels now arrive by bicycle", "size": "mix(66, 52, up)", "side": "left", "level": "bottom", "weight": 640, "space": -0.02, "leap": 1.02, "come": {"how": "fade", "at": 0.8}},
+      {"id": "rule", "kind": "line", "points": [["nx", "mix(60 + i * 400, high * 0.6 + i * high * 0.19, up)"], ["wide - 50", "mix(60 + i * 400, high * 0.6 + i * high * 0.19, up)"]], "many": {"data": "rows", "lay": "still"}, "line": "ink", "thick": 4, "come": {"how": "draw", "at": 1, "secs": 0.5, "each": 0.3}},
+      {"id": "much", "kind": "words", "x": "nx", "y": "mix(60 + i * 400, high * 0.6 + i * high * 0.19, up) + 16", "text": "{name}", "size": "mix(142, 120, up)", "side": "left", "level": "top", "even": true, "many": {"data": "rows", "lay": "still"}, "weight": 740, "space": -0.06, "come": {"how": "fade", "at": 1.1, "secs": 0.4, "each": 0.3}},
+      {"id": "what", "kind": "words", "x": "mix(nx, 450, up)", "y": "mix(60 + i * 400, high * 0.6 + i * high * 0.19, up) + mix(186, 34, up)", "w": "wide - mix(nx, 450, up) - 50", "text": "{note}", "size": "mix(38, 34, up)", "side": "left", "level": "top", "many": {"data": "rows", "lay": "still"}, "weight": 520, "leap": 1.12, "come": {"how": "fade", "at": 1.2, "secs": 0.4, "each": 0.3}}]}},
+
+  {"key": "each-as-wide-as-the-page", "name": "Each line as wide as the page", "kind": "form", "family": "type", "secs": 5, "carry": "block",
+   "for": "A short sentence as a poster: every line fills the width. 3 to 5 rows [line, its size: 2 divided by the number of letters]. At 9:16 it lies on its side.",
+   "words": "stacked words poster typography justified big type block slogan statement kinetic headline"},
+
+  {"key": "one-giant-letter", "name": "One giant letter", "kind": "form", "family": "type", "secs": 6, "carry": "big",
+   "for": "A name, a chapter or a brand told by its first letter, so large that the picture cuts it off.",
+   "words": "initial letter monogram cropped type giant character logo poster brand alphabet",
+   "art": {"say": "One giant letter", "style": "clay", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74"},
+     "parts": [
+      {"id": "big", "kind": "words", "x": "wide * mix(0.6, 0.5, up)", "y": "high * mix(0.36, 0.66, up)", "text": "g", "size": "mix(1500, min(1250, high), up)", "font": "classic", "weight": 640, "fill": "accent", "turn": [[0, -8], [7, -3, "out"]], "come": {"how": "grow", "secs": 0.9}},
+      {"id": "head", "kind": "words", "x": 60, "y": 60, "w": "mix(420, 700, up)", "text": "The hardest letter to draw", "size": "mix(92, 84, up)", "side": "left", "level": "top", "leap": 1, "space": -0.02, "come": {"how": "rise", "secs": 0.7}},
+      {"id": "note", "kind": "words", "x": 60, "y": "mix(high - 220, 260, up)", "w": "mix(420, 520, up)", "text": "Two storeys, one ear, one loop, and a link that holds them", "size": "mix(38, 36, up)", "side": "left", "level": "top", "weight": 560, "leap": 1.1, "come": {"how": "fade", "at": 1.2}}]}},
+
+  {"key": "getting-louder", "name": "It gets louder", "kind": "form", "family": "type", "secs": 5.5, "carry": "say",
+   "for": "One line said again and again, each time heavier: something that grows, insists, wakes up.",
+   "words": "repeat repetition weight thin to bold crescendo growing louder emphasis variable font emotion",
+   "art": {"say": "It gets louder", "style": "broadcast", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}], "font": "rounded",
+     "beats": {"up": "high > wide * 0.74", "top": "mix(30, high * 0.05, up)", "fs": "min((high - 2 * top) / 6 * 1.08, wide * 0.118)"},
+     "parts": [
+      {"id": "say", "kind": "words", "x": "mix(50, 40, up)", "y": "top + (i + 0.5) * (high - 2 * top) / n", "text": "are we there yet", "size": "fs", "side": "left", "even": true, "many": {"n": 6, "lay": "still"}, "weight": "100 + 800 * i / (n - 1)", "space": -0.04, "fill": {"tones": ["ink", "accent"], "at": "i > n - 1.5"}, "come": {"how": "fade", "at": 0.1, "secs": 0.2, "each": 0.28}}]}},
+
+  {"key": "one-of-many-rows", "name": "One line in a wall of lines", "kind": "form", "family": "type", "secs": 5, "carry": "big",
+   "for": "A wall made of one word, and one place where it says something else. For a crowd and an exception.",
+   "words": "wall of text pattern repeat word odd one out exception different marquee rows",
+   "art": {"say": "One line in a wall of lines", "style": "pine", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"fs": "high / 7 * 1.16", "mx": "wide * 0.56"},
+     "parts": [
+      {"id": "wall", "kind": "words", "x": "-140 + 90 * mod(i, 2) + if(mod(i, 2), -1, 1) * t * 9", "y": "(i + 0.5) * high / n", "text": "yes yes yes yes yes yes yes yes yes", "size": "fs", "side": "left", "even": true, "many": {"n": 7, "lay": "still"}, "weight": 800, "space": -0.05, "fill": "rest", "alpha": "1 - (i > 3.5) * (i < 4.5) * (t > 1.3)", "come": {"how": "fade", "secs": 0.3, "each": 0.05}},
+      {"id": "before", "kind": "words", "x": "mx - 0.75 * fs", "y": "4.5 * high / 7", "text": "yes yes yes yes yes yes", "size": "fs", "side": "right", "even": true, "weight": 800, "space": -0.05, "fill": "rest", "alpha": "t > 1.3"},
+      {"id": "after", "kind": "words", "x": "mx + 0.75 * fs", "y": "4.5 * high / 7", "text": "yes yes yes yes yes yes", "size": "fs", "side": "left", "even": true, "weight": 800, "space": -0.05, "fill": "rest", "alpha": "t > 1.3"},
+      {"id": "big", "kind": "words", "x": "mx", "y": "4.5 * high / 7", "text": "no", "size": "fs", "even": true, "weight": 800, "space": -0.05, "fill": "accent", "come": {"how": "pop", "at": 1.3, "secs": 0.5}}]}},
+
+  {"key": "words-on-a-ring", "name": "Words on a ring", "kind": "form", "family": "type", "secs": 6, "carry": "disc",
+   "for": "A sentence that has no end: something that repeats, a season, a loop, a seal. The letters stand around a circle.",
+   "words": "circular text ring round seal badge loop rotating type circle endless",
+   "art": {"say": "Words on a ring", "style": "atlas", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [["i"], ["n"], [" "], ["a"], ["n"], ["d"], [" "], ["o"], ["u"], ["t"], [" "], ["a"], ["n"], ["d"], [" "], ["i"], ["n"], [" "], ["a"], ["n"], ["d"], [" "], ["o"], ["u"], ["t"], [" "], ["a"], ["n"], ["d"], [" "]]},
+     "beats": {"up": "high > wide * 0.74", "mx": "mix(wide * 0.5, 450, up)", "my": "mix(high * 0.76, high / 2, up)", "far": "mix(590, min(wide, high) * 0.41, up)"},
+     "parts": [
+      {"id": "letter", "kind": "words", "x": "mx + far * sin(i / n * tau + t * 0.09)", "y": "my - far * cos(i / n * tau + t * 0.09)", "text": "{name}", "size": "far * 0.3", "even": true, "many": {"data": "rows", "lay": "still"}, "weight": 780, "turn": "i / n * 360 + t * 5.16", "come": {"how": "fade", "at": 0.1, "secs": 0.2, "each": 0.04}},
+      {"id": "disc", "kind": "oval", "x": "mx - far * 0.66", "y": "my - far * 0.66", "w": "far * 1.32", "h": "far * 1.32", "fill": "accent", "come": {"how": "grow", "at": 0.2, "secs": 0.8}},
+      {"id": "big", "kind": "words", "x": "mx", "y": "my", "text": "Tide", "size": "far * 0.5", "even": true, "weight": 780, "space": -0.05, "fill": "ground", "come": {"how": "fade", "at": 0.8}}]}},
+
+  {"key": "a-question-then-its-answer", "name": "A question, then its answer", "kind": "form", "family": "type", "secs": 5.5, "carry": "big",
+   "for": "Curiosity first: the question small on top, then one word or number over the whole page.",
+   "words": "question answer reveal faq quiz why how curiosity suspense one word",
+   "keeps": true,
+   "art": {"say": "A question, then its answer", "style": "graphite", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74"},
+     "parts": [
+      {"id": "head", "kind": "words", "x": "mix(60, 50, up)", "y": 60, "w": "wide - 100", "text": "What do bees do all winter?", "size": "mix(96, 82, up)", "side": "left", "level": "top", "leap": 1, "space": -0.02, "come": {"how": "rise", "secs": 0.7}},
+      {"id": "big", "kind": "words", "x": "mix(40, 36, up)", "y": "high - mix(10, 120, up)", "text": "They shiver", "size": "wide * 0.172", "side": "left", "level": "bottom", "weight": 820, "space": -0.06, "fill": "accent", "come": {"how": "rise", "at": 1.3, "secs": 0.8}},
+      {"id": "small", "kind": "words", "x": 64, "y": "high - mix(420, 70, up)", "text": "together, at 35 degrees", "size": "mix(52, 46, up)", "side": "left", "level": "bottom", "weight": 560, "fill": "quiet", "come": {"how": "fade", "at": 2.1}}]}},
+
+  {"key": "words-as-columns", "name": "Words standing up", "kind": "form", "family": "type", "secs": 5.5, "carry": "column",
+   "for": "Three or four single words that belong together, each standing upright as a column as high as it matters.",
+   "words": "vertical text rotated words columns pillars values themes list typographic",
+   "art": {"say": "Words standing up", "style": "clay", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [["Listen", 0.98], ["Doubt", 0.82], ["Try", 0.56], ["Again", 0.76]]},
+     "beats": {"up": "high > wide * 0.74", "cw": "wide / 4", "fs": "mix(250, min(high / 4 * 0.8, 215), up)", "go": [[0.1, 0], [1.1, 1, "out"]]},
+     "parts": [
+      {"id": "column", "kind": "box", "x": "if(up, 0, i * cw)", "y": "if(up, i * high / n, high - v * high * go)", "w": "if(up, wide * v * go, cw + 1)", "h": "if(up, high / n + 1, high)", "many": {"data": "rows", "lay": "still"}, "fill": {"tones": ["accent", "second", "third", "ink"], "at": "i / (n - 1)"}, "come": {"how": "fade", "secs": 0.1}},
+      {"id": "word", "kind": "words", "x": "if(up, wide * v / 2, (i + 0.5) * cw)", "y": "if(up, (i + 0.5) * high / n, high - v * high / 2)", "text": "{name}", "size": "fs", "even": true, "many": {"data": "rows", "lay": "still"}, "weight": 800, "space": -0.05, "fill": "ground", "turn": "-90 * (1 - up)", "come": {"how": "fade", "at": 0.9, "secs": 0.4, "each": 0.15}}]}},
+
+  {"key": "a-face-and-a-title", "name": "A face and a title", "kind": "form", "family": "posters", "secs": 5.5, "carry": "photo",
+   "for": "A film, a talk or a portrait announced: one photo to all edges, one title of one or two words, two small lines.",
+   "words": "poster movie film title cover event talk portrait announcement photo opening",
+   "art": {"say": "A face and a title", "style": "keynote", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74"},
+     "parts": [
+      {"id": "photo", "kind": "picture", "x": 0, "y": 0, "w": "wide", "h": "high", "asset": "@photo-coat", "clip": true, "see": {"zoom": [[0, 1.1], [8, 1, "out"]]}, "come": {"how": "fade", "secs": 0.7}},
+      {"id": "shade", "kind": "box", "x": 0, "y": "high * 0.4", "w": "wide", "h": "high * 0.6", "fill": {"tones": ["#0b0f14/0", "#0b0f14/0.8"], "turn": 90}},
+      {"id": "title", "kind": "words", "x": "wide / 2", "y": "high * mix(0.2, 0.2, up)", "text": "Low Water", "size": "wide * mix(0.17, 0.184, up)", "even": true, "weight": 760, "space": -0.06, "fill": "#11161b", "come": {"how": "rise", "at": 0.5, "secs": 0.9}},
+      {"id": "when", "kind": "words", "x": 50, "y": "high - 44", "text": "A film by Amina Sol", "size": "mix(36, 30, up)", "side": "left", "level": "bottom", "weight": 600, "fill": "#ffffff", "come": {"how": "fade", "at": 1.2}},
+      {"id": "where", "kind": "words", "x": "wide - 50", "y": "high - 44", "text": "In cinemas 9 October", "size": "mix(36, 30, up)", "side": "right", "level": "bottom", "weight": 600, "fill": "#ffffff", "come": {"how": "fade", "at": 1.4}}]}},
+
+  {"key": "one-shape-and-a-name", "name": "One shape and a name", "kind": "form", "family": "posters", "secs": 5.5, "carry": "disc",
+   "for": "An exhibition, a concert or an idea without a photo: one huge plain shape cut by the edge, a name, a date.",
+   "words": "poster abstract geometric swiss modernist exhibition concert event disc shape minimal",
+   "art": {"say": "One shape and a name", "style": "riso", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74"},
+     "parts": [
+      {"id": "disc", "kind": "oval", "x": "mix(620, -300, up)", "y": "high * mix(-0.22, 0.3, up)", "w": "mix(1150, 1500, up)", "h": "mix(1150, 1500, up)", "fill": "accent", "come": {"how": "grow", "secs": 1}},
+      {"id": "bite", "kind": "oval", "x": "mix(860, 480, up)", "y": "high * mix(0.5, 0.3, up) + mix(0, 430, up)", "w": "mix(620, 500, up)", "h": "mix(620, 500, up)", "fill": "ink", "come": {"how": "up", "at": 0.4, "secs": 0.9, "far": 400.0}},
+      {"id": "name", "kind": "words", "x": "mix(50, 44, up)", "y": "mix(30, 40, up)", "text": "Bells\nat dusk", "size": "mix(270, 210, up)", "side": "left", "level": "top", "weight": 780, "space": -0.06, "leap": 0.86, "come": {"how": "rise", "at": 0.5, "secs": 0.8}},
+      {"id": "when", "kind": "words", "x": 60, "y": "high - 44", "w": "mix(500, 390, up)", "text": "21 December, from four o'clock, on the old bridge", "size": "mix(40, 38, up)", "side": "left", "level": "bottom", "weight": 600, "leap": 1.1, "come": {"how": "fade", "at": 1.3}}]}},
+
+  {"key": "a-chapter-begins", "name": "A chapter begins", "kind": "form", "family": "titles", "secs": 5, "carry": "big",
+   "for": "The opening of a part of a film or a talk: a huge figure, the name of the chapter, and where we are in the whole.",
+   "words": "chapter section title number part opening intro heading divider act episode",
+   "keeps": true,
+   "art": {"say": "A chapter begins", "style": "night", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74", "bw": "(wide - mix(766, 60, up) - 50) / 7"},
+     "parts": [
+      {"id": "big", "kind": "words", "x": "mix(10, 10, up)", "y": "high * mix(0.5, 0.27, up)", "text": "3", "size": "mix(1180, min(1000, high * 0.64), up)", "side": "left", "even": true, "font": "classic", "weight": 500, "fill": "accent", "come": {"how": "right", "secs": 0.9, "far": 300.0}},
+      {"id": "head", "kind": "words", "x": "mix(760, 60, up)", "y": "mix(high - 130, high - 160, up)", "w": "mix(800, 800, up)", "text": "The winter without ice", "size": "mix(150, 118, up)", "side": "left", "level": "bottom", "leap": 0.94, "come": {"how": "rise", "at": 0.5, "secs": 0.8}, "space": -0.02},
+      {"id": "bar", "kind": "box", "x": "mix(766, 60, up) + i * bw", "y": "high - 74", "w": "bw - 10", "h": 10, "many": {"n": 7, "lay": "still"}, "fill": {"tones": ["rest", "ink"], "at": "i < 2.5"}, "come": {"how": "grow", "at": 0.9, "secs": 0.3, "each": 0.05}}]}},
+
+  {"key": "the-names-at-the-end", "name": "The names at the end", "kind": "form", "family": "ends", "secs": 5.9, "carry": "big",
+   "for": "Credits, thanks, sources: a large word and the names in rows of role and name. 4 to 10 rows [name, role in the note].",
+   "words": "credits end thanks team cast sources list names roles acknowledgements closing",
+   "art": {"say": "The names at the end", "style": "oxblood", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "data": {"rows": [{"name": "Mara Lind", "value": 1, "note": "Told by"}, {"name": "Jonas Hale", "value": 1, "note": "Camera"}, {"name": "Amina Sol", "value": 1, "note": "Cut"}, {"name": "The Port Archive", "value": 1, "note": "Old pictures"}, {"name": "Everyone on Pier 4", "value": 1, "note": "Coffee"}]},
+     "beats": {"up": "high > wide * 0.74", "x0": "mix(560, 44, up)", "y1": "mix(400, 340 + (high - 900) * 0.2, up)", "step": "(high - y1 - 20) / rows"},
+     "parts": [
+      {"id": "big", "kind": "words", "x": "mix(44, 36, up)", "y": "mix(20, 50, up)", "text": "Thank you", "size": "mix(290, 176, up)", "side": "left", "level": "top", "weight": 760, "space": -0.06, "fill": "accent", "come": {"how": "fade"}},
+      {"id": "part_of", "kind": "words", "x": "x0", "y": "y1 + i * step", "text": "{note}", "size": "mix(38, 32, up)", "side": "left", "many": {"data": "rows", "lay": "still"}, "fill": "quiet", "weight": 520, "come": {"how": "fade", "at": 0.5, "secs": 0.4, "each": 0.12}},
+      {"id": "name", "kind": "words", "x": "x0 + mix(420, 330, up)", "y": "y1 + i * step", "text": "{name}", "size": "mix(54, 44, up)", "side": "left", "many": {"data": "rows", "lay": "still"}, "weight": 680, "space": -0.02, "come": {"how": "fade", "at": 0.6, "secs": 0.4, "each": 0.12}},
+      {"id": "rule", "kind": "line", "points": [["x0", "y1 + (i + 0.5) * step"], ["wide - 50", "y1 + (i + 0.5) * step"]], "many": {"data": "rows", "lay": "still"}, "line": "line", "thick": 1.5, "come": {"how": "draw", "at": 0.4, "secs": 0.5, "each": 0.12}}]}},
+
+  {"key": "where-to-find-us", "name": "Where to find us", "kind": "form", "family": "ends", "secs": 5, "carry": "sun",
+   "for": "The last picture: one short invitation and the address, nothing else. It may stand longer than any other.",
+   "words": "end card call to action cta url website outro closing link visit download start",
+   "art": {"say": "Where to find us", "style": "pine", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}],
+     "beats": {"up": "high > wide * 0.74", "far": "mix(700, 560, up)"},
+     "parts": [
+      {"id": "sun", "kind": "oval", "x": "wide / 2 - far", "y": "high - far * mix(0.55, 0.62, up)", "w": "2 * far", "h": "2 * far", "fill": "accent", "come": {"how": "up", "secs": 1.2, "far": 500.0}},
+      {"id": "say", "kind": "words", "x": "wide / 2", "y": "high * mix(0.27, 0.24, up)", "text": "Bring a jar", "size": "mix(230, 158, up)", "weight": 780, "space": -0.06, "come": {"how": "rise", "at": 0.6, "secs": 0.8}},
+      {"id": "big", "kind": "words", "x": "wide / 2", "y": "high - far * mix(0.55, 0.62, up) * 0.4", "text": "rowan.garden", "size": "mix(120, 92, up)", "weight": 720, "space": -0.04, "fill": "ground", "come": {"how": "fade", "at": 1.4}}]}},
+
+  {"key": "a-letter-shows-itself", "name": "A typeface shows itself", "kind": "form", "family": "posters", "secs": 6, "carry": "big",
+   "for": "A typeface, a brand or a style on one page: two letters very large, the alphabet, the weights.",
+   "words": "type specimen font typeface brand guidelines style alphabet weights letters identity",
+   "art": {"say": "A typeface shows itself", "style": "day", "fit": "page", "behind": {"tone": "ground", "much": 1}, "view": [{"at": 0, "drift": 0.004}], "font": "rounded",
+     "data": {"rows": [["Thin", 100], ["Light", 300], ["Regular", 420], ["Bold", 700], ["Black", 900]]},
+     "beats": {"up": "high > wide * 0.74"},
+     "parts": [
+      {"id": "big", "kind": "words", "x": "mix(20, 20, up)", "y": "high * mix(0.42, 0.26, up)", "text": "Aa", "size": "mix(820, min(640, high * 0.5), up)", "side": "left", "even": true, "weight": [[0.2, 100], [1.6, 760, "smooth"]], "space": -0.06, "fill": "accent", "come": {"how": "fade"}},
+      {"id": "weight", "kind": "words", "x": "mix(1090, 60, up)", "y": "mix(100 + i * 116, high * 0.5 + i * high * 0.072, up)", "text": "{name}", "size": "mix(92, min(80, high * 0.07), up)", "side": "left", "many": {"data": "rows", "lay": "still"}, "weight": "v", "space": -0.03, "come": {"how": "fade", "at": 0.8, "secs": 0.4, "each": 0.12}},
+      {"id": "all", "kind": "words", "x": 60, "y": "high - 44", "w": "wide - 100", "text": "ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789", "size": "mix(50, 42, up)", "side": "left", "level": "bottom", "weight": 560, "leap": 1.08, "space": 0.02, "come": {"how": "fade", "at": 1.6}}]}}
+]

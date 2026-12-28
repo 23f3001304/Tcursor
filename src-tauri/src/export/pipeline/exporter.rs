@@ -1,4 +1,5 @@
 use anyhow::{anyhow, Context, Result};
+use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 
 use crate::encode::export_sink::ExportSink;
@@ -10,11 +11,13 @@ use crate::export::pipeline::encoder::{Draft, Encoder};
 use crate::export::pipeline::film_pipes::{ClipDecode, Clock, Pipes};
 pub use crate::export::pipeline::frame_loop::Cancelled;
 use crate::export::pipeline::frame_loop::{self, Job};
-use crate::export::render::FrameRenderer;
+use crate::export::remap::TimeMap;
+use crate::export::render::{FrameRenderer, RenderMeta};
 use crate::export::settings::{ExportSettings, Format};
 use crate::export::types::Layout;
 use crate::ports::system::SystemPort;
 use crate::session::paths::ProjectPaths;
+use crate::sound::film::{film_sound, FilmClock, FilmSound};
 
 // A GIF counts its delays in hundredths of a second, and players slow anything under two of them down.
 const GIF_MAX_FPS: u64 = 50;
@@ -53,6 +56,7 @@ pub fn export(
 
     let trim_in_q = audio_origin_q(&plan, out_fps);
     let shift = |a: Option<u64>| audio_shift_ms(a, meta.video_start, trim_in_q);
+    let (film, silent) = added_sound(paths, &meta, &map, settings.format, out_fps);
     let (sound, mut warnings) = Sound {
         paths,
         format: settings.format,
@@ -62,8 +66,10 @@ pub fn export(
         sys_vol: meta.sys_volume,
         out_dur_ms: plan.len() as u64 * 1000 / out_fps,
         segs: &audio_segs(&map, out_fps, trim_in_q),
+        film: film.as_deref(),
     }
     .start()?;
+    warnings.extend(silent);
 
     let ext = settings.format.extension();
     let draft = Draft(paths.folder.join(format!("tmp_export.{ext}")));
@@ -122,6 +128,34 @@ pub fn export(
     );
     join(draft.path(), sound, paths, settings.format)?;
     Ok(warnings)
+}
+
+// The sounds that were added to the film. A film without them is still a film, so a failure is only told.
+fn added_sound(
+    paths: &ProjectPaths,
+    meta: &RenderMeta,
+    map: &TimeMap,
+    format: Format,
+    fps: u64,
+) -> (Option<PathBuf>, Option<String>) {
+    let sounds = crate::edit::seed::load_or_seed(paths).sounds;
+    if !format.supports_audio() || sounds.is_empty() {
+        return (None, None);
+    }
+    let of = FilmSound {
+        sounds: &sounds,
+        clock: &FilmClock::of(map, fps),
+        mic_shift_ms: audio_shift_ms(meta.tl.mic_ms, meta.video_start, 0)
+            + meta.audio_offset_ms as i64,
+        mic_volume: meta.mic_volume,
+    };
+    match film_sound(paths, &of) {
+        Ok(file) => (file, None),
+        Err(e) => (
+            None,
+            Some(format!("The added sounds are missing in the video. {e}")),
+        ),
+    }
 }
 
 #[path = "exporter_report.rs"]

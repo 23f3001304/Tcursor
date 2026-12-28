@@ -1,8 +1,11 @@
 import { useState } from "react";
 
+// Where the settings open, if they are open.
+export type SettingsAt = "" | "all" | "ai" | "making" | "voices";
+
 export function useEditorModals(blocked: boolean) {
   const [showShortcuts, setShowShortcuts] = useState(false);
-  const [settings, setSettings] = useState<"" | "all" | "ai">("");
+  const [settings, setSettings] = useState<SettingsAt>("");
 
   return {
     dialog: {
@@ -15,6 +18,8 @@ export function useEditorModals(blocked: boolean) {
     modalOpen: showShortcuts || settings !== "" || blocked,
     openSettings: () => setSettings("all"),
     openAi: () => setSettings("ai"),
+    openMaking: () => setSettings("making"),
+    openVoices: () => setSettings("voices"),
     toggleShortcuts: () => setShowShortcuts((s) => !s),
   };
 }

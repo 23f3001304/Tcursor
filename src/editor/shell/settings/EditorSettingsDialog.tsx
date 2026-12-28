@@ -2,8 +2,10 @@ import type { EditDoc } from "../../../shared/edit";
 import type { InterfaceSettings, ThemeMode, ZoomSettings } from "../../../hud/settings/settings";
 import { Btn, Colors, Segmented, type NamedColor } from "../../controls/Controls";
 import { Sheet } from "../dialogs/Sheet";
+import type { SettingsAt } from "../../hooks/input/useEditorModals";
 import { AiSettings } from "./ai/AiSettings";
 import { mirrorToApp } from "./applyUi";
+import { MakingSettings } from "./making/MakingSettings";
 import { MovementFields } from "./MovementFields";
 import { DEFAULT_EXTRAS, DEFAULT_MOTION, DEFAULT_ZOOM } from "./projectDefaults";
 import { ZoomFields, ZoomTuning } from "./ZoomFields";
@@ -104,7 +106,7 @@ export function EditorSettingsDialog({
   onClose,
   ...rest
 }: {
-  at: "" | "all" | "ai";
+  at: SettingsAt;
   onClose: () => void;
   settings: Settings;
   onSaveSettings: (next: Settings) => void;
@@ -115,6 +117,7 @@ export function EditorSettingsDialog({
       <div className="e-dlg-body e-scroll">
         <ProjectSettings {...rest} />
         <AiSettings first={at === "ai"} />
+        <MakingSettings open={at} />
       </div>
     </Sheet>
   );

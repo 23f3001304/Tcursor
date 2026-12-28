@@ -14,8 +14,8 @@ const rust = vi.hoisted(() => ({
 }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: rust.invoke, convertFileSrc: (s: string) => s }));
 vi.mock("@tauri-apps/api/event", () => ({
-  listen: async (_: string, f: (e: { payload: unknown }) => void) => {
-    rust.heard = f;
+  listen: async (name: string, f: (e: { payload: unknown }) => void) => {
+    if (name === "director-now") rust.heard = f;
     return () => {};
   },
 }));

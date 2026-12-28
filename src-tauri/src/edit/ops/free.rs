@@ -133,6 +133,7 @@ pub fn text_to_free(doc: &mut EditDoc, id: &str, tone: Option<String>) {
         stand: Default::default(),
         only: None,
         layer,
+        flush: (false, false),
     });
 }
 

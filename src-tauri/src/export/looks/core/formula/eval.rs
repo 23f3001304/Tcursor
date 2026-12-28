@@ -1,11 +1,14 @@
-use super::fun::Fun;
+use super::fun::{Fun, MOST};
 use super::more::more;
+use super::table::{told, Table};
 use super::{Formula, Node};
 use crate::edit::words::motion::Ease;
 use crate::export::looks::ink::free::act::ease::ease;
 use std::f32::consts::TAU;
 
+// How large a number can get, as a shader has it, and in a drawing, where nothing else has to agree with it.
 const FAR: f32 = 1e6;
+const FARTHER: f32 = 1e12;
 
 // INVARIANT: these two are the same as `f_rand` and `f_noise` in `wgsl.rs`, so a formula means the same
 // for a letter and for a pixel.
@@ -60,7 +63,25 @@ fn part(v: f32, most: f32) -> f32 {
     v - by * (v / by).floor()
 }
 
-fn work(f: Fun, v: [f32; 6], many: usize) -> f32 {
+// What a formula is worked out from.
+#[derive(Clone, Copy)]
+pub struct From<'a> {
+    pub names: &'a [f32],
+    pub table: Table<'a>,
+    far: f32,
+}
+
+impl<'a> From<'a> {
+    pub fn names(names: &'a [f32]) -> From<'a> {
+        From {
+            names,
+            table: Table::default(),
+            far: FAR,
+        }
+    }
+}
+
+fn work(f: Fun, v: [f32; MOST], many: usize, table: &Table) -> f32 {
     let [a, b, c, ..] = v;
     let yes = |v: bool| v as u8 as f32;
     match f {
@@ -91,7 +112,7 @@ fn work(f: Fun, v: [f32; 6], many: usize) -> f32 {
         Fun::Sqrt => a.max(0.0).sqrt(),
         Fun::Exp => a.min(14.0).exp(),
         Fun::Log => a.max(1e-6).ln(),
-        Fun::Pow => a.abs().max(1e-6).powf(b).min(FAR),
+        Fun::Pow => a.abs().max(1e-6).powf(b).min(FARTHER),
         Fun::Mod => part(a, b),
         Fun::Min => a.min(b),
         Fun::Max => a.max(b),
@@ -108,22 +129,22 @@ fn work(f: Fun, v: [f32; 6], many: usize) -> f32 {
         Fun::Spring => ease(Ease::Spring, a),
         Fun::Bounce => ease(Ease::Bounce, a),
         Fun::Pulse => 1.0 - soft(0.0, 1.0, (a - b).abs() / c.abs().max(1e-6)),
-        _ => more(f, v, many),
+        _ => more(f, v, many).unwrap_or_else(|| told(f, v, many, table)),
     }
 }
 
 impl Node {
-    pub fn eval(&self, names: &[f32]) -> f32 {
+    pub fn eval(&self, from: &From) -> f32 {
         let v = match self {
             Node::Num(v) => *v,
-            Node::Name(i) => names.get(*i).copied().unwrap_or(0.0),
+            Node::Name(i) => from.names.get(*i).copied().unwrap_or(0.0),
             Node::Call(f, all) => {
-                let v = std::array::from_fn(|i| all.get(i).map_or(0.0, |n| n.eval(names)));
-                work(*f, v, all.len())
+                let v = std::array::from_fn(|i| all.get(i).map_or(0.0, |n| n.eval(from)));
+                work(*f, v, all.len(), &from.table)
             }
         };
         if v.is_finite() {
-            v.clamp(-FAR, FAR)
+            v.clamp(-from.far, from.far)
         } else {
             0.0
         }
@@ -132,14 +153,34 @@ impl Node {
 
 impl Formula {
     pub fn eval(&self, names: &[f32]) -> f32 {
+        self.of(From::names(names))
+    }
+
+    // The same for one of a drawing, which may ask for what stands in its table.
+    pub fn reading(&self, names: &[f32], table: Table) -> f32 {
+        self.of(From {
+            names,
+            table,
+            far: FARTHER,
+        })
+    }
+
+    fn of(&self, from: From) -> f32 {
         if self.steps.is_empty() {
-            return self.top.eval(names);
+            return self.top.eval(&from);
         }
-        let mut all = names.to_vec();
+        let mut all = Vec::with_capacity(from.names.len() + self.steps.len());
+        all.extend_from_slice(from.names);
         for (_, step) in &self.steps {
-            let v = step.eval(&all);
+            let v = step.eval(&From {
+                names: &all,
+                ..from
+            });
             all.push(v);
         }
-        self.top.eval(&all)
+        self.top.eval(&From {
+            names: &all,
+            ..from
+        })
     }
 }

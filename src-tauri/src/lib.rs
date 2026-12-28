@@ -2,13 +2,17 @@ pub mod actions;
 pub mod ai;
 pub mod asr;
 pub mod audio;
+pub mod bridge;
 pub mod capture;
+pub mod card;
 pub mod commands;
+pub mod consent;
 pub mod domain;
 pub mod edit;
 pub mod encode;
 pub mod events;
 pub mod export;
+pub mod make;
 pub mod objects;
 pub mod platform;
 pub mod ports;
@@ -17,6 +21,8 @@ pub mod session;
 pub mod settings;
 pub mod shelf;
 pub mod shell;
+pub mod shoot;
+pub mod sound;
 
 static CLOSING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -81,12 +87,25 @@ pub fn run() {
             objects::commands::objects_fetch,
             objects::commands::objects_fetch_stop,
             shelf::commands::asset_list,
+            shelf::commands::asset_photos,
             shelf::commands::asset_add,
             shelf::commands::asset_lay,
             shelf::commands::asset_dropped,
             shelf::commands::asset_keep,
             shelf::commands::asset_rename,
             shelf::commands::asset_remove,
+            make::commands::make_status,
+            make::commands::make_choose,
+            make::commands::make_set_key,
+            make::commands::make_fetch,
+            make::commands::make_fetch_stop,
+            make::commands::make_remove,
+            make::commands::make_start,
+            make::commands::make_stop,
+            make::voice::commands::voice_list,
+            make::voice::commands::voice_say,
+            make::voice::commands::voice_stop,
+            make::voice::commands::voice_sample,
             edit::made::commands::made_try,
             ai::commands::ai_propose,
             ai::commands::list_ollama_models,
@@ -98,6 +117,14 @@ pub fn run() {
             ai::director::desk::commands::director_keep,
             ai::director::desk::commands::director_waiting,
             ai::director::desk::commands::director_drop_waiting,
+            shoot::commands::demo_ready,
+            shoot::commands::demo_plan,
+            shoot::commands::demo_film,
+            shoot::commands::demo_stop,
+            shoot::commands::demo_open,
+            shoot::commands::demo_close,
+            consent::commands::asks_waiting,
+            consent::commands::asks_answer,
             asr::commands::whisper_models,
             asr::commands::download_whisper_model,
             asr::commands::transcribe_project,
@@ -128,10 +155,13 @@ pub fn run() {
             export::preview::thumbs::ensure_waveform,
             export::preview::peaks::audio_peaks,
             export::preview::thumbs::ensure_preview_audio,
+            sound::film::commands::film_sounds,
+            sound::film::commands::try_sound,
             export::preview::preprocess::preprocess_project,
             export::preview::preprocess::join_segments,
             commands::set_capturable,
             session::project::commands::open_project,
+            session::project::commands::new_film,
             session::project::commands::list_recent_projects,
             session::project::recover::recover_takes,
             session::project::commands::get_launch_project,

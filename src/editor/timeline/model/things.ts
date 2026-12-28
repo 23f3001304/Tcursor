@@ -7,11 +7,12 @@ import { FIRST_TEXT } from "../../../shared/words/recipes";
 import { FREE_TEXT } from "../../../shared/words/words";
 import { LAYOUT_NAMES } from "../../model/layoutNames";
 import type { Mark } from "../../shell/glyphs/Glyph";
-import { TRACK_OF, type Block, type BlockKind, type Span } from "./blocks";
+import { TRACK_OF, type Block, type BlockKind } from "./blocks";
 import { PIECE_MS } from "./pieces";
-import { fitIn, neighbours, room, rowFor } from "./place";
+import { fitIn, musicSpot, neighbours, room, rowFor, type Spot } from "./place";
 
-export type ThingId = "zoom" | "text" | EffectKind | "layout" | "camera" | "speed" | "cut" | "look" | "mix";
+export type ThingId =
+  "zoom" | "text" | EffectKind | "layout" | "camera" | "speed" | "cut" | "look" | "mix" | "sound" | "music";
 
 // An effect of its own: a ready-made one, or one the person kept. `still` names the picture of it.
 export interface MadeThing {
@@ -22,13 +23,21 @@ export interface MadeThing {
   change: MadeChange;
 }
 
+// `kind` is the effect or "music", `wave` its picture, and `hit` the time after which it is strongest.
+export interface SoundThing {
+  kind: string;
+  style?: string;
+  wave: string;
+  hit: number;
+}
+
 export interface Thing {
   id: ThingId;
   name: string;
   hint: string;
   words: string;
   mark: Mark;
-  kind: Extract<BlockKind, "zoom" | "fx" | "look" | "layout" | "cam" | "speed" | "cut">;
+  kind: Extract<BlockKind, "zoom" | "fx" | "look" | "layout" | "cam" | "speed" | "cut" | "sound" | "music">;
   len: number;
   layout?: LayoutPresetName;
   look?: string;
@@ -39,10 +48,9 @@ export interface Thing {
   // A file with its picture, if there is one. Others are drawn by the engine.
   pic?: string;
   rect?: Rect4;
+  sound?: SoundThing;
 }
-export interface Spot extends Span {
-  row: number;
-}
+export type { Spot } from "./place";
 
 const make = (
   id: ThingId,
@@ -100,13 +108,18 @@ const HEAD_START: Record<Thing["kind"], number> = {
   cam: 0,
   speed: 0,
   cut: 0,
+  sound: 0,
+  music: 0,
 };
 
-export const startFor = (t: Thing, playhead: number): number => Math.max(0, playhead - HEAD_START[t.kind]);
+export const startFor = (t: Thing, playhead: number): number =>
+  Math.max(0, playhead - (t.sound?.hit ?? HEAD_START[t.kind]));
 
 export const keyOf = (t: Thing): string =>
-  t.look && t.id !== "text"
-    ? [t.id, t.look, t.like, t.made?.id, t.art?.like].filter(Boolean).join("-")
+  t.sound || (t.look && t.id !== "text")
+    ? [t.id, t.look, t.like, t.made?.id, t.art?.like, t.sound?.style ?? t.sound?.kind]
+        .filter(Boolean)
+        .join("-")
     : t.id;
 
 export const probeFor = (t: Thing): Block => ({
@@ -126,8 +139,9 @@ export const probeFor = (t: Thing): Block => ({
 export function spotFor(t: Thing, blocks: readonly Block[], dur: number, want: number): Spot | null {
   const at = Math.round(Math.max(0, Math.min(dur, want)));
   if (t.kind === "cam") return { s: at, e: at, row: 0 };
+  if (t.kind === "music") return musicSpot(blocks, dur, at);
   const probe = probeFor(t);
-  if (probe.track === "effect" || probe.kind === "layout") {
+  if (["effect", "sound", "layout"].includes(probe.track)) {
     const len = Math.min(t.len, dur);
     const s = Math.min(at, dur - len);
     return { s, e: s + len, row: rowFor(probe, blocks, { s, e: s + len }, 0) };
@@ -164,6 +178,12 @@ export function addOp(t: Thing, { s, e, row }: Spot): EditOp {
         ...(t.art && { art: t.art }),
       };
       return { op: "add_look", look: t.look!, ...span, layer: row, ...more };
+    }
+    case "sound":
+      return { op: "add_sound", kind: t.sound!.kind, start_ms: at_ms, end_ms: Math.round(e), layer: row };
+    case "music": {
+      const music = { style: t.sound!.style! };
+      return { op: "add_sound", kind: t.sound!.kind, start_ms: at_ms, end_ms: Math.round(e), music };
     }
     case "layout":
       return { op: "add_layout_seg", at_ms, dur_ms, layout: t.layout ?? "presenter" };

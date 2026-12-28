@@ -2,10 +2,6 @@
 
 What goes wrong with graphics: on too short to be read, standing still for so long that they look like a slide, letters too small, and two that fill the picture at once. Looks for the whole video are not checked.
 
-## PAGE
-
-The picture that sizes are measured on, 1920 by 1080.
-
 ## LEAST
 
 ```rust
@@ -22,6 +18,14 @@ const RESTS: f32 = 1.6;
 
 The seconds a drawing should stand after the last of it has come.
 
+## FINE
+
+```rust
+const FINE: f32 = 58.0;
+```
+
+Letters smaller than this many pixels of the page are the writing of an interface or a small note. Three of those words count as one.
+
 ## PER_WORD
 
 ```rust
@@ -37,6 +41,14 @@ const PER_MARK: f32 = 0.4;
 ```
 
 Seconds to take in a mark of a chart or a counting number.
+
+## FINE
+
+```rust
+const FINE: f32 = 0.026;
+```
+
+Letters lower than this share of the sheet's shorter side are the line with the source, which nobody reads while a film runs.
 
 ## SLIDE
 
@@ -64,7 +76,15 @@ The words of a text without what stands in braces.
 fn load(art: &Art) -> (usize, usize)
 ```
 
-How many words and marks there are: words of texts and of up to 12 rows of each table, and up to 8 marks for each chart. A chart over time counts as 2.
+How many words and marks there are, over all sheets: words of texts, but for the small print, and of up to 12 rows of each table, and up to 8 marks for each chart. The same text in two parts is read once: something that is typed and then sent. Small writing is looked at and not read word by word. A chart over time counts as 2. In a chart with a `focus` only the names of those rows are read.
+
+## load_of
+
+```rust
+fn load_of(&Sheet { art, k, .. }: &Sheet) -> (usize, usize)
+```
+
+The words and marks of one sheet, without the drawings in it.
 
 ## there
 
@@ -72,7 +92,15 @@ How many words and marks there are: words of texts and of up to 12 rows of each 
 fn there(art: &Art) -> f32
 ```
 
-The second at which the last part has come.
+The second at which the last part has come. A felt pen that runs over words counts as something that comes.
+
+## there_of
+
+```rust
+fn there_of(art: &Art) -> f32
+```
+
+The same for one sheet.
 
 ## too_short
 
@@ -85,10 +113,18 @@ Graphics that are on, in the finished video, for less than the time to come and 
 ## settled
 
 ```rust
-fn settled(art: &Art) -> Option<f32>
+pub fn settled(art: &Art) -> Option<f32>
 ```
 
-When nothing moves in it any more: the last arrival and the last key of its numbers. `None` for one that goes on moving: a formula with the time in it, a race, a stage with depth, and pictures, which may be moving ones.
+When nothing moves in it any more: the last arrival, the last flight of its camera and the last key of its numbers. `None` for one that goes on moving: a formula with the time in it, a race, a stage with depth, and pictures, which may be moving ones.
+
+## settled_of
+
+```rust
+fn settled_of(art: &Art) -> Option<f32>
+```
+
+The same for one sheet.
 
 ## too_long
 

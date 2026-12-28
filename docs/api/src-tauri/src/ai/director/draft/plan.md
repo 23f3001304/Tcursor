@@ -21,10 +21,15 @@ One `apply` call. `why` is the AI's reason in the user's words, `what` counts wh
 ## Plan
 
 ```rust
-pub struct Plan { pub steps: Vec<Step>, pub note: String }
+pub struct Plan {
+    pub steps: Vec<Step>,
+    pub note: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sketch: Vec<String>,
+}
 ```
 
-Everything that is offered, with the AI's closing words. This is also the shape of `ai-plan.json`.
+Everything that is offered, with the AI's closing words and the pages of its storyboard, if it drew one. This is also the shape of `ai-plan.json`.
 
 ## id_of
 
@@ -57,6 +62,8 @@ A number of blocks in the user's words: `2 zooms`.
 ## what
 
 The second line of a row of the plan card. Up to three effects and marks are named, a free text by its words in quotes; more are counted. A found object is named too.
+
+A step that made scenes says how many. The clips around them only came from the place they were put into.
 
 ## settled
 

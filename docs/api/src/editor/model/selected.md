@@ -8,7 +8,7 @@ Finds what the picked ids are, and gives the word, the icon and the time span fo
 export type SelectedClip = { kind: "zoom"; zoom: Zoom } | { kind: "fx"; effect: EffectRegion } | { kind: "mask"; effect: EffectRegion } | ...
 ```
 
-One picked thing with its data. Effects are split into `fx` (spotlight) and `mask` (blur, pixelate, highlight), although the project keeps them in one list. An effect of the catalogue is `look`.
+One picked thing with its data. Effects are split into `fx` (spotlight) and `mask` (blur, pixelate, highlight), although the project keeps them in one list. An effect of the catalogue is `look`. An added sound is `sound` or `music`, although both are in one list.
 
 ## SelectedKind
 
@@ -30,7 +30,7 @@ Looks the id up in every list of the project. `null` for no id, or for an id tha
 export function wordFor(hit: SelectedClip): string
 ```
 
-The name shown for it. A text is named by its kind ("Lower third", "Big number") and a mask by its own ("Blur"), and so is an effect ("Tilt"). A graphic goes by what it shows. An effect that somebody made goes by the name they gave it.
+The name shown for it. A text is named by its kind ("Lower third", "Big number") and a mask by its own ("Blur"), and so is an effect ("Tilt"). A graphic goes by what it shows. An effect that somebody made goes by the name they gave it, a sound by its name in the list, and music by its style.
 
 ## lookMark
 
@@ -54,7 +54,7 @@ The glyph for it.
 export function spanFor(hit: SelectedClip): [number, number] | null
 ```
 
-Start and end in ms. A clip gives its range in the recording. A camera move is one instant and an effect for the whole video has no place in time, so they give `null`.
+Start and end in ms. A clip gives its range in the recording. A camera move is one instant and an effect for the whole video has no place in time, so they give `null`, and so does music for the whole video.
 
 ## Picked
 

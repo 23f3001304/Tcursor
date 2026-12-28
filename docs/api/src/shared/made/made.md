@@ -40,6 +40,29 @@ export const MAX_LONG = 4000;
 
 Letters in one formula. All of these are cut off in Rust too.
 
+## MOST_PAST
+
+```ts
+export const MOST_PAST = 3;
+```
+
+Seconds an effect can look back.
+
+## MAX_CHOICES
+
+```ts
+export const MAX_CHOICES = 8;
+```
+
+Names a slider can have instead of numbers.
+## MAX_WORD
+
+```ts
+export const MAX_WORD = 16;
+```
+
+The most characters of the word of an effect.
+
 ## lookOf
 
 ```ts
@@ -133,6 +156,16 @@ export const usesPlace = (m: Made | undefined): boolean
 ```ts
 export const usesStills = (m: Made): boolean
 ```
+
+Whether it shows other moments of the recording, on sheets or with `still`.
+
+## looksBack
+
+```ts
+export const looksBack = (m: Made): boolean
+```
+
+Whether it shows what was there a moment ago.
 
 ## usesTones
 

@@ -235,6 +235,7 @@ pub struct EditDoc {
     #[serde(default)] pub effects: Vec<EffectRegion>,
     #[serde(default)] pub looks: Vec<Look>,
     pub objects: Vec<Object>,
+    #[serde(default)] pub sounds: Vec<SoundItem>,
     #[serde(default)] pub camera_moves: Vec<CameraMove>,
     pub aspect: crate::export::types::Aspect,
     pub settings: crate::settings::model::Settings,
@@ -258,6 +259,7 @@ Root of `edit.json`. Carries the complete editor state for one recording project
 - `effects` - *ordered list of editable effect regions (v1: Spotlight); `#[serde(default)]` for back-compat. See `EffectRegion`.*
 - `looks` - *effects of the catalogue; `#[serde(default)]`, so a project from before them opens with none. See `look.md`.*
 - `objects` - *what was found on the recording or in the webcam, so that an effect can be for it alone (`object.md`). Not written while there is none.*
+- `sounds` - *added effects and music, see `sound.md`. Not written when there are none.*
 - `camera_moves` - *ordered list of webcam PiP keyframes; `#[serde(default)]` so a pre-existing `edit.json` with no `camera_moves` loads as an empty `Vec`, which the exporter/preview treat as "no override" (byte-identical to today).*
 - `aspect` - *output frame aspect ratio; `#[serde(default)]` so a pre-existing `edit.json` with no `aspect` loads as `Aspect::Source` - today's behavior exactly. See `export::types::Aspect`.*
 - `settings` - *snapshot of the user's `Settings` at the time the doc was seeded; preserves the zoom config and theme for a re-render even if the user later changes settings.*

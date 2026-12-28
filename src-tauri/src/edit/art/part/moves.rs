@@ -1,4 +1,5 @@
 use crate::edit::art::usual;
+use crate::edit::art::when::When;
 use crate::edit::words::motion::Ease;
 use serde::{Deserialize, Serialize};
 
@@ -21,16 +22,23 @@ pub enum How {
     Rise,
     Spin,
     Flip,
+    // Out of a blur, and letter after letter.
     Soft,
+    Type,
+    // It goes on from the place that a part of the drawing before had at its end, or from the recorded window.
+    Carry,
 }
 
 // How a part comes in or leaves. `at` is when it sets off: seconds after the start, or before the end for
-// leaving. With `each` the parts inside of it, or its copies, follow one another by so many seconds.
+// leaving. With `each` the parts inside of it, or its copies, follow one another by so many seconds. `part` is the
+// part of the drawing before that it carries on, or @screen; without it that is the one of the same name.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Move {
     pub how: How,
-    pub at: f32,
+    #[serde(skip_serializing_if = "usual")]
+    pub part: String,
+    pub at: When,
     pub secs: f32,
     #[serde(skip_serializing_if = "usual")]
     pub ease: Option<Ease>,
@@ -45,7 +53,8 @@ impl Default for Move {
     fn default() -> Self {
         Move {
             how: How::Fade,
-            at: 0.0,
+            part: String::new(),
+            at: When::default(),
             secs: 0.5,
             ease: None,
             each: 0.0,
@@ -57,7 +66,7 @@ impl Default for Move {
 impl Move {
     pub fn tidy(&mut self) {
         let within = |v: f32, hi: f32| if v.is_finite() { v.clamp(0.0, hi) } else { 0.0 };
-        self.at = within(self.at, 600.0);
+        self.at.tidy(0.0, 600.0);
         self.secs = within(self.secs, 60.0);
         self.each = within(self.each, 10.0);
         self.far = self.far.filter(|v| v.is_finite());

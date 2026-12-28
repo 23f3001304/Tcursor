@@ -128,6 +128,13 @@ pub trait FrameEngine: Send {
     fn hold(&mut self, _f: &FrameIn) -> anyhow::Result<()> {
         Ok(())
     }
+
+    // Draws a picture that nobody sees, for effects that look back at it later.
+    fn glance(&mut self, _f: &FrameIn) -> anyhow::Result<()> {
+        Ok(())
+    }
+
+    fn forget_pasts(&mut self) {}
 }
 
 pub fn select_engine(ow: u32, oh: u32) -> Box<dyn FrameEngine> {

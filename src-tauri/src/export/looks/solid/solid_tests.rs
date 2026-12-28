@@ -19,6 +19,7 @@ pub fn thing(mesh: Arc<Mesh>, at: [f32; 3], skin: Skin) -> Thing {
         mesh,
         place: Place::at(at),
         skin,
+        then: None,
     }
 }
 

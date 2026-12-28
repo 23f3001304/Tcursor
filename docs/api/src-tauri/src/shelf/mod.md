@@ -10,6 +10,7 @@ The shelf holds the pictures, moving pictures, drawings and 3D models that the u
 - `picture.png` for a picture, `frames/0001.png` and up for a moving picture, `drawing.json` (an `Art`) for a drawing, with `source.svg` when it came from one.
 - `model/` for a 3D model: `model.<ending>` and the files it names. Its `picture.png` is a portrait.
 - `thumb.png`: a small picture. Drawings have none.
+- `like/first.png` for a character or a model that TCursor made: the picture it all came from.
 
 **Ids.** An id follows from the name and the content, so the same id means the same thing in every folder and a project's copy can stand in for the user's.
 
@@ -52,10 +53,10 @@ pub enum Kind { Picture, Moving, Drawing, Model }
 ## Asset
 
 ```rust
-pub struct Asset { pub id: String, pub name: String, pub kind: Kind, pub size: [f32; 2], pub frames: u32, pub fps: f32, pub parts: Vec<String>, pub moves: Vec<String>, pub from: String, pub added_ms: u64 }
+pub struct Asset { pub id: String, pub name: String, pub kind: Kind, pub size: [f32; 2], pub frames: u32, pub fps: f32, pub parts: Vec<String>, pub moves: Vec<String>, pub from: String, pub added_ms: u64, pub made: Option<Made> }
 ```
 
-`size` is in pixels, or in the units of a drawing. `frames` and `fps` belong to a moving picture. `parts` are the ids in a drawing or the named parts of a model, and `moves` the movements a model brings. `from` is the name of the file it came from, empty for a kept graphic. `added_ms` is milliseconds since 1970.
+`size` is in pixels, or in the units of a drawing. `frames` and `fps` belong to a moving picture. `parts` are the ids in a drawing or the named parts of a model, and `moves` the movements a model brings. `from` is the name of the file it came from, empty for a kept graphic. `added_ms` is milliseconds since 1970. `made` says from which words TCursor made it, and is not written for anything else.
 
 ## ABOUT
 
@@ -73,6 +74,22 @@ pub struct Asset { pub id: String, pub name: String, pub kind: Kind, pub size: [
 
 `frames`.
 
+## CLEAR
+
+```rust
+pub(crate) const CLEAR: &str = "png";
+```
+
+The ending of a frame with see-through parts.
+
+## FULL
+
+```rust
+pub(crate) const FULL: &str = "jpg";
+```
+
+The ending of a frame without them: film, which would take ten times the room as PNG.
+
 ## DRAWING
 
 `drawing.json`.
@@ -84,3 +101,11 @@ pub struct Asset { pub id: String, pub name: String, pub kind: Kind, pub size: [
 ## Asset::secs
 
 How long a moving picture is, in seconds.
+
+## LIKE
+
+`like`, the folder of what a made asset came from.
+
+## FIRST
+
+`first.png`, the picture in it.

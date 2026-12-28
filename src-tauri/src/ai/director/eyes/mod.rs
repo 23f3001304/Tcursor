@@ -57,6 +57,9 @@ pub trait Eyes: Send {
     // The recording from begin to end in small pictures, one every so often.
     fn film(&mut self, _step_ms: u32, _each: &mut dyn FnMut(u32, Frame)) {}
 
+    // Small pictures of the finished video of a draft, one after the other.
+    fn finished(&mut self, _doc: &EditDoc, _at_ms: &[u32], _each: &mut dyn FnMut(u32, Frame)) {}
+
     // The words written in a picture, line by line.
     fn read(&self, _f: &Frame) -> Vec<Vec<Word>> {
         Vec::new()

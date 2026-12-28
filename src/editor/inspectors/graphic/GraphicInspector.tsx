@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { IconSparkles } from "@tabler/icons-react";
-import { GRAPHICS } from "../../../shared/art/ready";
+import { placedParts } from "../../../shared/art/read/parts";
 import type { ArtChange } from "../../../shared/art/types";
 import { graphicTry } from "../../../shared/ipc/graphics";
 import { entryOf } from "../../../shared/looks/catalog";
@@ -12,21 +12,18 @@ import type { Graphic } from "../../model/graphic";
 import { StandFields } from "../look/stand/StandFields";
 import type { ItemProps } from "../parts/item";
 import { Times } from "../parts/Times";
+import { InnerFields } from "./layers/InnerFields";
 import { Layers } from "./layers/Layers";
 import { BehindFields } from "./look/BehindFields";
 import { StyleFields } from "./look/StyleFields";
 import { KeepGraphic } from "./parts/KeepGraphic";
+import { SWAPS } from "./parts/swaps";
 import { TableFields } from "./words/TableFields";
 import { WordsFields } from "./words/WordsFields";
 import "../free/free.css";
 import "./graphic.css";
 
 const NOT_DONE = "That did not work, so nothing was changed.";
-const SWAPS = GRAPHICS.map((g) => ({
-  value: g.key,
-  label: g.name,
-  title: g.say,
-}));
 
 export interface GraphicPageProps extends ItemProps {
   look: Graphic;
@@ -50,6 +47,7 @@ export function GraphicInspector({ look, ids, room, onApply, edits, onRemove }: 
     return change({ art: c });
   };
   const own = { art, send };
+  const inner = one ? placedParts(art.parts).filter(({ part }) => part.art && part.id) : [];
   return (
     <>
       {why && (
@@ -65,6 +63,9 @@ export function GraphicInspector({ look, ids, room, onApply, edits, onRemove }: 
           <TableFields {...own} />
         </Item>
       )}
+      {inner.map(({ part }) => (
+        <InnerFields key={part.id} part={part} send={send} />
+      ))}
       <Item>
         <StyleFields {...own} />
       </Item>

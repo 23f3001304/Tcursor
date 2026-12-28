@@ -8,7 +8,7 @@ Everything that makes the Stage's preview move, split out of `Stage.tsx`: the li
 export interface StageElements {
   screen: RefObject<HTMLVideoElement | null>; screenB: RefObject<HTMLVideoElement | null>;
   webcam: RefObject<HTMLVideoElement | null>;
-  audio: RefObject<HTMLAudioElement | null>; canvas: RefObject<HTMLCanvasElement | null>;
+  audio: RefObject<HTMLAudioElement | null>; film: RefObject<HTMLAudioElement | null>; canvas: RefObject<HTMLCanvasElement | null>;
 }
 ```
 
@@ -46,5 +46,7 @@ export function useStageEngine(p: StageProps, el: StageElements, canvasW: number
 **Idle skip (perf).** When paused, the loop composites only when a draw-affecting input changed - a `dirtyRef` set by an effect on the draw inputs (`timeMs`, `playing`, `track`, `layout`, `layoutPresets`, `layoutSegs`, `cameraMoves`, `zooms`, `zoomSettings`, `clicks`, `effects`, `cursor`, `clickfx`, `grade`, `cursorKinds`, `captions`, `capStyle`, `accent`, `texts`) and by the screen AND webcam videos' `loadeddata`/`seeked` (the webcam is composited every frame too, so a paused webcam seek must repaint) and the background/sprite `onload`. Otherwise it skips `drawPreview` entirely, so an open-but-idle editor doesn't burn 60fps redrawing the same static frame (this was the "editor lags at all times" bug).
 
 **Throttled clock (perf).** While playing, `onTime` - which sets `timeMs` and re-renders the whole editor tree (Stage + Transport + the heavy Timeline) - fires at ~16fps (a 60ms gate), not every frame. The canvas preview still updates at 60fps because it reads the video's `currentTime` directly, not this throttled state; only the playhead/time-label lag by up to a frame (a spring smooths it). The `drawPreview` call is wrapped so a transient not-yet-decodable frame can't throw out of the loop and permanently freeze the preview (in dev it logs the error rather than swallowing it silently). Because the throttle can gate out the *final* report as `currentTime` plateaus at the end, the screen `<video>`'s `onEnded` reports the exact rounded duration, so playback still auto-stops at the end (`onTime`'s `ms >= dur` check).
+
+**Added sounds (`useFilmSound`).** Starts, stops and seeks the file with the added sounds by the clock of the finished film, and the loop keeps it there.
 
 **Playback control (`useMediaPlayback`).** A sibling hook now owns starting/stopping the media on `playing` transitions, and (Batch 4 T7) the dissolve's pre-seek of the second screen element - seeking to the current time *before* calling `.play()`, so a `Play` that also snaps the playhead (e.g. forward to the trim-in point, see `Transport`) reaches the actual `<video>`/`<audio>` elements in the same commit instead of resuming from a stale position - applying `volume`/`muted` to the hidden `<audio>` element, and re-seeking the screen/webcam/audio elements to `timeMs` whenever paused (guarded on `playRef.current`, not the captured `playing`, so a stale closure can't seek the video backward mid-play - the bug that made the playhead "loop" from the middle).

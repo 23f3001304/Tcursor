@@ -10,6 +10,12 @@ export const MIN_LEN = 300
 
 The shortest a block can be resized to.
 
+## Spot
+
+```ts
+export interface Spot extends Span { row: number }
+```
+
 ## neighbours
 
 ```ts
@@ -25,6 +31,14 @@ export function room(b: Span, others: readonly Span[], dur: number): Span
 ```
 
 The free stretch around `b`.
+
+## musicSpot
+
+```ts
+export function musicSpot(blocks: readonly Block[], dur: number, at: number): Spot
+```
+
+Where new music goes. A film has one music at a time: it takes the free stretch around `at`, or the place of the music that is there. A stretch of less than a second is no place.
 
 ## fitIn
 

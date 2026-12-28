@@ -31,6 +31,9 @@ pub struct Step {
 pub struct Plan {
     pub steps: Vec<Step>,
     pub note: String,
+    // Pages of the storyboard, as addresses that hold the picture.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sketch: Vec<String>,
 }
 
 pub fn id_of(op: &EditOp) -> Option<String> {
@@ -79,6 +82,8 @@ fn plural(kind: BlockKind, n: usize) -> String {
         BlockKind::Mark => ("highlight", "highlights"),
         BlockKind::Camera => ("webcam move", "webcam moves"),
         BlockKind::Speed => ("speed change", "speed changes"),
+        BlockKind::Music => return "music".into(),
+        BlockKind::Voice => ("paragraph spoken", "paragraphs spoken"),
         k => k.words(),
     };
     format!("{n} {}", if n == 1 { one } else { many })
@@ -101,7 +106,15 @@ fn what(blocks: &[Block], acts: &[Act]) -> String {
     let mut said: Vec<String> = kinds
         .into_iter()
         .filter(|k| !(few_looks && matches!(k, BlockKind::Look | BlockKind::Mark)))
-        .map(|k| plural(k, blocks.iter().filter(|b| b.kind == k).count()))
+        .map(
+            |k| match blocks.iter().filter(|b| b.op() == "scene").count() {
+                // The clips around a new scene are only what it was put between.
+                n if n > 0 && k == BlockKind::Clip => {
+                    format!("{n} scene{}", if n == 1 { "" } else { "s" })
+                }
+                _ => plural(k, blocks.iter().filter(|b| b.kind == k).count()),
+            },
+        )
         .collect();
     if few_looks {
         said.extend(named);

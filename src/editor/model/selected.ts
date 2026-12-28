@@ -7,6 +7,7 @@ import type {
   EffectRegion,
   LayoutSeg,
   Look,
+  SoundItem,
   Speed,
   TextItem,
   Zoom,
@@ -15,6 +16,8 @@ import { GRAPHIC } from "../../shared/art/ready";
 import { isMask } from "../../shared/edit";
 import { entryOf } from "../../shared/looks/catalog";
 import { titleOf } from "../../shared/looks/look";
+import { isScene } from "../../shared/math/scenes";
+import { soundKind, soundName, type SoundKind } from "../../shared/sound/catalog";
 import type { Mark } from "../shell/glyphs/Glyph";
 import { isFree } from "./freeText";
 
@@ -29,7 +32,8 @@ export type SelectedClip =
   | { kind: "speed"; speed: Speed }
   | { kind: "caption"; caption: Caption }
   | { kind: "text"; text: TextItem }
-  | { kind: "clip"; clip: Clip };
+  | { kind: SoundKind; sound: SoundItem }
+  | { kind: "clip"; clip: Clip; scene?: true };
 
 export type SelectedKind = SelectedClip["kind"];
 
@@ -54,8 +58,10 @@ export function selectedClip(doc: EditDoc, sel: string | null): SelectedClip | n
   if (caption) return { kind: "caption", caption };
   const text = doc.texts?.find(byId);
   if (text) return { kind: "text", text };
+  const sound = doc.sounds?.find(byId);
+  if (sound) return { kind: soundKind(sound), sound };
   const clip = doc.clips.find(byId);
-  if (clip) return { kind: "clip", clip };
+  if (clip) return { kind: "clip", clip, ...(isScene(doc, clip) && { scene: true }) };
   return null;
 }
 
@@ -93,8 +99,12 @@ export function wordFor(hit: SelectedClip): string {
       return "Caption";
     case "text":
       return TEXT_WORD[hit.text.kind];
+    case "sound":
+    case "voice":
+    case "music":
+      return soundName(hit.sound);
     case "clip":
-      return "Clip";
+      return hit.scene ? "Scene" : "Clip";
   }
 }
 
@@ -106,12 +116,16 @@ const MARK_OF: Record<Exclude<SelectedKind, "fx" | "mask" | "look">, Mark> = {
   speed: "speed",
   caption: "captions",
   text: "text",
+  sound: "sound",
+  voice: "voice",
+  music: "music",
   clip: "recording",
 };
 export const lookMark = (key: string): Mark =>
   key === GRAPHIC ? "graphics" : (entryOf(key)?.group ?? "effects");
 export function markFor(hit: SelectedClip): Mark {
   if (hit.kind === "look") return lookMark(hit.look.look);
+  if (hit.kind === "clip" && hit.scene) return "graphics";
   return hit.kind === "fx" || hit.kind === "mask" ? hit.effect.kind : MARK_OF[hit.kind];
 }
 
@@ -134,6 +148,10 @@ export function spanFor(hit: SelectedClip): [number, number] | null {
       return [hit.caption.start_ms, hit.caption.end_ms];
     case "text":
       return [hit.text.start_ms, hit.text.end_ms];
+    case "sound":
+    case "voice":
+    case "music":
+      return hit.sound.whole ? null : [hit.sound.start_ms, hit.sound.end_ms];
     case "clip":
       return [hit.clip.src_in_ms, hit.clip.src_out_ms];
     case "cam":

@@ -9,6 +9,8 @@ import { useWebcamPreview } from "./devices/useWebcamPreview";
 import { useRecordingFlow } from "./flow/useRecordingFlow";
 import { useSourceSwitch } from "./flow/useSourceSwitch";
 import { useWebcamRecorder } from "./flow/useWebcamRecorder";
+import { Asks } from "../shared/asks/Asks";
+import { DemoPage } from "./demo/DemoPage";
 import { HomePage } from "./home/HomePage";
 import { deviceMenu, deviceNote } from "./home/sources";
 import { useExportProgress } from "./home/useExportProgress";
@@ -92,6 +94,10 @@ export function Hud({ onEdit }: { onEdit?: (folder: string) => Promise<void> }) 
     rescued.clear();
   };
   const problem = warn ?? exp.exportErr ?? opener.err;
+  const pick = (screen: string) => {
+    choose({ screen });
+    setPage("home");
+  };
   const during = (run: Promise<void>) => {
     setSources(null);
     void run;
@@ -170,17 +176,10 @@ export function Hud({ onEdit }: { onEdit?: (folder: string) => Promise<void> }) 
                 />
               )}
               {page === "screens" && (
-                <ScreensPage
-                  targets={targets}
-                  value={screenId}
-                  onRefresh={source.findTargets}
-                  onPick={(id) => {
-                    choose({ screen: id });
-                    setPage("home");
-                  }}
-                />
+                <ScreensPage {...source} value={screenId} onRefresh={source.findTargets} onPick={pick} />
               )}
-              {page === "recordings" && <RecordingsPage onOpen={opener.open} onBrowse={opener.browse} />}
+              {page === "recordings" && <RecordingsPage opener={opener} />}
+              {page === "demo" && <DemoPage {...source} onDone={opener.open} />}
               {page === "settings" && settings && (
                 <SettingsPage
                   settings={settings}
@@ -194,6 +193,7 @@ export function Hud({ onEdit }: { onEdit?: (folder: string) => Promise<void> }) 
           }
         />
         {redGlides && <RedGlide glass={glass} />}
+        {!take && <Asks />}
       </motion.div>
     </MotionConfig>
   );

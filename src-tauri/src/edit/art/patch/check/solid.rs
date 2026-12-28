@@ -1,6 +1,9 @@
+use super::Sheet;
 use crate::edit::art::part::film::{film, SIGN};
 use crate::edit::art::part::kinds::Kind;
+use crate::edit::art::part::stage::copy;
 use crate::edit::art::part::Part;
+use crate::edit::art::ready::photos::{photo, PHOTOS};
 use crate::shelf::{asset, drawing};
 
 // How deep drawings lie in drawings at most.
@@ -9,10 +12,15 @@ const DEEP: u8 = 4;
 // A part in a stage that is only there on paper, also in the drawings from the shelf that stand in it.
 pub fn paper(p: &Part, deep: u8) -> Option<String> {
     match p.kind {
-        Kind::Chart | Kind::Link => Some(p.id.clone()),
+        Kind::Chart | Kind::Link | Kind::Paper => Some(p.id.clone()),
         Kind::Stage if deep == 0 => Some(p.id.clone()),
         Kind::Picture if deep < DEEP => {
             let art = drawing(&p.asset)?;
+            let flat = art.parts.iter().find_map(|q| paper(q, deep + 1))?;
+            Some(format!("{}\" with its \"{flat}", p.id))
+        }
+        Kind::Graphic if deep < DEEP => {
+            let art = p.art.as_deref()?;
             let flat = art.parts.iter().find_map(|q| paper(q, deep + 1))?;
             Some(format!("{}\" with its \"{flat}", p.id))
         }
@@ -20,14 +28,69 @@ pub fn paper(p: &Part, deep: u8) -> Option<String> {
     }
 }
 
+fn holds(p: &Part, name: &str) -> bool {
+    let id = copy(name).0;
+    p.parts.iter().any(|q| q.id == id || holds(q, id))
+}
+
+// Whether everything exists that the space around a part speaks of.
+pub fn space(sheet: &Sheet, p: &Part) -> Result<(), String> {
+    let s = &p.solid;
+    let at = |key: &str, e: String| format!("\"{}.{key}\": {e}", p.id);
+    if let Some(c) = &s.cut {
+        sheet.colour(&c.fill).map_err(|e| at("cut.fill", e))?;
+    }
+    if s.stream.is_some() && p.along.is_empty() {
+        let why = "it needs \"along\": the id of a line or a path to ride on";
+        return Err(at("stream", why.into()));
+    }
+    if let Some(pin) = &s.pin {
+        for (key, tone) in [("pin.line", &pin.line), ("pin.plate", &pin.plate)] {
+            sheet.colour(tone).map_err(|e| at(key, e))?;
+        }
+        let all = sheet.art.all();
+        let mut stages = all
+            .iter()
+            .enumerate()
+            .filter(|(_, q)| q.kind == Kind::Stage);
+        let Some((nth, _)) = stages.find(|(_, q)| q.id == pin.to || holds(q, &pin.to)) else {
+            let why = format!("there is no stage with a part \"{}\"", pin.to);
+            return Err(at("pin.to", why));
+        };
+        let within = all.iter().any(|q| q.kind == Kind::Stage && holds(q, &p.id));
+        if within || all.iter().position(|q| q.id == p.id) < Some(nth) {
+            let why = "only what lies flat on the sheet can be pinned. Put it after the stage";
+            return Err(at("pin", why.into()));
+        }
+    }
+    let Some(e) = &s.eye else { return Ok(()) };
+    let views = e.views.iter().map(|v| ("eye.views.on", &v.on));
+    for (key, id) in [("eye.on", &e.on), ("eye.sharp", &e.sharp)]
+        .into_iter()
+        .chain(views)
+    {
+        if !id.is_empty() && *id != p.id && !holds(p, id) {
+            return Err(at(key, format!("there is no part \"{id}\" in it")));
+        }
+    }
+    Ok(())
+}
+
+// Whether a name with the sign of what TCursor itself brings stands for anything.
+pub fn brought(asset: &str) -> Result<(), String> {
+    if !asset.starts_with(SIGN) || film(asset).is_some() || photo(asset).is_some() {
+        return Ok(());
+    }
+    let own: Vec<&str> = PHOTOS.iter().map(|p| p.id).collect();
+    Err(format!(
+        "there is no picture \"{asset}\". Of the recording there are @screen, @cam and a moment by its second, as @12.5. Photos that come with TCursor: {}",
+        own.join(", ")
+    ))
+}
+
 // Whether a model has the movement and the parts that are asked of it.
 pub fn figure(p: &Part) -> Result<(), String> {
-    if p.asset.starts_with(SIGN) && film(&p.asset).is_none() {
-        return Err(format!(
-            "\"{}.asset\": \"{}\" is no picture of the recording. There are @screen, @cam and a moment by its second, as @12.5",
-            p.id, p.asset
-        ));
-    }
+    brought(&p.asset).map_err(|e| format!("\"{}.asset\": {e}", p.id))?;
     let s = &p.solid;
     if s.act.is_empty() && s.joints.is_empty() {
         return Ok(());

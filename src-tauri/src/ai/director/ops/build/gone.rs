@@ -24,6 +24,7 @@ fn remove(b: &Block) -> Result<EditOp, String> {
         BlockKind::Look => "remove_look",
         BlockKind::Mark => "remove_effect",
         BlockKind::Camera => "remove_camera_move",
+        BlockKind::Sound | BlockKind::Music | BlockKind::Voice => "remove_sound",
     };
     edit(json!({"op": op, "id": b.id}))
 }

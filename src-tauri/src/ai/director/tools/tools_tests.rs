@@ -16,7 +16,10 @@ fn every_tool_can_be_told_to_an_ai() {
         assert!(!format!("{}{}", t.say(), t.schema()).contains('\u{2014}'));
     }
     let ops = &tool("apply").unwrap().schema()["properties"]["ops"]["items"]["anyOf"];
-    assert_eq!(ops.as_array().unwrap().len(), 22);
+    assert_eq!(
+        ops.as_array().unwrap().len(),
+        crate::ai::director::ops::table::OPS.len()
+    );
 }
 
 #[test]
@@ -198,4 +201,73 @@ fn a_clip_that_is_removed_is_told_with_the_video_it_took() {
         said.contains("and 12 s of the video went with it"),
         "{said}"
     );
+}
+
+#[test]
+fn a_scene_gets_a_time_of_its_own_that_can_be_used_at_once() {
+    let (mut w, _) = workspace();
+    let r = ask(
+        &mut w,
+        "apply",
+        json!({"why": "Opening", "ops": [
+            {"do": "scene", "secs": 4, "at": 0},
+            {"do": "graphic", "from": 30, "to": 34, "like": "big-number"},
+            {"do": "zoom", "from": 30, "to": 33, "scale": 2, "follow": true},
+            {"do": "scene", "secs": 2},
+        ]}),
+    );
+    assert!(r.text.contains("3 applied, 1 refused"), "{}", r.text);
+    assert!(r
+        .text
+        .contains("36 s long (the recording 30 s, the last scene ends at 36)"));
+    assert!(r.text.contains(": 30 to 34"), "{}", r.text);
+    assert!(
+        r.text.contains("shows nothing of the recording"),
+        "{}",
+        r.text
+    );
+    assert!(w.plan().steps[0].what.starts_with("2 scenes"));
+    let all = ask(&mut w, "read_edit", Value::Null).text;
+    assert!(
+        all.contains("it plays: 30 to 34 (scene), 0 to 30, 34 to 36 (scene)."),
+        "{all}"
+    );
+}
+
+#[test]
+fn a_longer_scene_says_where_the_next_one_is_now() {
+    let (mut w, _) = workspace();
+    let two = json!([{"do": "scene", "secs": 4, "at": 0}, {"do": "scene", "secs": 2}]);
+    ask(&mut w, "apply", json!({"why": "Two", "ops": two}));
+    let ids: Vec<String> = scene_ids(&w);
+    let longer = json!([{"do": "change", "id": ids[0], "secs": 6}]);
+    let r = ask(&mut w, "apply", json!({"why": "Longer", "ops": longer}));
+    let says = format!("scene {} is at 36 to 38 now", ids[1]);
+    assert!(r.text.contains(&says), "{}", r.text);
+    let to = json!([{"do": "change", "id": ids[0], "at": 3}]);
+    assert!(ask(&mut w, "apply", json!({"why": "Move", "ops": to})).error);
+}
+
+fn scene_ids(w: &Workspace) -> Vec<String> {
+    let scenes = w.draft.clips.iter().filter(|c| w.draft.is_scene(c));
+    let mut all: Vec<_> = scenes.map(|c| (c.src_in_ms, c.id.clone())).collect();
+    all.sort();
+    all.into_iter().map(|c| c.1).collect()
+}
+
+#[test]
+fn a_scene_is_seen_only_as_the_finished_picture() {
+    let (mut w, seen) = workspace();
+    let scene = json!([{"do": "scene", "secs": 4, "at": 0}]);
+    ask(&mut w, "apply", json!({"why": "Opening", "ops": scene}));
+    ask(&mut w, "see", json!({"moments": [31, 5]}));
+    assert_eq!(*seen.lock().unwrap(), [(true, 1_000), (true, 9_000)]);
+    let bare = ask(&mut w, "see", json!({"moments": [31], "of": "recording"}));
+    assert!(
+        bare.error && bare.text.contains("no recording"),
+        "{}",
+        bare.text
+    );
+    let past = ask(&mut w, "see", json!({"moments": [36]}));
+    assert!(past.error);
 }

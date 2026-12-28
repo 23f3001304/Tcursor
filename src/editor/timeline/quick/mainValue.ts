@@ -23,6 +23,8 @@ const LOOK_STEP = 0.1;
 const LETTER_STEP = 1.15;
 const LETTERS = [0.02, 0.6] as const;
 const WHOLES = [0.1, 4] as const;
+const LOUD_STEP = 0.1;
+const LOUD = [0, 2] as const;
 const EPS = 1e-4;
 
 const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.max(lo, Math.min(hi, v));
@@ -61,6 +63,12 @@ function stepped(hit: SelectedClip, by: 1 | -1, dimDefault: number): EditOp | nu
       }
       return { op: "update_effect", id, dim: tidy(clamp(now + by * DIM_STEP, DIM_RANGE)) };
     }
+    case "sound":
+    case "voice":
+    case "music": {
+      const gain = tidy(clamp((hit.sound.gain ?? 1) + by * LOUD_STEP, LOUD));
+      return { op: "update_sound", id: hit.sound.id, gain };
+    }
     case "look": {
       const { id, strength } = hit.look;
       if (isFree(hit.look)) {
@@ -93,6 +101,10 @@ function shownAs(hit: SelectedClip, dimDefault: number): [name: string, text: st
       if (hides(kind)) return ["Strength", `${strengthShare(v)}%`];
       return ["Darkness", `${Math.round(v * 100)}%`];
     }
+    case "sound":
+    case "voice":
+    case "music":
+      return ["Volume", `${Math.round((hit.sound.gain ?? 1) * 100)}%`];
     case "look":
       if (isFree(hit.look)) return ["Text size", `${Math.round(whole(hit.look.words).face.size * 100)}%`];
       if (isGraphic(hit.look)) return ["Size", `${Math.round((hit.look.stand?.size ?? 1) * 100)}%`];

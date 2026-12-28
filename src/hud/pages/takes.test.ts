@@ -43,6 +43,11 @@ describe("wordsOf", () => {
     expect(wordsOf(take, NOW, "en-GB")).toEqual({ title: "Today, 19:38", note: "6:52" });
   });
 
+  it("calls a film without a recording a film and leaves out the length of its empty video", () => {
+    const film = { ...take, name: `film-${ms}`, duration_ms: 1000 };
+    expect(wordsOf(film, NOW, "en-GB")).toEqual({ title: "Film", note: "Today, 19:38" });
+  });
+
   it("keeps a name the owner gave it", () => {
     expect(wordsOf({ ...take, name: "Product demo", opened_unix_ms: ms }, NOW, "en-GB")).toEqual({
       title: "Product demo",

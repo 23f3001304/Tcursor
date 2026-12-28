@@ -49,8 +49,10 @@ pub struct Job<'a> {
 
 impl Job<'_> {
     fn base(&self) -> u64 {
+        let own = self.spans.iter().rfind(|s| s.plan_start <= self.from);
         match self.from {
             0 => 0,
+            _ if own.is_some_and(|s| s.scene) => 0,
             j => self.clock.run_up(self.plan[j]),
         }
     }
@@ -125,26 +127,35 @@ fn frame(
     timing: &mut Timing,
 ) -> Result<Went> {
     // Before anything is decoded: what is held now is the last picture before this frame.
+    let blank = || vec![0u8; job.dec.screen_bytes];
     if let Some(cut) = pose.cut.as_ref().filter(|c| !r.holds(c)) {
-        r.hold(cut, pose, Shot::of(pipes.spipe.held().unwrap_or(&[])))?;
+        let none = pipes.spipe.held().is_none().then(blank);
+        let screen = pipes.spipe.held().or(none.as_deref());
+        r.hold(cut, pose, Shot::of(screen.unwrap_or(&[])))?;
     }
-    if let Some(join) = join_at(job.spans, job.plan, j).filter(|_| j > job.from) {
+    let joins = j > job.from && !pose.empty;
+    if let Some(join) = join_at(job.spans, job.plan, j).filter(|_| joins) {
         pipes.latch_clip(join.prev_clip);
         if join.respawn {
             cursor.rebase(pipes.rewind(&job.dec, &job.clock, join.first_k)?);
         }
     }
-    let step = cursor
-        .next()
-        .expect("the plan cursor and the walk cover the same frames");
     let d0 = Instant::now();
-    for _ in 0..step.decodes_needed {
-        pipes.advance(&job.dec.video)?;
+    if pose.empty {
+        cursor.pass();
+    } else {
+        let step = cursor
+            .next()
+            .expect("the plan cursor and the walk cover the same frames");
+        for _ in 0..step.decodes_needed {
+            pipes.advance(&job.dec.video)?;
+        }
     }
     pipes.feed_bg(r);
     timing.dec += d0.elapsed().as_micros();
     let c0 = Instant::now();
-    let Some(screen) = pipes.spipe.held() else {
+    let none = (pose.empty && pipes.spipe.held().is_none()).then(blank);
+    let Some(screen) = pipes.spipe.held().or(none.as_deref()) else {
         return Err(anyhow!("no screen frame held at output frame {j}"));
     };
     let to_hold = pose.hold.map(|i| (i, screen.to_vec()));

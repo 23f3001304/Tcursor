@@ -50,7 +50,7 @@ pub struct Casts {
 pub(super) type Onto<'a> = (&'a TextureView, TextureFormat);
 
 impl Chain {
-    pub(in crate::export::looks::gpu) fn give(&mut self, r: Place) {
+    pub fn give(&mut self, r: Place) {
         if let Some(r) = r.and_then(|r| Arc::try_unwrap(r).ok()) {
             self.rooms.give(r);
         }

@@ -1,6 +1,6 @@
 # src-tauri/src/ai/director/tools/mod.rs
 
-The fourteen tools, defined once: name, description, schema and function. The Claude driver and the MCP server both read `TOOLS`, so they cannot drift apart.
+The tools, defined once: name, description, schema and function. The Claude driver and the MCP server both read `TOOLS`, so they cannot drift apart.
 
 ## assets
 
@@ -30,6 +30,14 @@ The fourteen tools, defined once: name, description, schema and function. The Cl
 
 `find_object` and `list_objects`. See `objects.md`.
 
+## making
+
+`make_picture`, `make_model` and `split_picture`. See `making.md`.
+
+## outside
+
+`look_at_page`, `shoot` and `run_in`. See `outside.md`.
+
 ## screen
 
 `look_at_screen`. See `screen.md`.
@@ -37,6 +45,14 @@ The fourteen tools, defined once: name, description, schema and function. The Cl
 ## seeing
 
 `see` and `see_motion`. See `seeing.md`.
+
+## sketch
+
+`storyboard`. See `sketch.md`.
+
+## went
+
+Which scenes an op moved. See `went.md`.
 
 ## Reply
 
@@ -82,6 +98,14 @@ pub fn doing(&self, given: &Value) -> String
 
 The line the user reads while it runs: the reason of an edit if there is one, else the title.
 
+## ALONE
+
+The names of the tools that need no recording, so an AI may film a demo before there is one.
+
+## run_alone
+
+Checks the input of such a tool and runs it.
+
 ## tool
 
 A tool by its name.
@@ -93,3 +117,5 @@ pub fn run(t: &Tool, w: &mut Workspace, given: &Value) -> Reply
 ```
 
 Checks the input, runs the tool, and turns a refusal into an answer.
+
+Times may lie on a scene, up to `Workspace::ends_ms`.

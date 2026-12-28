@@ -37,10 +37,10 @@ All at once, or one word or line after the other in the same place.
 ## Behind
 
 ```rust
-pub struct Behind { pub dark: f32, pub soft: f32, pub back: f32, pub tone: Option<String>, pub much: f32 }
+pub struct Behind { pub dark: f32, pub soft: f32, pub back: f32, pub tone: Option<String>, pub much: f32, pub light: Option<f32> }
 ```
 
-The picture darkens, blurs and steps back (all 0 to 1). With `tone` it gives way to a flat ground of that colour, of which `much` (1 by default) shows; at 0 the picture stays as it is.
+The picture darkens, blurs and steps back (all 0 to 1). With `tone` it gives way to a flat ground of that colour, of which `much` (1 by default) shows; at 0 the picture stays as it is. `light` is how strong the lamp on that ground is: 0 is one flat colour, and nothing said means 1 for the colour `ground` and 0 for every other.
 
 ## Behind::hides
 

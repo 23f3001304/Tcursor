@@ -3,6 +3,7 @@ import type { Placed } from "../../../../shared/art/read/parts";
 import { fillTone } from "../../../../shared/art/read/tones";
 import { fromTable, MAX_TEXT, readText, writeText } from "../../../../shared/art/read/words";
 import { useAssets } from "../../../hooks/assets/assets";
+import { usePhotos } from "../../../hooks/assets/photos";
 import { pct } from "../../parts/item";
 import { Share } from "../../free/parts/Share";
 import { Pick } from "../../free/parts/Choice";
@@ -14,13 +15,14 @@ import { ByHand } from "./ByHand";
 import { SolidFields } from "./depth/SolidFields";
 import { StageFields } from "./depth/StageFields";
 
-const LINES = ["line", "link"];
+const LINES = ["line", "link", "paper"];
 const COLOURED = ["box", "oval", "path", "words", "icon", "solid"];
 const LETTERED = ["words", "icon"];
 const LETTERS = 64;
+const GAP = 40;
 const HALF_TURN = 180;
 const OF_ROW = "row";
-const NO_SHADOW = ["group", "chart", "stage"];
+const NO_SHADOW = ["group", "chart", "stage", "paper", "graphic"];
 
 const turned = (v: number) => `${v}°`;
 const lineOnly = (p: Part) => LINES.includes(p.kind) || (p.kind === "path" && !p.fill && !!p.line);
@@ -44,7 +46,9 @@ export function PartFields({ art, send, placed }: GraphicProps & { placed: Place
       onChange={(v) => void put({ [key]: v })}
     />
   );
-  const assets = useAssets();
+  const own = useAssets();
+  const photos = usePhotos();
+  const assets = [...own, ...photos];
   const shown = assets.find((a) => a.id === part.asset);
   const model = shown?.kind === "model" || !!part.act;
   const pictures = assets.filter((a) =>
@@ -71,7 +75,8 @@ export function PartFields({ art, send, placed }: GraphicProps & { placed: Place
       {part.kind === "icon" && part.icon !== OF_ROW && (
         <SignPick value={part.icon ?? ""} onPick={(icon) => void put({ icon })} />
       )}
-      {part.kind === "picture" && pictures.length > 0 && (
+      {part.kind === "picture" && part.asset === OF_ROW && <p>Each copy shows the picture of its row.</p>}
+      {part.kind === "picture" && part.asset !== OF_ROW && pictures.length > 0 && (
         <Pick
           label="Shows"
           value={part.asset ?? ""}
@@ -98,8 +103,20 @@ export function PartFields({ art, send, placed }: GraphicProps & { placed: Place
           art={art}
           label="Colour"
           tone={part.line ?? null}
-          usual="ink"
+          usual={part.kind === "paper" ? "line" : "ink"}
           onChange={(line) => put({ line })}
+        />
+      )}
+      {part.kind === "paper" && (
+        <ByHand
+          label="Gap"
+          value={part.size}
+          usual={GAP}
+          n={n}
+          min={10}
+          max={200}
+          show={(v) => `${Math.round(v)}`}
+          onChange={(size) => void put({ size })}
         />
       )}
       {part.kind === "stage" && <StageFields part={part} put={put} />}

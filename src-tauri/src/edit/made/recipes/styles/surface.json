@@ -1,0 +1,527 @@
+[
+  {
+    "key": "paper",
+    "name": "Paper",
+    "group": "surface",
+    "secs": 4,
+    "say": "The film lies on real paper: fibres, tooth and a little warmth.",
+    "made": {
+      "on": "picture",
+      "come": 0.4,
+      "go": 0.4,
+      "ease": "smooth",
+      "knobs": [
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 1,
+          "at": 1
+        },
+        {
+          "key": "tooth",
+          "name": "Roughness",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        },
+        {
+          "key": "warm",
+          "name": "Warmth",
+          "from": 0,
+          "to": 2,
+          "at": 1
+        },
+        {
+          "key": "where",
+          "name": "Where",
+          "from": 0,
+          "to": 2,
+          "at": 0,
+          "names": [
+            "Everywhere",
+            "Only the dark",
+            "Only the light"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "m1 = if(where < 0.5, 1, if(where < 1.5, 1 - smoothstep(0.3, 0.6, lum(x, y, 0.004)), smoothstep(0.5, 0.75, lum(x, y, 0.004)))) * much * p; a1 = fbm(x * 7 + 3, y * 7) - 0.5; a2 = noise(x * 380, y * 380) - 0.5; a3 = noise(x * 46 + a1 * 3, y * 300) - 0.5; a4 = noise(x * 300 + 9, y * 52 + a1 * 3) - 0.5; f1 = smoothstep(0.7, 0.8, noise(x * 40 + a1 * 9, y * 160 + 8)) * 0.5; pp = 1 + (a1 * 0.09 + a2 * 0.13 + (a3 + a4) * 0.09 - f1 * 0.05) * tooth; k1 = m1; h1 = warm * k1",
+            "red": "(red * mix(1, 0.955, k1) + 0.03 * k1) * mix(1, pp, k1)",
+            "green": "(green * mix(1, 0.955, k1) + 0.024 * k1) * mix(1, pp * (1 - 0.03 * h1), k1)",
+            "blue": "(blue * mix(1, 0.955, k1) + 0.016 * k1) * mix(1, pp * (1 - 0.115 * h1), k1)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "grain",
+    "name": "Film grain",
+    "group": "surface",
+    "secs": 4,
+    "say": "Fine moving grain, strongest in the middle greys, as on real film.",
+    "made": {
+      "on": "picture",
+      "come": 0.3,
+      "go": 0.3,
+      "ease": "smooth",
+      "knobs": [
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 2,
+          "at": 0.6
+        },
+        {
+          "key": "size",
+          "name": "Grain size",
+          "from": 0.0005,
+          "to": 0.006,
+          "at": 0.0013
+        },
+        {
+          "key": "colour",
+          "name": "Coloured",
+          "from": 0,
+          "to": 1,
+          "at": 0.3
+        },
+        {
+          "key": "where",
+          "name": "Where",
+          "from": 0,
+          "to": 2,
+          "at": 0,
+          "names": [
+            "Everywhere",
+            "Only the dark",
+            "Only the light"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "f1 = floor(t * 24); s0 = max(size, one_px); u1 = (x + w * 0.5) / s0; v1 = (y + 0.5) / s0; o1 = rand(f1, 1) * 128; o2 = rand(f1, 2) * 128; a1 = noise(u1 + o1, v1 + o2) + noise(u1 * 0.53 + o2, v1 * 0.53 + o1) * 0.7 - 0.85; a2 = noise(u1 + o2 + 50, v1 + o1) - 0.5; a3 = noise(u1 + o1 + 90, v1 + o2 + 30) - 0.5; g1 = much * p * 0.2; k1 = if(where < 0.5, 0.35 + 2.6 * bright * (1 - bright), if(where < 1.5, 1 - smoothstep(0.1, 0.6, bright), smoothstep(0.4, 0.8, bright))); c1 = colour * 0.6",
+            "red": "red + (a1 + a2 * c1) * g1 * k1",
+            "green": "green + (a1 - a2 * c1 * 0.5) * g1 * k1",
+            "blue": "blue + (a1 + a3 * c1) * g1 * k1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "reel-dirt",
+    "name": "Worn reel",
+    "group": "surface",
+    "secs": 4,
+    "say": "Dust, hairs and scratches of a reel that was shown too often.",
+    "made": {
+      "on": "picture",
+      "come": 0.3,
+      "go": 0.3,
+      "ease": "smooth",
+      "knobs": [
+        {
+          "key": "dirt",
+          "name": "Dust",
+          "from": 0,
+          "to": 4,
+          "at": 1
+        },
+        {
+          "key": "scratch",
+          "name": "Scratches",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        },
+        {
+          "key": "shake1",
+          "name": "Flicker",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "f1 = floor(t * 18); f2 = floor(t * 2.5); b1 = 1 - (0.05 + 0.05 * noise(t * 7, 2)) * shake1; c1 = cells(x * 5 + f1 * 7.3, y * 5 + f1 * 3.1); h1 = cell(x * 5 + f1 * 7.3, y * 5 + f1 * 3.1); d1 = (c1 + (noise(x * 160, y * 160 + f1) - 0.5) * 0.05) / 5; k1 = fill(d1 - 0.0035 * fract(h1 * 9)) * step(1 - 0.075 * dirt, h1); c2 = cells(x * 26 + f1 * 5.1, y * 26 + f1 * 9.7); h2 = cell(x * 26 + f1 * 5.1, y * 26 + f1 * 9.7); k2 = fill(c2 / 26 - 0.0011) * step(1 - 0.05 * dirt, h2); hx = (rand(f1, 5) - 0.5) * w; hy = rand(f1, 6) - 0.5; g1 = x - hx; g2 = y - hy; q1 = abs(g2 - sin(g1 * 34 + rand(f1, 7) * 6) * 0.02 - g1 * (rand(f1, 8) - 0.5)); k3 = fill(q1 - 0.0008) * step(abs(g1), 0.055) * step(1 - 0.2 * dirt, rand(f1, 9)); l1 = (rand(f2, 11) - 0.5) * w * 0.9 + (noise(t * 3, y * 1.3) - 0.5) * 0.01; k4 = fill(abs(x - l1) - 0.0005) * smoothstep(0.25, 0.6, noise(y * 6, f1 * 0.4 + 3)) * scratch * 0.55; l2 = (rand(f2, 21) - 0.5) * w * 0.9; k5 = fill(abs(x - l2 - (noise(t * 3 + 9, y) - 0.5) * 0.008) - 0.0004) * smoothstep(0.4, 0.7, noise(y * 4, f1 * 0.3)) * scratch * 0.4; e1 = 1 - 0.28 * smoothstep(0.5, 1.15, length(x / w * 1.7, y * 1.7)); t1 = step(0.5, fract(h1 * 13)); u1 = clamp(max(k1, k2) + k3)",
+            "red": "mix(red * b1 * e1 * mix(1, 1.03, p), mix(0.05, 0.93, t1), u1 * 0.85) + (k4 + k5) * 0.55",
+            "green": "mix(green * b1 * e1, mix(0.045, 0.9, t1), u1 * 0.85) + (k4 + k5) * 0.55",
+            "blue": "mix(blue * b1 * e1 * 0.95, mix(0.04, 0.82, t1), u1 * 0.85) + (k4 + k5) * 0.5",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "concrete",
+    "name": "Concrete",
+    "group": "surface",
+    "secs": 4,
+    "say": "A bare wall comes through, with stains and a few small holes.",
+    "made": {
+      "on": "picture",
+      "come": 0.4,
+      "go": 0.4,
+      "ease": "smooth",
+      "knobs": [
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 1,
+          "at": 0.8
+        },
+        {
+          "key": "rough1",
+          "name": "Roughness",
+          "from": 0,
+          "to": 2,
+          "at": 0.9
+        },
+        {
+          "key": "where",
+          "name": "Where",
+          "from": 0,
+          "to": 2,
+          "at": 0,
+          "names": [
+            "Everywhere",
+            "Only the dark",
+            "Only the light"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "m1 = if(where < 0.5, 1, if(where < 1.5, 1 - smoothstep(0.3, 0.6, lum(x, y, 0.004)), smoothstep(0.5, 0.75, lum(x, y, 0.004)))) * much * p; a1 = fbm(x * 2.4 + 5, y * 2.4) - 0.5; a2 = fbm(x * 30, y * 30) - 0.5; a3 = noise(x * 300, y * 300) - 0.5; a4 = noise(x * 1.2 + 2, y * 46) - 0.5; c0 = 17; c1 = cells(x * c0 + a2 * 0.25, y * c0 + 3 + a2 * 0.2); h1 = cell(x * c0 + a2 * 0.25, y * c0 + 3 + a2 * 0.2); o1 = step(0.84, h1); z1 = 0.03 + 0.12 * pow(fract(h1 * 37), 2); p1 = smoothstep(z1 + 0.03, z1 - 0.02, c1) * o1; p2 = smoothstep(0.045, 0, abs(c1 - z1 - 0.04)) * o1; q1 = 1 + (a1 * 0.62 + a2 * 0.3 + a3 * 0.14 + a4 * 0.1 - p1 * 0.4 + p2 * 0.07) * rough1; y1 = mix(bright, 0.62, 0.1)",
+            "red": "mix(red, (y1 + (red - bright) * 0.82) * 0.94 * q1, m1)",
+            "green": "mix(green, (y1 + (green - bright) * 0.82) * 0.93 * q1, m1)",
+            "blue": "mix(blue, (y1 + (blue - bright) * 0.82) * 0.91 * q1, m1)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "crumpled",
+    "name": "Crumpled paper",
+    "group": "surface",
+    "secs": 4,
+    "say": "The picture was printed, crumpled and smoothed out again.",
+    "made": {
+      "on": "picture",
+      "come": 0.5,
+      "go": 0.5,
+      "ease": "out",
+      "knobs": [
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 2,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "w1 = smoothstep(0.3, 0.62, noise(x * 1.1 + 7, y * 1.1 + 3)) * 0.62; n1 = noise(x * 0.52 + 11, y * 0.52 + 5) * 0.7; w2 = smoothstep(0.3, 0.62, noise(x * 1.29 + 14, y * 1.29 + 6)) * 0.6; n2 = noise(x * 0.77 + 22, y * 0.77 + 10) * 0.7; w3 = smoothstep(0.3, 0.62, noise(x * 1.61 + 21, y * 1.61 + 9)) * 0.5; n3 = noise(x * 1.17 + 33, y * 1.17 + 15) * 0.7; w4 = smoothstep(0.3, 0.62, noise(x * 2.06 + 28, y * 2.06 + 12)) * 0.42; n4 = noise(x * 1.75 + 44, y * 1.75 + 20) * 0.7; w5 = smoothstep(0.3, 0.62, noise(x * 2.73 + 35, y * 2.73 + 15)) * 0.34; n5 = noise(x * 2.61 + 55, y * 2.61 + 25) * 0.7; w6 = smoothstep(0.3, 0.62, noise(x * 3.71 + 42, y * 3.71 + 18)) * 0.26; n6 = noise(x * 3.87 + 66, y * 3.87 + 30) * 0.7; h0 = abs(fract(rot_x(x, y, 0.35) * 1.15 + n1) - 0.5) * w1 / 1.15 + abs(fract(rot_x(x, y, 1.42) * 1.7 + n2) - 0.5) * w2 / 1.7 + abs(fract(rot_x(x, y, 2.45) * 2.6 + n3) - 0.5) * w3 / 2.6 + abs(fract(rot_x(x, y, 0.86) * 3.9 + n4) - 0.5) * w4 / 3.9 + abs(fract(rot_x(x, y, 1.95) * 5.8 + n5) - 0.5) * w5 / 5.8 + abs(fract(rot_x(x, y, 2.95) * 8.6 + n6) - 0.5) * w6 / 8.6; h1 = abs(fract(rot_x(x - 0.0018, y - 0.0028, 0.35) * 1.15 + n1) - 0.5) * w1 / 1.15 + abs(fract(rot_x(x - 0.0018, y - 0.0028, 1.42) * 1.7 + n2) - 0.5) * w2 / 1.7 + abs(fract(rot_x(x - 0.0018, y - 0.0028, 2.45) * 2.6 + n3) - 0.5) * w3 / 2.6 + abs(fract(rot_x(x - 0.0018, y - 0.0028, 0.86) * 3.9 + n4) - 0.5) * w4 / 3.9 + abs(fract(rot_x(x - 0.0018, y - 0.0028, 1.95) * 5.8 + n5) - 0.5) * w5 / 5.8 + abs(fract(rot_x(x - 0.0018, y - 0.0028, 2.95) * 8.6 + n6) - 0.5) * w6 / 8.6; s1 = (h0 - h1) / 0.0033; k1 = much * p; o1 = (h0 - 0.35) * 0.05 * k1; c1 = clamp((smoothstep(0.0021, 0, abs(fract(rot_x(x, y, 0.35) * 1.15 + n1) - 0.5)) * w1 + smoothstep(0.0031, 0, abs(fract(rot_x(x, y, 1.42) * 1.7 + n2) - 0.5)) * w2 + smoothstep(0.0047, 0, abs(fract(rot_x(x, y, 2.45) * 2.6 + n3) - 0.5)) * w3 + smoothstep(0.007, 0, abs(fract(rot_x(x, y, 0.86) * 3.9 + n4) - 0.5)) * w4) * 1.1) * smoothstep(0.35, 0.6, noise(x * 40, y * 40)) * k1; pp = (noise(x * 380, y * 380) - 0.5) * 0.05 + (fbm(x * 12, y * 12) - 0.5) * 0.05; g1 = 1 + clamp(s1 * 0.27, -0.36, 0.26) * k1 + pp * k1",
+            "x": "x + o1",
+            "y": "y + o1 * 0.7",
+            "red": "mix(red * mix(1, 0.97, k1) * g1, 0.95, c1 * 0.4)",
+            "green": "mix(green * mix(1, 0.96, k1) * g1, 0.93, c1 * 0.4)",
+            "blue": "mix(blue * mix(1, 0.935, k1) * g1, 0.89, c1 * 0.4)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "folded-poster",
+    "name": "Folded poster",
+    "group": "surface",
+    "secs": 4,
+    "say": "A poster that was in somebody's pocket: folds with worn edges and light on each part.",
+    "made": {
+      "on": "picture",
+      "come": 0.4,
+      "go": 0.4,
+      "ease": "smooth",
+      "knobs": [
+        {
+          "key": "across",
+          "name": "Parts across",
+          "from": 1,
+          "to": 8,
+          "at": 4
+        },
+        {
+          "key": "down",
+          "name": "Parts down",
+          "from": 1,
+          "to": 6,
+          "at": 2
+        },
+        {
+          "key": "worn",
+          "name": "Worn",
+          "from": 0,
+          "to": 2,
+          "at": 1
+        },
+        {
+          "key": "much",
+          "name": "Light",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "n1 = floor(across + 0.5); n2 = floor(down + 0.5); a1 = u * n1; a2 = v * n2; i1 = floor(a1); i2 = floor(a2); d1 = (abs(fract(a1 + 0.5) - 0.5)) / n1 * w; d2 = (abs(fract(a2 + 0.5) - 0.5)) / n2; s1 = mod(i1 + i2, 2) * 2 - 1; j1 = (noise(y * 60, 3) - 0.5) * 0.003 + (noise(y * 300, 5) - 0.5) * 0.002; j2 = (noise(x * 60, 9) - 0.5) * 0.003 + (noise(x * 300, 7) - 0.5) * 0.002; m1 = d1 + j1; m2 = d2 + j2; w1 = smoothstep(0.35, 0.75, noise(y * 24, i1 * 3 + 1)) * worn; w2 = smoothstep(0.35, 0.75, noise(x * 24, i2 * 3 + 2)) * worn; q1 = smoothstep(0.0042, 0.0006, m1) * w1 + smoothstep(0.0042, 0.0006, m2) * w2; e1 = exp(d1 * -22) * (fract(a1) * 2 - 1) * 0 + exp(d1 * -30) * sign(fract(a1 + 0.5) - 0.5) * 0.16 + exp(d2 * -30) * sign(fract(a2 + 0.5) - 0.5) * 0.12; g1 = 1 + (s1 * 0.028 + e1 * 0.8 + (fract(a1) - 0.5) * s1 * 0.06) * much * p; t1 = (fbm(x * 8, y * 8) - 0.5) * 0.05 + (noise(x * 400, y * 400) - 0.5) * 0.05; f1 = clamp(q1) * p * (0.75 + 0.25 * noise(x * 200, y * 200));",
+            "red": "mix(red * (g1 + t1), 0.93, f1) * mix(1, 0.985, p)",
+            "green": "mix(green * (g1 + t1), 0.905, f1) * mix(1, 0.97, p)",
+            "blue": "mix(blue * (g1 + t1), 0.85, f1) * mix(1, 0.93, p)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "canvas",
+    "name": "Canvas",
+    "group": "surface",
+    "secs": 4,
+    "say": "Woven threads you can almost touch.",
+    "made": {
+      "on": "picture",
+      "come": 0.4,
+      "go": 0.4,
+      "ease": "smooth",
+      "knobs": [
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 1,
+          "at": 0.75
+        },
+        {
+          "key": "size",
+          "name": "Thread",
+          "from": 0.002,
+          "to": 0.02,
+          "at": 0.0056
+        },
+        {
+          "key": "where",
+          "name": "Where",
+          "from": 0,
+          "to": 2,
+          "at": 0,
+          "names": [
+            "Everywhere",
+            "Only the dark",
+            "Only the light"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "m1 = if(where < 0.5, 1, if(where < 1.5, 1 - smoothstep(0.3, 0.6, lum(x, y, 0.004)), smoothstep(0.5, 0.75, lum(x, y, 0.004)))) * much * p; s1 = size; j1 = (noise(x * 30, y * 6) - 0.5) * 0.35; j2 = (noise(x * 6 + 9, y * 30) - 0.5) * 0.35; a1 = x / s1 + j2; a2 = y / s1 + j1; o1 = mod(floor(a1) + floor(a2), 2); t1 = sin(fract(a1) * pi); t2 = sin(fract(a2) * pi); h1 = if(o1 > 0.5, t1 * (0.75 + 0.25 * t2), t2 * (0.75 + 0.25 * t1)); d1 = if(o1 > 0.5, noise(floor(a1) * 3.3, y * 40), noise(x * 40, floor(a2) * 3.3)); g1 = mix(1, 0.72 + 0.4 * h1 + (d1 - 0.5) * 0.16, m1)",
+            "gain": "g1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "leaf-shade",
+    "name": "Light through leaves",
+    "group": "surface",
+    "secs": 6,
+    "say": "Soft moving shade, as if a tree stood in front of the window.",
+    "made": {
+      "on": "picture",
+      "come": 1,
+      "go": 0.8,
+      "ease": "smooth",
+      "knobs": [
+        {
+          "key": "much",
+          "name": "Shade",
+          "from": 0,
+          "to": 1.5,
+          "at": 0.85
+        },
+        {
+          "key": "light1",
+          "name": "Warm light",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        },
+        {
+          "key": "size",
+          "name": "Leaves",
+          "from": 0.4,
+          "to": 3,
+          "at": 1.1
+        },
+        {
+          "key": "wind",
+          "name": "Wind",
+          "from": 0,
+          "to": 4,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "a1 = (noise(t * 0.35 * wind, 1) - 0.5) * 0.09 + (noise(t * 1.3 * wind, 4) - 0.5) * 0.018; a2 = (noise(t * 0.3 * wind + 7, 2) - 0.5) * 0.06; q1 = rot_x(x + a1, y + a2, 0.55) * size; q2 = rot_y(x + a1, y + a2, 0.55) * size; b1 = (noise(q1 * 2, q2 * 2 + 5) - 0.5) * 0.5; c1 = cells(q1 * 2.3 + b1, q2 * 4.9 + b1); c2 = cells(q1 * 3.7 + 9 - b1 + a1 * 3, q2 * 7.4 + 3); c3 = cells(q1 * 1.2 + 21 + a2 * 2, q2 * 2.3 + 8); s1 = smoothstep(0.62, 0.3, c1); s2 = smoothstep(0.6, 0.36, c2) * 0.8; s3 = smoothstep(0.85, 0.1, c3); z1 = clamp(s1 * smoothstep(0.25, 0.7, s3 + 0.2) + s2 * smoothstep(0.35, 0.9, s3)); k1 = z1 * much * p; l1 = (1 - z1) * p * light1",
+            "red": "red * (1 - k1 * 0.52) * (1 + l1 * 0.13) + l1 * 0.018",
+            "green": "green * (1 - k1 * 0.44) * (1 + l1 * 0.075) + l1 * 0.012",
+            "blue": "blue * (1 - k1 * 0.33) * (1 - l1 * 0.03)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "window-shade",
+    "name": "Window light",
+    "group": "surface",
+    "secs": 5,
+    "say": "The sun draws the shape of a window across the picture.",
+    "made": {
+      "on": "picture",
+      "come": 1,
+      "go": 0.8,
+      "ease": "out",
+      "knobs": [
+        {
+          "key": "kind",
+          "name": "Window",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "Panes",
+            "Blinds"
+          ]
+        },
+        {
+          "key": "size",
+          "name": "Size",
+          "from": 0.3,
+          "to": 2.5,
+          "at": 0.95
+        },
+        {
+          "key": "across",
+          "name": "Place",
+          "from": -1,
+          "to": 1,
+          "at": 0.12
+        },
+        {
+          "key": "dark1",
+          "name": "Shade around it",
+          "from": 0,
+          "to": 0.9,
+          "at": 0.34
+        },
+        {
+          "key": "light1",
+          "name": "Light",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        },
+        {
+          "key": "soft",
+          "name": "Softness",
+          "from": 0.2,
+          "to": 4,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "a1 = (noise(t * 0.4, 1) - 0.5) * 0.006; q1 = x - across * 0.5 * w + y * 0.55 + a1 + (1 - p) * -0.25; q2 = y + 0.08 + q1 * 0.12; s0 = size; g1 = q1 / s0; g2 = q2 / s0; o1 = soft * 0.03; e1 = box(g1, g2, 0.5, 0.62); f1 = smoothstep(o1, o1 * -1, e1); b1 = smoothstep(0.022 + o1 * 0.8, 0.022 - o1 * 0.5, abs(abs(g1) - 0.167)); b2 = smoothstep(0.022 + o1 * 0.8, 0.022 - o1 * 0.5, abs(g2 - 0.05)); r1 = abs(fract(g2 * 11) - 0.5) * 2; b3 = smoothstep(0.25, 0.62, r1); z1 = if(kind < 0.5, f1 * (1 - max(b1, b2)), f1 * b3); d1 = 1 - (1 - z1) * dark1 * p; l1 = z1 * light1 * p",
+            "red": "red * d1 * (1 + l1 * 0.26) + l1 * 0.05",
+            "green": "green * d1 * (1 + l1 * 0.17) + l1 * 0.03",
+            "blue": "blue * mix(d1, 1, 0.12) * (1 + l1 * 0.02) + l1 * 0.006"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "pearl-foil",
+    "name": "Pearl foil",
+    "group": "surface",
+    "secs": 4,
+    "say": "A thin foil whose soft pinks and blues move with the pointer.",
+    "made": {
+      "on": "picture",
+      "come": 0.6,
+      "go": 0.6,
+      "ease": "smooth",
+      "knobs": [
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 1.5,
+          "at": 1
+        },
+        {
+          "key": "speed",
+          "name": "Speed",
+          "from": 0,
+          "to": 6,
+          "at": 1
+        },
+        {
+          "key": "where",
+          "name": "Where",
+          "from": 0,
+          "to": 2,
+          "at": 0,
+          "names": [
+            "Everywhere",
+            "Only the dark",
+            "Only the light"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "a1 = fbm(x * 2 + 3, y * 2) * 1.4; f1 = x * 0.8 + y * 0.5 + a1 + px * 0.35 + py * 0.2 + t * 0.05 * speed + lum(x, y, 0.02) * 0.6; c1 = 0.5 + 0.5 * cos(f1 * tau); c2 = 0.5 + 0.5 * cos(f1 * tau * 0.5 + 2.1); n1 = noise(x * 700, y * 700); s1 = pow(c1, 3) * 0.5 + pow(c2, 6) * 0.35 + step(0.93, n1) * c1 * 0.25; k1 = much * p * if(where < 0.5, 1, if(where < 1.5, 1 - smoothstep(0.3, 0.6, lum(x, y, 0.004)), smoothstep(0.5, 0.75, lum(x, y, 0.004)))); r1 = 0.90 + 0.1 * c1; r2 = 0.86 + 0.1 * c2; r3 = 0.97",
+            "red": "mix(red, red * r1 * 0.94 + s1 * 0.2 * (0.35 + bright), k1)",
+            "green": "mix(green, green * r2 * 0.95 + s1 * 0.13 * (0.35 + bright), k1)",
+            "blue": "mix(blue, blue * r3 + s1 * 0.24 * (0.35 + bright), k1)"
+          }
+        }
+      ]
+    }
+  }
+]

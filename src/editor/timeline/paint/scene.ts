@@ -30,7 +30,7 @@ function drawDrop(p: Paint, { drop }: Engine): void {
 export function paintScene(line: Engine, now: number, dpr: number): void {
   const { pen, view, tracks, state, pointer } = line;
   const { hold, over } = pointer;
-  const p: Paint = { pen, view, tracks, now, tones: state.tones };
+  const p: Paint = { pen, view, tracks, now, tones: state.tones, filmed: state.filmed };
   const all = [...line.live.all.values()];
   const look: FilmLook = {
     clips: all.filter((v) => v.b.kind === "clip"),
@@ -58,7 +58,10 @@ export function paintScene(line: Engine, now: number, dpr: number): void {
   drawWave(p, "mic", { ...wave, sound: state.mic, gain: state.gain.mic });
   drawWave(p, "system", { ...wave, sound: state.system, gain: state.gain.system });
   const blocks = all.filter((v) => !isFilm(v));
-  const paint = (v: Live, picked: boolean) => drawBlock(p, v, { picked, dim: state.off.has(v.b.track) });
+  const paint = (v: Live, picked: boolean) => {
+    const dim = state.off.has(v.b.track) || !!v.b.muted;
+    drawBlock(p, v, { picked, dim, wave: state.waves[v.b.id] });
+  };
   for (const v of blocks) if (!state.picks.has(v.b.id)) paint(v, false);
   for (const v of blocks) if (state.picks.has(v.b.id)) paint(v, true);
   drawDrop(p, line);

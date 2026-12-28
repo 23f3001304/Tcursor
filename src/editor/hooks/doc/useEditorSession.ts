@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { applyEditOp, getEdit, saveEdit } from "../../../shared/ipc";
 import type { EditDoc, EditOp } from "../../../shared/edit";
+import { withScenes } from "../../../shared/math/scenes";
 import { createQueue } from "../../util/opQueue";
 import { useUndoToast } from "../../shell/dialogs/Toast";
 import { useTimeMap } from "../stage/useTimeMap";
@@ -11,7 +12,7 @@ import { useDocSettings } from "./useDocSettings";
 
 const UNSAVED = "That change was not saved";
 // These do not move the camera or the layout, so nothing worked out from the document is read again.
-const DRAWN_ONLY = /_(effect|looks?|mix|object)$/;
+const DRAWN_ONLY = /_(effect|looks?|mix|object|sounds?)$/;
 
 export function useEditorSession(folder: string, quality: number, vidDurMs: number) {
   const [rev, setRev] = useState(0);
@@ -23,8 +24,9 @@ export function useEditorSession(folder: string, quality: number, vidDurMs: numb
   const docRef = useRef(doc);
   docRef.current = doc;
 
-  const dur = vidDurMs > 0 ? vidDurMs : (doc?.trim.out_ms ?? 0);
-  const { map, outDoc } = useTimeMap(doc, dur);
+  const filmed = vidDurMs > 0 ? vidDurMs : (doc?.trim.out_ms ?? 0);
+  const dur = doc ? withScenes(doc, filmed) : filmed;
+  const { map, outDoc } = useTimeMap(doc, filmed);
   const bumpRev = useCallback(() => {
     markSaved(docRef.current);
     setRev((r) => r + 1);
@@ -59,7 +61,8 @@ export function useEditorSession(folder: string, quality: number, vidDurMs: numb
           setDoc(d);
           docRef.current = d;
           setNotice(null);
-          if (!DRAWN_ONLY.test(op.op)) bumpRev();
+          if (DRAWN_ONLY.test(op.op)) markSaved(d);
+          else bumpRev();
           return d;
         } catch (e) {
           if (token) unrecord(token);
@@ -68,7 +71,7 @@ export function useEditorSession(folder: string, quality: number, vidDurMs: numb
           return null;
         }
       }),
-    [enqueue, record, unrecord, folder, setDoc, setNotice, bumpRev],
+    [enqueue, record, unrecord, folder, setDoc, setNotice, markSaved, bumpRev],
   );
   const reloadDoc = useCallback(() => {
     void enqueue(async () => {
@@ -90,6 +93,7 @@ export function useEditorSession(folder: string, quality: number, vidDurMs: numb
     ...data,
     docRef,
     dur,
+    filmed,
     map,
     outDoc,
     enqueue,

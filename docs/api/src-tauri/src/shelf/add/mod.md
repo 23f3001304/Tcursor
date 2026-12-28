@@ -10,6 +10,10 @@ Files dropped onto the window. See `dropped.md`.
 
 Pictures and videos, through ffmpeg. See `files.md`.
 
+## made
+
+What TCursor made itself. See `made.md`.
+
 ## own
 
 Listing, renaming and removing. See `own.md`.

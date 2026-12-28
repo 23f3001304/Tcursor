@@ -69,6 +69,8 @@ fn base(&self) -> u64
 
 The recording frame the decoders start at: 0 for a run from the beginning, else `run_up` before frame `from`.
 
+0 when the film starts in a scene: there is nothing to run up to.
+
 ## Job::seek_ms
 
 ```rust
@@ -109,3 +111,5 @@ One output frame:
 4. If the sink wants it, call `render_at`. `latched` is passed only when `clip_held`'s number equals `clip_mix.prev_clip`, and the display switch frame only when its span equals `mix.prev_span`.
 5. Latch this frame for a coming display switch (`pose.hold`), after the render; the copy is the raw decode.
 6. Send the picture to the sink.
+
+For a frame of a scene (`pose.empty`) nothing is decoded and no join is looked for; what was held stays held, so that the window can melt out of the last picture. Before the first decoded picture a black one stands in for it, which the scene never shows.

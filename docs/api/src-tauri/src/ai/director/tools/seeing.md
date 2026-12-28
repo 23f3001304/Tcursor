@@ -34,6 +34,14 @@ Takes the pictures, crops them, and lays them out. Refuses after `MOST_PICTURES`
 
 Whether the recording was asked for.
 
+## recorded
+
+```rust
+fn recorded(w: &Workspace, last: Option<u32>) -> Result<(), String>
+```
+
+Refuses to show the bare recording at a moment that lies in a scene.
+
 ## see
 
 Moments that are not in the finished video are left out, and the answer says which. It never shows the nearest kept moment instead.

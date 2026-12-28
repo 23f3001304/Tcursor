@@ -1,6 +1,7 @@
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::{BOOL, HWND, LPARAM, WPARAM};
 use windows::Win32::Graphics::Gdi::{EnumDisplaySettingsW, DEVMODEW, ENUM_CURRENT_SETTINGS};
+use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
 use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateIcon, GetWindowDisplayAffinity, IsWindow, SendMessageTimeoutW, SetWindowDisplayAffinity,
@@ -118,6 +119,13 @@ impl SystemPort for Win32System {
         }
         unsafe { IsWindow(h) }.as_bool()
     }
+}
+
+pub fn free_bytes(folder: &std::path::Path) -> Option<u64> {
+    let mut free = 0u64;
+    let at = windows::core::HSTRING::from(folder);
+    unsafe { GetDiskFreeSpaceExW(&at, Some(&mut free), None, None) }.ok()?;
+    Some(free)
 }
 
 #[cfg(test)]

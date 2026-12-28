@@ -5,11 +5,20 @@ use crate::edit::look::{Look, LookValue};
 use crate::edit::model::EditDoc;
 use crate::export::looks::catalog::{entry, Kind, Place};
 
+mod carried;
 mod crowd;
 mod cuts;
 mod drawn;
+mod example;
 mod free;
+mod heard;
 mod pace;
+mod plain;
+mod rhythm;
+mod scenes;
+mod sheets;
+pub mod sketched;
+pub mod voice;
 mod zooms;
 
 // Lines of one kind that are said out before the rest is only counted.
@@ -19,6 +28,7 @@ pub fn check(w: &mut Workspace) -> Vec<String> {
     let (clock, all) = (w.clock(), blocks(&w.draft));
     let shots = w.shots();
     let missed = zooms::missed(w, &shots);
+    let rhythm = rhythm::rhythm(w);
     let halfway = cuts::halfway(w);
     let over = free::over_each_other(w, &clock);
     let moments = w.moments();
@@ -34,11 +44,19 @@ pub fn check(w: &mut Workspace) -> Vec<String> {
         drawn::too_long(&w.draft, &clock),
         drawn::too_small(&w.draft),
         drawn::two_at_once(&w.draft, &clock),
+        carried::lost(&w.draft),
+        carried::nothing(&w.draft),
+        example::left(&w.draft),
         pace::cut_words(&w.draft),
+        scenes::empty(&w.draft),
+        plain::window_only(&w.draft, &clock),
+        sketched::missing(w),
+        rhythm,
         halfway,
         cuts::flashes(looks, &clock),
         crowd::one_change(looks),
         crowd::moving_words(&words(&w.draft), looks),
+        crowd::captioned(&w.draft),
         crowd::two_cameras(&all, looks),
         crowd::too_much(&all, looks),
         crowd::many_changes(looks),
@@ -47,6 +65,12 @@ pub fn check(w: &mut Workspace) -> Vec<String> {
         zooms::restless(&w.draft.zooms, &clock),
         zooms::long(&w.draft.zooms, &clock),
         pace::dead(&moments, &all, &clock),
+        voice::cut_off(&w.draft, &clock),
+        voice::two_at_once(&w.draft, &clock),
+        voice::unseen(&w.draft, &clock),
+        voice::unsaid(&w.draft),
+        heard::silent(&w.draft, &clock),
+        heard::rattling(&w.draft, &clock),
     ]
     .into_iter()
     .flat_map(few)

@@ -3,7 +3,8 @@ use crate::ai::director::draft::blocks::name_of;
 use crate::ai::director::draft::workspace::Workspace;
 use crate::ai::director::ops::build::{style, takes};
 use crate::ai::director::ops::kinds::{may, Kind};
-use crate::ai::director::ops::read::{or_near, Args};
+use crate::ai::director::ops::near::or_near;
+use crate::ai::director::ops::read::Args;
 use crate::edit::art::GRAPHIC;
 use crate::edit::look::LookValue;
 use crate::edit::made::recipes::{self, Ready};
@@ -19,7 +20,7 @@ pub const LIST_LOOKS: Tool = Tool {
     fields: &[may(
         "group",
         Kind::Words(40),
-        "depth, clicks, movement, light, point-out, words, business or mixes; for the op effect changes, stage, print, glass or space; for the op text texts, type, material, lit, apart, moving, layout, interface, screen or deep; for the op graphic graphics; for the op style: style.",
+        "depth, clicks, movement, light, point-out, words, business or mixes; for the op effect changes, grids, blocks, letters, stage, print, glass or space; for the op text texts, type, material, lit, apart, moving, layout, interface, screen or deep; for the op graphic graphics; for the op style: style.",
     )],
     run: list,
 };
@@ -87,6 +88,15 @@ fn listed(e: &Entry) -> bool {
 }
 
 fn knob(k: &Knob) -> String {
+    if !k.names.is_empty() {
+        let all = k.names.iter().enumerate().map(|(i, n)| format!("{i} {n}"));
+        return format!(
+            "{} ({}), {}",
+            k.key,
+            all.collect::<Vec<_>>().join(", "),
+            k.at
+        );
+    }
     format!("{} {} to {}, {}", k.key, k.from, k.to, k.at)
 }
 

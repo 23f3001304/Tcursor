@@ -35,7 +35,19 @@ Between rows of one track.
 ## TRACK_H
 
 ```ts
-export const TRACK_H: Record<TrackId, number>
+export const TRACK_H: Record<TrackId, number> = {
+  film: 64,
+  mic: 48,
+  system: 36,
+  sound: 28,
+  voice: 36,
+  music: 36,
+  zoom: 44,
+  caption: 28,
+  layout: 28,
+  camera: 28,
+  effect: 28,
+};
 ```
 
 Full row heights.
@@ -43,7 +55,19 @@ Full row heights.
 ## TRACK_NAMES
 
 ```ts
-export const TRACK_NAMES: Record<TrackId, string>
+export const TRACK_NAMES: Record<TrackId, string> = {
+  film: "Recording",
+  mic: "Microphone",
+  system: "Computer sound",
+  sound: "Sounds",
+  voice: "Voice",
+  music: "Music",
+  zoom: "Zoom",
+  caption: "Captions",
+  layout: "Layout",
+  camera: "Camera",
+  effect: "Effects",
+};
 ```
 
 ## TrackBox
@@ -80,13 +104,21 @@ export function rowsUsed(blocks: readonly Block[], id: TrackId): number
 
 At least 1.
 
+## withSounds
+
+```ts
+export const withSounds = (blocks: readonly Block[], hints: readonly Block[]): Block[]
+```
+
+The blocks together with the sounds that a plan offers, so that these have a track to be shown on.
+
 ## tracksFor
 
 ```ts
 export function tracksFor(blocks: readonly Block[], has: Has, also: TrackId | null = null): TrackId[]
 ```
 
-Sound tracks only with sound. Layout only with a webcam or a layout other than screen only. Camera only with moves. `also` forces a track in, for a card being carried.
+Sound tracks only with sound. Layout only with a webcam or a layout other than screen only. Camera, sounds and music only when something lies on them. `also` forces a track in, for a card being carried.
 
 ## fitTracks
 

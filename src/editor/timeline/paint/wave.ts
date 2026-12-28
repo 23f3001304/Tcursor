@@ -8,7 +8,7 @@ export interface WaveLook {
   playing: boolean;
 }
 
-function loudest({ peaks }: AudioPeaks, from: number, to: number): number {
+export function loudest(peaks: readonly number[], from: number, to: number): number {
   if (to - from < 1) {
     const i = Math.floor(from);
     const g = from - i;
@@ -26,9 +26,9 @@ export function drawWave(p: Paint, id: "mic" | "system", look: WaveLook): void {
   const mid = at.y + at.h / 2;
   const top = at.h / 2 - 2;
   const left = Math.max(0, view.x(0));
-  const end = Math.min(view.w, view.x(view.dur));
+  const end = Math.min(view.w, view.x(p.filmed));
   pen.save();
-  roundBox(pen, view.x(0), at.y, view.dur * view.scale, at.h, 7);
+  roundBox(pen, view.x(0), at.y, p.filmed * view.scale, at.h, 7);
   pen.clip();
   pen.fillStyle = tones.wave.back;
   pen.fillRect(0, at.y, view.w, at.h);
@@ -44,7 +44,7 @@ export function drawWave(p: Paint, id: "mic" | "system", look: WaveLook): void {
   const px = view.x(look.playhead);
   const per = (look.sound?.per_sec ?? 0) / 1000;
   for (let x = Math.floor(left / 3) * 3; x < end; x += 3) {
-    const m = look.sound ? loudest(look.sound, view.t(x) * per, view.t(x + 3) * per) : 0;
+    const m = look.sound ? loudest(look.sound.peaks, view.t(x) * per, view.t(x + 3) * per) : 0;
     const near = look.playing ? 1 + 0.35 * Math.exp(-(((x - px) / 34) ** 2)) : 1;
     const v = Math.max(0.75, Math.min(top, m * top * near * (look.gain || 1)));
     pen.fillStyle = x < px ? lit : dim;

@@ -22,3 +22,13 @@ Repeats the steps on the edit as it is now, without those that are switched off,
 ### Used by
 
 - `desk/run.rs` (`keep`) and `workspace.rs` (`take_over`).
+
+A scene whose step is switched off is made all the same and taken out at the very end (`without`): the times on the scenes after it were given with it there.
+
+## without
+
+```rust
+fn without(doc: &mut EditDoc, scenes: Vec<String>, own: Vec<(&str, Vec<String>)>) -> Vec<String>
+```
+
+Takes the scenes out, with what stands on them, and gives back the reasons of the steps that lost a block by that.

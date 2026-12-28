@@ -1,4 +1,5 @@
 use super::line::{link, point, rounded};
+use super::way::{band, way};
 use crate::edit::art::part::kinds::Kind;
 use crate::edit::art::part::Part;
 use crate::edit::art::shape::read::{oval, wedge};
@@ -49,6 +50,22 @@ pub fn piece([x, y, w, h]: Frame, part: f32, fine: f32) -> Vec<Vec<P2>> {
     lines
 }
 
+// An oval on its way to or from a box. Its corners are as round as is said: up to half its size, where it is an oval.
+pub fn squared([x, y, w, h]: Frame, round: f32, fine: f32) -> Vec<Vec<P2>> {
+    let (mid, half) = ([x + w / 2.0, y + h / 2.0], [w / 2.0, h / 2.0]);
+    let much = (round / half[0].min(half[1]).max(1e-3)).clamp(0.0, 1.0);
+    let on = |q: P2| {
+        [0, 1].map(|i| {
+            let off = q[i] - mid[i];
+            mid[i] + off * much + half[i].copysign(off) * (1.0 - much)
+        })
+    };
+    let lines = oval(mid, half).flat(fine).into_iter();
+    lines
+        .map(|line| line.into_iter().map(on).collect())
+        .collect()
+}
+
 // The lines a part is made of, in the units around it, and whether they enclose something.
 pub fn outline(p: &Part, l: &Live, places: &Places, fine: f32) -> Vec<Vec<P2>> {
     let [x, y, w, h] = frame(p, l);
@@ -57,15 +74,6 @@ pub fn outline(p: &Part, l: &Live, places: &Places, fine: f32) -> Vec<Vec<P2>> {
             let Some(o) = path(&p.d) else {
                 return Vec::new();
             };
-            let mut lines = o.flat(fine);
-            if let Some(into) = path(&p.into).filter(|_| p.morph.is_some()) {
-                let much = l.or(&p.morph, 0.0).clamp(0.0, 1.0);
-                lines = match much {
-                    m if m <= 0.0 => lines,
-                    m if m >= 1.0 => into.flat(fine),
-                    m => mixed(&lines, &into.flat(fine), m),
-                };
-            }
             let b = o.bounds().unwrap_or_default();
             let k = [
                 if p.w.is_some() {
@@ -79,6 +87,17 @@ pub fn outline(p: &Part, l: &Live, places: &Places, fine: f32) -> Vec<Vec<P2>> {
                     1.0
                 },
             ];
+            // A small drawing that is made large is cut as finely as it is seen.
+            let fine = fine / k[0].max(k[1]).max(1e-3);
+            let mut lines = o.flat(fine);
+            if let Some(into) = path(&p.into).filter(|_| p.morph.is_some()) {
+                let much = l.or(&p.morph, 0.0).clamp(0.0, 1.0);
+                lines = match much {
+                    m if m <= 0.0 => lines,
+                    m if m >= 1.0 => into.flat(fine),
+                    m => mixed(&lines, &into.flat(fine), m),
+                };
+            }
             let on = |q: P2| [x + (q[0] - b[0]) * k[0], y + (q[1] - b[1]) * k[1]];
             lines
                 .into_iter()
@@ -87,8 +106,17 @@ pub fn outline(p: &Part, l: &Live, places: &Places, fine: f32) -> Vec<Vec<P2>> {
         }
         Kind::Line => {
             let (dx, dy) = (l.or(&p.x, 0.0), l.or(&p.y, 0.0));
-            let line: Vec<P2> = p.points.iter().map(|q| [q[0] + dx, q[1] + dy]).collect();
-            vec![rounded(&line, l.or(&p.round, 0.0))]
+            let on = |q: P2| [q[0] + dx, q[1] + dy];
+            if p.band() {
+                let all = band(p, l, false);
+                let back = all.iter().rev().map(|both| on(both[1]));
+                return vec![all.iter().map(|both| on(both[0])).chain(back).collect()];
+            }
+            let line: Vec<P2> = way(p, l).into_iter().map(on).collect();
+            match p.curve.is_empty() {
+                false => vec![line],
+                true => vec![rounded(&line, l.or(&p.round, 0.0))],
+            }
         }
         Kind::Oval => oval([x + w / 2.0, y + h / 2.0], [w / 2.0, h / 2.0]).flat(fine),
         Kind::Box => {
@@ -114,8 +142,20 @@ pub fn outline(p: &Part, l: &Live, places: &Places, fine: f32) -> Vec<Vec<P2>> {
 // Where a part that rides on another one's line is now, in the units around it.
 pub fn riding(p: &Part, l: &Live, places: &Places) -> Option<P2> {
     let (on, _, from) = places.get(&p.along)?;
-    let lines = outline(on, l, places, 0.5);
+    // On a band it rides along the first edge.
+    let first = || Part {
+        curve: on.curve[..2].to_vec(),
+        ..Part::clone(on)
+    };
+    let lines = match on.band() {
+        true => outline(&first(), l, places, 0.5),
+        false => outline(on, l, places, 0.5),
+    };
     let own = places.get(&p.id).map_or([0.0; 2], |f| f.2);
     let at = point(lines.first()?, l.or(&p.way, 0.0));
     Some([at[0] + from[0] - own[0], at[1] + from[1] - own[1]])
 }
+
+#[cfg(test)]
+#[path = "outline_tests.rs"]
+mod tests;

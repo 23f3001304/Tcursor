@@ -1,5 +1,5 @@
 use super::Given;
-use super::Stage::{Colour, Place};
+use super::Stage::{Colour, Frame, Place};
 use crate::edit::words::usual;
 use serde::{Deserialize, Serialize};
 
@@ -21,6 +21,9 @@ pub enum Beyond {
 // surface like glass or water, whose slopes bend the picture by `bend` and catch the light by `shine`.
 // Then the colours: `red`, `green`, `blue` each, `gain` times all of them, `lift` added to all.
 // `paint` covers with one of the tones, `glow` adds light of it, and `tone` says which one, from 0 to 1.
+// `ago`: from how many seconds back the picture is taken, up to `past` of the effect. `still`: 1 for the first of
+// the moments of the look, 2 for the second, 0 for the picture itself. `daub`: how large the strokes of a brush are
+// that lay the picture on. `clean` above 0.5 draws every pixel from four, for hard patterns that turn or move.
 // `show`: how much of all this is seen. `next`: how much of the next clip is there, in a cut, and `x2`,
 // `y2` where it is taken from.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -60,6 +63,14 @@ pub struct Pixels {
     #[serde(skip_serializing_if = "usual")]
     pub shine: String,
     #[serde(skip_serializing_if = "usual")]
+    pub ago: String,
+    #[serde(skip_serializing_if = "usual")]
+    pub still: String,
+    #[serde(skip_serializing_if = "usual")]
+    pub daub: String,
+    #[serde(skip_serializing_if = "usual")]
+    pub clean: String,
+    #[serde(skip_serializing_if = "usual")]
     pub red: String,
     #[serde(skip_serializing_if = "usual")]
     pub green: String,
@@ -80,7 +91,7 @@ pub struct Pixels {
 }
 
 impl Pixels {
-    pub fn formulas(&self) -> [Given<'_>; 22] {
+    pub fn formulas(&self) -> [Given<'_>; 26] {
         [
             ("x", &self.x, Place),
             ("y", &self.y, Place),
@@ -95,6 +106,10 @@ impl Pixels {
             ("high", &self.high, Place),
             ("bend", &self.bend, Place),
             ("shine", &self.shine, Place),
+            ("ago", &self.ago, Place),
+            ("still", &self.still, Place),
+            ("daub", &self.daub, Place),
+            ("clean", &self.clean, Frame),
             ("red", &self.red, Colour),
             ("green", &self.green, Colour),
             ("blue", &self.blue, Colour),

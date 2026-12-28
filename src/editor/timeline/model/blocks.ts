@@ -1,15 +1,41 @@
 import { layoutName } from "../../model/layoutNames";
-import type { EditDoc, Look } from "../../../shared/edit";
+import type { EditDoc } from "../../../shared/edit";
 import { resolveTrim } from "../../../shared/edit";
-import { entryOf } from "../../../shared/looks/catalog";
-import { coverOf, titleOf } from "../../../shared/looks/look";
-import { firstWords, isFree, textRamps } from "../../model/freeText";
-import { lookMark, selectedClip, wordFor } from "../../model/selected";
+import { isScene } from "../../../shared/math/scenes";
+import { soundKind, soundName } from "../../../shared/sound/catalog";
+import { heardText } from "../../../shared/sound/speech";
+import { selectedClip, wordFor } from "../../model/selected";
 import type { Mark } from "../../shell/glyphs/Glyph";
+import { lookBlock } from "./lookBlock";
+import { packRows } from "./rows";
 
-export type TrackId = "film" | "mic" | "system" | "zoom" | "caption" | "layout" | "camera" | "effect";
+export type TrackId =
+  | "film"
+  | "mic"
+  | "system"
+  | "sound"
+  | "voice"
+  | "music"
+  | "zoom"
+  | "caption"
+  | "layout"
+  | "camera"
+  | "effect";
 export type BlockKind =
-  "zoom" | "caption" | "layout" | "cam" | "fx" | "look" | "text" | "cut" | "speed" | "clip" | "trim";
+  | "zoom"
+  | "caption"
+  | "layout"
+  | "cam"
+  | "fx"
+  | "look"
+  | "text"
+  | "sound"
+  | "voice"
+  | "music"
+  | "cut"
+  | "speed"
+  | "clip"
+  | "trim";
 
 export interface Span {
   s: number;
@@ -27,6 +53,9 @@ export interface Block extends Span {
   rampOut: number;
   mark?: Mark;
   covered?: boolean;
+  scene?: boolean;
+  muted?: boolean;
+  loud?: number;
 }
 
 export const TRIM_IN = "trim-in";
@@ -40,15 +69,21 @@ export const TRACK_OF: Record<BlockKind, TrackId> = {
   fx: "effect",
   look: "effect",
   text: "effect",
+  sound: "sound",
+  voice: "voice",
+  music: "music",
   cut: "film",
   speed: "film",
   clip: "film",
   trim: "film",
 };
 
-export const LAYERED: ReadonlySet<BlockKind> = new Set(["zoom", "fx", "look", "text"]);
+export const LAYERED: ReadonlySet<BlockKind> = new Set(["zoom", "fx", "look", "text", "sound", "voice"]);
 
-export const NO_COPY: ReadonlySet<string> = new Set(["speed", "caption", "clip", "cut", "trim"]);
+export const NO_COPY: ReadonlySet<string> = new Set(["speed", "caption", "clip", "cut", "trim", "music"]);
+
+// Many sounds last a tenth of a second. Their blocks stay wide enough to see and to take hold of.
+export const leastWide = (b: Block): number => (b.kind === "sound" ? 10 : 1.5);
 
 export const isPoint = (b: Block): boolean => b.kind === "cam";
 
@@ -56,49 +91,6 @@ export function seenAt(b: Block, wanted: number, now: number): number | null {
   if (b.kind === "cut" || b.kind === "trim" || (now >= b.s && now <= b.e)) return null;
   const [from, to] = [b.s + b.rampIn, b.e - b.rampOut];
   return Math.round(from < to ? Math.max(from, Math.min(to, wanted)) : (b.s + b.e) / 2);
-}
-
-export function overlaps(a: Span, all: readonly Span[]): boolean {
-  return all.some((o) => a.s < o.e && a.e > o.s);
-}
-
-function packRows(blocks: Block[]): Block[] {
-  const rows: Span[][] = [];
-  return [...blocks]
-    .sort((a, b) => a.s - b.s || b.e - a.e)
-    .map((b) => {
-      let row = b.row;
-      while (overlaps(b, (rows[row] ??= []))) row++;
-      rows[row].push(b);
-      return row === b.row ? b : { ...b, row };
-    });
-}
-
-export function restack(blocks: readonly Block[]): Block[] {
-  const rows = packRows(blocks.filter((b) => b.kind === "layout").map((b) => ({ ...b, row: 0 })));
-  const by = new Map(rows.map((b) => [b.id, b]));
-  return blocks.map((b) => by.get(b.id) ?? b);
-}
-
-// The playhead goes to a moment inside these when a look is added: a cut shows best in its middle.
-export function lookRamp(key: string, len: number): number {
-  const cut = entryOf(key)?.place === "cut";
-  return Math.round(cut ? len * 0.45 : Math.min(900, len * 0.3));
-}
-
-function lookBlock(k: Look, all: readonly Look[]): Partial<Block> {
-  const cover = coverOf(k, all);
-  const ramp = lookRamp(k.look, k.end_ms - k.start_ms);
-  const [rampIn, rampOut] = isFree(k) ? textRamps(k) : [ramp, ramp];
-  return {
-    row: k.layer,
-    label: firstWords(k.words) || titleOf(k),
-    mark: lookMark(k.look),
-    hint: cover ? `${cover.full ? "Covered" : "Partly covered"} by ${titleOf(cover.by)}` : "",
-    covered: cover?.full ?? false,
-    rampIn,
-    rampOut,
-  };
 }
 
 export function blocksOf(doc: EditDoc, dur: number): Block[] {
@@ -120,6 +112,7 @@ export function blocksOf(doc: EditDoc, dur: number): Block[] {
     ? doc.clips.map((c, i) =>
         make("clip", c.id, c.src_in_ms, Math.min(c.src_out_ms, dur), {
           label: doc.clips.length > 1 ? `${i + 1}` : "",
+          ...(isScene(doc, c) && { scene: true }),
         }),
       )
     : [make("trim", TRIM_IN, 0, trim.inMs), make("trim", TRIM_OUT, trim.outMs, dur)];
@@ -153,10 +146,24 @@ export function blocksOf(doc: EditDoc, dur: number): Block[] {
       }),
     ),
   ];
+  const [first, last] = doc.clips.length
+    ? [Math.min(...film.map((b) => b.s)), Math.max(...film.map((b) => b.e))]
+    : [trim.inMs, trim.outMs];
+  const sounds = (doc.sounds ?? []).map((s) =>
+    make(soundKind(s), s.id, s.whole ? first : s.start_ms, s.whole ? last : s.end_ms, {
+      row: s.layer,
+      label: s.speech ? heardText(s.speech) : soundName(s),
+      muted: s.muted,
+      loud: s.gain ?? 1,
+    }),
+  );
   return [
     ...film,
     ...doc.speed.map((v) => make("speed", v.id, v.start_ms, v.end_ms, { label: `${v.factor}×` })),
     ...doc.cuts.map((c) => make("cut", c.id, c.start_ms, c.end_ms)),
+    ...(["sound", "voice", "music"] as const).flatMap((kind) =>
+      packRows(sounds.filter((b) => b.kind === kind)),
+    ),
     ...packRows(zooms),
     ...packRows(
       (doc.captions ?? []).map((c) => make("caption", c.id, c.start_ms, c.end_ms, { label: c.text })),

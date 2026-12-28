@@ -26,14 +26,6 @@ pub enum Order { First, Last, Middle, Edges, Chance }
 
 Which parts set off first.
 
-## Ease
-
-```rust
-pub enum Ease { Smooth, Even, In, Out, Snap, Over, Spring, Bounce, Ticks }
-```
-
-The curve of a movement. Also used for the ramps of a written effect.
-
 ## Part
 
 ```rust

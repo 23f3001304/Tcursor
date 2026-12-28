@@ -9,6 +9,7 @@ import { ThingArt, useStills } from "../../panels/effects/gallery/ThingArt";
 import { useAssets } from "../../hooks/assets/assets";
 import { assetThing, GRAPHIC_THINGS } from "../model/graphicThings";
 import { EVERY_LOOK, wantsWords } from "../model/lookThings";
+import { MUSIC_THINGS, SOUND_THINGS } from "../model/soundThings";
 import { keyOf, thingsFor, type Thing } from "../model/things";
 import type { AddAt } from "../useLineUi";
 import { findThings } from "./findThings";
@@ -36,7 +37,9 @@ function Box({ p, at }: { p: ShellProps; at: AddAt }) {
   const pics = useStills(p);
   const assets = useAssets();
   const all = useMemo(() => {
-    const more = query.trim() ? [...assets.map(assetThing), ...EVERY_LOOK, ...GRAPHIC_THINGS] : [];
+    const more = query.trim()
+      ? [...assets.map(assetThing), ...EVERY_LOOK, ...GRAPHIC_THINGS, ...MUSIC_THINGS, ...SOUND_THINGS]
+      : [];
     return findThings([...thingsFor(p.hasWebcam), ...more], query);
   }, [p.hasWebcam, query, assets]);
 

@@ -30,13 +30,19 @@ Where a zoom looks and how close: the framing for `on`, a place, or the pointer.
 
 A new zoom. Refused when it does not say where, and when its time is too short to move in and out again; the refusal says how long it has to be.
 
+Refused on a scene, where the camera belongs to the graphic (`view`).
+
 ## zoom_change
 
 Changes a zoom.
 
 ## layout
 
-A stretch with a layout.
+```rust
+pub fn layout(a: &Args, f: &Facts) -> Ops
+```
+
+A stretch with another layout. Refused on a scene, which shows no window.
 
 ## layout_change
 

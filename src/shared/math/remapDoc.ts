@@ -73,6 +73,7 @@ export function remapDoc(doc: EditDoc, map: TimeMap): EditDoc {
     cuts: [],
     speed: [],
     clips: [],
+    sounds: [],
     clip_ms: outDurMs(map),
   };
 }

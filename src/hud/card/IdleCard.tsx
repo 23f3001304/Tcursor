@@ -10,6 +10,7 @@ const TITLES: Record<Page, string> = {
   screens: "What to record",
   recordings: "Recordings",
   settings: "Settings",
+  demo: "Let TCursor record a demo",
 };
 
 const AWAY = 28;
@@ -37,6 +38,7 @@ export function IdleCard({
       <CardHead
         title={TITLES[page]}
         onBack={page === "home" ? undefined : () => onPage("home")}
+        onDemo={() => onPage("demo")}
         onRecordings={() => onPage("recordings")}
         onSettings={() => onPage("settings")}
         onMinimize={onMinimize}

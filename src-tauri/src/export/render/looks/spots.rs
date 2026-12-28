@@ -38,6 +38,7 @@ fn spot(e: &EffectRegion, fx: &ClickFxSettings) -> Option<Look> {
         start_ms: e.start_ms,
         end_ms: e.end_ms,
         whole: false,
+        flush: (false, false),
         strength: 1.0,
         set: Default::default(),
         rect: None,

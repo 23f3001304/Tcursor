@@ -38,10 +38,24 @@ All information the export (or preview) loop needs to set up its raw decoders an
 ## FramePose
 
 ```rust
-pub struct FramePose { pub ev_t: u32, pub out_t: u32, pub scene: Scene, pub cur: FramePoint, pub cam: Camera,
-    pub mix: Option<SpanMix>, pub hold: Option<usize>, pub clip_mix: Option<ClipMix>,
-    pub tilt_deg: f32, pub trail: Trail, pub follow: FramePoint, pub was: Option<(Camera, FramePoint)>,
-    pub dt_ms: f32, pub cut: Option<Leaves> }
+pub struct FramePose {
+    pub ev_t: u32,
+    pub out_t: u32,
+    pub scene: Scene,
+    pub cur: FramePoint,
+    pub cam: Camera,
+    pub mix: Option<crate::export::render::spans::SpanMix>,
+    pub hold: Option<usize>,
+    pub clip_mix: Option<crate::export::render::clipmix::ClipMix>,
+    pub tilt_deg: f32,
+    pub trail: Trail,
+    pub follow: FramePoint,
+    pub was: Option<(Camera, FramePoint)>,
+    pub dt_ms: f32,
+    pub cut: Option<crate::export::render::looks::Leaves>,
+    pub empty: bool,
+    pub leaves: Option<u32>,
+}
 ```
 
 `mix` and `hold` are the display-switch cross-dissolve's two halves and are `None` on every frame of a take that never switched. `mix` says this frame is inside a switch and carries the rect to blend FROM plus the eased 0..1 weight of the new picture; `hold` (a span index) says THIS frame's decoded screen buffer is the one to latch, because the next output frame is already past the switch. The latch is the raw decode, and `render_at` masks the held frame at `mix.hold_ms`. See `render::spans`.
@@ -63,6 +77,8 @@ The resolved camera and scene for one output frame, returned by `step_camera` an
 ### Used by
 
 `render_at` reads them. The preview engine (Task 2) will inspect `cam` and `scene` to derive the zoom level for display.
+
+`empty` is a frame of a scene. `leaves` is the moment of the finished video whose picture the window shows while it melts into one.
 
 ## even_screen
 

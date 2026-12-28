@@ -24,7 +24,7 @@ A pass that begins with nothing on it.
 fn smear(&mut self, enc: &mut CommandEncoder, shots: &[usize], sheet: &Reg, draw: &dyn Fn(&mut CommandEncoder, usize, usize))
 ```
 
-The mean of all pictures of a movement. INVARIANT: they are added up in a format with fractions.
+The mean of all pictures of a movement. INVARIANT: they are added up in a format with fractions, and what was full in all of them ends exactly full (`fs_mean`), or the recording would show through a page that moves.
 
 ## Chain::letters
 

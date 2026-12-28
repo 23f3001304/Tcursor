@@ -6,4 +6,4 @@
 pub fn strip(pen: &mut Pen, s: &Sheet)
 ```
 
-One wide bar cut into its parts. Numbers stand inside their part when they fit, and names stand above the bar, moved on when a part is shorter than its name.
+One wide bar cut into its parts. Over the beginning of each part stand its number and its name, and a line leads to it. One that is longer than its part pushes those before it to the left.

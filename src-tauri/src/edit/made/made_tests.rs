@@ -72,6 +72,43 @@ fn own_steps_know_the_ones_before_them() {
 }
 
 #[test]
+fn a_word_of_its_own_brings_names_with_it() {
+    let with = |word: Value, on: &str| {
+        made(json!({ "word": word, "parts": [{ "pixels": { "gain": on } }] }))
+    };
+    let go = with(
+        json!({ "text": " Go \n now " }),
+        "word(x, y) + letter_at(word_n - 1, u, v)",
+    )
+    .unwrap();
+    let word = go.word.clone().unwrap();
+    assert_eq!((word.text.as_str(), word.weight), ("Go now", 800));
+    let bold = patched(&go, &json!({ "word": { "weight": 5000 } })).unwrap();
+    assert_eq!(
+        bold.word.clone().unwrap(),
+        Word {
+            weight: 1000,
+            ..word
+        }
+    );
+    assert!(
+        patched(&bold, &json!({ "word": null })).is_err(),
+        "it still asks for a letter"
+    );
+    let why = |word: Value, on: &str| with(word, on).unwrap_err();
+    assert!(why(Value::Null, "letter_at(0, u, v)").contains("need a word"));
+    assert!(why(json!({ "text": " " }), "1").contains("\"text\""));
+    // Without a word these names are free, as in effects from before there were any.
+    let own =
+        |f: &str| made(json!({ "parts": [{ "pixels": { "with": "hole_x = 1", "gain": f } }] }));
+    assert!(own("hole_x").is_ok() && with(Value::Null, "word_n").is_err());
+    let sheet = json!({ "word": { "text": "Go" }, "parts": [{ "sheets": { "x": "word(0, 0)" } }] });
+    assert!(made(sheet).unwrap_err().contains("\"pixels\""));
+    let on_words = json!({ "word": { "text": "Go" }, "parts": [{ "pixels": { "words": true } }] });
+    assert!(made(on_words).unwrap_err().contains("of its own"));
+}
+
+#[test]
 fn sheets_and_the_camera_know_different_names() {
     let sheets = |v: Value| made(json!({ "on": "space", "parts": [{ "sheets": v }] }));
     assert!(sheets(json!({ "z": "u * i + r", "turn_y": "p * 20 + px" })).is_ok());

@@ -36,6 +36,8 @@ pub struct TimeMap { /* segments, total output duration, trim-in, plain flag */ 
 
 Built once per doc; every reader below is pure and cheap enough to call per frame.
 
+`scenes_from` is the moment from which segments are scenes; `u32::MAX` when there can be none.
+
 ## TimeMap::build
 
 ```rust

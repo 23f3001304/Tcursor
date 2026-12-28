@@ -9,38 +9,41 @@ const MOST_DASHES: usize = 500;
 const TIP: f32 = 4.2;
 const LEAST_TIP: f32 = 12.0;
 
-pub fn long(line: &[P2]) -> f32 {
+// All of these work on a sheet and in space.
+pub fn long<const N: usize>(line: &[[f32; N]]) -> f32 {
     line.windows(2).map(|w| far(w[0], w[1])).sum()
 }
 
-fn far(a: P2, b: P2) -> f32 {
-    (a[0] - b[0]).hypot(a[1] - b[1])
+fn far<const N: usize>(a: [f32; N], b: [f32; N]) -> f32 {
+    let all = a.iter().zip(&b).map(|(a, b)| (a - b) * (a - b));
+    all.sum::<f32>().sqrt()
+}
+
+fn on<const N: usize>(a: [f32; N], b: [f32; N], k: f32) -> [f32; N] {
+    std::array::from_fn(|i| a[i] + (b[i] - a[i]) * k)
 }
 
 // The part of a line between two lengths of it.
-pub fn between(line: &[P2], from: f32, to: f32) -> Vec<P2> {
+pub fn between<const N: usize>(line: &[[f32; N]], from: f32, to: f32) -> Vec<[f32; N]> {
     let (mut out, mut at) = (Vec::new(), 0.0);
     for w in line.windows(2) {
         let own = far(w[0], w[1]);
-        let on = |v: f32| {
-            let k = ((v - at) / own.max(1e-6)).clamp(0.0, 1.0);
-            [0, 1].map(|i| w[0][i] + (w[1][i] - w[0][i]) * k)
-        };
+        let there = |v: f32| on(w[0], w[1], ((v - at) / own.max(1e-6)).clamp(0.0, 1.0));
         if at + own >= from && at <= to {
             if out.is_empty() {
-                out.push(on(from));
+                out.push(there(from));
             }
-            out.push(on(to));
+            out.push(there(to));
         }
         at += own;
     }
     out
 }
 
-pub fn point(line: &[P2], part: f32) -> P2 {
+pub fn point<const N: usize>(line: &[[f32; N]], part: f32) -> [f32; N] {
     let all = long(line);
     let to = (part.clamp(0.0, 1.0) * all).max(1e-3);
-    between(line, 0.0, to).last().copied().unwrap_or([0.0; 2])
+    between(line, 0.0, to).last().copied().unwrap_or([0.0; N])
 }
 
 pub struct Stroke {
@@ -134,14 +137,17 @@ pub fn link(a: Frame, b: Frame, way: Way, room: f32) -> Vec<P2> {
     }
 }
 
-fn curve([a, b, c, d]: [P2; 4], t: f32) -> P2 {
+fn curve<const N: usize>([a, b, c, d]: [[f32; N]; 4], t: f32) -> [f32; N] {
     let u = 1.0 - t;
     let (f, g, h, j) = (u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t);
-    [0, 1].map(|i| f * a[i] + g * b[i] + h * c[i] + j * d[i])
+    std::array::from_fn(|i| f * a[i] + g * b[i] + h * c[i] + j * d[i])
 }
 
+// How far the handles of a round corner reach to the corner itself: near enough to a circle.
+const NEAR: f32 = 0.56;
+
 // The same line with its corners rounded off.
-pub fn rounded(line: &[P2], by: f32) -> Vec<P2> {
+pub fn rounded<const N: usize>(line: &[[f32; N]], by: f32) -> Vec<[f32; N]> {
     if by <= 0.0 || line.len() < 3 {
         return line.to_vec();
     }
@@ -153,20 +159,13 @@ pub fn rounded(line: &[P2], by: f32) -> Vec<P2> {
             out.push(b);
             continue;
         }
-        let to = |p: P2| {
-            let k = r / far(b, p).max(1e-4);
-            [0, 1].map(|i| b[i] + (p[i] - b[i]) * k)
-        };
+        let to = |p| on(b, p, r / far(b, p).max(1e-4));
         let (p, q) = (to(a), to(c));
         out.extend((0..=6).map(|i| {
             let t = i as f32 / 6.0;
-            curve([p, near(p, b), near(q, b), q], t)
+            curve([p, on(p, b, NEAR), on(q, b, NEAR), q], t)
         }));
     }
     out.push(line[line.len() - 1]);
     out
-}
-
-fn near(p: P2, b: P2) -> P2 {
-    [0, 1].map(|i| p[i] + (b[i] - p[i]) * 0.56)
 }

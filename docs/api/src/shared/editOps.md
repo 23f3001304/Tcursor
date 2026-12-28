@@ -42,6 +42,10 @@ export type EditOp =
   | { op: "add_effect"; kind: EffectKind; start_ms: number; end_ms: number; layer?: number }
   | { op: "update_effect"; id: string; start_ms?: number; end_ms?: number; fade_in_ms?: number; fade_out_ms?: number; mode?: string; dim?: number; radius?: number; feather?: number; layer?: number; rect?: [number, number, number, number]; strength?: number; roundness?: number }
   | { op: "remove_effect"; id: string }
+  | ({ op: "add_sound"; kind: string; start_ms: number; end_ms: number } & SoundChange)
+  | ({ op: "update_sound"; id: string } & SoundChange)
+  | { op: "remove_sound"; id: string }
+  | { op: "clear_sounds" }
   | ({ op: "add_look"; look: string; start_ms: number; end_ms: number } & LookChange)
   | ({ op: "update_look"; id: string } & LookChange)
   | { op: "remove_look"; id: string }
@@ -94,6 +98,9 @@ Discriminated union of all edit verbs. Each variant is tagged by the `op` string
 - `add_effect` - appends a new `EffectRegion` of `kind` for the given time range, on row `layer`, or on the first free row without one.
 - `update_effect` - patches any subset of an effect region's fields by `id`, including `layer` for overlap stacking, and a mask's `rect`, `strength` and `roundness` (each clamped in Rust; a mask ignores `mode`/`radius` and a Spotlight ignores `rect` - see `effects.md`).
 - `remove_effect` - deletes the effect region with the given `id`.
+- `add_sound` - adds an effect or, with the kind `music`, music. Without `layer` it goes on the first free row. An unknown kind or style adds nothing.
+- `update_sound` - patches a sound by `id`. In `music` a field that is `null` is chosen by the style again. An effect never becomes longer than it can be.
+- `remove_sound` / `clear_sounds` - deletes one, or all of them.
 - `add_look` - adds an effect of the catalogue, with any of the fields of `LookChange` set at once. Without `layer` it goes on the first free row. An unknown key adds nothing.
 - `update_look` - patches an effect by `id`. A setting of `null` goes back to the catalogue's value, a `rect` of `null` takes the box away, and another `look` keeps only the settings both have.
 - `remove_look` / `clear_looks` - deletes one, or all of them.

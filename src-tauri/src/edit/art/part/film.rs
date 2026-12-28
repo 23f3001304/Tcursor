@@ -1,5 +1,6 @@
 use super::super::num::Num;
 use super::super::usual;
+use super::super::when::When;
 use super::stage::Bound;
 use serde::{Deserialize, Serialize};
 
@@ -88,7 +89,7 @@ pub struct Mark {
     pub on: Vec<[f32; 4]>,
     #[serde(skip_serializing_if = "usual")]
     pub tone: String,
-    pub at: f32,
+    pub at: When,
     pub secs: f32,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub names: Vec<String>,
@@ -100,7 +101,7 @@ impl Default for Mark {
             kind: Marks::Marker,
             on: Vec::new(),
             tone: String::new(),
-            at: 0.4,
+            at: When::from(0.4),
             secs: 0.9,
             names: Vec::new(),
         }
@@ -151,7 +152,8 @@ impl Shown {
         }
         self.marks.truncate(MAX_MARKS);
         for m in &mut self.marks {
-            (m.at, m.secs) = (within(m.at, 600.0), within(m.secs, 60.0));
+            m.at.tidy(0.0, 600.0);
+            m.secs = within(m.secs, 60.0);
             m.on.truncate(MAX_PLACES);
             m.names.truncate(MAX_PLACES);
             m.on.retain(|b| b.iter().all(|v| v.is_finite()) && b[2] > 0.0 && b[3] > 0.0);

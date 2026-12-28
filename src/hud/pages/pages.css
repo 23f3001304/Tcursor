@@ -24,7 +24,8 @@
 .h-empty { display: grid; justify-items: center; gap: 4px; margin: auto; padding: 0 24px 24px; text-align: center; }
 .h-empty svg { margin-bottom: 8px; color: var(--e-mut); }
 .h-empty b { font-weight: 600; }
-.h-foot { flex: none; padding: 0 var(--h-pad) var(--h-pad); }
+.h-foot { flex: none; display: flex; gap: 8px; padding: 0 var(--h-pad) var(--h-pad); }
+.h-foot > * { flex: 1; }
 
 .h-keys { border-radius: var(--e-r-lg); background: var(--e-glass); box-shadow: var(--e-edge); }
 .h-keys > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 6px 6px 6px 12px; }

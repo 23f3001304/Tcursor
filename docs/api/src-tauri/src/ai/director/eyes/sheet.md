@@ -33,3 +33,19 @@ pub fn sheet(cells: Vec<Cell>, strip: bool) -> Result<Vec<u8>, String>
 ```
 
 Lays the pictures out and packs them. `strip` is for judging movement: upright pictures in one row, wide ones three to a row. The labels stand above the pictures so that they never cover what the AI wants to see.
+
+## jpeg
+
+```rust
+pub fn jpeg(f: &Frame) -> Result<Vec<u8>, String>
+```
+
+A picture, packed.
+
+## under
+
+```rust
+pub fn under(a: Frame, b: Frame) -> Result<Frame, String>
+```
+
+The second picture as large as the first one, below it, or beside it when they stand upright.

@@ -69,7 +69,7 @@ impl Chain {
                 FORMAT,
             )
         });
-        self.copy(enc, window.top(0), &kept.one[0], FORMAT);
+        self.copy(enc, window.top(0), &kept.one[0], ("fs", FORMAT));
         let left = self.around(enc, u, &kept.one[0], &sheet.all);
         let ground = self.ground.take();
         let pics = [Some(&kept.one[0]), Some(&sheet.all), Some(&left.all)];
@@ -86,7 +86,7 @@ impl Chain {
         let (Some(window), Some(kept)) = (self.window.take(), self.whole.take()) else {
             return;
         };
-        self.copy(enc, &kept.one[0], window.top(0), FORMAT);
+        self.copy(enc, &kept.one[0], window.top(0), ("fs", FORMAT));
         self.whole = Some(kept);
         self.window = Some(window);
         self.window_done(enc, 0);

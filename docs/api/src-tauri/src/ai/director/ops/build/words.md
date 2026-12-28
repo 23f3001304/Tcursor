@@ -14,6 +14,14 @@ Changes a text. The second line stays when it is not mentioned.
 
 A new caption.
 
+## captions
+
+```rust
+pub fn captions(f: &Facts) -> Ops
+```
+
+Captions from what was said for the film. Without a narration it is refused.
+
 ## caption_change
 
 Changes one.

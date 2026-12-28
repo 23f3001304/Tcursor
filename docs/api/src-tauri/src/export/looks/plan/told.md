@@ -2,21 +2,13 @@
 
 Collects what the renderer knows about a frame and asks each live look's story about it.
 
-## HIT_SECS
-
-```rust
-pub const HIT_SECS: f32 = 2.6;
-```
-
-How long a click stays in `hits`.
-
 ## Moment
 
 ```rust
 pub struct Moment<'a> { .. }
 ```
 
-What the renderer knows about one output frame: sizes, time, scene, camera, pointer, clicks, captions, the share of the height captions take (`lines`), whether the scene shows a webcam, and the size of the webcam's picture (`face`), which a drawing can show even when the scene does not.
+What the renderer knows about one output frame: sizes, time, scene, camera, pointer, clicks, captions, the share of the height captions take (`lines`), whether the scene shows a webcam, and the size of the webcam's picture (`face`), which a drawing can show even when the scene does not. `guard` holds the flashes of the whole film, already kept to the rule (`made/time/flash.md`).
 
 ## Moment::part_of
 
@@ -29,10 +21,10 @@ A box saved as a share of the recording, as four edges in window units.
 ## Told
 
 ```rust
-pub struct Told<'a> { pub live: Live<'a>, pub o: Opts<'a>, pub state: State, pub hits: Vec<Hit>, pub stills: [usize; 2], pub shows: Vec<Film>, pub moments: Vec<u32>, pub last: usize, pub cuts: Vec<CutOut>, pub only: Option<Part>, pub speed: P2, .. }
+pub struct Told<'a> { pub live: Live<'a>, pub o: Opts<'a>, pub state: State, pub hits: Vec<Hit>, pub stills: [usize; 2], pub shows: Vec<Film>, pub moments: Vec<u32>, pub last: usize, pub cuts: Vec<CutOut>, pub only: Option<Part>, pub speed: P2, pub flash: f32, .. }
 ```
 
-One live look with everything its story said. `stills` is where its own stills start in the frame's list, and how many there are. `shows` is what its drawing shows of the recording, `moments` the milliseconds among that, which become its stills, and `last` the layer of the webcam. `cuts` are the objects it cuts out of the recording, and `only` says for which object it is (`only.md`). `speed` is how fast the pointer moves, in window units a second.
+One live look with everything its story said. `stills` is where its own stills start in the frame's list, and how many there are. `shows` is what its drawing shows of the recording, `moments` the milliseconds among that, which become its stills, and `last` the layer of the webcam. `cuts` are the objects it cuts out of the recording, and `only` says for which object it is (`only.md`). `speed` is how fast the pointer moves, in window units a second. `flash` is how bright the flash of a written effect may be now.
 
 ## Told::of
 
@@ -82,14 +74,6 @@ pub fn lifted(&self) -> f32
 
 How far the window has left the wall, which sets its shadow.
 
-## speed
-
-```rust
-fn speed(m: &Moment, u: &Units) -> P2
-```
-
-The pointer's speed from where it was a frame before. 0 when that is not known.
-
 ## Moment::units
 
 ```rust
@@ -105,3 +89,11 @@ pub fn place(&self) -> Place
 ```
 
 Where the look's gear works, from the catalogue.
+
+## Moment::shown
+
+```rust
+fn shown(&self, look: &Look, before: Option<Near>) -> (Vec<Film>, Vec<u32>)
+```
+
+What of the recording a look shows and the moments among it: those of a drawing and of the one it goes on from, or four from the whole video for a written effect that shows some and has none of its own.

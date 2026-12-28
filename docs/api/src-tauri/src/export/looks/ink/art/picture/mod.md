@@ -10,6 +10,10 @@ pub const DEEP: u8 = 4;
 
 How many drawings may lie in each other. This ends a drawing that holds itself.
 
+## WIDE
+
+How far the shader looks around a point of a picture that is out of focus, as a part of `soft`.
+
 ## REST
 
 ```rust
@@ -21,10 +25,26 @@ How bright the rest of a picture stays around places in focus.
 ## inner
 
 ```rust
-fn inner(pen: &mut Pen, art: &Art, l: &Live, on: Frame, t: f32)
+fn inner(pen: &mut Pen, art: &Art, l: &Live, at: Frame, (cut, round): (bool, f32), t: f32)
 ```
 
-A drawing inside of a drawing, at its second `t`. Its `come` plays. It does not leave by itself, it goes with its part. Its `behind`, `fit` and `hold` are not used.
+A drawing inside of a drawing, at its second `t`. Its `come` plays. It does not leave by itself, it goes with its part. It stands whole in the box, or fills it when `cut` is true. One with a camera or a ground of its own fills its box and ends at its edges. Its `fit` and `hold` are not used. The row, the number and the chance of a copy around it are known in it too.
+
+## worn
+
+```rust
+pub fn worn<'a>(art: &'a Art, around: &Art) -> Cow<'a, Art>
+```
+
+A drawing as it looks within another one. Without a style of its own it takes the style, the letters and the named colours of the outer one.
+
+## graphic
+
+```rust
+pub fn graphic(pen: &mut Pen, p: &Part, l: &Live, at: Frame, t: f32)
+```
+
+A `graphic` part: the drawing in `art`. `play` is its second, as for a moving picture.
 
 ## From
 
@@ -57,6 +77,14 @@ fn shade(&self, pen: &mut Pen, on: Frame, much: f32)
 ```
 
 The shadow of a picture's own outline, for one that is not cut.
+
+## around
+
+```rust
+fn around(size: [usize; 2], [x, y, w, h]: Frame, by: u32, framed: bool) -> Frame
+```
+
+Where a picture that is `by` times smaller lies, with the clear texels around it, so that the same is seen at the same place.
 
 ## dressed
 

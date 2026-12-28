@@ -4,12 +4,15 @@ mod draft;
 pub(crate) mod given;
 pub mod haze;
 pub mod live;
+pub mod near;
 pub mod numbers;
 pub mod only;
+mod seen;
 mod spoken;
 pub mod step;
 pub mod told;
 mod window;
+mod written;
 
 use crate::edit::art::part::film::Film;
 use crate::edit::look::Look;
@@ -18,7 +21,7 @@ use crate::export::looks::core::films::CutOut;
 use crate::export::looks::core::space::{mix, mix2, times, P2};
 use crate::export::looks::core::units::View;
 use crate::export::looks::ink::pen::Page;
-use crate::export::looks::made::{reads_window, GLASS, MADE};
+use crate::export::looks::made::{reads_stills, reads_window, GLASS, MADE};
 use crate::export::looks::shaders;
 use draft::Draft;
 use live::live_at;
@@ -196,7 +199,9 @@ pub fn plan(m: &Moment, looks: &[Look], before: bool) -> Option<Plan> {
             mesh: MADE | GLASS, ..
         } => s.own.as_deref().is_some_and(reads_window),
         Draw::Scene | Draw::Mesh { .. } => !s.two,
-        Draw::Fx { fx, .. } => shaders::reads_window(fx),
+        Draw::Fx { fx, .. } => {
+            shaders::reads_window(fx) || s.own.as_deref().is_some_and(reads_stills)
+        }
         _ => false,
     };
     let clip = |t: &Told| t.place() == Place::Cut;

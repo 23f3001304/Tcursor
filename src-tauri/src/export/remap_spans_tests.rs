@@ -35,6 +35,7 @@ fn an_empty_clip_list_is_one_span_covering_the_whole_plan() {
             plan_start: 0,
             plan_len: 86,
             first_k: 5,
+            scene: false,
         }]
     );
 }
@@ -54,13 +55,15 @@ fn a_split_in_order_reproduces_the_unsplit_plan_exactly() {
                 clip: 0,
                 plan_start: 0,
                 plan_len: 35,
-                first_k: 5
+                first_k: 5,
+                scene: false,
             },
             ClipSpan {
                 clip: 1,
                 plan_start: 35,
                 plan_len: 51,
-                first_k: 40
+                first_k: 40,
+                scene: false,
             },
         ]
     );
@@ -71,13 +74,15 @@ fn a_split_in_order_reproduces_the_unsplit_plan_exactly() {
                 clip: 0,
                 plan_start: 0,
                 plan_len: 36,
-                first_k: 5
+                first_k: 5,
+                scene: false,
             },
             ClipSpan {
                 clip: 1,
                 plan_start: 36,
                 plan_len: 50,
-                first_k: 41
+                first_k: 41,
+                scene: false,
             },
         ]
     );
@@ -105,13 +110,15 @@ fn a_reorder_keeps_the_frame_count_and_moves_the_splice_frame() {
                 clip: 0,
                 plan_start: 0,
                 plan_len: 50,
-                first_k: 40
+                first_k: 40,
+                scene: false,
             },
             ClipSpan {
                 clip: 1,
                 plan_start: 50,
                 plan_len: 36,
-                first_k: 5
+                first_k: 5,
+                scene: false,
             },
         ]
     );
@@ -128,13 +135,15 @@ fn the_clips_fixtures_spans_line_up_with_its_plan() {
                 clip: 0,
                 plan_start: 0,
                 plan_len: 50,
-                first_k: 60
+                first_k: 60,
+                scene: false,
             },
             ClipSpan {
                 clip: 1,
                 plan_start: 50,
                 plan_len: 21,
-                first_k: 5
+                first_k: 5,
+                scene: false,
             },
         ]
     );

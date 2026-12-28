@@ -22,11 +22,13 @@ pub enum Font {
     Classic,
     Typewriter,
     Poster,
+    Italic,
+    Hand,
     Flex(Cut),
 }
 ```
 
-The four fonts a user can choose in a look, and the variable font in one cut.
+The four fonts a user can choose in a look, an italic and a hand for drawings and free text, and the variable font in one cut.
 
 ## FONTS
 
@@ -96,3 +98,11 @@ fn flex(cut: Cut) -> &'static Face
 ```
 
 The face of one cut of the variable font, made once and kept for the life of the app. Only cuts that texts rest in get a face; letters in motion use `Glyph::recut`.
+
+## bold
+
+```rust
+pub fn bold() -> Option<&'static ab_glyph::FontRef<'static>>
+```
+
+The heavy Inter, for drawings outside of the film.

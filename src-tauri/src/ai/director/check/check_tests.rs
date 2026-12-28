@@ -3,7 +3,7 @@ use crate::ai::director::fixture::workspace;
 use crate::ai::director::tools::{run, tool};
 use serde_json::{json, Value};
 
-fn after(ops: Value) -> Vec<String> {
+pub fn after(ops: Value) -> Vec<String> {
     let (mut w, _) = workspace();
     let r = run(
         tool("apply").unwrap(),
@@ -14,7 +14,7 @@ fn after(ops: Value) -> Vec<String> {
     check(&mut w)
 }
 
-fn says(found: &[String], what: &str) -> bool {
+pub fn says(found: &[String], what: &str) -> bool {
     found.iter().any(|l| l.contains(what))
 }
 
@@ -170,4 +170,14 @@ fn a_text_that_is_still_there_when_the_next_one_comes_is_found() {
     assert!(says(&found(4.5, [0.5, 0.45]), over));
     assert!(!says(&found(4.0, [0.5, 0.45]), over), "one after the other");
     assert!(!says(&found(4.5, [0.5, 0.85]), over), "each has its place");
+}
+
+#[test]
+fn captions_over_a_drawing_that_fills_the_picture_are_named() {
+    let drawing = |much: u32| json!({"do": "graphic", "from": 2, "to": 8, "like": "bars", "art": {"behind": {"tone": "ground", "much": much}}});
+    let caption = json!({"do": "caption", "from": 3, "to": 5, "text": "And this is said"});
+    let found = after(json!([drawing(1), caption]));
+    assert!(says(&found, "Captions lie over"), "{found:?}");
+    let through = after(json!([drawing(0), caption]));
+    assert!(!says(&through, "Captions lie over"), "{through:?}");
 }

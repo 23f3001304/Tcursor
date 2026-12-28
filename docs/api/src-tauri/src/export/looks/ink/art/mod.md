@@ -4,9 +4,13 @@ Draws a graphic with the pen. It is the story and the ink of the look `graphic`:
 
 The way of one frame:
 
-1. The flat ground, if `behind.tone` names one.
+1. The ground, if `behind.tone` names one, under a light (`ground.md`).
 2. The sheet is scaled and centred on the page, or on the window when `hold` is `window`.
 3. `part::sheet` draws the parts, each for this moment (`live.md`).
+
+## counted_tests
+
+Tests of tables, beats, bands and sheets that take the shape of the picture.
 
 ## cam
 
@@ -23,6 +27,10 @@ The charts. See `chart/mod.md`.
 ## draw
 
 Shapes, lines and words. See `draw/mod.md`.
+
+## ground
+
+The ground and its light. See `ground.md`.
 
 ## live
 
@@ -130,11 +138,23 @@ How much of the background treatment is on, 0 to 1. It comes and goes over 0.6 s
 pub fn tell(n: &Now) -> State
 ```
 
-The blur, darkness and push back of `behind`. A drawing pushed back shrinks the video by up to 18%.
+The blur, darkness and push back of `behind`. A drawing pushed back shrinks the video by up to 18%. While something goes on from the drawing before, these go over from what that one did.
 
-## ground
+## floor
 
-The flat colour over the whole picture, with `behind.much` as its share. A full one follows `hidden`, a thin one `there`. It does not move with the drawing.
+```rust
+fn floor(pen: &mut Pen, art: &Art, much: f32, t: f32, within: Option<places::Frame>)
+```
+
+The ground of a drawing. The colour `ground` of a set of colours is lit by itself, any other only with `behind.light`. `within` is the box of a drawing that lies in another one.
+
+## fit
+
+```rust
+fn fit<'a>(art: &'a Art, pen: &Pen, n: &Now) -> Cow<'a, Art>
+```
+
+The drawing in the shape of what it fills: the window or the picture.
 
 ## ink
 
@@ -142,7 +162,7 @@ The flat colour over the whole picture, with `behind.much` as its share. A full 
 pub fn ink(pen: &mut Pen, n: &Now, _: &State)
 ```
 
-Draws one frame, twice when the shutter is open for a while (`Art::blur`). A drawing that lies on the picture with `fit` `inside` makes room for the captions that are on during the block.
+Draws one frame, twice when the shutter is open for a while (`Art::blur`). A drawing that lies on the picture with `fit` `inside` makes room for the captions that are on during the block. When there is anything solid in it, a pen that scouts goes over both times first, so that a stage gets one picture for them.
 
 ## OPEN
 
@@ -158,4 +178,14 @@ How much of a frame the shutter is open when a drawing has a camera.
 fn drawn(pen: &mut Pen, art: &Art, n: &Now, aside: f32)
 ```
 
-The drawing as it is `aside` seconds beside the middle of the frame.
+The drawing as it is `aside` seconds beside the middle of the frame, with its ground. While something goes on from the drawing before, the ground of that one lies below and gives way.
+
+When a hard cut follows (`stays`) the drawing does not fade out by itself. An exit the user gave it still plays.
+
+## on_page
+
+```rust
+fn on_page<'a>(pen: &mut Pen, art: &'a Art, n: &Now<'a>, aside: f32, ties: Ties<'a>)
+```
+
+Its sheet on the page, without the ground. It is also how a drawing is run again for the one after it.

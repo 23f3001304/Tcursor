@@ -49,7 +49,7 @@ pub struct Plot {
     // The rows it is about, by their name. They wear the accent, and all others step back.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub focus: Vec<String>,
-    // What stands before and after each number, and how many digits come after its point.
+    // What stands before and after each number, and how many digits come after its point. Whole numbers have none.
     #[serde(skip_serializing_if = "usual")]
     pub before: String,
     #[serde(skip_serializing_if = "usual")]

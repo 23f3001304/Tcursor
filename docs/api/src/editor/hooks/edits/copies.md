@@ -16,7 +16,7 @@ The ids in `after` that were not in `before`, over every list of items. The back
 export function copiesOf(blocks: readonly Block[], ids: readonly string[], dur: number): CopyAt[]
 ```
 
-Each copy goes into the nearest free place from the end of its original, counting the copies already planned so two do not land on each other. A camera point goes 1 second later. Kinds in `NO_COPY` (speed, caption, clip, cut, trim) are skipped. A thing with no room is left out. Layered kinds keep their row.
+Each copy goes into the nearest free place from the end of its original, counting the copies already planned so two do not land on each other. A camera point goes 1 second later. Kinds in `NO_COPY` (speed, caption, clip, cut, trim, music) are skipped. A thing with no room is left out. Layered kinds keep their row.
 
 ### Behaviours
 

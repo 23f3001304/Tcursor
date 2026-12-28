@@ -5,6 +5,8 @@ pub struct AudioSeg {
     pub start_s: f64,
     pub end_s: f64,
     pub factor: f64,
+    // A scene: the recording has nothing to be heard there.
+    pub silent: bool,
 }
 
 pub const RAMP_S: f64 = 0.020;
@@ -58,6 +60,14 @@ fn ramp(s: &AudioSeg) -> String {
 }
 
 fn one(input: &str, s: &AudioSeg, output: &str, joined: bool) -> String {
+    if s.silent {
+        // The beginning of the track, unheard: ffmpeg cannot fill up a stretch that has no sound at all.
+        let out = secs(out_len(s));
+        return format!(
+            "{input}atrim=start=0:end={out},asetpts=PTS-STARTPTS,volume=0{}{output}",
+            exact_len(s)
+        );
+    }
     let tempo = atempo_chain(s.factor);
     let tempo = if tempo.is_empty() {
         String::new()
@@ -77,7 +87,8 @@ fn one(input: &str, s: &AudioSeg, output: &str, joined: bool) -> String {
 }
 
 pub fn segment_chain(input: &str, segs: &[AudioSeg], output: &str) -> Option<String> {
-    let identity = segs.is_empty() || (segs.len() == 1 && (segs[0].factor - 1.0).abs() < 1e-9);
+    let plain = |s: &AudioSeg| (s.factor - 1.0).abs() < 1e-9 && !s.silent;
+    let identity = segs.is_empty() || (segs.len() == 1 && plain(&segs[0]));
     if identity {
         return None;
     }
@@ -113,6 +124,7 @@ pub fn audio_segs(map: &TimeMap, out_fps: u64, trim_in_q_ms: u64) -> Vec<AudioSe
             start_s,
             end_s: start_s + r.len as f64 * s.factor / fps,
             factor: s.factor,
+            silent: map.is_scene(s),
         });
         last_clip_end = (s.clip_end as f64 - trim_in_q_ms as f64) / 1000.0;
     }

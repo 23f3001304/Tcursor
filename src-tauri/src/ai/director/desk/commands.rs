@@ -7,9 +7,11 @@ use crate::ai::director::drive::claude::MODELS;
 use crate::ai::director::drive::mcp;
 use crate::ai::error::AiError;
 use crate::ai::plan::schema::AiAsk;
+use crate::make::watch;
 use crate::platform::secrets;
 use crate::ports::secrets::Secret;
 use crate::session::paths::ProjectPaths;
+use crate::shoot::run::Watch;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -125,6 +127,12 @@ struct Now {
     line: String,
 }
 
+#[derive(Serialize, Clone)]
+struct Sketch {
+    folder: String,
+    pages: Vec<String>,
+}
+
 #[tauri::command]
 pub async fn director_run(
     app: tauri::AppHandle,
@@ -135,15 +143,33 @@ pub async fn director_run(
     let work = aside(move || {
         let p = paths(folder.clone());
         let driver = run::driver(&Choice::load_from(&choice::path()), secrets().as_ref(), &p)?;
-        let tell = |line: &str| {
+        let (to, own) = (app.clone(), folder.clone());
+        let drawn = move |pages: &[String]| {
+            let now = Sketch {
+                folder: own.clone(),
+                pages: pages.to_vec(),
+            };
+            let _ = to.emit("director-sketch", now);
+        };
+        let tell = move |line: &str| {
             let now = Now {
                 folder: folder.clone(),
                 line: line.to_string(),
             };
             let _ = app.emit("director-now", now);
         };
+        let made = tell.clone();
+        let making = move |now: watch::Now| {
+            made(&format!("{}, {:.0} %", now.line, now.part * 100.0));
+        };
+        let making = watch::Watch::new(making, stop.clone());
+        let at_work = tell.clone();
+        let filming = Watch::new(move |now| at_work(&now.line), stop.clone());
         tell("Reading what happens in the recording");
         let mut ws = Workspace::open(&p)?;
+        ws.making.watch = making;
+        ws.outside.watch = filming;
+        ws.drawn = Some(Box::new(drawn));
         run::direct(driver.as_ref(), &mut ws, &ask, &tell, &stop)
     });
     work.await.map_err(|_| AiError::crashed())?

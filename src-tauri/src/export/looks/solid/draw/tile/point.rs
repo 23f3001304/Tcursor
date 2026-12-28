@@ -76,8 +76,23 @@ impl Point {
                 let n = of(w);
                 [n[0] - own[0], n[1] - own[1]]
             });
+            if let Some(ways) = seen.ways(f) {
+                let way = [0, 1].map(|k| (0..3).map(|i| ways[i][k] * w[i] * 2.0).sum::<f32>());
+                p.passing(way);
+            }
         }
         p
+    }
+
+    // The picture goes by under a pixel by so many pixels, and all of that is seen in it.
+    fn passing(&mut self, [x, y]: [f32; 2]) {
+        let [a, b] = self.across;
+        let way = [0, 1].map(|k| a[k] * x + b[k] * y);
+        let beside = |v: [f32; 2]| (v[0] * way[1] - v[1] * way[0]).abs();
+        let long = |v: [f32; 2]| v[0].hypot(v[1]);
+        if long(way) > long(a).max(long(b)) {
+            self.across = [way, if beside(a) > beside(b) { a } else { b }];
+        }
     }
 
     // A face that covers only a part of the pixel around `m`, seen in the middle of that part.
@@ -94,6 +109,19 @@ impl Point {
     pub fn beside(&self, o: &Point) -> bool {
         let flat = dot(sub(self.at, o.at), o.normal).abs();
         self.thing == o.thing && dot(self.normal, o.normal) > 0.6 && flat < 0.01
+    }
+
+    // Also looking nearly the same way.
+    pub fn alike(&self, o: &Point) -> bool {
+        self.beside(o) && dot(self.normal, o.normal) > ALIKE
+    }
+
+    // Whether a face goes on where this point lies.
+    pub fn near(&self, set: &Set, id: Id) -> bool {
+        let seen = &set.seen[id[0] as usize];
+        let f = &seen.faces[id[1] as usize];
+        let on = seen.corners[f.corners[0] as usize].at;
+        dot(self.normal, f.way) > 0.97 && dot(sub(self.at, on), f.way).abs() < 0.01
     }
 
     pub fn stuff(&self, set: &Set) -> Stuff {
@@ -125,6 +153,18 @@ impl Point {
     }
 }
 
+// Whether two faces that are seen in a pixel can be lit as one. Of a thing that moves a lot of them pass by, and
+// nobody sees the difference between two that look nearly the same way.
+fn same(set: &Set, list: &[Id], a: u32, b: u32) -> bool {
+    if a == b || a == NONE {
+        return a == b;
+    }
+    let [a, b] = [a, b].map(|i| list[i as usize]);
+    let seen = &set.seen[a[0] as usize];
+    let way = |id: Id| seen.faces[id[1] as usize].way;
+    a[0] == b[0] && !seen.ways.is_empty() && dot(way(a), way(b)) > ALIKE
+}
+
 // What is seen in a pixel around `m`, with the spots each covers. Small faces of one round surface
 // are one.
 pub fn groups(set: &Set, list: &[Id], ids: &[u32; SPOTS], m: [f32; 2]) -> Vec<(Point, Mask)> {
@@ -134,7 +174,7 @@ pub fn groups(set: &Set, list: &[Id], ids: &[u32; SPOTS], m: [f32; 2]) -> Vec<(P
         if done >> s & 1 == 1 || ids[s] == NONE {
             continue;
         }
-        let mask = (s..SPOTS).fold(0, |a, i| a | ((ids[i] == ids[s]) as Mask) << i);
+        let mask = (s..SPOTS).fold(0, |a, i| a | (same(set, list, ids[i], ids[s]) as Mask) << i);
         done |= mask;
         let p = Point::over(set, list[ids[s] as usize], mask, m);
         let like =

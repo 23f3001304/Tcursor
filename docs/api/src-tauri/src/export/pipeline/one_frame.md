@@ -33,3 +33,11 @@ pub fn screen_at(video: &Path, crop: Option<(u32, u32)>, time_ms: u32, buf: &mut
 ```
 
 The picture of the recording at `time_ms`, as nv12. It is found on the export's own 60 per second grid, so it is the same picture the export shows, also where two pictures of the recording meet. Past the end it gives the last frame.
+
+## screens_at
+
+```rust
+pub fn screens_at(video: &Path, crop: Option<(u32, u32)>, times: &[u32], bytes: usize) -> Result<Vec<Vec<u8>>>
+```
+
+Several pictures of the recording from one run of the decoder, for times that grow and lie near each other. Behind the end the last picture stays.

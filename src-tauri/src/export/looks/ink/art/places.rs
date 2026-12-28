@@ -1,3 +1,4 @@
+use super::draw::way::{band, way};
 use super::live::Live;
 use crate::edit::art::part::film::film;
 use crate::edit::art::part::kinds::Kind;
@@ -40,18 +41,22 @@ pub fn frame(p: &Part, l: &Live) -> Frame {
     match p.kind {
         Kind::Box | Kind::Oval => or(100.0, 100.0),
         Kind::Chart => or(800.0, 480.0),
-        Kind::Stage => or(l.art.size[0], l.art.size[1]),
-        Kind::Picture | Kind::Solid => {
+        Kind::Stage | Kind::Paper => or(l.art.size[0], l.art.size[1]),
+        Kind::Picture | Kind::Solid | Kind::Graphic => {
             // With one side given, the other follows from its proportions.
-            let own = match film(&p.asset) {
-                Some(f) => {
+            let own = match (&p.art, film(l.asset(p))) {
+                (Some(art), _) => art.size.map(|v| v.max(1.0)),
+                (None, Some(f)) => {
                     let ([w, h], cut) = (l.films.size(f), l.films.cut(f, &p.shown.only));
                     let part = cut.filter(|_| p.shown.see.is_none());
                     part.map_or([w, h], |c| [w * c.around[2], h * c.around[3]])
                 }
-                None => asset(&p.asset).map_or([1.0; 2], |a| a.size.map(|v| v.max(1.0))),
+                (None, None) => asset(l.asset(p)).map_or([1.0; 2], |a| a.size.map(|v| v.max(1.0))),
             };
-            let k = 400.0 / own[0].max(own[1]);
+            let k = match p.art {
+                Some(_) => 1.0,
+                None => 400.0 / own[0].max(own[1]),
+            };
             match (&p.w, &p.h) {
                 (Some(w), None) => {
                     let w = l.num(w);
@@ -68,6 +73,10 @@ pub fn frame(p: &Part, l: &Live) -> Frame {
             let w = l.or(&p.w, 64.0);
             [x, y, w, l.or(&p.h, w)]
         }
+        Kind::Words if p.letters.ring.is_some() => {
+            let far = l.or(&p.letters.ring, 0.0).abs() + size(p, l) * 0.6;
+            [x - far, y - far, 2.0 * far, 2.0 * far]
+        }
         Kind::Words => {
             let lines = p.text.lines().count().max(1) as f32;
             let size = size(p, l);
@@ -76,19 +85,25 @@ pub fn frame(p: &Part, l: &Live) -> Frame {
                 // Without a height its lines stand around `y`.
                 (Some(w), _) if p.h.is_none() => {
                     let h = size * 1.15 * lines;
-                    [x, y - h / 2.0, l.num(w), h]
+                    [x, y - h * p.letters.level.above(), l.num(w), h]
                 }
                 (Some(_), _) => or(0.0, 0.0),
                 (None, side) => {
                     use crate::edit::words::ink::Side::*;
-                    let w = long as f32 * size * 0.52;
+                    let wide = p
+                        .letters
+                        .stretch
+                        .as_ref()
+                        .map_or(1.0, |n| l.along(n, 0.5) / 100.0);
+                    let w = long as f32 * size * 0.52 * wide;
                     let left = match side {
                         Left => x,
                         Middle => x - w / 2.0,
                         Right => x - w,
                     };
                     let h = size * 1.15 * lines;
-                    let top = if p.h.is_some() { y } else { y - h / 2.0 };
+                    let above = h * p.letters.level.above();
+                    let top = if p.h.is_some() { y } else { y - above };
                     [left, top, w, l.or(&p.h, h)]
                 }
             }
@@ -104,8 +119,12 @@ pub fn frame(p: &Part, l: &Live) -> Frame {
         }
         Kind::Line => {
             let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
-            for [px, py] in &p.points {
-                b = [b[0].min(*px), b[1].min(*py), b[2].max(*px), b[3].max(*py)];
+            let edges = match p.band() {
+                true => band(p, l, true).concat(),
+                false => way(p, l),
+            };
+            for [px, py] in edges {
+                b = [b[0].min(px), b[1].min(py), b[2].max(px), b[3].max(py)];
             }
             [x + b[0], y + b[1], b[2] - b[0], b[3] - b[1]]
         }
@@ -151,6 +170,7 @@ impl<'a> Places<'a> {
 
     fn walk(&mut self, parts: &'a [Part], l: &Live, from: [f32; 2]) {
         for p in parts {
+            let l = &l.reads(p);
             let [x, y, w, h] = frame(p, l);
             self.all
                 .insert(&p.id, (p, [x + from[0], y + from[1], w, h], from));

@@ -41,3 +41,11 @@ More than `MOST_AT_ONCE` things at a moment. Light, blur and everything that hid
 ## many_changes
 
 Too many kinds of change between clips.
+
+## captioned
+
+```rust
+pub fn captioned(doc: &EditDoc) -> Vec<String>
+```
+
+Captions that lie over a drawing or an effect which fills the picture. One line for each of those.

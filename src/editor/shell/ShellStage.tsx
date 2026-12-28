@@ -52,6 +52,7 @@ export function ShellStage({ p }: { p: ShellProps }) {
         capStyle={p.doc.settings.captions}
         accent={p.doc.settings.ui.accent}
         audioSrc={p.audioUrl}
+        filmSrc={p.film.url}
         muted={p.muted}
         volume={p.volume / 100}
         timeMs={timeMs}

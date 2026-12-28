@@ -161,3 +161,47 @@ fn clips_joined_again_leave_no_trace_in_the_plan() {
     assert_eq!(doc.clips, w.draft.clips);
     assert_eq!(doc.clips.len(), 2);
 }
+
+fn on_a_scene(w: &mut Workspace, why: &str, from: u32) {
+    let scene = EditOp::AddScene {
+        at_ms: Some(0),
+        ms: 3_000,
+    };
+    let look =
+        op(json!({"op": "add_look", "look": "tilt", "start_ms": from, "end_ms": from + 3_000}));
+    step(w, why, vec![scene, look]);
+}
+
+#[test]
+fn without_one_scene_the_next_one_keeps_what_stands_on_it() {
+    let (mut w, _) = workspace();
+    let start = w.draft.clone();
+    on_a_scene(&mut w, "First", 30_000);
+    on_a_scene(&mut w, "Second", 33_000);
+    let plan = w.plan();
+    let left = |off: &[String]| {
+        let mut doc = start.clone();
+        let lost = replay(&mut doc, &plan, off);
+        assert!(lost.is_empty(), "{lost:?}");
+        let scenes = doc.clips.iter().filter(|c| doc.is_scene(c));
+        let scenes: Vec<_> = scenes.map(|c| (c.src_in_ms, c.src_out_ms)).collect();
+        let looks: Vec<_> = doc.looks.iter().map(|k| (k.start_ms, k.end_ms)).collect();
+        assert_eq!(scenes, looks);
+        scenes
+    };
+    assert_eq!(left(&[]), [(30_000, 33_000), (33_000, 36_000)]);
+    assert_eq!(left(&["s1".into()]), [(30_000, 33_000)]);
+    assert_eq!(left(&["s2".into()]), [(30_000, 33_000)]);
+}
+
+#[test]
+fn a_step_whose_scene_is_off_is_named() {
+    let (mut w, _) = workspace();
+    let mut doc = w.draft.clone();
+    on_a_scene(&mut w, "Opening", 30_000);
+    let more = op(json!({"op": "add_look", "look": "tilt", "start_ms": 31_000, "end_ms": 32_000}));
+    step(&mut w, "More on it", vec![more]);
+    let lost = replay(&mut doc, &w.plan(), &["s1".into()]);
+    assert_eq!(lost, ["More on it"]);
+    assert!(doc.looks.is_empty());
+}

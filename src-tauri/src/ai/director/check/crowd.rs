@@ -1,7 +1,10 @@
 use super::{called, during, meet, of, place, Words};
 use crate::ai::director::draft::blocks::{Block, BlockKind};
+use crate::edit::captions::Caption;
 use crate::edit::look::Look;
+use crate::edit::model::EditDoc;
 use crate::export::looks::catalog::Place;
+use crate::export::looks::plan::live::covers;
 
 // So much may ask for the eye at one moment: say a zoom, a circle and a title.
 const MOST_AT_ONCE: usize = 3;
@@ -79,6 +82,27 @@ pub fn moving_words(words: &[Words], looks: &[Look]) -> Vec<String> {
         }
     }
     out
+}
+
+// A drawing or a scene that fills the picture says it in its own words.
+pub fn captioned(doc: &EditDoc) -> Vec<String> {
+    let full = |k: &&Look| covers(k) || k.art.as_deref().is_some_and(|a| a.behind.hides());
+    let over = |k: &Look| {
+        let shared = |c: &Caption| meet((c.start_ms, c.end_ms), span(k));
+        let mut all = doc.captions.iter().filter_map(shared);
+        all.find(|(a, b)| b - a > TOUCH_MS)
+    };
+    let found = blocks(&doc.looks).filter(full);
+    let found = found.filter_map(|k| over(k).map(|both| (k, both)));
+    found
+        .map(|(k, both)| {
+            format!(
+                "Captions lie over {} {}, which fills the picture. Take them out there, or keep them only because the user asked for subtitles.",
+                called(k),
+                during(both)
+            )
+        })
+        .collect()
 }
 
 pub fn two_cameras(all: &[Block], looks: &[Look]) -> Vec<String> {

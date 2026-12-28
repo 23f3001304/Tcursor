@@ -35,3 +35,5 @@ pub fn formulas(&self) -> [Given<'_>; 22]
 ```
 
 Every formula with its key and stage. The colour ones are `red` to `show`; all others are place formulas. A test checks that a new field is listed here.
+
+`ago` says from how many seconds back the picture is taken, up to `Made::past`. `still` shows a moment of the recording over the whole picture: 1 is the first one of the look, 0 is the picture itself. `daub` is the size of the brush strokes that lay the picture on. `clean` is worked out once a frame; above 0.5 every pixel is drawn from four, for hard patterns that turn or move with the window.

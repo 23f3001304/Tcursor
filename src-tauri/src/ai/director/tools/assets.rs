@@ -2,6 +2,7 @@ use super::{Reply, Tool};
 use crate::ai::director::draft::workspace::Workspace;
 use crate::ai::director::ops::kinds::{may, Kind};
 use crate::ai::director::ops::read::Args;
+use crate::edit::art::ready::photos::PHOTOS;
 use crate::export::preview::jpeg_encode;
 use crate::shelf::{self, add, Asset, Image};
 use std::collections::BTreeSet;
@@ -21,7 +22,7 @@ pub const LIST_ASSETS: Tool = Tool {
     run: assets,
 };
 
-fn said(a: &Asset) -> String {
+pub(super) fn said(a: &Asset) -> String {
     let [w, h] = a.size.map(|v| v.round());
     let more = match a.kind {
         shelf::Kind::Picture => "picture".to_string(),
@@ -50,11 +51,15 @@ fn said(a: &Asset) -> String {
             format!("{what} with the parts {}{rest}{moves}", names.join(", "))
         }
     };
-    format!("{}: \"{}\", {w} x {h}, {more}", a.id, a.name)
+    let made = a.made.as_ref().map_or(String::new(), |m| {
+        let seed = m.ask.seed.map_or(String::new(), |s| format!(", seed {s}"));
+        format!(", made from \"{}\"{seed}", m.ask.say)
+    });
+    format!("{}: \"{}\", {w} x {h}, {more}{made}", a.id, a.name)
 }
 
 // Small enough to be sent, on a plain ground.
-fn seen(of: &Image) -> Option<Vec<u8>> {
+pub(super) fn seen(of: &Image) -> Option<Vec<u8>> {
     let [w, h] = of.size;
     let k = (SIDE as f32 / w.max(h).max(1) as f32).min(1.0);
     let [tw, th] = [w, h].map(|v| ((v as f32 * k) as usize).max(1));
@@ -85,14 +90,20 @@ fn assets(_: &mut Workspace, a: &Args) -> Result<Reply, String> {
     let mut known = BTreeSet::new();
     let all = shelf::near().into_iter().flat_map(|root| add::list(&root));
     let all: Vec<Asset> = all.filter(|a| known.insert(a.id.clone())).collect();
-    if all.is_empty() {
-        return Ok(Reply::text(
-            "The user has added nothing yet. Draw what you need yourself, or say in finish which picture would help.",
-        ));
-    }
     let mut lines: Vec<String> = all.iter().take(MOST).map(said).collect();
+    if all.is_empty() {
+        lines.push("The user has added nothing yet.".into());
+    }
     if all.len() > MOST {
         lines.push(format!("and {} older ones", all.len() - MOST));
     }
+    lines.push("\nPhotos that come with TCursor, for a page, a card or a mood when nothing of the user or made by you fits better:".into());
+    let said = |cut: bool| {
+        let all = PHOTOS.iter().filter(move |p| p.cut == cut);
+        all.map(|p| format!("{}: {}", p.id, p.say))
+    };
+    lines.extend(said(false));
+    lines.push("\nSingle things without a ground, real ones, that come with TCursor too. They can turn, fly, stand in front of words or take the place of each other:".into());
+    lines.extend(said(true));
     Ok(Reply::text(lines.join("\n")))
 }

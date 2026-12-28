@@ -38,6 +38,14 @@ Calls `self.cursor.at(ev_t)` for the drawn cursor position - `Cursor` now owns i
 
 **The webcam's keyframes** (`self.cam_moves`, built from `doc.camera_moves` in `EditState::of`) are sampled inside `posed_camera`, against the pose the zoom action has the webcam in on THIS frame, so entering and leaving the keyframes is continuous during a zoom as well as during a layout transition. An empty track, which is what a seeded document has, returns the acted panel untouched.
 
+## FrameRenderer::step_beside
+
+```rust
+fn step_beside(&mut self, (t_clip_abs, t_out): (u64, u32), dt_ms: f32, empty: bool) -> FramePose
+```
+
+`step_camera` for a frame that may lie in a scene, or beside one while the window comes or goes.
+
 ## FrameRenderer::snap_cursor
 
 ```rust
@@ -61,3 +69,4 @@ It also places the clicks on the output clock for the looks (`place_clicks`), an
 
 Fingerprint: for a doc with no cuts and no speed spans the plan is `k_in ..= k_last`, `t_out == t_clip`, and the sequence of `step_camera` calls is exactly the old loop's, so an untrimmed export's frames and its `camera_track` are byte-identical to before. A TRIMMED doc differs in the warm-up only: those frames used to be stepped at their own clip time, they are stepped at output time 0 now, which is the state the first kept frame needs.
 
+In a scene the clock of the pointer stands still where the recording left it. Its times lie after the end of the recording, and the pointer would otherwise be at its last place when the window comes back.

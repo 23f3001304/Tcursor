@@ -14,6 +14,7 @@ function saysOf({ part }: Placed, assets: readonly Asset[]): string {
   const holds = `${inside} part${inside === 1 ? "" : "s"} inside`;
   if (part.kind === "group") return holds;
   if (part.kind === "stage") return `${KIND_NAME.stage}, ${holds}`;
+  if (part.art) return part.art.say || KIND_NAME.graphic;
   if (part.chart) return plainName(part.chart.kind);
   const shown = assets.find((a) => a.id === part.asset);
   if (shown) return `${ASSET_KIND[shown.kind]}, ${shown.name}`;

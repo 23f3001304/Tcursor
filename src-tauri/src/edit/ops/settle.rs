@@ -3,6 +3,7 @@ use crate::edit::model::{Cut, EditDoc, Speed};
 use crate::edit::ops::captions::MIN_CAPTION_MS;
 use crate::edit::ops::region::dur_bound;
 use crate::edit::ops::timeops::{next_speed_id, normalize_cuts};
+use crate::edit::ops::{cues, speech};
 use crate::export::remap::{FACTOR_MAX, FACTOR_MIN};
 
 type Span = (u32, u32);
@@ -34,6 +35,8 @@ impl Before {
         if doc.captions != self.captions {
             settle_captions(doc, &self.captions);
         }
+        speech::settle(doc);
+        cues::settle(doc);
     }
 }
 

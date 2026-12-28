@@ -1,5 +1,13 @@
 # src-tauri/src/export/looks/ink/art/stage/body/lines.rs
 
+## lines
+
+```rust
+pub fn lines(p: &Part, l: &Live, places: &Places, fine: f32) -> Vec<Vec<P3>>
+```
+
+The lines of a part, also those of a `line` that goes through space, in the units around it: to the right, down and towards the viewer.
+
 ## closed
 
 The edges of an outline, back to its start.
@@ -19,7 +27,7 @@ An arrow head or a dot at the end of a tube.
 ## tubes
 
 ```rust
-pub fn tubes(lines: &[Vec<P2>], mid: P2, k: f32, thick: f32, draw: f32, ring: bool, tips: [Tip; 2]) -> Bodies
+pub fn tubes(lines: &[Vec<P3>], mid: P2, k: f32, thick: f32, draw: f32, ring: bool, tips: [Tip; 2]) -> Bodies
 ```
 
 Lines as round tubes, `draw` of their length, 0 to 1. A whole line that returns to its start, or that `ring` says is closed, has no ends.

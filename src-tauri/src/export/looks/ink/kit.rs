@@ -19,12 +19,14 @@ pub fn style(o: &Opts) -> Style {
         Font::Classic => (700, -0.02, 1.1),
         Font::Typewriter => (700, 0.0, 1.12),
         Font::Poster => (400, 0.01, 1.16),
+        Font::Italic | Font::Hand => (400, 0.0, 1.16),
     };
     Style {
         font,
         weight,
         track,
         leap,
+        even: false,
     }
 }
 
@@ -34,6 +36,7 @@ pub const fn plain(weight: u16, track: f32, leap: f32) -> Style {
         weight,
         track,
         leap,
+        even: false,
     }
 }
 
@@ -42,6 +45,7 @@ pub const HEAD: Style = Style {
     weight: 740,
     track: -0.03,
     leap: 1.1,
+    even: false,
 };
 
 pub const BODY: Style = Style {
@@ -49,6 +53,7 @@ pub const BODY: Style = Style {
     weight: 500,
     track: -0.012,
     leap: 1.26,
+    even: false,
 };
 
 impl Page {

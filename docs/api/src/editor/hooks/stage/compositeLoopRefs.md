@@ -8,7 +8,7 @@ Context for the extraction (M5 T5): the plan's named extraction, ADDED-7, was to
 
 ```ts
 export interface CompositeLoopRefs {
-  screenRef; screenBRef; webcamRef; audioRef; canvasRef;   // the hidden media and the canvas
+  screenRef; screenBRef; webcamRef; audioRef; filmRef; canvasRef;   // the hidden media and the canvas
   playRef; timeRef; onTimeRef; onSeekRef;          // the clock
   trackRef; layoutRef; layoutPresetsRef; layoutSegsRef; cameraMovesRef; zoomsRef; zoomSettingsRef;
   dragPoseRef; arrangeSegRef; clicksRef; effectsRef; clickfxRef; gradeRef;
@@ -30,6 +30,7 @@ Everything the rAF tick reads, as `RefObject`s so the loop mounts once (empty de
 - `onSeekRef` (Batch 4 T6) is the editor's scrub callback, `setPlaying(false); setTimeMs(ms)`. The loop calls it on the one tick `clipTick` reports the output is over, so a reordered take stops at its end: `onTimeRef`'s own end rule is on source time and cannot see that end. It sits beside `onTimeRef` because the two are the loop's only ways of speaking back to the editor, and at most one of them fires per playing tick: `onSeekRef` only on the one tick `step.ended` is true, `onTimeRef` only once its own ~60 ms throttle has elapsed (or the clock has jumped backwards), so most ticks call neither.
 - `mapRef` is the clip-to-output clock map from `useTimeMap`; `spotSimRef` is owned by `Stage.tsx` because it is also reset on a paused effects-content edit, which the loop's own discontinuous-jump gate cannot see.
 - `screenBRef`, `dissolvesRef` and `motionEasingRef` (Batch 4 T7) are the clip dissolve. The first is an ELEMENT ref and arrives by name at the `useCompositeLoop` call (`screenBRef: el.screenB`) beside the other four, because `Stage.tsx` creates it; the other two are latest-value refs out of `useSyncRefs`, carrying the resolved `ClipDissolve[]` (memoised in the engine from `map` and `doc.clips`) and `doc.settings.motion.easing`. `compositeFrame` reads all three on every painted tick: `clipMixAt(dissolvesRef.current, tOut, motionEasingRef.current)` and the element make the `mix` it hands `drawPreview`. A document with no clip transition resolves an empty list, so `clipMixAt` answers `null`, the element was never mounted, and the `mix` is `null` on every tick. The list is derived rather than raw `doc.clips` because the derivation needs the time map and the plan fps, and doing it once per render beats doing it sixty times a second.
+- `filmRef` is the file with the added sounds. It lies on the OUTPUT clock, so `follow` keeps it beside `tOut` (`stage/transport/filmSound.md`).
 - `pictureRef` asks for the engine's own picture of a moment (`engine/useEnginePicture.md`).
 
 ### Used by

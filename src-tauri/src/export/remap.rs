@@ -19,6 +19,8 @@ pub struct TimeMap {
     out_dur: f64,
     trim_in: u32,
     plain: bool,
+    // From here on the clock of the recording is empty film.
+    scenes_from: u32,
 }
 
 fn merged_cuts(cuts: &[Cut], lo: u32, hi: u32) -> Vec<(u32, u32)> {
@@ -140,6 +142,7 @@ impl TimeMap {
             out_dur: out_start,
             trim_in: lo,
             plain,
+            scenes_from: u32::MAX,
         }
     }
 

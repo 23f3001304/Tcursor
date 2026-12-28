@@ -11,10 +11,34 @@ Mirrored by `clipSpans` in `src/shared/math/remapPlan.ts` (`docs/api/src/shared/
 ## ClipSpan
 
 ```rust
-pub struct ClipSpan { pub clip: usize, pub plan_start: usize, pub plan_len: usize, pub first_k: u64 }
+pub struct ClipSpan {
+    pub clip: usize,
+    pub plan_start: usize,
+    pub plan_len: usize,
+    pub first_k: u64,
+    pub scene: bool,
+}
 ```
 
 One run of `plan_len` consecutive `frame_plan(fps)` entries that all belong to the same clip. `clip` is `Segment.clip` - the ORIGINAL index into `doc.clips` as written, so a dropped clip (inverted, empty, or wholly cut away) simply leaves a gap in the indices this carries, exactly as `Segment` itself already promises. `plan_start` indexes `frame_plan(fps)` at the SAME `fps` the span was built with; it means nothing against a plan built at a different rate. `first_k` is `frame_plan(fps)[plan_start]`, carried so a caller (the export's per-clip decoder spawn) does not have to index back into the plan just to seek its decoder to the right recording frame.
+
+`scene` says that the clip has no recording.
+
+## TimeMap::of
+
+```rust
+pub fn of(doc: &EditDoc, recorded_ms: u32) -> TimeMap
+```
+
+The map of an edit with its scenes, for a recording of that length. Everything that needs a map takes it from here.
+
+## TimeMap::is_scene
+
+```rust
+pub fn is_scene(&self, s: &Segment) -> bool
+```
+
+Whether a segment has no recording.
 
 ## Run
 

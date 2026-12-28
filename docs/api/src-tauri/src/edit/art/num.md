@@ -7,7 +7,7 @@ The formula language is the one of `export/looks/core/formula`. What the names m
 ## NAMES
 
 ```rust
-pub const NAMES: &[&str] = &["t", "left", "len", "p", "grow", "i", "n", "r", "j", "v", "v2", "v3", "most", "sum"];
+pub const NAMES: &[&str; 14]
 ```
 
 What a formula may name. The order must match the values that `Live::say` hands to the formula.
@@ -19,6 +19,30 @@ What a formula may name. The order must match the values that `Live::say` hands 
 - `r`: a chance number of this copy, the same in every frame.
 - `v`, `v2`, `v3`: the first three numbers of the copy's row.
 - `most`, `sum`: the largest first number of the table and all of them added.
+
+## ALONG
+
+```rust
+pub const ALONG: &[&str; 15]
+```
+
+The names for what lies along something: those of `NAMES` and `u`. For the two formulas of a line it goes from 0 at its start to 1 at its end. For the `weight`, `stretch` and `slant` of words it is the place of a letter in its text, 0 for the first and 1 for the last.
+
+## MAX_BEATS
+
+```rust
+pub const MAX_BEATS: usize = 16;
+```
+
+How many numbers of its own a drawing can name.
+
+## BEATS_DEEP
+
+```rust
+pub const BEATS_DEEP: usize = 5;
+```
+
+How many of them can build on one another in a row.
 
 ## MAX_KEYS
 
@@ -37,7 +61,10 @@ The bound of places and angles.
 ## Raw
 
 ```rust
-enum Raw { Eased(f32, f32, Ease), Plain(f32, f32) }
+enum Raw {
+    Eased(When, f32, Ease),
+    Plain(When, f32),
+}
 ```
 
 A key as JSON has it: `[at, to]` or `[at, to, ease]`.
@@ -45,10 +72,14 @@ A key as JSON has it: `[at, to]` or `[at, to, ease]`.
 ## Key
 
 ```rust
-pub struct Key { pub at: f32, pub to: f32, pub ease: Ease }
+pub struct Key {
+    pub at: When,
+    pub to: f32,
+    pub ease: Ease,
+}
 ```
 
-The value `to` at the second `at`. A negative `at` counts from the end of the block. `ease` is the shape of the way that leads to this key, `smooth` when it is not given. A `smooth` key is written without it.
+The value `to` at the second `at`. A negative `at` counts from the end of the block. `ease` is the shape of the way that leads to this key, `smooth` when it is not given. A `smooth` key is written without it. `at` may be a word of the narration, see `when.md`.
 
 ## Num
 
@@ -61,10 +92,10 @@ A fixed value, a formula, or keys.
 ## Num::check
 
 ```rust
-pub fn check(&self) -> Result<(), String>
+pub fn check(&self, names: &[&str]) -> Result<(), String>
 ```
 
-Refuses a value that is not finite, a formula that cannot be read or names something unknown, an empty list of keys, and more than `MAX_KEYS`.
+`names` are those its formula may use. Refuses a value that is not finite, a formula that cannot be read or names something unknown, an empty list of keys, and more than `MAX_KEYS`.
 
 ## Num::tidy
 

@@ -1,4 +1,6 @@
+mod blue;
 mod passes;
+mod pasts;
 pub mod pipes;
 pub mod rooms;
 mod run;
@@ -8,6 +10,8 @@ mod sheet;
 use crate::export::gpu::device::{bind, pass, texture, FORMAT};
 use crate::export::looks::plan::numbers::U;
 use crate::export::looks::plan::only::Shape;
+use blue::blue;
+use pasts::Pasts;
 use pipes::{Pipes, SHEET};
 use rooms::{Reg, Rooms, Window};
 use shapes::{Found, Lay};
@@ -53,6 +57,8 @@ pub struct Chain {
     whole: Option<Reg>,
     // One point: the colour that an object lies on.
     ground: Option<Reg>,
+    blue: TextureView,
+    pasts: Pasts,
 }
 
 const PICTURE: TextureUsages =
@@ -91,6 +97,8 @@ impl Chain {
             were: Vec::new(),
             whole: None,
             ground: None,
+            blue: blue(device, queue),
+            pasts: Pasts::new(device, dims),
             dims,
             device: device.clone(),
             queue: queue.clone(),
@@ -101,6 +109,7 @@ impl Chain {
     // submitted, so two passes of one encoder must never share a buffer.
     pub fn begin(&mut self) {
         self.used = 0;
+        self.pasts.next();
     }
 
     // The window's own picture, big enough for `dims` and as many stills. Says if it is a new one.
@@ -138,13 +147,24 @@ impl Chain {
     }
 
     fn main(&self, at: usize, wall: &TextureView, hand: Option<&TextureView>) -> wgpu::BindGroup {
+        self.main_with(at, [wall, hand.unwrap_or(&self.blank)], &self.blanks)
+    }
+
+    fn main_with(
+        &self,
+        at: usize,
+        [wall, hand]: [&TextureView; 2],
+        past: &TextureView,
+    ) -> wgpu::BindGroup {
         let window = self.window.as_ref().map_or(&self.blanks, |w| &w.all);
         let r = vec![
             self.numbers[at].as_entire_binding(),
             BindingResource::Sampler(&self.sampler),
             BindingResource::TextureView(wall),
             BindingResource::TextureView(window),
-            BindingResource::TextureView(hand.unwrap_or(&self.blank)),
+            BindingResource::TextureView(hand),
+            BindingResource::TextureView(&self.blue),
+            BindingResource::TextureView(past),
         ];
         bind(&self.device, &self.pipes.main, r)
     }
@@ -157,6 +177,8 @@ impl Chain {
             BindingResource::TextureView(&self.blank),
             BindingResource::TextureView(&self.blanks),
             BindingResource::TextureView(hand.unwrap_or(&self.blank)),
+            BindingResource::TextureView(&self.blue),
+            BindingResource::TextureView(&self.blanks),
         ];
         bind(&self.device, &self.pipes.main, r)
     }
@@ -201,9 +223,9 @@ impl Chain {
         enc: &mut CommandEncoder,
         from: &TextureView,
         to: &TextureView,
-        format: wgpu::TextureFormat,
+        (fs, format): (&'static str, wgpu::TextureFormat),
     ) {
-        let Some(pipe) = self.pipes.copy("fs", format) else {
+        let Some(pipe) = self.pipes.copy(fs, format) else {
             return;
         };
         let r = vec![
@@ -219,7 +241,7 @@ impl Chain {
 
     // The picture a pass leaves, in the frame's own format.
     pub fn finish(&mut self, enc: &mut CommandEncoder, last: Arc<Reg>, to: &TextureView) {
-        self.copy(enc, &last.one[0], to, FORMAT);
+        self.copy(enc, &last.one[0], to, ("fs_last", FORMAT));
         self.give(Some(last));
     }
 

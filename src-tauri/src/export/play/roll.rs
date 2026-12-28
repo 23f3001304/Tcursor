@@ -4,7 +4,7 @@ use crate::edit::model::EditDoc;
 use crate::export::gpu::frame::{Pixels, Rendered};
 use crate::export::pipeline::film_pipes::{ClipDecode, Clock, Pipes};
 use crate::export::pipeline::frame_loop::{self, Cancelled, Job, Sink};
-use crate::export::preview::compose::{from_before, hold_left};
+use crate::export::preview::compose::{arrive, from_before, hold_left};
 use crate::export::preview::draft::DraftView;
 use crate::export::preview::film::Film;
 use crate::export::preview::{jpeg_encode, PREVIEW_LONG_EDGE};
@@ -103,8 +103,15 @@ impl Stage {
             from: (reel.from as usize).min(last),
             stop: reel.flag(),
         };
+        let first_ms = (job.from as u64 * 1000 / FPS as u64) as u32;
         let mut pipes = Pipes::open(&self.paths, r, meta, &job)?;
         let mut film = Film::of(&self.paths);
+        if job.from > 0 && !r.looks_back_at(first_ms).is_empty() {
+            arrive(r, meta, &mut film, first_ms);
+            r.reset_camera();
+        } else {
+            r.forget_pasts();
+        }
         let dims = (meta.out_w, meta.out_h);
         let (to, rx) = sync_channel(1);
         let rx = Arc::new(Mutex::new(rx));

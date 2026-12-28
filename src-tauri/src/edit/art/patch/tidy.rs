@@ -1,3 +1,4 @@
+use crate::edit::art::num::{Num, FAR};
 use crate::edit::art::part::kinds::MAX_COPIES;
 use crate::edit::art::part::Part;
 use crate::edit::art::row::MAX_ROWS;
@@ -35,12 +36,18 @@ fn tidy_part(p: &mut Part, taken: &mut HashSet<String>) {
         };
     }
     p.shown.tidy();
+    p.letters.tidy();
     for m in [&mut p.come, &mut p.go].into_iter().flatten() {
         m.tidy();
     }
     if let Some(m) = &mut p.many {
         m.n = m.n.clamp(1, MAX_COPIES);
         m.across = m.across.clamp(1, 100);
+        m.units = if m.units.is_finite() {
+            m.units.max(0.0)
+        } else {
+            0.0
+        };
     }
     p.about = p.about.filter(|a| a.iter().all(|v| v.is_finite()));
     p.dash = p
@@ -48,6 +55,11 @@ fn tidy_part(p: &mut Part, taken: &mut HashSet<String>) {
         .filter(|d| d.iter().all(|v| v.is_finite() && *v > 0.0));
     short(&mut p.text, MAX_TEXT);
     p.points.truncate(MAX_POINTS);
+    let whole = |n: &Num| n.fixed().is_none_or(f32::is_finite);
+    p.points.retain(|p| p.0.iter().all(whole));
+    if let Some(e) = &mut p.solid.eye {
+        e.tidy();
+    }
     p.parts.iter_mut().for_each(|p| tidy_part(p, taken));
 }
 
@@ -65,6 +77,9 @@ pub fn tidy(art: &mut Art) {
         rows.truncate(MAX_ROWS);
         rows.iter_mut().for_each(|r| r.tidy());
     }
+    for n in art.beats.values_mut() {
+        n.tidy(-FAR, FAR);
+    }
     let mut taken: HashSet<String> = art.all().iter().map(|p| p.id.clone()).collect();
     art.parts.iter_mut().for_each(|p| tidy_part(p, &mut taken));
     for m in [&mut art.come, &mut art.go].into_iter().flatten() {
@@ -76,7 +91,11 @@ pub fn tidy(art: &mut Art) {
         .filter(|v| v.is_finite())
         .map(|v| v.clamp(0.0, 1.0));
     let b = &mut art.behind;
-    for v in [&mut b.dark, &mut b.soft, &mut b.back, &mut b.much] {
+    let light = b.light.as_mut();
+    for v in [&mut b.dark, &mut b.soft, &mut b.back, &mut b.much]
+        .into_iter()
+        .chain(light)
+    {
         *v = if v.is_finite() {
             v.clamp(0.0, 1.0)
         } else {

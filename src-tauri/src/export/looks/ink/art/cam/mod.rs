@@ -1,8 +1,8 @@
 mod way;
 
-use super::draw::words::{face, font, said, wide};
+use super::draw::words::long;
 use super::live::Live;
-use super::places::{size, Frame, Places};
+use super::places::{Frame, Places};
 use crate::edit::art::part::kinds::Kind;
 use crate::edit::art::part::Part;
 use crate::edit::art::view::Stop;
@@ -32,9 +32,7 @@ fn measured(p: &Part, l: &Live, at: Frame) -> Frame {
     if p.kind != Kind::Words || p.w.is_some() {
         return at;
     }
-    let size = size(p, l);
-    let style = face(font(l, &p.font), p.weight.unwrap_or(650), size);
-    let w = wide(&said(&p.text, l), style, size);
+    let w = long(p, l);
     let x = match p.side.unwrap_or(Side::Middle) {
         Side::Left => at[0],
         Side::Middle => at[0] + at[2] / 2.0 - w / 2.0,
@@ -55,7 +53,7 @@ fn aimed(s: &Stop, l: &Live, places: &Places, page: [f32; 2]) -> Shot {
     let wide = (w.max(h * page[0] / page[1]) / room).max(1.0);
     Shot {
         mid: [x + w / 2.0, y + h / 2.0],
-        wide: wide * (-s.drift * (l.t - s.at).max(0.0)).exp(),
+        wide: wide * (-s.drift * (l.t - s.at.secs).max(0.0)).exp(),
         turn: s.turn,
         tip: s.tip,
         flip: s.flip,
@@ -68,9 +66,9 @@ impl Cam {
     pub fn of(l: &Live, places: &Places, page: [f32; 2]) -> Option<Cam> {
         let (first, more) = l.art.view.split_first()?;
         let mut shot = aimed(first, l, places, page);
-        for s in more.iter().take_while(|s| s.at <= l.t) {
+        for s in more.iter().take_while(|s| s.at.secs <= l.t) {
             let p = match s.secs > 0.0 {
-                true => ((l.t - s.at) / s.secs).clamp(0.0, 1.0),
+                true => ((l.t - s.at.secs) / s.secs).clamp(0.0, 1.0),
                 false => 1.0,
             };
             let q = s.ease.map_or_else(|| glide(p), |e| ease(e, p));

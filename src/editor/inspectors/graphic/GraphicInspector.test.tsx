@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { stored } from "../../../shared/art/art.fixture";
 import type { Art, ArtChange, Row } from "../../../shared/art/types";
 import { writeDisclosure } from "../../controls/Controls";
 import { startAsk } from "../../ask/startAsk";
@@ -64,7 +65,9 @@ describe("the table of a graphic", () => {
     await write("Row 2, value", "nine");
     expect(ops).toEqual([]);
     await write("Row 2, value", "9.5");
-    expect(sent()).toMatchObject([{ data: { rows: [{}, { name: "Recording", value: 9.5 }, {}, {}] } }]);
+    expect(sent()).toMatchObject([
+      { data: { rows: [{}, { name: "South America, Aconcagua", value: 9.5 }, {}, {}, {}, {}] } },
+    ]);
   });
 
   it("does not lose the first of two quick changes", async () => {
@@ -72,29 +75,29 @@ describe("the table of a graphic", () => {
     type(field("Row 1, value"), "20");
     type(field("Row 2, value"), "10");
     await settle();
-    expect(last()).toMatchObject({ data: { rows: [{ value: 20 }, { value: 10 }, {}, {}] } });
+    expect(last()).toMatchObject({ data: { rows: [{ value: 20 }, { value: 10 }, {}, {}, {}, {}] } });
   });
 
   it("gets a row, loses one, and moves one", async () => {
     await show("bars");
     await act(async () => press("Add a row"));
-    expect(sent()[0].data!.rows).toHaveLength(5);
+    expect(sent()[0].data!.rows).toHaveLength(7);
     await act(async () => field("More for row 1").click());
     await act(async () => menuRow("Move down").click());
     const names = (sent()[1].data!.rows as Row[]).map((r) => r.name);
-    expect(names.slice(0, 2)).toEqual(["Recording", "Editing"]);
+    expect(names.slice(0, 2)).toEqual(["South America, Aconcagua", "Asia, Everest"]);
     await act(async () => field("More for row 1").click());
     await act(async () => menuRow("Stands out").click());
     expect(sent()[2]).toEqual({ parts: { chart: { chart: { focus: [] } } } });
   });
 
   it("changes the icon of a row", async () => {
-    await show("steps");
+    await show("toggles");
     await act(async () => field("Icon of row 1").click());
     await act(async () =>
       document.querySelector<HTMLElement>('[role="radio"][aria-label="rocket"]')!.click(),
     );
-    expect(sent()).toMatchObject([{ data: { steps: [{ icon: "rocket" }, {}, {}] } }]);
+    expect(sent()).toMatchObject([{ data: { rows: [{ icon: "rocket" }, {}, {}, {}] } }]);
   });
 });
 const menuRow = (name: string) =>
@@ -135,15 +138,16 @@ describe("the layers of a graphic", () => {
   it("lists its parts from the top one down, and changes one of them", async () => {
     await show("bars");
     const names = [...document.querySelectorAll(".e-layer strong")].map((b) => b.textContent);
-    expect(names).toEqual(["Source", "Chart", "Line below", "Title"]);
-    await layer("Chart");
+    expect(names).toEqual(["Source", "Chart", "Title"]);
+    await show("timeline");
+    await layer("Title");
     await act(async () => key("Up and down", "End"));
     await settle();
-    expect(last()).toEqual({ parts: { chart: { y: 990 } } });
+    expect(last()).toEqual({ parts: { title: { y: expect.any(Number) } } });
   });
 
   it("does not write over a number that moves by itself until that is asked for", async () => {
-    await show("friend");
+    await show("quote", { parts: [{ id: "arm-right", kind: "box", turn: "14 * sin(t * 9)" }] });
     await layer("Arm right");
     expect(text()).toContain("Moves by itself");
     expect(document.querySelectorAll('[role="slider"][aria-label="Turn"]')).toHaveLength(0);
@@ -178,5 +182,17 @@ describe("the whole graphic", () => {
     expect(field("Row 1, value")).toBeNull();
     expect(slider("Opacity")).not.toBeNull();
     expect(button("Keep for later")).toBeUndefined();
+  });
+});
+
+describe("a graphic that lies in another one", () => {
+  it("has its words, its table and its own place to be swapped", async () => {
+    const parts = [{ id: "left", kind: "graphic" as const, art: stored("bars") }];
+    await show("quote", { parts });
+    await write("Row 1, value", "7");
+    expect(last()).toEqual({ parts: { left: { art: { data: expect.any(Object) } } } });
+    fromPicker("Another graphic in the place of Left", "Columns");
+    await act(async () => {});
+    expect(last()).toEqual({ parts: { left: { art: { like: "columns" } } } });
   });
 });

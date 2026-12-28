@@ -9,7 +9,11 @@
    "name": "Size",
    "from": 0.1,
    "to": 2.0,
-   "at": 1.0
+   "at": 1.0,
+   "names": [
+    "Small",
+    "Large"
+   ]
   }
  ],
  "tones": [
@@ -20,6 +24,13 @@
  "ease": "out",
  "fps": 12.0,
  "ground": 0.5,
+ "word": {
+  "text": "Go",
+  "font": "poster",
+  "weight": 700
+ },
+ "past": 0.5,
+ "flash": "1",
  "parts": [
   {
    "pixels": {
@@ -39,6 +50,10 @@
     "high": "1",
     "bend": "1",
     "shine": "1",
+    "ago": "1",
+    "still": "1",
+    "daub": "1",
+    "clean": "1",
     "red": "1",
     "green": "1",
     "blue": "1",

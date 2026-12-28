@@ -8,6 +8,7 @@ use crate::ai::director::ops::kinds::{may, Kind};
 use crate::ai::director::ops::read::Args;
 use crate::ai::llm::budget::tokens;
 use crate::ai::screen::shots::advice::{camera, Happening, Stay};
+use crate::edit::clip::Clip;
 
 // Room for about four hundred moments. A longer recording is told in rougher steps; asking for a
 // part of it brings the details back.
@@ -117,7 +118,20 @@ fn quiet_camera(w: &mut Workspace, all: &[Happening]) -> String {
     }
 }
 
+// A film that begins with nothing: all that it can be told is how to go on.
+fn nothing(w: &Workspace) -> String {
+    let scene = |c: &Clip| format!("{} {}", c.id, say_span(c.src_in_ms, c.src_out_ms));
+    let all: Vec<String> = w.draft.clips.iter().map(scene).collect();
+    format!(
+        "This film shows no recording. All of it is made of scenes, and there are now: {}. The picture is wide unless the request says something else. Call how_to with films and then with scenes, list_assets for what the user has added, and write the film. Make the scenes as long as it needs.",
+        all.join("; ")
+    )
+}
+
 fn look(w: &mut Workspace, a: &Args) -> Result<Reply, String> {
+    if w.draft.only_scenes() && w.take.clicks().is_empty() {
+        return Ok(Reply::text(nothing(w)));
+    }
     let (from, to) = (a.ms("from").unwrap_or(0), a.ms("to").unwrap_or(u32::MAX));
     let inside = |m: &Moment| m.to >= from && m.from <= to;
     let mut all = w.moments();

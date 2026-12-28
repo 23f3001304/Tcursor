@@ -176,7 +176,7 @@ export function AskBox({ p }: { p: ShellProps }) {
               }}
             />,
           )}
-        {busy && plan.doing.length > 0 && up("doing", "doing", <DoingCard lines={plan.doing} />)}
+        {busy && plan.doing.length > 0 && up("doing", "doing", <DoingCard plan={plan} />)}
         {plan.needs &&
           !open &&
           !busy &&

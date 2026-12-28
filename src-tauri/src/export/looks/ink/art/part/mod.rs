@@ -1,28 +1,39 @@
 pub mod due;
-mod moved;
+pub mod moved;
+mod pinned;
+mod placed;
 
 use super::cam::Cam;
+use super::carry::{holds, Only, Spot, Ties};
 use super::chart;
-use super::draw::{paint, riding, shape, sign, words};
+use super::draw::{paint, paper, riding, shape, sign, words};
 use super::live::Live;
-use super::picture::picture;
+use super::picture::{graphic, picture};
 use super::places::{frame, Frame, Places};
-use super::stage::{self, stage};
+use super::stage::{self, stage, Held};
 use crate::edit::art::part::kinds::{Fill, Kind};
 use crate::edit::art::part::moves::Move;
 use crate::edit::art::part::Part;
 use crate::export::looks::ink::pen::turn::{after, undo, Turn};
 use crate::export::looks::ink::pen::Pen;
-use due::{copies, due, lined, queue, Over};
+use due::{copies, due, lined, queue, Over, Stays};
 use moved::{leaned, pen_size, Moved};
+use pinned::{pinned, plate};
+use std::cell::RefCell;
+use std::collections::HashMap;
 
-const MOST: usize = 9000;
+const MOST: usize = 24_000;
 
 struct Sheet<'a> {
     places: Places<'a>,
     // What lies above or below the sheet is seen from the camera by itself: the camera, the page it draws on, and how
     // all of the drawing is moved.
     apart: Option<(Cam, Turn, Turn)>,
+    // The stages that were drawn, when something holds on to what is in one.
+    held: Option<RefCell<HashMap<&'a str, Held>>>,
+    ties: Ties<'a>,
+    // What is still to be drawn of the parts that others were: whose it is, which one it was, and its copies.
+    old: RefCell<Vec<(&'a str, &'a str, usize, Spot)>>,
 }
 
 // `page` is the size of what the camera of the drawing fills, whose middle is where the pen is.
@@ -30,8 +41,8 @@ pub fn sheet<'a>(
     pen: &mut Pen,
     l: &Live<'a>,
     page: Option<[f32; 2]>,
-    come: Option<&'a Move>,
-    go: &'a Move,
+    (come, go): (Option<&'a Move>, &'a Move),
+    ties: Ties<'a>,
 ) {
     let places = Places::of(l);
     let on = pen.at;
@@ -41,8 +52,10 @@ pub fn sheet<'a>(
     }
     let still = pen.at;
     let [w, h] = l.art.size;
-    // All of it moves as one; with `each` the parts follow one another instead.
-    let whole = |m: &&Move| m.each <= 0.0;
+    // All of it moves as one; with `each` the parts follow one another instead. When something stays, or comes from
+    // elsewhere, every part has to move by itself.
+    let tied = !ties.kept.is_empty() || ties.before.is_some();
+    let whole = |m: &&Move| m.each <= 0.0 && !tied;
     let over = Over {
         come: come.filter(|m| !whole(m)),
         go: Some(go).filter(|m| !whole(m)),
@@ -55,8 +68,11 @@ pub fn sheet<'a>(
     let s = Sheet {
         places,
         apart: cam.map(|c| (c, on, whole)),
+        held: (l.art.all().iter().any(|p| p.solid.pin.is_some())).then(Default::default),
+        ties,
+        old: RefCell::default(),
     };
-    if pen.alpha > 0.002 {
+    if pen.alpha > 0.002 && !moved.cut {
         s.many(pen, &l.art.parts, l, over);
     }
     pen.alpha = was;
@@ -65,6 +81,19 @@ pub fn sheet<'a>(
 impl<'a> Sheet<'a> {
     fn many(&self, pen: &mut Pen, parts: &'a [Part], l: &Live<'a>, over: Over<'a>) {
         for (nth, (p, over)) in queue(parts, over).enumerate() {
+            let asked = |o: &Only| holds(p, &|id| o.asks(id));
+            if !self.ties.only.is_none_or(asked) {
+                continue;
+            }
+            let kept = |id: &str| self.ties.kept.contains(&id);
+            let over = Over {
+                stays: match (kept(&p.id), holds(p, &kept)) {
+                    (true, _) => Stays::Whole,
+                    (_, true) => Stays::Within,
+                    _ => Stays::Leaves,
+                },
+                ..over
+            };
             let was = (pen.at, pen.alpha);
             if !self.raised(pen, p, l) {
                 continue;
@@ -74,11 +103,19 @@ impl<'a> Sheet<'a> {
                 pen.apart(|pen| {
                     pen.belongs(nth, i);
                     i += 1;
-                    pen.shift(x, y);
+                    match (&p.solid.pin, &self.held) {
+                        (Some(pin), Some(held)) => {
+                            if !pinned(pen, p, pin, l, over, &held.borrow()) {
+                                return;
+                            }
+                        }
+                        _ => pen.shift(x, y),
+                    }
                     self.one(pen, p, l, over);
                 });
             });
             (pen.at, pen.alpha) = was;
+            self.draw_old(pen, &p.id);
         }
     }
 
@@ -104,19 +141,30 @@ impl<'a> Sheet<'a> {
         if pen.once() > MOST {
             return;
         }
+        let mut own = due(p, l, over);
+        let trip = self.ties.trip(p, l, &own.moved);
+        if trip.is_some() {
+            own.moved.led();
+        }
         // A body turns in space and not like a sheet of paper, so a camera of its own looks at it.
         if stage::alone(p) {
-            return stage::single(pen, p, l, over, &self.places);
+            let led = trip.is_some() || self.ties.only.is_some();
+            let single = |pen: &mut Pen, l: &Live<'a>, _: Frame| {
+                stage::single(pen, p, l, Over { led, ..over }, &self.places)
+            };
+            return self.placed(pen, p, l, frame(p, l), trip, single);
         }
-        let own = due(p, l, over);
         let l = &own.live;
         let alpha = l.or(&p.alpha, 1.0).clamp(0.0, 1.0);
         let scale = l.or(&p.scale, 1.0);
-        if alpha <= 0.0 || scale <= 0.0 {
+        if own.moved.cut || alpha <= 0.0 || scale <= 0.0 {
             return;
         }
         pen.apart(|pen| {
-            let at = frame(p, l);
+            let mut at = frame(p, l);
+            if p.kind == Kind::Words && own.moved.slides() {
+                at = words::room(p, l, at);
+            }
             let mut mid = p
                 .about
                 .unwrap_or([at[0] + at[2] / 2.0, at[1] + at[3] / 2.0]);
@@ -132,6 +180,9 @@ impl<'a> Sheet<'a> {
                     _ => (own.moved.drawn() * 1.8).clamp(0.0, 1.0),
                 };
             }
+            if p.kind != Kind::Words && own.moved.typed() <= 0.0 {
+                return;
+            }
             if pen.alpha <= 0.002 {
                 return;
             }
@@ -145,7 +196,9 @@ impl<'a> Sheet<'a> {
                 pen.scale(scale, scale);
                 pen.shift(-mid[0], -mid[1]);
             }
-            self.inside(pen, p, l, at, own.moved.drawn(), own.inner);
+            self.placed(pen, p, l, at, trip, |pen, l, at| {
+                self.inside(pen, p, l, at, (&own.moved, own.inner));
+            });
         });
     }
 
@@ -155,14 +208,14 @@ impl<'a> Sheet<'a> {
         p: &'a Part,
         l: &Live<'a>,
         at: Frame,
-        drawn: f32,
-        inner: Over<'a>,
+        (moved, inner): (&Moved, Over<'a>),
     ) {
+        let drawn = moved.drawn();
         match p.kind {
             Kind::Group => {
                 if p.clip {
                     let [x, y, w, h] = at;
-                    pen.also([x, y, x + w, y + h], l.or(&p.round, 0.0));
+                    pen.also([x, y, x + w, y + h], l.round(p));
                 }
                 pen.shift(l.or(&p.x, 0.0), l.or(&p.y, 0.0));
                 self.many(pen, &p.parts, l, inner);
@@ -170,16 +223,24 @@ impl<'a> Sheet<'a> {
             Kind::Words => {
                 let usual = Fill::One("ink".into());
                 let fill = p.fill.as_ref().unwrap_or(&usual);
+                plate(pen, p, l);
                 if let Some(c) = paint(l, fill, at) {
-                    words::part(pen, p, l, c, p.shade);
+                    words::part(pen, p, l, c, (moved, inner));
                 }
             }
             Kind::Icon => sign(pen, p, l, drawn),
             Kind::Chart => chart::draw(pen, p, l, at),
             Kind::Picture => picture(pen, p, l, at, l.t - inner.since),
-            Kind::Stage => stage(pen, p, l, at, inner, &self.places),
+            Kind::Graphic => graphic(pen, p, l, at, l.t - inner.since),
+            Kind::Paper => paper(pen, p, l),
+            Kind::Stage => {
+                let drawn = stage(pen, p, l, at, inner, &self.places);
+                if let (Some(h), Some(held)) = (drawn, &self.held) {
+                    held.borrow_mut().insert(&p.id, h);
+                }
+            }
             Kind::Solid => {}
-            _ => shape(pen, p, l, &self.places, drawn),
+            _ => shape(pen, p, l, at, &self.places, drawn),
         }
     }
 }

@@ -1,6 +1,8 @@
 use super::kinds::{round, Field, Kind, OpSpec};
 use super::table::{spec, CHANGE, OPS};
+use crate::ai::director::board::Frame;
 use crate::ai::director::draft::time::{say, to_ms};
+use crate::shoot::steps::Step;
 use serde_json::{Map, Value};
 
 // The fields of one op after every check. Asking for one that was not given is `None`.
@@ -9,31 +11,6 @@ pub struct Args(Map<String, Value>);
 
 const END_SLACK_MS: u32 = 50;
 const SHORTEST_MS: u32 = 100;
-
-pub fn near<'a>(word: &str, all: impl Iterator<Item = &'a str>) -> Vec<&'a str> {
-    let word = word.to_lowercase().replace([' ', '_'], "-");
-    let parts: Vec<&str> = word.split('-').filter(|p| p.len() > 2).collect();
-    let mut found: Vec<(usize, &str)> = all
-        .filter_map(|k| {
-            let shared = parts.iter().filter(|p| k.contains(**p)).count();
-            let same_start = k
-                .chars()
-                .zip(word.chars())
-                .take_while(|(a, b)| a == b)
-                .count();
-            (shared > 0 || same_start > 2).then_some((shared * 10 + same_start, k))
-        })
-        .collect();
-    found.sort_by_key(|f| std::cmp::Reverse(f.0));
-    found.into_iter().take(3).map(|f| f.1).collect()
-}
-
-pub fn or_near<'a>(word: &str, all: impl Iterator<Item = &'a str>) -> String {
-    match near(word, all) {
-        v if v.is_empty() => String::new(),
-        v => format!(" Did you mean {}?", v.join(" or ")),
-    }
-}
 
 fn at(v: &Value, key: &str, dur_ms: u32) -> Result<(), String> {
     let ms = v
@@ -56,6 +33,11 @@ fn numbers(v: &Value, n: usize, lo: f64, hi: f64) -> bool {
         .is_some_and(|a| a.len() == n && a.iter().all(inside))
 }
 
+fn some(v: &Value, most: usize, each: impl Fn(&Value) -> bool) -> bool {
+    v.as_array()
+        .is_some_and(|a| !a.is_empty() && a.len() <= most && a.iter().all(each))
+}
+
 fn area(v: &Value) -> bool {
     let of = |i: usize| v[i].as_f64().unwrap_or(0.0);
     numbers(v, 4, 0.0, 1.0)
@@ -65,6 +47,11 @@ fn area(v: &Value) -> bool {
         && of(1) + of(3) <= 1.001
 }
 
+fn words(v: &Value, most: usize) -> bool {
+    v.as_str()
+        .is_some_and(|s| !s.trim().is_empty() && s.chars().count() <= most)
+}
+
 fn tone(v: &Value) -> Option<[u8; 3]> {
     let c = crate::export::looks::core::opts::rgb(v.as_str()?)?;
     Some(c.map(|v| (v * 255.0).round() as u8))
@@ -72,14 +59,19 @@ fn tone(v: &Value) -> Option<[u8; 3]> {
 
 const AREA: &str = "[x, y, width, height], each from 0 to 1, all inside the screen";
 
+// Whether it is a list of one to `most` of a type, and else what is wrong with one of them.
+fn listed<T: serde::de::DeserializeOwned>(v: &Value, most: usize) -> (bool, String) {
+    let all: Result<Vec<T>, _> = serde_json::from_value(v.clone());
+    let good = all.as_ref().is_ok_and(|a| (1..=most).contains(&a.len()));
+    let why = all.err().map(|e| format!(" ({e})")).unwrap_or_default();
+    (good, why)
+}
+
 fn check(f: &Field, v: &Value, dur_ms: u32) -> Result<(), String> {
     let key = f.key;
-    let ok = |good: bool, what: String| {
-        if good {
-            Ok(())
-        } else {
-            Err(format!("\"{key}\" must be {what}"))
-        }
+    let ok = |good: bool, what: String| match good {
+        true => Ok(()),
+        false => Err(format!("\"{key}\" must be {what}")),
     };
     let strings = |v: &Value| v.as_array().is_some_and(|a| a.iter().all(Value::is_string));
     match f.kind {
@@ -98,11 +90,10 @@ fn check(f: &Field, v: &Value, dur_ms: u32) -> Result<(), String> {
             let good = v.as_str().is_some_and(|s| of.contains(&s));
             ok(good, format!("one of {}", of.join(", ")))
         }
-        Kind::Words(most) => {
-            let good = v
-                .as_str()
-                .is_some_and(|s| !s.trim().is_empty() && s.chars().count() <= most);
-            ok(good, format!("words, at most {most} letters"))
+        Kind::Words(most) => ok(words(v, most), format!("words, at most {most} letters")),
+        Kind::Texts(most, long) => {
+            let what = format!("a list of one to {most} texts, each at most {long} letters");
+            ok(some(v, most, |v| words(v, long)), what)
         }
         Kind::Spot => ok(
             numbers(v, 2, 0.0, 1.0),
@@ -121,16 +112,15 @@ fn check(f: &Field, v: &Value, dur_ms: u32) -> Result<(), String> {
             "[x, y], both from -0.5 to 0.5".into(),
         ),
         Kind::Area => ok(area(v), AREA.into()),
-        Kind::Areas(most) => {
-            let good = v
-                .as_array()
-                .is_some_and(|a| !a.is_empty() && a.len() <= most && a.iter().all(area));
-            ok(good, format!("one to {most} boxes, each {AREA}"))
-        }
+        Kind::Areas(most) => ok(
+            some(v, most, area),
+            format!("one to {most} boxes, each {AREA}"),
+        ),
         Kind::Moments(most) => {
-            let list = v.as_array().filter(|a| !a.is_empty() && a.len() <= most);
-            ok(list.is_some(), format!("one to {most} times in seconds"))?;
-            list.into_iter()
+            let good = some(v, most, |_| true);
+            ok(good, format!("one to {most} times in seconds"))?;
+            v.as_array()
+                .into_iter()
                 .flatten()
                 .try_for_each(|t| at(t, key, dur_ms))
         }
@@ -142,12 +132,15 @@ fn check(f: &Field, v: &Value, dur_ms: u32) -> Result<(), String> {
         ),
         Kind::Tone => ok(tone(v).is_some(), "a colour as #rrggbb".into()),
         Kind::Part(of) => fields(v, key, of, true, dur_ms).map(drop),
-        Kind::Ops(most) => {
-            let good = v
-                .as_array()
-                .is_some_and(|a| !a.is_empty() && a.len() <= most);
-            ok(good, format!("a list of one to {most} ops"))
+        Kind::Steps(most) => {
+            let (good, why) = listed::<Step>(v, most);
+            ok(good, format!("a list of one to {most} steps{why}"))
         }
+        Kind::Frames(most) => {
+            let (good, why) = listed::<Frame>(v, most);
+            ok(good, format!("a list of one to {most} frames{why}"))
+        }
+        Kind::Ops(most) => ok(some(v, most, |_| true), format!("one to {most} ops")),
     }
 }
 

@@ -22,6 +22,14 @@ Runs a job on the user's shelf away from the async threads.
 
 Every asset, the newest first.
 
+## asset_photos
+
+```rust
+pub async fn asset_photos() -> Result<Vec<Shown>, String>
+```
+
+The photographs that come with TCursor. They have no folder and no small picture, so the editor draws them.
+
 ## asset_add
 
 ```rust

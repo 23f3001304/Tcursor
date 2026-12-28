@@ -113,3 +113,11 @@ fn show_icon(&self, window: WindowHandle, icon: IconHandle) -> bool
 
 `WM_SETICON` for the big and the small icon, waiting at most 200 ms for a window that is busy. The taskbar shows the big one.
 Tests: `system_tests.rs`, on a window that is never shown.
+
+## free_bytes
+
+```rust
+pub fn free_bytes(folder: &std::path::Path) -> Option<u64>
+```
+
+`GetDiskFreeSpaceExW`: the bytes this user may still write there. The folder has to exist.

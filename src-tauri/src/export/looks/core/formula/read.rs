@@ -1,4 +1,5 @@
-use super::fun::{Fun, PICTURE};
+use super::eval::From;
+use super::fun::{Fun, DRAWING, PICTURE, TABLE};
 use super::{Formula, Node, FUNS, MAX_DEEP, MAX_LONG, MAX_OWN, MAX_PARTS};
 use std::f32::consts::{PI, TAU};
 
@@ -48,12 +49,21 @@ fn tokens(text: &str) -> Result<Vec<Token>, String> {
     Ok(out)
 }
 
+// What a formula can ask for besides its names.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Knows {
+    Sums,
+    // What a picture shows, or what stands in the table of a drawing.
+    Picture,
+    Table,
+}
+
 struct Reader {
     all: Vec<Token>,
     at: usize,
     names: Vec<String>,
     parts: usize,
-    picture: bool,
+    knows: Knows,
 }
 
 type Made = Result<Node, String>;
@@ -80,7 +90,11 @@ impl Reader {
         // What never changes is worked out now.
         let Node::Call(_, all) = &n else { return Ok(n) };
         let fixed = all.iter().all(|n| matches!(n, Node::Num(_))) && !f.looks();
-        Ok(if fixed { Node::Num(n.eval(&[])) } else { n })
+        Ok(if fixed {
+            Node::Num(n.eval(&From::names(&[])))
+        } else {
+            n
+        })
     }
 
     fn compare(&mut self, deep: usize) -> Made {
@@ -177,13 +191,25 @@ impl Reader {
             if let Some((_, v)) = fixed.iter().find(|(n, _)| *n == w) {
                 return Ok(Node::Num(*v));
             }
-            let at = self.names.iter().position(|n| n == w);
-            return at.map(Node::Name).ok_or_else(|| {
-                let names = self.names.join(", ");
-                format!("\"{w}\" is not known here. There are {names}, pi")
-            });
+            if let Some(at) = self.names.iter().position(|n| n == w) {
+                return Ok(Node::Name(at));
+            }
+            let table = TABLE.iter().filter(|_| self.knows == Knows::Table);
+            if let Some((_, f)) = table.clone().find(|(n, _)| *n == w) {
+                return self.call(*f, Vec::new());
+            }
+            let more: String = table.map(|(n, _)| format!(", {n}")).collect();
+            let names = self.names.join(", ");
+            return Err(format!(
+                "\"{w}\" is not known here. There are {names}{more}, pi"
+            ));
         }
-        let seen = PICTURE.iter().filter(|_| self.picture);
+        let own: &[(&str, Fun, usize, usize)] = match self.knows {
+            Knows::Sums => &[],
+            Knows::Picture => &PICTURE,
+            Knows::Table => &DRAWING,
+        };
+        let seen = own.iter();
         let Some((_, f, least, most)) = FUNS.iter().chain(seen.clone()).find(|f| f.0 == w) else {
             let all: Vec<&str> = FUNS.iter().chain(seen).map(|f| f.0).collect();
             return Err(format!(
@@ -216,7 +242,7 @@ fn free(name: &str, names: &[String]) -> Result<(), String> {
     }
 }
 
-pub fn read(text: &str, names: &[&str], picture: bool) -> Result<Formula, String> {
+pub fn read(text: &str, names: &[&str], knows: Knows) -> Result<Formula, String> {
     if text.len() > MAX_LONG {
         return Err(format!("it is longer than {MAX_LONG} signs"));
     }
@@ -225,7 +251,7 @@ pub fn read(text: &str, names: &[&str], picture: bool) -> Result<Formula, String
         at: 0,
         names: names.iter().map(|n| n.to_string()).collect(),
         parts: 0,
-        picture,
+        knows,
     };
     let mut steps = Vec::new();
     while let [Token::Word(name), Token::Sign('=')] = &r.all[r.at..(r.at + 2).min(r.all.len())] {

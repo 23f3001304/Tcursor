@@ -7,7 +7,7 @@ The Stage's prop contract, split out of `Stage.tsx`: the fields `shell/ShellStag
 ```ts
 export interface StageProps { folder, src, webcamSrc, track, layout, layoutPresets, layoutSegs,
   cameraMoves, zooms, zoomSettings, clicks, bg, map, clips, motionEasing, cursorSprites, cursorKinds, cursorLayer,
-  osCursorInVideo, cursor, effects, clickfx, grade, captions, texts, capStyle, accent, audioSrc, muted, volume,
+  osCursorInVideo, cursor, effects, clickfx, grade, captions, texts, capStyle, accent, audioSrc, filmSrc, muted, volume,
   timeMs, playing, moveMode, aimPoint, aimMode, arrangeSeg, sel, outline, camDraftRef,
   onTime, onSeek, onDuration, onPress, onMenu, onAimAt, onApply, onWords, onRetryMedia, notice? }
 ```
@@ -33,6 +33,7 @@ export interface StageProps { folder, src, webcamSrc, track, layout, layoutPrese
 - `clickfx: ClickFxSettings` - the recording's click-FX + spotlight look (dim/radius/feather/mode/tint + the global toggle). Passed straight through to the backend FX-overlay request.
 - `grade: GradeSettings` - the project's colour grade, straight off `doc.settings.grade`. The settings rather than resolved `GradeParams`, because the resolution is cheap, `gradeCanvas` does it per frame anyway, and a prop that is the doc's own value compares by identity in `sceneDeps` the way every other prop here does. It is NOT passed to the backend FX-overlay request: the overlay reconstructs straight alpha and cannot carry a per-pixel remap (see `stage/grade/gradePass.md`).
 - `audioSrc: string` / `muted: boolean` - the mixed preview-audio URL played by a hidden `<audio>`, and the mute toggle.
+- `filmSrc: string` - the file with the added sounds, on the clock of the finished film. Empty when nothing is added.
 - `volume: number` - preview-audio gain as a `0..1` fraction - `Editor`'s `volume` state (shown `0..100` by `Transport`'s slider) divided by 100. Applied to the hidden `<audio>` element by `useMediaPlayback`, independently of `muted`.
 - `timeMs: number` - the playhead; while paused it seeks the videos, while playing the video's own clock drives the frame.
 - `picking: Picking` - the object that is being shown in the picture. While it is, the pointer belongs to `objects/ObjectLayer.md` and the stage draws the picture itself, without effects.

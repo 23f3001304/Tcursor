@@ -50,7 +50,7 @@ All parts of one effect, shared.
 fn key(m: &Made) -> String
 ```
 
-What the cache knows an effect by: where it is, its knob keys and its parts. It must hold everything the generated code depends on.
+What the cache knows an effect by: where it is, its knob keys, whether it has a word, and its parts. It must hold everything the generated code depends on.
 
 ## drawn
 
@@ -75,3 +75,14 @@ fn one(m: &Made, nth: usize) -> Option<Drawn>
 ```
 
 Builds part `nth`. Sheets that show words are always glass.
+
+## reads_stills
+
+```rust
+pub fn reads_stills(own: &Own) -> bool
+```
+
+Whether pixels of this effect show moments of the recording, so that these have to be decoded for it.
+## letters
+
+The word of an effect. See `letters.md`.

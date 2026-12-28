@@ -15,6 +15,10 @@ The parts, from the inside out:
 
 The small plan of `ai::run` stays beside it for Ollama. A small local model cannot work through a loop of tools.
 
+## board
+
+The storyboard. See `ai/director/board/mod.md`.
+
 ## check
 
 See `ai/director/check/mod.md`.

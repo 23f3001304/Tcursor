@@ -39,7 +39,7 @@ Where the objects are now. `under` and `inner` are for windows that are drawn in
 ## Chain::give
 
 ```rust
-pub(in crate::export::looks::gpu) fn give(&mut self, r: Place)
+pub fn give(&mut self, r: Place)
 ```
 
 Hands a sheet back once nobody else uses it.

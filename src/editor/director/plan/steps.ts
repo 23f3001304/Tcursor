@@ -15,11 +15,30 @@ const LOOKS: Record<StepBlockKind, { mark: Mark; block: BlockKind }> = {
   look: { mark: "effects", block: "fx" },
   mark: { mark: "highlight", block: "fx" },
   camera: { mark: "camera", block: "cam" },
+  sound: { mark: "sound", block: "sound" },
+  voice: { mark: "voice", block: "voice" },
+  music: { mark: "music", block: "music" },
 };
-const RARE: StepBlockKind[] = ["look", "text", "mark", "layout", "camera", "caption", "zoom", "speed", "cut"];
+const RARE: StepBlockKind[] = [
+  "look",
+  "text",
+  "mark",
+  "layout",
+  "camera",
+  "caption",
+  "zoom",
+  "voice",
+  "music",
+  "sound",
+  "speed",
+  "cut",
+];
+
+// Music for the whole video comes without an end.
+const endOf = (b: StepBlock) => (b.kind === "music" && !b.to ? Infinity : b.to);
 
 const hint = (b: StepBlock) => ({
-  ...hintBlock(LOOKS[b.kind].block, hintId(b.id), { s: b.from, e: b.to }, b.name),
+  ...hintBlock(LOOKS[b.kind].block, hintId(b.id), { s: b.from, e: endOf(b) }, b.name),
   row: b.layer,
 });
 

@@ -31,6 +31,7 @@ Settles each list that changed, and leaves an unchanged one alone, so an unrelat
 - cuts: `timeops::normalize_cuts` (overlapping cuts merge).
 - speed: `settle_speed`.
 - captions: `settle_captions`.
+- what was said gets the end its own length has in the film (`speech::settle`), and then every moment of a drawing that waits for a word is set (`cues::settle`).
 
 ## uncovered
 

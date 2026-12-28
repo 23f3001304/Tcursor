@@ -31,10 +31,10 @@ The most characters of `name` and of `note`.
 ## Row
 
 ```rust
-pub struct Row { pub name: String, pub value: f32, pub more: Vec<f32>, pub tone: String, pub icon: String, pub note: String }
+pub struct Row { pub name: String, pub value: f32, pub more: Vec<f32>, pub tone: String, pub icon: String, pub note: String, pub asset: String }
 ```
 
-`tone` is a colour of its own, which a chart and a part with the colour `row` use. `icon` is the name of a sign, and `note` further words, shown with `{note}`.
+`tone` is a colour of its own, which a chart and a part with the colour `row` use. `icon` is the name of a sign, and `note` further words, shown with `{note}`. `asset` is a picture, for a part whose `asset` is `row`.
 
 ## Whole
 

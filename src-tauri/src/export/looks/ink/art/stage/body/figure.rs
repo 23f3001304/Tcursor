@@ -1,6 +1,6 @@
 use super::super::super::live::Live;
 use super::super::super::places::Frame;
-use super::super::skin::{stuff, tone};
+use super::super::cast::{stuff, tone};
 use crate::edit::art::part::stage::Joint;
 use crate::edit::art::part::Part;
 use crate::export::looks::solid::{Place, Thing};

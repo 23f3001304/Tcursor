@@ -42,10 +42,20 @@ The recording moment whose picture a preview frame shows. For `Out(o)` it is the
 ## walk_to
 
 ```rust
-pub(crate) fn walk_to(r: &mut FrameRenderer, video_start: u64, out_ms: u32) -> FramePose
+pub(crate) fn walk_to(r: &mut FrameRenderer, video_start: u64, out_ms: u32, also: &[usize]) -> (FramePose, Vec<(u32, FramePose)>)
 ```
 
 Step the camera along the renderer's frame plan up to the output frame `out_ms` falls in (`out_ms * OUT_FPS / 1000`, clamped to the last plan entry), through `FrameRenderer::walk_plan` with a no-op body, so the one-shot preview frame's camera, spans, display-switch mix and clip mix are exactly the export's at that frame. It takes OUTPUT ms since Batch 4 and no longer calls `out_of` itself; `at_instants` did that conversion for the whole frame, so there is one answer to which instant is being drawn instead of two. With everything cut there is no plan and the camera is stepped once at output time 0 instead.
+
+`also` are numbers of frames on the way. Their poses come back too, with the moment of the recording each one shows.
+
+## arrive
+
+```rust
+pub(crate) fn arrive(r: &mut FrameRenderer, meta: &RenderMeta, film: &mut Film, out_ms: u32) -> FramePose
+```
+
+Goes to a moment as the export does, and when an effect there looks back it first draws the pictures it needs (`FrameRenderer::looks_back_at`, at most a dozen, from one run of the decoder). Without such an effect it is `walk_to` alone. An error only costs the earlier pictures.
 
 ## latched_frame
 
@@ -89,7 +99,7 @@ pub(super) fn composite_from(renderer: &mut FrameRenderer, meta: &RenderMeta, fi
 
 The same with the caller's `Film`, which may keep the decoded frames. Used by the warm preview and by `DraftView`.
 
-1. `reset_camera`, then `at_instants` for the output instant and `walk_to(out_ms)` for the pose.
+1. `at_instants` for the output instant and `arrive(out_ms)` for the pose, which also draws the pictures an effect looks back at.
 2. The screen frame at `shown_ms`, left raw. Only this one is fatal if it fails.
 3. `from_before` for what is still blending out, the webcam at the same moment, and `hold_left` for a change-over.
 4. `render_at` with all of them, taking BGRA.
@@ -99,3 +109,5 @@ The same with the caller's `Film`, which may keep the decoded frames. Used by th
 **The source pin.** `the_paused_dissolve_decodes_the_latched_frame_and_hands_it_to_composite_at` in `compose_tests.rs` reads this file's own text: `latched_frame` must find the latched instant (`latched_ms`) before it decodes (`film.screen`), and `composite_from` must hand the result to the renderer. It also reads `render/composite.rs` to check that the clip blend there still runs on the incoming clip's weight.
 
 **Rendered tests.** `take_tests.rs` makes a one second take with ffmpeg and compares real frames: past the end of the video and of the webcam, between two frames, and after settings changed.
+
+In a scene the recording is black and out of sight and there is no webcam. While the window melts into the scene the last picture of the clip before it is shown.

@@ -12,6 +12,10 @@ const CORNER: f32 = 5.0;
 pub(super) const PICTURE: f32 = 6.0;
 pub(super) const FILM: f32 = 7.0;
 pub(super) const PRINT: f32 = 8.0;
+const PAPER: f32 = 9.0;
+const STRIP: f32 = 10.0;
+// Two edges that meet are kept this far apart, so that the way across from one to the other is known.
+const APART: f32 = 0.01;
 
 // x, y, width and height as the four edges of a box.
 pub fn sized(x: f32, y: f32, w: f32, h: f32) -> [f32; 4] {
@@ -37,6 +41,12 @@ impl Pen {
 
     pub fn frame(&mut self, at: [f32; 4], round: f32, wide: f32, p: impl Into<Paint>) {
         self.boxed(at, round, Edge::line(wide), p.into());
+    }
+
+    // A box full of dots or lines, `form` as `ink.wgsl` counts them: one in every `gap` units, the first one half a
+    // gap from its corner.
+    pub fn paper(&mut self, at: [f32; 4], form: f32, [gap, wide]: [f32; 2], p: Paint) {
+        self.quad(PAPER, at, [form, gap, wide, 0.0], 0.0, FILL, p);
     }
 
     // What a shadow is still worth while its card fades: it goes first, or it would show through the card.
@@ -126,6 +136,26 @@ impl Pen {
         for w in points.windows(2).filter(|w| w[1][0] > w[0][0]) {
             let at = [w[0][0], w[0][1], w[1][0], w[1][1]];
             self.quad(UNDER, at, [ground, 0.0, 0.0, 0.0], 0.0, FILL, p);
+        }
+    }
+
+    // What lies between two edges, whose points lie across from each other. INVARIANT: neighbouring pieces share the way
+    // across, and each draws only its own side of it. Only the first and the last one end softly.
+    pub fn strip(&mut self, one: &[P2], two: &[P2], p: impl Into<Paint>) {
+        let (p, last) = (p.into(), one.len().min(two.len()).saturating_sub(1));
+        let across = |i: usize| {
+            let (a, mut b) = (one[i], two[i]);
+            if (a[0] - b[0]).hypot(a[1] - b[1]) < APART {
+                let on = way(one[i.saturating_sub(1)], one[(i + 1).min(last)]);
+                b = [a[0] - on[1] * APART, a[1] + on[0] * APART];
+            }
+            [a, b]
+        };
+        for i in 0..last {
+            let ([a, c], [b, d]) = (across(i), across(i + 1));
+            let ends = (i == 0) as u8 as f32 + 2.0 * (i + 1 == last) as u8 as f32;
+            let at = [a[0], a[1], b[0], b[1]];
+            self.quad(STRIP, at, [c[0], c[1], d[0], d[1]], ends, FILL, p);
         }
     }
 

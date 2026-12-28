@@ -164,3 +164,30 @@ fn the_ground_of_a_drawing_stays_between_two_of_them() {
     let first = [drawn("look0", 0, 2000, 1.0)];
     assert_eq!(open(&first, 500), (true, false));
 }
+
+#[test]
+fn a_drawing_or_a_text_is_cut_hard_when_it_says_so() {
+    let open = |look: Look| live_at(&[look], 1500, 10_000)[0].open;
+    let art = |own: serde_json::Value| {
+        let mut look = drawn("look0", 1000, 2000, 1.0);
+        look.art = Some(serde_json::from_value(own).unwrap());
+        open(look)
+    };
+    let none = serde_json::json!({"how": "none"});
+    assert_eq!(art(serde_json::json!({"come": none})), (true, false));
+    assert_eq!(art(serde_json::json!({"go": none})), (false, true));
+    assert_eq!(
+        art(serde_json::json!({"go": {"how": "up"}})),
+        (false, false)
+    );
+    let text = |own: serde_json::Value| {
+        let mut look = block("look0", "free-text", 1000, 2000);
+        look.words = Some(serde_json::from_value(own).unwrap());
+        open(look)
+    };
+    assert_eq!(text(serde_json::json!({"text": "Now"})), (true, true));
+    let moved = serde_json::json!({"text": "Now", "from": {"y": 1}, "steps": [
+        {"to": {}}, {"end": true, "to": {"alpha": 0}}
+    ]});
+    assert_eq!(text(moved), (false, false));
+}

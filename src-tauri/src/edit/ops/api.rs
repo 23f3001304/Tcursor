@@ -7,6 +7,7 @@ use crate::edit::ops::region::{
     clamp_order, dur_bound, valid_cam_shape, valid_easing, valid_layout, CAM_KF_SNAP_MS,
 };
 use crate::edit::ops::settle::Before;
+use crate::edit::ops::sounds::SoundChange;
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -191,6 +192,28 @@ pub enum EditOp {
     RemoveObject {
         id: String,
     },
+    AddSound {
+        kind: String,
+        start_ms: u32,
+        end_ms: u32,
+        #[serde(flatten)]
+        with: SoundChange,
+    },
+    UpdateSound {
+        id: String,
+        #[serde(flatten)]
+        with: SoundChange,
+    },
+    SplitSpeech {
+        id: String,
+        at_ms: u32,
+    },
+    // Captions from the words of all that was said for the film.
+    CaptionSpeech,
+    RemoveSound {
+        id: String,
+    },
+    ClearSounds,
     AddMix {
         mix: String,
         start_ms: u32,
@@ -277,6 +300,12 @@ pub enum EditOp {
     },
     RemoveClip {
         id: String,
+    },
+    // Film without a recording, at a moment of the recording or at the end.
+    AddScene {
+        #[serde(default)]
+        at_ms: Option<u32>,
+        ms: u32,
     },
     ApplyMotionDefault,
     AddCaption {
@@ -486,6 +515,12 @@ pub(crate) fn apply_one(doc: &mut EditDoc, op: EditOp) {
         op @ (EditOp::AddObject { .. }
         | EditOp::UpdateObject { .. }
         | EditOp::RemoveObject { .. }) => crate::edit::ops::objects::apply_object(doc, op),
+        op @ (EditOp::AddSound { .. }
+        | EditOp::UpdateSound { .. }
+        | EditOp::SplitSpeech { .. }
+        | EditOp::CaptionSpeech
+        | EditOp::RemoveSound { .. }
+        | EditOp::ClearSounds) => crate::edit::ops::sounds::apply_sound(doc, op),
         EditOp::AddCameraMove {
             t_ms,
             x,
@@ -577,7 +612,8 @@ pub(crate) fn apply_one(doc: &mut EditDoc, op: EditOp) {
         op @ (EditOp::SplitAt { .. }
         | EditOp::MoveClip { .. }
         | EditOp::UpdateClip { .. }
-        | EditOp::RemoveClip { .. }) => crate::edit::ops::clipops::apply_clip(doc, op),
+        | EditOp::RemoveClip { .. }
+        | EditOp::AddScene { .. }) => crate::edit::ops::clipops::apply_clip(doc, op),
         EditOp::ApplyMotionDefault => motion::apply_default(doc),
         op @ (EditOp::AddCaption { .. }
         | EditOp::UpdateCaption { .. }

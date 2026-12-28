@@ -100,6 +100,37 @@ fn shapes_cover_exactly_what_they_should() {
     near(turned.unwrap(), 60_000.0);
 }
 
+// Far away it must stay as light as it is from near, or a camera that flies back would see it flicker or go dark.
+#[test]
+fn patterned_paper_is_as_dense_from_far_as_from_near() {
+    let pi = std::f32::consts::PI;
+    let (dot, line) = (pi * 16.0 / 1600.0, 4.0 / 40.0);
+    let forms = [
+        (0.0, dot),
+        (1.0, 2.0 * line - line * line),
+        (2.0, line),
+        (3.0, 0.0),
+    ];
+    for (form, want) in forms {
+        let wide = if form == 0.0 { 8.0 } else { 4.0 };
+        for by in [2.0, 1.0, 0.2, 0.05, 0.012] {
+            let Some(p) = Paper::draw((1080, 1080), |p| {
+                p.shift(540.0, 540.0);
+                p.scale(by, by);
+                p.paper([-1e5, -1e5, 1e5, 1e5], form, [40.0, wide], RED.into());
+            }) else {
+                return;
+            };
+            let got = p.covered() / (1080.0 * 1080.0);
+            let ok = match form {
+                3.0 => (0.02..0.09).contains(&got),
+                _ => (got / want - 1.0).abs() < 0.3,
+            };
+            assert!(ok, "form {form} at {by}: {got}, not {want}");
+        }
+    }
+}
+
 #[test]
 fn a_see_through_line_has_no_dark_joints() {
     let points: Vec<[f32; 2]> = (0..40)

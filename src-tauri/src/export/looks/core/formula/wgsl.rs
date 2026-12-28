@@ -1,4 +1,4 @@
-use super::fun::Fun;
+use super::fun::{Fun, MOST};
 use super::{Formula, Node};
 
 pub const HELP: &str = include_str!("help.wgsl");
@@ -17,6 +17,20 @@ fn around(values: usize) -> &'static str {
         ")"
     } else {
         ", 0.0)"
+    }
+}
+
+// The same with the one value that is wanted of three.
+fn after(values: usize, one: &'static str) -> &'static str {
+    match (values > 2, one) {
+        (true, ".r") => ").r",
+        (true, ".g") => ").g",
+        (true, ".b") => ").b",
+        (true, _) => "))",
+        (false, ".r") => ", 0.0).r",
+        (false, ".g") => ", 0.0).g",
+        (false, ".b") => ", 0.0).b",
+        (false, _) => ", 0.0))",
     }
 }
 
@@ -90,6 +104,13 @@ fn write(n: &Node, names: &[String], lines: &mut Vec<String>) -> String {
             lines.push(format!("({a} * sin({c}) + {b} * cos({c}))"));
             return format!("a{}", lines.len());
         }
+        (Fun::OneOf, n) => {
+            let none = ", 0.0".repeat(MOST - n);
+            let list = format!("array<f32, {}>({}{none})", MOST - 1, parts[1..].join(", "));
+            lines.push(format!("f_one_of({}, {}.0, {list})", parts[0], n - 1));
+            return format!("a{}", lines.len());
+        }
+        (Fun::Shuffled, _) => ("f_shuffled(", ", ", ")"),
         (Fun::Box, 5) => ("f_box(", ", ", ")"),
         (Fun::Box, _) => ("f_box(", ", ", ", 0.0)"),
         (Fun::Seg, _) => ("f_seg(", ", ", ")"),
@@ -99,6 +120,7 @@ fn write(n: &Node, names: &[String], lines: &mut Vec<String>) -> String {
         (Fun::Cells, _) => ("f_near(", ", ", ").x"),
         (Fun::Cell, _) => ("f_near(", ", ", ").y"),
         (Fun::Glyph, _) => ("f_glyph(", ", ", ")"),
+        (Fun::CharAt, _) => ("f_char(", ", ", ")"),
         (Fun::Red, n) => ("p_red(", ", ", around(n)),
         (Fun::Green, n) => ("p_green(", ", ", around(n)),
         (Fun::Blue, n) => ("p_blue(", ", ", around(n)),
@@ -109,6 +131,39 @@ fn write(n: &Node, names: &[String], lines: &mut Vec<String>) -> String {
         (Fun::InkSoft, _) => ("p_ink_soft(", ", ", ")"),
         (Fun::InkMost, _) => ("p_ink_way(", ", ", ").x"),
         (Fun::InkMean, _) => ("p_ink_way(", ", ", ").y"),
+        (Fun::LetterAt, _) => ("p_letter_at(", ", ", ")"),
+        (Fun::WordHole, _) => ("p_word_hole(", ", ", ")"),
+        (Fun::BlueNoise, _) => ("p_blue_noise(", ", ", ")"),
+        (Fun::NearestTone, 4) => ("p_nearest(", ", ", ")"),
+        (Fun::NearestTone, _) => ("p_nearest(", ", ", ", -1.0)"),
+        (Fun::EdgeWay, _) => ("p_edges(", ", ", ").x"),
+        (Fun::EdgeMuch, _) => ("p_edge(", ", ", ")"),
+        (Fun::SortRun, _) => ("p_sort(", ", ", ")"),
+        (Fun::PastRed, _) => ("p_past(", ", ", ").r"),
+        (Fun::PastGreen, _) => ("p_past(", ", ", ").g"),
+        (Fun::PastBlue, _) => ("p_past(", ", ", ").b"),
+        (Fun::PastLum, _) => ("lum(p_past(", ", ", "))"),
+        (Fun::ToneRed, _) => ("p_tone(", ", ", ").r"),
+        (Fun::ToneGreen, _) => ("p_tone(", ", ", ").g"),
+        (Fun::ToneBlue, _) => ("p_tone(", ", ", ").b"),
+        (Fun::WasRed, n) => ("p_was(", ", ", after(n, ".r")),
+        (Fun::WasGreen, n) => ("p_was(", ", ", after(n, ".g")),
+        (Fun::WasBlue, n) => ("p_was(", ", ", after(n, ".b")),
+        (Fun::WasLum, n) => ("lum(p_was(", ", ", after(n, ")")),
+        // INVARIANT: only a formula of a drawing is read with these, and that never becomes a shader.
+        (
+            Fun::Val
+            | Fun::Flow
+            | Fun::Upto
+            | Fun::Rank
+            | Fun::Ahead
+            | Fun::RowAt
+            | Fun::Top
+            | Fun::Low,
+            _,
+        )
+        | (Fun::Rows | Fun::Cols | Fun::Highest | Fun::Lowest | Fun::Wide | Fun::High, _)
+        | (Fun::Late | Fun::Land, _) => return number(0.0),
     };
     lines.push(format!("{open}{}{close}", parts.join(mid)));
     format!("a{}", lines.len())

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { applyProjectUi } from "./shell/settings/applyUi";
 import { DEFAULT_PROXY_HEIGHT } from "../shared/ipc";
-import { resolveTrim } from "../shared/edit";
 import type { CamPose } from "./stage/camera/cameraMoves";
 import { EditorShell } from "./shell/EditorShell";
 import { EditorDialogs } from "./shell/dialogs/EditorDialogs";
@@ -53,16 +52,15 @@ export function Editor({ folder, onClose }: { folder: string; onClose: () => voi
   );
   const selZoom = doc?.zooms.find((z) => z.id === sel);
   const aimPoint = useMemo(() => zoomTargetPoint(selZoom?.target), [selZoom]);
-  const trimRange = resolveTrim(doc?.trim ?? { in_ms: 0, out_ms: 0 }, dur);
-  const trimRangeRef = useRef(trimRange);
-  trimRangeRef.current = trimRange;
+  const mapRef = useRef(session.map);
+  mapRef.current = session.map;
 
   const cb = useEditorCallbacks({
     applyOp,
     sel,
     dur,
     time,
-    trimRangeRef,
+    mapRef,
     setPlaying,
     setAimOn,
     setMuted,
@@ -133,6 +131,8 @@ export function Editor({ folder, onClose }: { folder: string; onClose: () => voi
       timeMsRef: time.ref,
       onDuration: setVidDurMs,
       openAi: modals.openAi,
+      openMaking: modals.openMaking,
+      openVoices: modals.openVoices,
     },
   });
 

@@ -13,10 +13,10 @@ What a step draws. `Aside` keeps the picture as it is now, `Only` mixes it with 
 ## Step
 
 ```rust
-pub struct Step { pub draw: Draw, pub u: Box<U>, pub ink: Option<Ink>, pub own: Option<Arc<Own>>, pub two: bool, pub inner: bool, pub pen: bool, pub moves: bool }
+pub struct Step { pub draw: Draw, pub u: Box<U>, pub ink: Option<Ink>, pub own: Option<Arc<Own>>, pub two: bool, pub inner: bool, pub pen: bool, pub moves: bool, pub keeps: Keeps }
 ```
 
-One pass with its numbers. `moves` says that it takes a part off the window, so shapes have to go along.
+One pass with its numbers. `moves` says that it takes a part off the window, so shapes have to go along. `keeps` is what a written effect hands on from part to part and from picture to picture (`made/time/memory.md`).
 
 ## Step::shapes
 

@@ -20,7 +20,7 @@ Rows of cells, the tall ones first. `None` when they do not fit.
 fn fitted(mut cells: Vec<Cell>) -> (Vec<Cell>, Vec<[u32; 2]>, u32)
 ```
 
-The cells at the finest step at which all of them fit. A joined word that is wider than the atlas only gets coarser itself.
+The cells at the finest step at which all of them fit. When they do not, the largest ones get coarser first. A joined word that is wider than the atlas only gets coarser itself.
 
 ## laid
 

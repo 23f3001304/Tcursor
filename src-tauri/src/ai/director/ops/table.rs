@@ -1,9 +1,8 @@
 use super::build::motion::FEELS;
 use super::build::only;
-use super::build::style;
+use super::build::{sound, style};
 use super::kinds::{may, must, Field, Kind, OpSpec};
 use crate::edit::ops::looks::MAX_PARTS;
-use crate::edit::ops::textops::{MAX_TEXT_CHARS, TEXT_STYLES};
 use crate::edit::words::MAX_CHARS;
 
 pub const CHANGE: &str = "change";
@@ -23,60 +22,28 @@ const ASPECTS: [&str; 5] = [
     "square_1x1",
     "classic_4x3",
 ];
-const PLACES: [&str; 9] = [
-    "top_left",
-    "top_center",
-    "top_right",
-    "mid_left",
-    "mid_center",
-    "mid_right",
-    "bottom_left",
-    "bottom_center",
-    "bottom_right",
-];
-pub const CLEARS: [&str; 10] = [
-    "zooms", "cuts", "speeds", "layouts", "texts", "graphics", "captions", "looks", "marks",
+pub const CLEARS: [&str; 13] = [
+    "zooms",
+    "cuts",
+    "speeds",
+    "layouts",
+    "texts",
+    "graphics",
+    "captions",
+    "looks",
+    "marks",
     "camera",
+    "sounds",
+    "music",
+    "narration",
 ];
 
-const FROM: Field = must("from", Kind::At, "");
-const TO: Field = must("to", Kind::At, "");
-const LAYER: Field = may("layer", Kind::Count(20), "The row. A higher row wins.");
+pub(super) const FROM: Field = must("from", Kind::At, "");
+pub(super) const TO: Field = must("to", Kind::At, "");
+pub(super) const LAYER: Field = may("layer", Kind::Count(20), "The row. A higher row wins.");
 const ONLY: Field = may("only", Kind::Part(only::ONLY), "Not for everything, but for one object, as in {\"object\": \"o1\"}. Read how_to objects first.");
 
-// What a text of an older video can be changed by. New ones are made with `text`.
-pub static OLD_TEXT: OpSpec = OpSpec {
-    name: "text",
-    say: "",
-    fields: &[
-        FROM,
-        TO,
-        must("text", Kind::Words(MAX_TEXT_CHARS), ""),
-        may(
-            "kind",
-            Kind::Pick(&["title", "lower_third", "stat", "callout"]),
-            "",
-        ),
-        may("sub", Kind::Words(MAX_TEXT_CHARS), ""),
-        may("place", Kind::Pick(&PLACES), ""),
-        may("shift", Kind::Shift, ""),
-        may("size", Kind::Pick(&["xs", "s", "m", "l", "xl"]), ""),
-        may("style", Kind::Pick(&TEXT_STYLES), ""),
-        may(
-            "enter",
-            Kind::Pick(&["fade", "slide", "pop", "typewriter"]),
-            "",
-        ),
-        may(
-            "leave",
-            Kind::Pick(&["fade", "slide", "pop", "typewriter"]),
-            "",
-        ),
-        LAYER,
-    ],
-};
-
-pub static OPS: [OpSpec; 22] = [
+pub static OPS: [OpSpec; 25] = [
     OpSpec {
         name: "zoom",
         say: "Go closer to a thing, stay on it, and go back out before `to`. A zoom that starts where another one ends is reached directly, without going out in between.",
@@ -133,6 +100,14 @@ pub static OPS: [OpSpec; 22] = [
         ],
     },
     OpSpec {
+        name: "scene",
+        say: "Film without the recording: only the ground, for a graphic or words that need the picture and a time of their own. It gets a time after the end of the recording, which the answer names: put what stands on it there. Read how_to scenes before the first one.",
+        fields: &[
+            must("secs", Kind::Num(0.2, 60.0), "How long."),
+            may("at", Kind::At, "The moment of the recording in front of which it plays: 0 for a beginning. Without it, it is the end of the video."),
+        ],
+    },
+    OpSpec {
         name: "layout",
         say: "How the screen and the webcam share the picture for a while. Only for recordings with a webcam.",
         fields: &[
@@ -184,9 +159,19 @@ pub static OPS: [OpSpec; 22] = [
         ],
     },
     OpSpec {
+        name: "sound",
+        say: "A sound effect, or music that is written to fit the video. Read how_to sound before the first one.",
+        fields: &sound::FIELDS,
+    },
+    OpSpec {
         name: "caption",
         say: "A subtitle: what is being said. For anything else use text.",
         fields: &[FROM, TO, must("text", Kind::Words(300), "")],
+    },
+    OpSpec {
+        name: "captions",
+        say: "Subtitles for all that speak said, from its own words. Only when the user wants to read what is spoken. They take the place of the ones that are there.",
+        fields: &[],
     },
     OpSpec {
         name: "look",

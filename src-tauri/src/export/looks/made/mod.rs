@@ -1,4 +1,6 @@
 pub mod code;
+pub mod letters;
+pub mod time;
 mod values;
 
 use crate::edit::made::check::read_frame;
@@ -36,7 +38,8 @@ pub type AllDrawn = Arc<Vec<Drawn>>;
 // The code of an effect depends on its formulas alone, not on where its sliders stand.
 // INVARIANT: this holds everything `code` looks at.
 fn key(m: &Made) -> String {
-    format!("{:?}|{:?}|{:?}", m.on, m.knob_keys(), m.parts)
+    let word = m.word.is_some();
+    format!("{:?}|{:?}|{word}|{:?}", m.on, m.knob_keys(), m.parts)
 }
 
 // The parts of an effect, made once and then remembered. Nothing when a formula makes no sense.
@@ -63,6 +66,12 @@ pub fn reads_window(own: &Own) -> bool {
     ["const OF = 0;", "const OF = 3;"]
         .iter()
         .any(|of| code.contains(of))
+}
+
+// Whether pixels show moments of the recording.
+pub fn reads_stills(own: &Own) -> bool {
+    let code = own.fx.as_deref().unwrap_or_default();
+    code.contains("const STILL = true;")
 }
 
 fn one(m: &Made, nth: usize) -> Option<Drawn> {

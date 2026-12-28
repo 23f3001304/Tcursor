@@ -31,6 +31,8 @@ struct U {
 @group(0) @binding(2) var wall_t: texture_2d<f32>;
 @group(0) @binding(3) var apps: texture_2d_array<f32>;
 @group(0) @binding(4) var hand_t: texture_2d<f32>;
+@group(0) @binding(5) var blue_t: texture_2d<f32>;
+@group(0) @binding(6) var past_t: texture_2d_array<f32>;
 
 const TAU = 6.2831853;
 

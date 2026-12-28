@@ -154,6 +154,14 @@ pub fn leaning(&self) -> [P3; 3]
 
 How a normal is turned by it: square to the surface, also when that was squeezed or mirrored.
 
+## Place::undone
+
+```rust
+pub fn undone(&self) -> Place
+```
+
+The way back.
+
 ## Place::mirrored
 
 ```rust

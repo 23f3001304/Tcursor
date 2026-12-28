@@ -1,0 +1,6 @@
+/* The window of the recorder is larger than its round card. */
+.hud > .e-dlg { position: absolute; }
+
+/* The steps or the script an AI wants to run, to be read before the answer. */
+.e-asked { max-height: min(280px, 40vh); margin: 8px 0 0; padding: 8px; overflow: auto; border-radius: var(--e-r); background: var(--e-well); box-shadow: var(--e-well-edge); color: var(--e-fg);
+  font: 12px/16px ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }

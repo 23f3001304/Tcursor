@@ -4,13 +4,33 @@ import { knobNow, MAX_TONES, usesTones } from "../../../../shared/made/made";
 import type { Knob, Made } from "../../../../shared/made/types";
 import { Slider } from "../../../controls/Controls";
 import { Tones } from "../../free/look/Tones";
+import { Pick } from "../../free/parts/Choice";
 import { groundKnob, paintsGround } from "../../parts/behind/ground";
 import { pct } from "../../parts/item";
 import { dialOf } from "../model/dial";
+import { Palettes } from "./Palettes";
 
 type Send = (change: LookChange) => Promise<unknown>;
 
-function KnobSlider({ k, look, send }: { k: Knob; look: Look; send: Send }) {
+interface Row {
+  k: Knob;
+  look: Look;
+  send: Send;
+}
+
+function KnobChoice({ k, look, send }: Row) {
+  const usual = Math.round(k.at);
+  return (
+    <Pick
+      label={k.name}
+      value={String(Math.round(knobNow(k, look.set)))}
+      options={k.names!.map((label, i) => ({ value: String(i), label }))}
+      onChange={(v) => send({ set: { [k.key]: Number(v) === usual ? null : Number(v) } })}
+    />
+  );
+}
+
+function KnobSlider({ k, look, send }: Row) {
   const dial = dialOf(k);
   const usual = dial.shown(k.at);
   return (
@@ -47,7 +67,11 @@ export function Knobs({ look, made, alike, send }: { look: Look; made: Made; ali
   const knobs = made.knobs?.filter((k) => k !== groundKnob(look));
   return (
     <>
-      {alike && knobs?.map((k) => <KnobSlider key={k.key} k={k} look={look} send={send} />)}
+      {alike &&
+        knobs?.map((k) => {
+          const Field = k.names?.length ? KnobChoice : KnobSlider;
+          return <Field key={k.key} k={k} look={look} send={send} />;
+        })}
       {hasStrength(look) && (
         <Slider
           min={0}
@@ -68,6 +92,9 @@ export function Knobs({ look, made, alike, send }: { look: Look; made: Made; ali
           none="Usual"
           onChange={(tones) => send({ made: { tones: [...ground, ...tones] } })}
         />
+      )}
+      {alike && shown && rest.length > 1 && (
+        <Palettes tones={rest} onPick={(tones) => void send({ made: { tones: [...ground, ...tones] } })} />
       )}
     </>
   );

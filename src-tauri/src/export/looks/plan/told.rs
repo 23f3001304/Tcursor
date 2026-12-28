@@ -1,22 +1,24 @@
 use super::clicks::Click;
 use super::live::Live;
+use super::near::{cuts, films};
 use super::only::{Known, Part};
+use super::seen::{clicks, hits, room, speed};
 use super::spoken::spoken;
 use crate::edit::art::part::film::Film;
 use crate::edit::captions::Caption;
+use crate::edit::look::Look;
 use crate::export::coordmap::to_panel;
 use crate::export::looks::catalog::Place;
 use crate::export::looks::core::clock::Clock;
 use crate::export::looks::core::films::{CutOut, Films};
 use crate::export::looks::core::opts::Opts;
 use crate::export::looks::core::space::{mix, smooth, soft, P2};
-use crate::export::looks::core::state::{Hit, Now, Spoken, State};
+use crate::export::looks::core::state::{Hit, Near, Now, Spoken, State};
 use crate::export::looks::core::units::Units;
+use crate::export::looks::made::time::flash::Guard;
 use crate::export::scene::Scene;
 use crate::export::types::{Camera, FramePoint};
 
-pub const HIT_SECS: f32 = 2.6;
-const HITS: usize = 4;
 const TAKE_IN: f32 = 0.4;
 
 // What the renderer knows about one output frame.
@@ -40,14 +42,33 @@ pub struct Moment<'a> {
     // The size of the webcam's picture, whether the scene shows it or not.
     pub face: Option<(u32, u32)>,
     pub known: &'a [Known],
+    pub guard: &'a Guard,
 }
 
+// The moments a written effect shows when nobody chose any, as parts of the film.
+const MOMENTS: [f32; 4] = [0.62, 0.17, 0.84, 0.36];
+
 impl Moment<'_> {
+    // What of the recording a look shows, and the moments among it.
+    fn shown(&self, look: &Look, before: Option<Near>) -> (Vec<Film>, Vec<u32>) {
+        if look.art.is_some() {
+            return films(look, before);
+        }
+        let own = look.stills.is_empty() && look.made.as_ref().is_some_and(|m| m.shows_moments());
+        match own {
+            true => (
+                Vec::new(),
+                MOMENTS.map(|k| (self.all_ms as f32 * k) as u32).to_vec(),
+            ),
+            false => Default::default(),
+        }
+    }
+
     pub fn units(&self) -> Units {
         Units::of(self.scene.screen.rect, self.scene.screen.radius, self.out)
     }
 
-    fn unit_of(&self, u: &Units, at: FramePoint) -> P2 {
+    pub(super) fn unit_of(&self, u: &Units, at: FramePoint) -> P2 {
         let p = to_panel(at, self.scene.src, self.scene.screen.rect);
         u.from_px([p.x, p.y])
     }
@@ -90,6 +111,8 @@ pub struct Told<'a> {
     pub moments: Vec<u32>,
     pub cuts: Vec<CutOut>,
     face: Option<[f32; 2]>,
+    // How bright the flash of a written effect may be now.
+    pub flash: f32,
     dt: f32,
     // Where the webcam's picture lies among all of them.
     pub last: usize,
@@ -112,6 +135,9 @@ impl<'a> Told<'a> {
             Place::Point => spot().map(|c| m.unit_of(&units, c.at)),
             _ => Some(units.from_px([m.follow.x, m.follow.y])),
         };
+        let (shows, moments) = m.shown(look, live.before);
+        let cuts = cuts(look, live.before).into_iter();
+        let cuts = cuts.filter_map(|c| m.cut_out(c)).collect();
         let mut told = Told {
             live,
             o: Opts::new(live.entry, &look.set),
@@ -128,12 +154,12 @@ impl<'a> Told<'a> {
             words: spoken(m.captions, from, live.len),
             lines: m.lines,
             stills: [0, 0],
-            shows: look.art.as_ref().map_or(Vec::new(), |a| a.films()),
-            moments: look.art.as_ref().map_or(Vec::new(), |a| a.moments()),
-            cuts: look.art.as_ref().map_or(Vec::new(), |a| {
-                let all = a.cut_outs().into_iter();
-                all.filter_map(|c| m.cut_out(c)).collect()
-            }),
+            shows,
+            moments,
+            cuts,
+            flash: m
+                .guard
+                .now(look, m.out_ms, m.all_ms, m.out.0 as f32 / m.out.1 as f32),
             face: m.face.map(|(w, h)| [w as f32, h as f32]),
             last: 1,
             only: None,
@@ -152,6 +178,7 @@ impl<'a> Told<'a> {
         Now {
             c: self.clock,
             open: self.live.open,
+            stays: self.live.look.flush.1,
             s: self.live.look.strength,
             o: self.o,
             win: self.units.win,
@@ -172,6 +199,8 @@ impl<'a> Told<'a> {
             },
             free: self.live.look.words.as_deref(),
             art: self.live.look.art.as_deref(),
+            before: self.live.before,
+            next: self.live.next,
             films: Films {
                 window: self.units.win,
                 face: self.face,
@@ -222,43 +251,6 @@ impl<'a> Told<'a> {
     pub fn lifted(&self) -> f32 {
         smooth(self.live.edge(0.45), 0.0, 1.0)
     }
-}
-
-fn speed(m: &Moment, u: &Units) -> P2 {
-    let Some((_, was)) = m.was else {
-        return [0.0; 2];
-    };
-    let secs = m.dt.max(0.001) * u.k;
-    [(m.cur.x - was.x) / secs, (m.cur.y - was.y) / secs]
-}
-
-fn hits(m: &Moment, u: &Units, from: f32) -> Vec<Hit> {
-    let now = m.out_ms as f32 / 1000.0;
-    let all = m.clicks.iter().rev().map(|c| (c, c.out_ms as f32 / 1000.0));
-    all.filter(|&(_, t)| t <= now && t >= from && now - t < HIT_SECS)
-        .take(HITS)
-        .map(|(c, t)| Hit {
-            at: m.unit_of(u, c.at),
-            age: now - t,
-        })
-        .collect()
-}
-
-fn clicks(m: &Moment, u: &Units, from: f32) -> Vec<Hit> {
-    let now = m.out_ms as f32 / 1000.0;
-    let hit = |c: &Click| Hit {
-        at: m.unit_of(u, c.at),
-        age: now - c.out_ms as f32 / 1000.0,
-    };
-    let all = m.clicks.iter().map(hit);
-    all.filter(|h| (0.0..=now - from).contains(&h.age))
-        .collect()
-}
-
-fn room(m: &Moment, u: &Units) -> [f32; 4] {
-    let far = [m.out.0 as f32, m.out.1 as f32];
-    let (a, b) = (u.from_px([0.0, 0.0]), u.from_px(far));
-    [a[0], a[1], b[0], b[1]]
 }
 
 #[cfg(test)]

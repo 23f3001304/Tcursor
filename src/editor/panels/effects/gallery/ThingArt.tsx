@@ -6,6 +6,7 @@ import { Glyph, type Mark } from "../../../shell/glyphs/Glyph";
 import type { ShellProps } from "../../../shell/shellProps";
 import { Art } from "../../../timeline/add/Art";
 import type { Thing } from "../../../timeline/model/things";
+import { WaveArt } from "../../sound/WaveArt";
 import { TimeArt } from "../EffectArt";
 import { inSight } from "./inSight";
 import { stillsFor, type Stills } from "./stills";
@@ -60,6 +61,7 @@ export function StillArt({ looks: keys, mark, pics }: { looks: string; mark: Mar
 }
 
 export function ThingArt({ of, pics }: { of: Thing; pics: Stills }) {
+  if (of.sound) return <WaveArt wave={of.sound.wave} />;
   if (of.pic)
     return (
       <span className="e-lookart own" aria-hidden>

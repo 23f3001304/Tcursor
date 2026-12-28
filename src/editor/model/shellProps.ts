@@ -28,6 +28,8 @@ export interface ShellView {
   camDraftRef: ShellProps["camDraftRef"];
   onDuration: (ms: number) => void;
   openAi: () => void;
+  openMaking: () => void;
+  openVoices: () => void;
 }
 
 export function buildShellProps(a: {
@@ -46,9 +48,11 @@ export function buildShellProps(a: {
     outDoc: s.outDoc ?? doc,
     map: s.map,
     dur: s.dur,
+    filmed: s.filmed,
     playing: s.playing,
     srcUrl: s.srcUrl,
     audioUrl: s.audioUrl,
+    film: s.film,
     bg: s.bg,
     track: s.track,
     layout: s.layout,

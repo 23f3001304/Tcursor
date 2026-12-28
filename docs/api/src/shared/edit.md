@@ -211,6 +211,7 @@ export interface EditDoc {
   layout: LayoutSeg[];
   effects: EffectRegion[];
   looks: Look[];
+  sounds?: SoundItem[];
   camera_moves: CameraMove[];
   aspect: Aspect;
   settings: Settings;
@@ -243,6 +244,8 @@ The complete editable state for one recording session. Loaded from `edit.json` i
 ### Used by
 
 - `src/shared/ipc.ts` - return type of `getEdit`, `applyEditOp`; parameter type of `saveEdit`.
+
+`sounds?: SoundItem[]` holds the added sounds and the music, and is missing when there are none. Their types are in `src/shared/sound/types.ts` and are passed on from here.
 
 `looks: Look[]` holds the effects of the catalogue. Their types are in `src/shared/looks/types.ts` and are passed on from here.
 

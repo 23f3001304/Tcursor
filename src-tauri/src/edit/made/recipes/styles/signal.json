@@ -1,0 +1,539 @@
+[
+  {
+    "key": "sorted",
+    "name": "Sorted pixels",
+    "group": "signal",
+    "secs": 4,
+    "say": "Rows of pixels line up from dark to light and run out of the picture in streaks.",
+    "made": {
+      "on": "picture",
+      "come": 0.8,
+      "go": 0.6,
+      "ease": "smooth",
+      "knobs": [
+        {
+          "key": "low",
+          "name": "From this dark",
+          "from": 0,
+          "to": 1,
+          "at": 0.18
+        },
+        {
+          "key": "high",
+          "name": "To this light",
+          "from": 0,
+          "to": 1,
+          "at": 0.86
+        },
+        {
+          "key": "turn",
+          "name": "Angle",
+          "from": -180,
+          "to": 180,
+          "at": 90
+        },
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 1,
+          "at": 1
+        },
+        {
+          "key": "alive",
+          "name": "Alive",
+          "from": 0,
+          "to": 6,
+          "at": 0
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "a1 = turn * pi / 180; dx1 = cos(a1); dy1 = sin(a1); n1 = fbm((x * dy1 - y * dx1) * 5 + 3, floor(t * alive * 2) * 0.7); q1 = p * much; o1 = sort_run(x, y, dx1, dy1, low - (n1 - 0.5) * 0.2, mix(low, high, q1)) * step(0.01, q1)",
+            "x": "x + dx1 * o1",
+            "y": "y + dy1 * o1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "tape",
+    "name": "Tape",
+    "group": "signal",
+    "secs": 4,
+    "say": "An old cassette: soft colour that runs, lines that slip, noise at the lower edge.",
+    "made": {
+      "on": "picture",
+      "come": 0.15,
+      "go": 0.15,
+      "ease": "even",
+      "knobs": [
+        {
+          "key": "bleed",
+          "name": "Colour runs",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        },
+        {
+          "key": "soft",
+          "name": "Softness",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        },
+        {
+          "key": "slip",
+          "name": "Slipping lines",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        },
+        {
+          "key": "noise1",
+          "name": "Noise",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "l1 = floor((y + 0.5) * 262); f1 = floor(t * 25); j1 = (noise(l1 * 0.11, f1 * 0.37) - 0.5) * 0.004 * slip + (rand(l1, f1) - 0.5) * 0.0012 * slip; e1 = smoothstep(0.455, 0.5, y); j2 = e1 * (0.03 + 0.05 * noise(l1 * 0.3, f1)) * slip; b1 = fract(t * 0.13) * 1.6 - 0.8; r1 = exp((y - b1) * (y - b1) * -900) * slip; q1 = x + j1 + j2 + r1 * (noise(l1 * 0.6, f1) - 0.5) * 0.05; c1 = 0.007 * bleed; y1 = lum(q1, y, 0.0011 * soft) ; y2 = y1 + (y1 - lum(q1 - 0.004, y, 0.002)) * 0.55 * soft; w1 = lum(q1 - c1 * 1.4, y, c1); r2 = red(q1 - c1 * 1.4, y, c1) - w1; r3 = blue(q1 - c1 * 1.4, y + 0.002 * bleed, c1) - w1; r4 = green(q1 - c1 * 1.4, y, c1) - w1; g1 = (rand(floor(x * 380), l1 + f1 * 7) - 0.5) * 0.07 * noise1; s1 = step(0.99925 - r1 * 0.05 - e1 * 0.06, rand(floor(x * 60 + rand(l1, f1) * 40), l1 + f1 * 3)) * noise1 * (0.25 + 0.35 * rand(l1, f1 + 2)); k1 = 0.045 + y2 * 0.9 + g1 + s1",
+            "red": "k1 + r2 * 1.25 + 0.012",
+            "green": "k1 + r4 * 1.1",
+            "blue": "k1 + r3 * 1.3 + 0.014",
+            "gain": "1 - 0.05 * step(0.5, fract((y + 0.5) * 262))",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "tube-screen",
+    "name": "Tube screen",
+    "group": "signal",
+    "secs": 4,
+    "say": "Seen on a round old screen, with its rows, its three colours and its glow.",
+    "made": {
+      "on": "picture",
+      "come": 0.5,
+      "go": 0.4,
+      "ease": "out",
+      "tones": [
+        "#050507"
+      ],
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Row height",
+          "from": 0.002,
+          "to": 0.02,
+          "at": 0.0052
+        },
+        {
+          "key": "curve",
+          "name": "Curve",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        },
+        {
+          "key": "rows1",
+          "name": "Rows",
+          "from": 0,
+          "to": 1,
+          "at": 0.62
+        },
+        {
+          "key": "mask1",
+          "name": "Colour stripes",
+          "from": 0,
+          "to": 1,
+          "at": 0.2
+        },
+        {
+          "key": "glow1",
+          "name": "Glow",
+          "from": 0,
+          "to": 3,
+          "at": 1.2
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "beyond": "nothing",
+            "with": "q1 = x / w * 2; q2 = y * 2; b1 = curve * 0.07; z1 = 1 + b1 * (q2 * q2); z2 = 1 + b1 * 1.3 * (q1 * q1)",
+            "x": "x * mix(1, z1, p) * mix(1, 1.012, p)",
+            "y": "y * mix(1, z2, p) * mix(1, 1.012, p)"
+          }
+        },
+        {
+          "pixels": {
+            "with": "c1 = max(round(size / one_px), 3) * one_px; q1 = x / w * 2; q2 = y * 2; b1 = curve * 0.07; yy = y * (1 + b1 * 1.3 * q1 * q1); r1 = (yy + 0.5) / c1; s1 = 0.5 + 0.5 * cos(r1 * tau); l1 = bright; beam = mix(1, pow(s1, mix(1.5, 0.45, l1)) * 1.5, rows1); m1 = fract((x + w * 0.5) / (max(round(c1 / one_px / 3), 1) * 3 * one_px)); m2 = mask1 * 0.5; k1 = 1 - m2 + m2 * 3 * (1 - smoothstep(0.24, 0.42, abs(m1 - 0.1667))); k2 = 1 - m2 + m2 * 3 * (1 - smoothstep(0.24, 0.42, abs(m1 - 0.5))); k3 = 1 - m2 + m2 * 3 * (1 - smoothstep(0.24, 0.42, abs(m1 - 0.8333))); h1 = pow(clamp(1 - pow(abs(q1), 7) * 0.55) * clamp(1 - pow(abs(q2), 7) * 0.55), 1.4); e1 = 1 + 0.035 * sin((y - t * 0.35) * 5) - 0.02 * step(0.5, fract(t * 30)); g1 = beam * h1 * e1; o1 = 0.0025; u1 = 0.16 * glow1",
+            "red": "(red(x, y, o1 * 0.5) * 0.9 + red(x, y, 0.02) * u1 + 0.012) * g1 * k1",
+            "green": "(green(x, y, o1 * 0.5) * 0.9 + green(x, y, 0.02) * u1 + 0.014) * g1 * k2",
+            "blue": "(blue(x, y, o1 * 0.5) * 0.9 + blue(x, y, 0.02) * u1 + 0.02) * g1 * k3",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "screen-close",
+    "name": "Screen up close",
+    "group": "signal",
+    "secs": 4,
+    "say": "So near that every pixel shows its red, green and blue light. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.5,
+      "go": 0.4,
+      "ease": "smooth",
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Pixel size",
+          "from": 0.004,
+          "to": 0.08,
+          "at": 0.014
+        },
+        {
+          "key": "light1",
+          "name": "Light",
+          "from": 0.5,
+          "to": 2.5,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "c1 = max(round(size / one_px / 3), 1) * 3 * one_px; ux = (x + w * 0.5) / c1; uy = (y + 0.5) / c1; gx = floor(ux); gy = floor(uy); qx = (gx + 0.5) * c1 - w * 0.5; qy = (gy + 0.5) * c1 - 0.5; fu = fract(ux) - 0.5; fv = fract(uy) - 0.5; r1 = c1 * 0.5; a1 = 0.11; h1 = smoothstep(0.5, 0.42, abs(fv)); s1 = smoothstep(a1 + 0.045, a1 - 0.03, abs(fu + 0.32)); s2 = smoothstep(a1 + 0.045, a1 - 0.03, abs(fu)); s3 = smoothstep(a1 + 0.045, a1 - 0.03, abs(fu - 0.32)); g1 = 1.05 * light1; g2 = 0.3",
+            "red": "red(qx, qy, r1) * (s1 * h1 * g1 + g2) + red(x, y, c1 * 2.5) * 0.12",
+            "green": "green(qx, qy, r1) * (s2 * h1 * g1 + g2) + green(x, y, c1 * 2.5) * 0.12",
+            "blue": "blue(qx, qy, r1) * (s3 * h1 * g1 + g2) + blue(x, y, c1 * 2.5) * 0.12",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "lamp-wall",
+    "name": "Lamp wall",
+    "group": "signal",
+    "secs": 4,
+    "say": "A stage wall of round lamps on black. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.5,
+      "go": 0.4,
+      "ease": "even",
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Lamp size",
+          "from": 0.005,
+          "to": 0.06,
+          "at": 0.01
+        },
+        {
+          "key": "contrast",
+          "name": "Contrast",
+          "from": 0.5,
+          "to": 3,
+          "at": 1.25
+        },
+        {
+          "key": "halo",
+          "name": "Glow",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "c1 = max(round(size / one_px), 5) * one_px; ux = (x + w * 0.5) / c1; uy = (y + 0.5) / c1; gx = floor(ux); gy = floor(uy); qx = (gx + 0.5) * c1 - w * 0.5; qy = (gy + 0.5) * c1 - 0.5; fu = fract(ux) - 0.5; fv = fract(uy) - 0.5; r1 = c1 * 0.5; v1 = red(qx, qy, r1); v2 = green(qx, qy, r1); v3 = blue(qx, qy, r1); y1 = lum(qx, qy, r1); y2 = clamp(pow(y1, contrast)); d1 = length(fu, fv); z1 = mix(0.2, 0.44, sqrt(y2)); fine = one_px / c1; on1 = smoothstep(z1 + fine, z1 - fine, d1); core = 1 + 0.35 * smoothstep(z1, 0, d1); b1 = y2 / max(y1, 0.03) * 1.12; s1 = floor((gx + 0.001) / 16); s2 = floor((gy + 0.001) / 16); q1 = 1 - 0.07 * rand(s1, s2); c0 = 0.016 + 0.014 * smoothstep(0.5, 0.44, d1); u1 = halo * 0.22",
+            "red": "mix(c0, v1 * b1 * core * q1, on1) + red(x, y, c1 * 2) * y2 * u1",
+            "green": "mix(c0, v2 * b1 * core * q1, on1) + green(x, y, c1 * 2) * y2 * u1",
+            "blue": "mix(c0 * 1.2, v3 * b1 * core * q1, on1) + blue(x, y, c1 * 2) * y2 * u1",
+            "show": "step(rand(floor(gx / 16), floor(gy / 16)) * 0.9, p * 1.0001 - 0.0001)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "crushed-video",
+    "name": "Crushed video",
+    "group": "signal",
+    "secs": 4,
+    "say": "As if it had been sent on a hundred times: blocks, steps and smudged colour. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.2,
+      "go": 0.2,
+      "ease": "even",
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Block size",
+          "from": 0.005,
+          "to": 0.08,
+          "at": 0.015
+        },
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0.4,
+          "to": 4,
+          "at": 1.6
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "c1 = max(round(size / one_px), 2) * one_px; gx = floor((x + w * 0.5) / c1); gy = floor((y + 0.5) / c1); qx = (gx + 0.5) * c1 - w * 0.5; qy = (gy + 0.5) * c1 - 0.5; f1 = floor(t * 8); d1 = abs(lum(qx - c1 * 0.3, qy, c1 * 0.4) - lum(qx + c1 * 0.3, qy, c1 * 0.4)) + abs(lum(qx, qy - c1 * 0.3, c1 * 0.4) - lum(qx, qy + c1 * 0.3, c1 * 0.4)); k1 = smoothstep(0.02, 0.16, d1); u1 = (x - qx) / c1; u2 = (y - qy) / c1; r1 = c1 * mix(0.55, 0.06, k1); y1 = lum(x, y, r1 * 0.6); y2 = lum(qx, qy, c1 * 0.5); n1 = 10 / much; y3 = y2 + floor((y1 - y2) * n1 * 2 + 0.5) / n1 * 0.5; ring = cos(u1 * tau * 3 + 1) * cos(u2 * tau * 2) * k1 * 0.05 * much; b1 = c1 * 2; bx = (floor((x + w * 0.5) / b1) + 0.5) * b1 - w * 0.5; by = (floor((y + 0.5) / b1) + 0.5) * b1 - 0.5; z1 = lum(bx, by, b1 * 0.4); s1 = 6; v1 = floor((red(bx, by, b1 * 0.4) - z1) * s1 * 2 + 0.5) / s1 * 0.55; v2 = floor((green(bx, by, b1 * 0.4) - z1) * s1 * 2 + 0.5) / s1 * 0.55; v3 = floor((blue(bx, by, b1 * 0.4) - z1) * s1 * 2 + 0.5) / s1 * 0.55; y4 = y3 + ring + (rand(gx, gy + f1) - 0.5) * 0.02 * much",
+            "red": "y4 + v1",
+            "green": "y4 + v2",
+            "blue": "y4 + v3",
+            "show": "p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "uneven-pixels",
+    "name": "Uneven pixels",
+    "group": "signal",
+    "secs": 4,
+    "say": "Large squares where nothing happens, smaller and smaller ones where something is. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.4,
+      "go": 0.4,
+      "ease": "even",
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Largest square",
+          "from": 0.03,
+          "to": 0.3,
+          "at": 0.119
+        },
+        {
+          "key": "detail",
+          "name": "Splits at",
+          "from": 0.02,
+          "to": 0.6,
+          "at": 0.05
+        },
+        {
+          "key": "line1",
+          "name": "Lines between",
+          "from": 0,
+          "to": 1,
+          "at": 0.18
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "c1 = 1 / max(round(1 / size), 1); wx0 = ceil(w * 0.5 / c1) * c1; x0 = x + wx0; y0 = y + 0.5; a1 = (floor(x0 / c1) + 0.5) * c1 - wx0; a2 = (floor(y0 / c1) + 0.5) * c1 - 0.5; m1 = lum(a1 - c1 * 0.25, a2 - c1 * 0.25, c1 * 0.3); m2 = lum(a1 + c1 * 0.25, a2 - c1 * 0.25, c1 * 0.3); m3 = lum(a1 - c1 * 0.25, a2 + c1 * 0.25, c1 * 0.3); m4 = lum(a1 + c1 * 0.25, a2 + c1 * 0.25, c1 * 0.3); m0 = abs(m1 - m2) + abs(m3 - m4) + abs(m1 - m3) + edge_much(a1, a2, c1 * 0.15); c2 = if(m0 > detail, c1 * 0.5, c1); b1 = (floor(x0 / c2) + 0.5) * c2 - wx0; b2 = (floor(y0 / c2) + 0.5) * c2 - 0.5; n1 = lum(b1 - c2 * 0.25, b2 - c2 * 0.25, c2 * 0.3); n2 = lum(b1 + c2 * 0.25, b2 - c2 * 0.25, c2 * 0.3); n3 = lum(b1 - c2 * 0.25, b2 + c2 * 0.25, c2 * 0.3); n4 = lum(b1 + c2 * 0.25, b2 + c2 * 0.25, c2 * 0.3); n0 = abs(n1 - n2) + abs(n3 - n4) + abs(n1 - n3) + edge_much(b1, b2, c2 * 0.15); c3 = if((c2 < c1) * (n0 > detail), c2 * 0.5, c2); d1 = (floor(x0 / c3) + 0.5) * c3 - wx0; d2 = (floor(y0 / c3) + 0.5) * c3 - 0.5; e3 = edge_much(d1, d2, c3 * 0.3); c4 = if((c3 < c2) * (e3 > detail * 0.8), c3 * 0.25, c3); qx = (floor(x0 / c4) + 0.5) * c4 - wx0; qy = (floor(y0 / c4) + 0.5) * c4 - 0.5; g1 = max(abs(x - qx), abs(y - qy)); l1 = smoothstep(c4 * 0.5 - one_px * 1.2, c4 * 0.5 - one_px * 0.4, g1) * line1",
+            "x": "mix(x, qx, step(0.5, p))",
+            "y": "mix(y, qy, step(0.5, p))",
+            "red": "mix(red(x, y), red(qx, qy, c4 * 0.45), step(0.02, p))",
+            "green": "mix(green(x, y), green(qx, qy, c4 * 0.45), step(0.02, p))",
+            "blue": "mix(blue(x, y), blue(qx, qy, c4 * 0.45), step(0.02, p))",
+            "gain": "1 - l1 * p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "half-rows",
+    "name": "Half rows",
+    "group": "signal",
+    "secs": 4,
+    "say": "Every second row is a moment late, as on old television.",
+    "made": {
+      "on": "picture",
+      "come": 0.1,
+      "go": 0.1,
+      "ease": "even",
+      "past": 0.4,
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Row height",
+          "from": 0.001,
+          "to": 0.03,
+          "at": 0.0028
+        },
+        {
+          "key": "late",
+          "name": "How late",
+          "from": 0.016,
+          "to": 0.4,
+          "at": 0.05
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "c1 = max(round(size / one_px), 1) * one_px; g1 = mod(floor((y + 0.5) / c1), 2)",
+            "ago": "g1 * late * p",
+            "gain": "1 - 0.1 * g1 * p"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "lagging-blocks",
+    "name": "Lagging blocks",
+    "group": "signal",
+    "secs": 4,
+    "say": "Blocks hang on to the past, are pushed on by what moves and jump back into place. Not for small text.",
+    "made": {
+      "on": "picture",
+      "come": 0.2,
+      "go": 0.2,
+      "ease": "even",
+      "past": 1.2,
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Block size",
+          "from": 0.01,
+          "to": 0.12,
+          "at": 0.03
+        },
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 1,
+          "at": 0.62
+        },
+        {
+          "key": "late",
+          "name": "How late",
+          "from": 0.05,
+          "to": 1.2,
+          "at": 0.7
+        },
+        {
+          "key": "push",
+          "name": "Push",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "c1 = max(round(size / one_px), 4) * one_px; gx = floor((x + w * 0.5) / c1); gy = floor((y + 0.5) / c1); qx = (gx + 0.5) * c1 - w * 0.5; qy = (gy + 0.5) * c1 - 0.5; m0 = lum(qx, qy, c1 * 0.7) - past_lum(qx, qy, 0.1); m1 = lum(qx + c1, qy, c1 * 0.7) - lum(qx - c1, qy, c1 * 0.7); m2 = lum(qx, qy + c1, c1 * 0.7) - lum(qx, qy - c1, c1 * 0.7); f1 = floor(t * 3 + rand(gx, gy) * 3); on1 = step(1 - much, rand(gx + f1 * 7, gy + 3) * 0.55 + smoothstep(0.02, 0.12, abs(m0)) * 0.6); b1 = (rand(floor(gx / 3) + f1, floor(gy / 2)) - 0.5) * push; g2 = fract(t * 3 + rand(gx, gy) * 3)",
+            "ago": "on1 * p * late * (0.35 + 0.65 * rand(gx, gy + f1))",
+            "x": "x - on1 * p * g2 * (b1 * 0.09 + sign(m1) * abs(m0) * push * 0.12)",
+            "y": "y - on1 * p * g2 * sign(m2) * abs(m0) * push * 0.12"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "sorted-over",
+    "name": "Sorted over",
+    "group": "signal",
+    "secs": 1,
+    "say": "The picture runs into streaks, and the next one runs back out of them.",
+    "made": {
+      "on": "cut",
+      "come": 0,
+      "go": 0,
+      "knobs": [
+        {
+          "key": "turn",
+          "name": "Angle",
+          "from": -180,
+          "to": 180,
+          "at": 90
+        },
+        {
+          "key": "length1",
+          "name": "Streaks",
+          "from": 0,
+          "to": 1.5,
+          "at": 0.5
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "a1 = turn * pi / 180; dx1 = cos(a1); dy1 = sin(a1); e1 = pulse(k, 0.5, 0.5); e2 = ease(clamp(e1 * 1.25)); n1 = rand(floor((x * dy1 - y * dx1) * 90), 4); o1 = sort_run(x, y, dx1, dy1, mix(1, 0.06, e2), 1.01) * step(0.02, e2); k2 = clamp((k - 0.5) * 6 + n1); s1 = step(0.5, k2); g1 = into(e1) * length1 * (0.25 + n1)",
+            "x": "x + dx1 * o1",
+            "y": "y + dy1 * o1",
+            "x2": "x",
+            "y2": "y",
+            "next": "s1",
+            "smear_x": "dx1 * g1",
+            "smear_y": "dy1 * g1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "melt-over",
+    "name": "Melt over",
+    "group": "signal",
+    "secs": 1.2,
+    "say": "The next clip pushes the old picture around like wet paint before it shows itself.",
+    "made": {
+      "on": "cut",
+      "come": 0,
+      "go": 0,
+      "knobs": [
+        {
+          "key": "size",
+          "name": "Block size",
+          "from": 0.004,
+          "to": 0.12,
+          "at": 0.022
+        },
+        {
+          "key": "push",
+          "name": "Push",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "c1 = max(round(size / one_px), 4) * one_px; gx = floor((x + w * 0.5) / c1); gy = floor((y + 0.5) / c1); qx = (gx + 0.5) * c1 - w * 0.5; qy = (gy + 0.5) * c1 - 0.5; n0 = next(qx, qy, c1); m1 = next(qx + c1, qy, c1) - next(qx - c1, qy, c1); m2 = next(qx, qy + c1, c1) - next(qx, qy - c1, c1); f1 = floor(k * 9); r1 = rand(gx + f1 * 3, gy); e1 = ease(clamp(k * 1.35)); a1 = fbm(gx * 0.16 + 3, gy * 0.16 + 1) * 0.62 + rand(gx, gy) * 0.2 + n0 * 0.18; on1 = step(a1, k * 1.7 - 0.36); z1 = e1 * push * 0.55; z2 = push * 0.4 * (1 - ease(clamp((k - 0.4) / 0.5)))",
+            "x": "x - clamp(m1 * 4, -1, 1) * z1 - (noise(gx * 0.3, gy * 0.3 + k * 2) - 0.5) * z1 * 0.35",
+            "y": "y - clamp(m2 * 4, -1, 1) * z1 - z1 * 0.22 * r1",
+            "x2": "x - clamp(m1 * 4, -1, 1) * z2",
+            "y2": "y - clamp(m2 * 4, -1, 1) * z2",
+            "next": "on1"
+          }
+        }
+      ]
+    }
+  }
+]

@@ -28,6 +28,44 @@ fn a_change_over_keeps_the_frame_it_left_until_it_is_over() {
     assert_eq!(s.leaves(3000, None, Some(later)).unwrap().start_ms, 3000);
 }
 
+// What is hidden goes by the time of the picture, so the pose itself has to be from there.
+#[test]
+fn a_change_over_that_is_tried_on_leaves_another_moment() {
+    let scene = crate::export::scene::Scene {
+        screen: crate::export::gpu::stage::nowhere(),
+        camera: crate::export::gpu::stage::nowhere(),
+        src: crate::export::coordmap::full_src(16, 9),
+    };
+    let at = FramePoint { x: 0.0, y: 0.0 };
+    let last = FramePose {
+        ev_t: 0,
+        out_t: 990,
+        film_t: 990,
+        scene,
+        cur: at,
+        cam: VIEW.0,
+        mix: None,
+        hold: None,
+        clip_mix: None,
+        tilt_deg: 0.0,
+        trail: Default::default(),
+        follow: at,
+        was: None,
+        dt_ms: 16.0,
+        cut: None,
+        empty: false,
+        leaves: None,
+    };
+    let from = |s: &LookState| {
+        let left = s.leaves(1000, Some(&last), None).unwrap();
+        left.pose.unwrap().out_t
+    };
+    assert_eq!(from(&LookState::new(vec![cut(1000, 1800)])), 990);
+    let mut s = LookState::default();
+    s.try_on(cut(1000, 1800), None, 1600);
+    assert_eq!(from(&s), 190);
+}
+
 #[test]
 fn the_slow_follower_starts_on_the_pointer_and_closes_in_on_it() {
     let mut s = LookState::default();

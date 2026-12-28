@@ -1,6 +1,7 @@
 use crate::edit::captions::{Caption, CaptionWord};
 use crate::edit::look::Look;
 use crate::edit::model::{EditDoc, Trim};
+use crate::edit::scene::{edges, Edge};
 use crate::export::remap::TimeMap;
 
 fn words_in(map: &TimeMap, c: &Caption, piece: (u32, u32), only: bool) -> Vec<CaptionWord> {
@@ -41,7 +42,7 @@ fn words_in(map: &TimeMap, c: &Caption, piece: (u32, u32), only: bool) -> Vec<Ca
 
 // INVARIANT: pieces that touch on the output clock stay one block. A cut inside a look would
 // otherwise play its entrance a second time.
-fn looks_on(map: &TimeMap, looks: &[Look]) -> Vec<Look> {
+fn looks_on(map: &TimeMap, looks: &[Look], edges: &[Edge]) -> Vec<Look> {
     let mut out = Vec::new();
     for k in looks {
         let mut spans = if k.whole {
@@ -57,10 +58,18 @@ fn looks_on(map: &TimeMap, looks: &[Look]) -> Vec<Look> {
                 _ => joined.push((s, e)),
             }
         }
-        out.extend(joined.into_iter().map(|(start_ms, end_ms)| Look {
-            start_ms,
-            end_ms,
-            ..k.clone()
+        out.extend(joined.into_iter().map(|span| {
+            let own = |start_ms, end_ms, flush| Look {
+                start_ms,
+                end_ms,
+                flush,
+                ..k.clone()
+            };
+            let (span, flush) = match k.whole {
+                true => (span, (false, false)),
+                false => Edge::fit(edges, span),
+            };
+            own(span.0, span.1, flush)
         }));
     }
     out
@@ -110,7 +119,7 @@ pub fn remap_doc(doc: &EditDoc, map: &TimeMap) -> EditDoc {
                 })
         })
         .collect();
-    out.looks = looks_on(map, &doc.looks);
+    out.looks = looks_on(map, &doc.looks, &edges(doc, map));
     out.captions = doc
         .captions
         .iter()
@@ -152,6 +161,8 @@ pub fn remap_doc(doc: &EditDoc, map: &TimeMap) -> EditDoc {
     out.cuts.clear();
     out.clips.clear();
     out.speed.clear();
+    // Sounds are laid on the clock of the film by `sound::film`, each by its strongest moment.
+    out.sounds.clear();
     out.clip_ms = map.out_dur_ms();
     out
 }

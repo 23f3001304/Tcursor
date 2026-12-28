@@ -25,7 +25,7 @@ The distance of two points.
 ## between
 
 ```rust
-pub fn between(line: &[P2], from: f32, to: f32) -> Vec<P2>
+pub fn between<const N: usize>(line: &[[f32; N]], from: f32, to: f32) -> Vec<[f32; N]>
 ```
 
 The piece of a line between two lengths from its start.
@@ -37,7 +37,13 @@ The point at a share of the length, 0 to 1.
 ## Stroke
 
 ```rust
-pub struct Stroke { pub wide: f32, pub dash: Option<[f32; 2]>, pub draw: f32, pub tips: [Tip; 2], pub paint: Paint }
+pub struct Stroke {
+    pub wide: f32,
+    pub dash: Option<[f32; 2]>,
+    pub draw: f32,
+    pub tips: [Tip; 2],
+    pub paint: Paint,
+}
 ```
 
 `draw` is the share of every line that is drawn. `tips` are the begin and the end.
@@ -69,11 +75,7 @@ A point of a cubic curve.
 ## rounded
 
 ```rust
-pub fn rounded(line: &[P2], by: f32) -> Vec<P2>
+pub fn rounded<const N: usize>(line: &[[f32; N]], by: f32) -> Vec<[f32; N]>
 ```
 
 A line with corners rounded by `by`, at most half of the shorter piece at a corner.
-
-## near
-
-The control point of a rounded corner.

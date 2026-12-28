@@ -6,7 +6,7 @@ import { Heads } from "./board/Heads";
 import { NO_PARTS, placeParts, type Parts } from "./board/placeParts";
 import { Tools } from "./bar/Tools";
 import { blocksOf } from "./model/blocks";
-import { tracksFor } from "./model/tracks";
+import { tracksFor, withSounds } from "./model/tracks";
 import { Quick } from "./quick/Quick";
 import { useLine, useLook } from "./useLine";
 import "./timeline.css";
@@ -23,8 +23,13 @@ export function Timeline({ p, grip }: { p: ShellProps; grip: Grip }) {
   const { canvas, line, off } = useLine(p, blocks, (made) => placeParts(made, parts.current));
   const look = useLook(line);
   const tracks = useMemo(
-    () => tracksFor(blocks, { mic: !!sound.mic, system: !!sound.system, webcam: hasWebcam }, look.carrying),
-    [blocks, sound, hasWebcam, look.carrying],
+    () =>
+      tracksFor(
+        withSounds(blocks, p.hints),
+        { mic: !!sound.mic, system: !!sound.system, webcam: hasWebcam },
+        look.carrying,
+      ),
+    [blocks, p.hints, sound, hasWebcam, look.carrying],
   );
   const { picked, from } = p.picks;
   useLayoutEffect(() => line?.wake());

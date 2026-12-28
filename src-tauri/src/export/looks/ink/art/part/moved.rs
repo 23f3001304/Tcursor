@@ -1,4 +1,5 @@
-use super::super::live::{coming, leaving, Live};
+use super::super::live::come::{coming, leaving};
+use super::super::live::Live;
 use super::super::places::Frame;
 use crate::edit::art::part::moves::{How, Move};
 use crate::export::looks::core::space::turn;
@@ -16,6 +17,8 @@ pub struct Moved {
     go: (How, f32, f32),
     pub p: f32,
     pub even: f32,
+    // It is there, or gone, from one frame to the next, and at this moment it is not there.
+    pub cut: bool,
 }
 
 impl Moved {
@@ -24,17 +27,68 @@ impl Moved {
         let out = go.map_or(1.0, |m| leaving(m, l.len - l.t, soon));
         let how = |m: Option<&Move>| m.map_or(How::None, |m| m.how);
         let far = |m: Option<&Move>| m.and_then(|m| m.far).unwrap_or(FAR);
+        let hard = |m: &&Move| m.how == How::None && m.at.secs > 0.0;
+        let before = come.filter(hard).is_some_and(|m| l.t < m.at.secs + late);
+        let past = go
+            .filter(hard)
+            .is_some_and(|m| l.len - l.t < m.at.secs + soon);
         Moved {
             come: (how(come), p, far(come)),
             go: (how(go), out, far(go)),
             p,
             even,
+            cut: before || past,
         }
+    }
+
+    // How much of it has not left.
+    pub fn leaves(&self) -> f32 {
+        self.go.1
+    }
+
+    // It is moved from place to place by somebody else.
+    pub fn led(&mut self) {
+        for way in [&mut self.come, &mut self.go] {
+            if way.0 == How::Carry {
+                *way = (How::None, 1.0, 0.0);
+            }
+        }
+    }
+
+    // How much of its way in and out it has made.
+    pub fn there(&self) -> f32 {
+        self.come.1.clamp(0.0, 1.0) * self.go.1.clamp(0.0, 1.0)
     }
 
     pub fn drawn(&self) -> f32 {
         let of = |(how, p, _): (How, f32, f32)| if how == How::Draw { p } else { 1.0 };
         of(self.come) * of(self.go)
+    }
+
+    // How much of a text is typed. What is deleted goes from its end.
+    pub fn typed(&self) -> f32 {
+        let of = |(how, p, _): (How, f32, f32)| if how == How::Type { p } else { 1.0 };
+        of(self.come).min(of(self.go))
+    }
+
+    // How blurred it still is, from 1 to 0, and whether it ever is.
+    pub fn blur(&self) -> f32 {
+        let of = |(how, p, _): (How, f32, f32)| match how {
+            How::Soft => 1.0 - p.clamp(0.0, 1.0),
+            _ => 0.0,
+        };
+        of(self.come).max(of(self.go))
+    }
+
+    pub fn blurs(&self) -> bool {
+        [self.come.0, self.go.0].contains(&How::Soft)
+    }
+
+    // Whether it slides behind an edge, which must lie where the words really are.
+    pub fn slides(&self) -> bool {
+        [self.come, self.go]
+            .iter()
+            .any(|(how, p, _)| matches!(how, How::Rise | How::Wipe) && *p < 1.0)
     }
 
     // The same for what grows by itself: all of it is there soon, however long the growing takes.
@@ -60,8 +114,9 @@ impl Moved {
             };
             let size = |k: f32| [k, 0.0, 0.0, k, 0.0, 0.0, 0.0, 0.0];
             match how {
-                How::None | How::Draw => {}
-                How::Fade => pen.alpha *= p.clamp(0.0, 1.0),
+                How::None | How::Draw | How::Type => {}
+                // Without a place to go on from it fades in.
+                How::Fade | How::Carry => pen.alpha *= p.clamp(0.0, 1.0),
                 How::Soft => pen.alpha *= p.clamp(0.0, 1.0).powi(2),
                 How::Up => pen.shift(0.0, far * q * side),
                 How::Down => pen.shift(0.0, -far * q * side),
@@ -94,6 +149,7 @@ impl Moved {
                     };
                     pen.also(on, 0.0);
                 }
+                How::Rise if p <= 0.0 => pen.alpha = 0.0,
                 How::Rise => {
                     let [x, y, w, h] = at;
                     pen.also([x - w, y - 6.0, x + 2.0 * w, y + h + 6.0], 0.0);
@@ -102,7 +158,15 @@ impl Moved {
             }
             if !matches!(
                 how,
-                How::None | How::Draw | How::Fade | How::Soft | How::Wipe | How::Rise | How::Pop
+                How::None
+                    | How::Draw
+                    | How::Type
+                    | How::Fade
+                    | How::Carry
+                    | How::Soft
+                    | How::Wipe
+                    | How::Rise
+                    | How::Pop
             ) {
                 pen.alpha *= clear;
             }
@@ -124,7 +188,11 @@ impl Moved {
             let size = |k: f32| Place::sized([k.max(1e-3); 3]);
             let on = match how {
                 How::None | How::Draw => continue,
-                How::Fade | How::Soft | How::Wipe => {
+                How::Type => {
+                    seen *= if p > 0.0 { 1.0 } else { 0.0 };
+                    continue;
+                }
+                How::Fade | How::Soft | How::Wipe | How::Carry => {
                     seen *= p.clamp(0.0, 1.0);
                     continue;
                 }

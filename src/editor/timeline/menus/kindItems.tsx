@@ -7,6 +7,7 @@ import type { ShellProps } from "../../shell/shellProps";
 import { amountOf } from "../quick/mainValue";
 import { captionItems } from "./captionItems";
 import { lookItems } from "./kinds/looks/lookItems";
+import { soundItems } from "./kinds/soundItems";
 import { labelOf, pairs, setter } from "./kinds/setter";
 import { textItems } from "./kinds/textItems";
 import { zoomItems } from "./kinds/zoomItems";
@@ -56,6 +57,10 @@ export function kindItems(p: ShellProps, { first, hits }: Picked): MenuItem[] {
         ...(hides(kind) && one ? [swapMask(p, first.effect, kind)] : []),
       ];
     }
+    case "sound":
+    case "voice":
+    case "music":
+      return soundItems(p, first.sound, hits);
     case "look":
       return lookItems(p, first.look, hits);
     case "layout": {

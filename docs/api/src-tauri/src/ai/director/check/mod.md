@@ -10,6 +10,14 @@ What only a free text can do wrong. See `free.md`.
 
 What only a graphic can do wrong. See `drawn.md`.
 
+## carried
+
+What goes on from one graphic into the next. See `carried.md`.
+
+## example
+
+Sentences of a ready-made graphic that were never changed. See `example.md`.
+
 ## cuts
 
 Edges that meet a page in the middle of a change. See `cuts.md`.
@@ -18,6 +26,18 @@ Edges that meet a page in the middle of a change. See `cuts.md`.
 
 Too much at once. See `crowd.md`.
 
+## plain
+
+Films that are little more than their window. See `plain.md`.
+
+## rhythm
+
+How a drawn film feels when it runs: empty pictures, dead stops, one layout again and again. See `rhythm/mod.md`.
+
+## heard
+
+Silence and too many sounds. See `heard.md`.
+
 ## pace
 
 Times. See `pace.md`.
@@ -25,6 +45,14 @@ Times. See `pace.md`.
 ## zooms
 
 What zooms really show. See `zooms.md`.
+
+## sketched
+
+A film out of graphics without a storyboard. See `sketched.md`.
+
+## voice
+
+What can go wrong with a narration. See `voice.md`.
 
 ## MOST_LINES
 
@@ -37,6 +65,8 @@ pub fn check(w: &mut Workspace) -> Vec<String>
 ```
 
 One line for each problem, with the ids it is about and a way out, the plain mistakes first.
+
+Scenes with nothing on them are named too (`scenes::empty`).
 
 ## few
 

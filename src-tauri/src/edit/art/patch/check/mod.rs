@@ -1,7 +1,10 @@
 mod faulty;
+mod led;
+mod nest;
 mod solid;
+mod ways;
 
-use crate::edit::art::num::NAMES;
+use crate::edit::art::braces::{bits, Bit};
 use crate::edit::art::part::kinds::{Fill, Kind};
 use crate::edit::art::part::stage::Body;
 use crate::edit::art::part::Part;
@@ -9,14 +12,24 @@ use crate::edit::art::ready::icons::{find, icon};
 use crate::edit::art::ready::styles::{style, styles};
 use crate::edit::art::row::Row;
 use crate::edit::art::shape::read::read;
-use crate::edit::art::{Art, MAX_ALL, MAX_DEEP, MAX_LISTS};
+use crate::edit::art::{Art, MAX_DEEP, MAX_LISTS};
 use crate::export::looks::core::formula::Formula;
 use std::collections::HashSet;
 
 pub use faulty::faulty;
-use solid::{figure, paper};
+use led::{beats, copies, line};
+use nest::nested;
+use solid::{brought, figure, paper, space};
+use ways::{all_of_it, ways};
 
-const FONTS: [&str; 4] = ["rounded", "classic", "typewriter", "poster"];
+const FONTS: [&str; 6] = [
+    "rounded",
+    "classic",
+    "typewriter",
+    "poster",
+    "italic",
+    "hand",
+];
 
 fn deep(parts: &[Part]) -> usize {
     parts.iter().map(|p| 1 + deep(&p.parts)).max().unwrap_or(0)
@@ -31,6 +44,13 @@ fn no_icon(name: &str) -> String {
         false => format!("Near it there are {}", near.join(", ")),
     };
     format!("there is no icon \"{name}\". {more}")
+}
+
+fn font(name: &str) -> Result<(), String> {
+    match name.is_empty() || FONTS.contains(&name) {
+        true => Ok(()),
+        false => Err(format!("it is one of {}", FONTS.join(", "))),
+    }
 }
 
 struct Sheet<'a> {
@@ -59,6 +79,17 @@ impl Sheet<'_> {
         ))
     }
 
+    fn fill(&self, f: &Option<Fill>) -> Result<(), String> {
+        match f {
+            Some(Fill::One(c)) => self.colour(c),
+            Some(Fill::Many(s)) if !(1..=4).contains(&s.tones.len()) => {
+                Err("it takes 1 to 4 \"tones\"".into())
+            }
+            Some(Fill::Many(s)) => s.tones.iter().try_for_each(|c| self.colour(c)),
+            None => Ok(()),
+        }
+    }
+
     fn table(&self, name: &str) -> Result<(), String> {
         if self.art.data.contains_key(name) || (name.is_empty() && !self.art.data.is_empty()) {
             return Ok(());
@@ -79,6 +110,7 @@ impl Sheet<'_> {
 
     fn row(&self, r: &Row) -> Result<(), String> {
         self.colour(&r.tone)?;
+        brought(&r.asset)?;
         match r.icon.is_empty() || icon(&r.icon).is_some() {
             true => Ok(()),
             false => Err(no_icon(&r.icon)),
@@ -91,7 +123,8 @@ impl Sheet<'_> {
             move |e: String| format!("{name}: {e}")
         };
         for (key, n, ..) in p.clone().numbers() {
-            n.check().map_err(at(key))?;
+            let along = matches!(key, "weight" | "stretch" | "slant");
+            n.check(&self.art.names(along)).map_err(at(key))?;
         }
         // What lies in anything else would never be seen.
         if !p.parts.is_empty() && !matches!(p.kind, Kind::Group | Kind::Stage) {
@@ -102,26 +135,23 @@ impl Sheet<'_> {
             ));
         }
         self.colour(&p.line).map_err(at("line"))?;
-        match &p.fill {
-            Some(Fill::One(c)) => self.colour(c).map_err(at("fill"))?,
-            Some(Fill::Many(s)) => {
-                if !(1..=4).contains(&s.tones.len()) {
-                    return Err(at("fill")("it takes 1 to 4 \"tones\"".into()));
-                }
-                for c in &s.tones {
-                    self.colour(c).map_err(at("fill"))?;
-                }
-            }
-            None => {}
-        }
-        if !p.font.is_empty() && !FONTS.contains(&p.font.as_str()) {
-            return Err(at("font")(format!("it is one of {}", FONTS.join(", "))));
+        self.fill(&p.fill).map_err(at("fill"))?;
+        font(&p.font).map_err(at("font"))?;
+        if let Some(s) = &p.letters.star {
+            font(&s.font).map_err(at("star.font"))?;
+            self.fill(&s.fill).map_err(at("star.fill"))?;
+            self.colour(&s.mark).map_err(at("star.mark"))?;
         }
         for formula in formulas(&p.text) {
-            Formula::read(formula, NAMES).map_err(at("text"))?;
+            Formula::drawing(formula, &self.art.names(false)).map_err(at("text"))?;
         }
         if let Some(m) = p.many.as_ref().filter(|m| !m.data.is_empty()) {
             self.table(&m.data).map_err(at("many"))?;
+            copies(m, self.art.table(&m.data)).map_err(at("many"))?;
+            self.colour(&m.tone).map_err(at("many.tone"))?;
+        }
+        if !p.data.is_empty() {
+            self.table(&p.data).map_err(at("data"))?;
         }
         if !p.along.is_empty() {
             self.id(&p.along).map_err(at("along"))?;
@@ -129,11 +159,11 @@ impl Sheet<'_> {
         if !p.into.is_empty() {
             read(&p.into).map_err(at("into"))?;
         }
+        ways(p)?;
+        space(self, p)?;
         match p.kind {
             Kind::Path => drop(read(&p.d).map_err(at("d"))?),
-            Kind::Line if p.points.len() < 2 => {
-                return Err(at("points")("a line needs at least two points".into()));
-            }
+            Kind::Line => line(self.art, p).map_err(at("curve"))?,
             Kind::Link => {
                 self.id(&p.from).map_err(at("from"))?;
                 self.id(&p.to).map_err(at("to"))?;
@@ -145,6 +175,11 @@ impl Sheet<'_> {
                 return Err(at("asset")("a picture needs the id of an asset".into()));
             }
             Kind::Picture => figure(p)?,
+            Kind::Graphic if p.art.is_none() => {
+                return Err(at("art")(
+                    "a graphic needs its drawing: \"art\": {\"like\": \"columns\", \"data\": {...}}".into(),
+                ));
+            }
             Kind::Solid if p.solid.shape == Body::Turned && p.points.len() < 2 => {
                 return Err(at("points")(
                     "a turned body needs at least two points: [how far out, how high]".into(),
@@ -175,21 +210,16 @@ impl Sheet<'_> {
 
 // The formulas between the braces of a text. {name}, {note} and {a>b} are none.
 fn formulas(text: &str) -> impl Iterator<Item = &str> {
-    let inside = text.split('{').skip(1).filter_map(|p| p.split('}').next());
-    inside
-        .map(str::trim)
-        .filter(|f| !matches!(*f, "name" | "note") && !f.contains('>'))
-        .map(|f| f.rsplit_once(':').map_or(f, |(f, _)| f))
+    let inside = bits(text).into_iter().filter_map(|b| match b {
+        Bit::Inside(f) if !matches!(f, "name" | "note") && !f.contains('>') => Some(f),
+        _ => None,
+    });
+    inside.map(|f| f.rsplit_once(':').map_or(f, |(f, _)| f))
 }
 
 pub fn check(art: &Art) -> Result<(), String> {
+    nested(art)?;
     let all = art.all();
-    if all.len() > MAX_ALL {
-        return Err(format!(
-            "it has {} parts, and {MAX_ALL} is the most",
-            all.len()
-        ));
-    }
     if deep(&art.parts) > MAX_DEEP {
         return Err(format!(
             "groups lie more than {MAX_DEEP} deep in each other"
@@ -210,6 +240,8 @@ pub fn check(art: &Art) -> Result<(), String> {
     if let Some(twice) = all.iter().find(|p| !ids.insert(p.id.as_str())) {
         return Err(format!("two parts are called \"{}\"", twice.id));
     }
+    beats(art)?;
+    all_of_it(art)?;
     let sheet = Sheet { art, ids };
     for (name, tone) in &art.tones {
         if !tone.starts_with('#') || art.tone(name).is_none() {

@@ -2,6 +2,7 @@ import { identityMap } from "../../shared/math/remap";
 import { DEFAULT_CAPTION_STYLE } from "../panels/captions/captionLook";
 import type { EditDoc, Zoom } from "../../shared/edit";
 import type { Plan } from "../director/plan/usePlan";
+import { NO_FILM_AUDIO } from "../hooks/doc/useFilmSounds";
 import type { Transcribe } from "../hooks/doc/useTranscribe";
 import type { Picks } from "../hooks/input/usePicks";
 import { makeAuto } from "../hooks/edits/makeAuto";
@@ -66,6 +67,7 @@ export const NO_PLAN: Plan = {
   outline: null,
   needs: null,
   doing: [],
+  sketch: [],
   hints: [],
   ask: async () => {},
   tidy: async () => {},
@@ -129,9 +131,12 @@ export function shellProps(over: Partial<ShellProps>): ShellProps {
     ask: noop,
     plan: NO_PLAN,
     openAi: noop,
+    openMaking: noop,
+    openVoices: noop,
     captions: NO_ASR,
     writeCaptions: noop,
     dur: 5000,
+    filmed: 5000,
     timeMsRef: { current: 0 },
     playing: false,
     muted: false,
@@ -153,6 +158,7 @@ export function shellProps(over: Partial<ShellProps>): ShellProps {
     srcUrl: "",
     webcamSrc: "",
     audioUrl: "",
+    film: NO_FILM_AUDIO,
     bg: { url: "", assetUrl: "", assetPath: "", kind: "mesh", dim: 0 },
     map: identityMap(5000),
     outDoc: DOC,

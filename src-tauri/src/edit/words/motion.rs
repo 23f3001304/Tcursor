@@ -1,3 +1,4 @@
+pub use super::ease::Ease;
 use super::usual;
 use serde::{Deserialize, Serialize};
 
@@ -112,21 +113,6 @@ pub enum Order {
     Middle,
     Edges,
     Chance,
-}
-
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum Ease {
-    #[default]
-    Smooth,
-    Even,
-    In,
-    Out,
-    Snap,
-    Over,
-    Spring,
-    Bounce,
-    Ticks,
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]

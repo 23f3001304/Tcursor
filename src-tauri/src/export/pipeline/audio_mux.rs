@@ -19,6 +19,8 @@ pub struct Sound<'a> {
     pub sys_vol: f32,
     pub out_dur_ms: u64,
     pub segs: &'a [AudioSeg],
+    // The sounds that were added to the film, already on its clock.
+    pub film: Option<&'a Path>,
 }
 
 // The sound, being made while the pictures are drawn.
@@ -58,7 +60,8 @@ impl Sound<'_> {
                 ));
             }
         }
-        if tracks.is_empty() {
+        let film = self.film.filter(|_| self.format.supports_audio());
+        if tracks.is_empty() && film.is_none() {
             return Ok((None, left_out));
         }
         let ext = self.format.extension();
@@ -72,6 +75,7 @@ impl Sound<'_> {
                 self.out_dur_ms,
                 &file,
                 self.segs,
+                film,
             ))
             .stdin(Stdio::null());
         let worker = Worker::start("the sound", &mut cmd)?;
@@ -130,6 +134,9 @@ fn replace(from: &Path, final_path: &Path) -> Result<()> {
     })
 }
 
+// Each of the two is under full by itself. This keeps their sum there, and changes nothing below it.
+const TOGETHER: &str = "alimiter=limit=0.87:level=disabled:attack=5:release=80";
+
 struct AudioTrack<'a> {
     path: &'a Path,
     shift_ms: i64,
@@ -142,6 +149,7 @@ fn sound_args(
     out_dur_ms: u64,
     out: &Path,
     segs: &[AudioSeg],
+    film: Option<&Path>,
 ) -> Vec<OsString> {
     let mut args: Vec<OsString> = Vec::new();
     for t in tracks {
@@ -149,9 +157,14 @@ fn sound_args(
         args.push("-i".into());
         args.push(t.path.as_os_str().to_os_string());
     }
-    let chain = segment_chain("[x]", segs, "[a]");
-    let end = if chain.is_some() { "[x]" } else { "[a]" };
+    if let Some(film) = film {
+        args.extend(["-i".into(), film.into()]);
+    }
+    let done = if film.is_some() { "[r]" } else { "[a]" };
+    let chain = segment_chain("[x]", segs, done);
+    let end = if chain.is_some() { "[x]" } else { done };
     let mut filter = match tracks {
+        [] => "[0:a]anull[a]".into(),
         [mic, system] => format!(
             "[0:a]{}[m];[1:a]{}[s];[m][s]amix=inputs=2:normalize=0{end}",
             level(mic),
@@ -159,9 +172,15 @@ fn sound_args(
         ),
         _ => format!("[0:a]{}{end}", level(&tracks[0])),
     };
-    if let Some(c) = &chain {
+    if let (Some(c), false) = (&chain, tracks.is_empty()) {
         filter.push(';');
         filter.push_str(c);
+    }
+    if film.is_some() && !tracks.is_empty() {
+        filter.push_str(&format!(
+            ";[r][{}:a]amix=inputs=2:normalize=0:duration=longest,{TOGETHER}[a]",
+            tracks.len()
+        ));
     }
     let secs = format!("{:.3}", out_dur_ms as f64 / 1000.0);
     args.extend(["-filter_complex", &filter, "-map", "[a]"].map(OsString::from));
@@ -214,6 +233,9 @@ fn run_ffmpeg(args: &[OsString]) -> Result<()> {
     Ok(())
 }
 
+#[cfg(test)]
+#[path = "audio_film_tests.rs"]
+mod film_tests;
 #[cfg(test)]
 #[path = "audio_sync_tests.rs"]
 mod sync_tests;

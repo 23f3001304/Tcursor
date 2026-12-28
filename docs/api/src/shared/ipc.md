@@ -802,6 +802,14 @@ export const openProject = () => invoke<string>("open_project")
 
 `Hud` (`src/hud/Hud.tsx`, `openExistingProject`) - called from the "Open Project" titlebar button; the returned folder is passed to `onEdit`, the same callback `App` wires to `stopRecording`'s result.
 
+## newFilm
+
+```ts
+export const newFilm = () => invoke<string>("new_film")
+```
+
+Makes a film without a recording and gives its folder. Rejects when it cannot be made.
+
 ## getLaunchProject
 
 ```ts

@@ -1,4 +1,5 @@
 import type { CamZoomAction } from "../hud/settings/settings";
+import type { SoundChange } from "./sound/types";
 import type {
   Aspect,
   CamMoveShape,
@@ -103,6 +104,12 @@ export type EditOp =
   | ({ op: "add_object" } & ObjectChange)
   | ({ op: "update_object"; id: string } & ObjectChange)
   | { op: "remove_object"; id: string }
+  | ({ op: "add_sound"; kind: string; start_ms: number; end_ms: number } & SoundChange)
+  | ({ op: "update_sound"; id: string } & SoundChange)
+  | { op: "remove_sound"; id: string }
+  | { op: "split_speech"; id: string; at_ms: number }
+  | { op: "caption_speech" }
+  | { op: "clear_sounds" }
   | { op: "add_mix"; mix: string; start_ms: number; end_ms: number }
   | {
       op: "add_camera_move";
@@ -150,6 +157,7 @@ export type EditOp =
   | { op: "move_clip"; id: string; to_index: number }
   | { op: "update_clip"; id: string; src_in_ms?: number; src_out_ms?: number; transition_in_ms?: number }
   | { op: "remove_clip"; id: string }
+  | { op: "add_scene"; at_ms?: number; ms: number }
   | { op: "apply_motion_default" }
   | { op: "add_caption"; start_ms: number; end_ms: number; text: string }
   | { op: "update_caption"; id: string; start_ms?: number; end_ms?: number; text?: string }

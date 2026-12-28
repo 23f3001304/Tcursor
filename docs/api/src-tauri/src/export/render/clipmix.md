@@ -23,11 +23,23 @@ A clip dissolve in flight at one output instant, carried on `FramePose.clip_mix`
 - `prev_out_ms: u32` - the last output instant of the outgoing clip, `out_start_ms - 1`. *Why it is here at all:* it is the MOMENT the frozen outgoing picture comes from, and it has two readers. `render_at` reads it on both paths to choose the privacy masks the latched frame is masked with (`privacy_at` at `prev_out_ms`): the picture belongs to that instant and not to the instant on display, so a frame frozen from inside a protected range stays protected for the whole window. And the one-shot preview, which has no latch, seek-decodes the frame from it - the same division of labour `SpanMix.hold_ms` makes for the display switch, which `render_at` also reads as the held frame's mask instant. The export loop needs it for nothing else, since it already has the picture. It does NOT decode at `map.clip_of(prev_out_ms)`: the continuous inverse can answer the source frame AFTER the one the walk was standing on. Since Task 5 the preview runs this instant through `preview::compose::latched_ms`, `plan[prev_out_ms * fps / 1000] * 1000 / fps`, which is the frame the walk actually latched (ruling B4-R16), and the live canvas mirrors that same lookup in `preseekAt` (`src/editor/stage/clips/clipDissolve.md`).
 - `alpha: f32` - the INCOMING clip's weight: 0 on the boundary frame, where the viewer still sees the outgoing clip whole, rising on the document's motion easing to 1 at the end of the window. That is exactly the sense `screen_mix::blend_into` and `Outgoing::live` take (`alpha` weights the current picture), so the value feeds it with no conversion.
 
+## Melts
+
+```rust
+pub enum Melts { Both, Comes, Goes }
+```
+
+What melts at a join: two recordings into each other, or the window out of a scene (`Comes`) or into one (`Goes`). Two scenes cut hard; a graphic can lie over both.
+
 ## ClipDissolve
 
 ```rust
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ClipDissolve { pub out_start_ms: u32, pub prev_clip: usize, pub dur_ms: u32 }
+pub struct ClipDissolve {
+    pub out_start_ms: u32,
+    pub prev_clip: usize,
+    pub dur_ms: u32,
+    pub what: Melts,
+}
 ```
 
 One resolved window: from `out_start_ms` (the output instant of the incoming clip's first PLAN entry) for `dur_ms` (the incoming clip's `transition_in_ms`), dissolving from clip `prev_clip`. Integer milliseconds throughout, and `Eq`, because these are the plan's own instants rather than derived floats and a test can compare them exactly.
@@ -73,3 +85,5 @@ The stored length is not taken as written: the window is `transition_in_ms` CLAM
 - `src-tauri/src/export/render/step.rs` - `walk_plan` resolves it, `step_camera` reads `at(out_t)` into `FramePose.clip_mix`.
 - `src-tauri/src/export/pipeline/frame_loop.rs` - hands `Pipes::clip_held` to `render_at` as `latched` when the pose carries a mix and the latch matches `prev_clip`; it no longer blends it.
 - `src-tauri/src/export/render/composite.rs` (`FrameRenderer::render_at`) - masks the latched frame at `prev_out_ms` and passes it to the engine as `FrameIn::clip` with weight `alpha`, for both the export and the paused preview.
+
+`window(t_out, empty)` says how much of the window is there beside a scene, and which picture it still shows while it leaves.

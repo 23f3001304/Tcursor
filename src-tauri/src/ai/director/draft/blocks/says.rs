@@ -4,7 +4,10 @@ use crate::edit::art::Art;
 use crate::edit::look::Look;
 use crate::edit::made::{recipes, Made};
 use crate::edit::model::{EffectKind, EffectRegion};
+use crate::edit::sound::{Music, SoundItem};
+use crate::sound::catalog;
 use serde::Serialize;
+use serde_json::json;
 
 const MOST_PARTS: usize = 40;
 
@@ -78,6 +81,49 @@ pub fn only(k: &Look) -> String {
     })
 }
 
+fn heard(s: &SoundItem, mut out: Vec<String>) -> String {
+    if s.gain != 1.0 {
+        out.push(format!("gain {}", num(s.gain)));
+    }
+    if s.muted {
+        out.push("muted".into());
+    }
+    out.join(", ")
+}
+
+pub fn sound_more(s: &SoundItem) -> String {
+    let hit = catalog::effect(&s.kind).map_or(0.0, |e| e.hit);
+    let at = s.start_ms + ((s.end_ms - s.start_ms) as f32 * hit) as u32;
+    let mut out = vec![
+        format!("\"{}\"", s.kind),
+        format!("strongest at {}", time::say(at)),
+    ];
+    if s.pitch != 0.0 {
+        out.push(format!("pitch {}", num(s.pitch)));
+    }
+    heard(s, out)
+}
+
+pub fn speech_more(s: &SoundItem) -> String {
+    let own = s.speech.as_deref();
+    let of = own.map(|own| format!("{} says \"{}\"", own.of.voice, own.text()));
+    heard(s, of.into_iter().collect())
+}
+
+// The way the model writes it: moments in seconds.
+pub fn music_more(s: &SoundItem, m: &Music) -> String {
+    let secs = |ms: u32| ms as f64 / 1000.0;
+    let mut v = serde_json::to_value(m).unwrap_or_default();
+    if !m.hits.is_empty() {
+        v["hits"] = m.hits.iter().map(|&t| secs(t)).collect();
+    }
+    if !m.parts.is_empty() {
+        let part = |p: &crate::edit::sound::PartAt| json!([secs(p.at_ms), p.part]);
+        v["parts"] = m.parts.iter().map(part).collect();
+    }
+    heard(s, vec![format!("music {v}")])
+}
+
 // A drawing can be long, so a list of blocks only names its parts. read_edit with its id says all of it.
 fn parts(art: &Art) -> String {
     let mut out: Vec<String> = Vec::new();
@@ -91,9 +137,15 @@ fn parts(art: &Art) -> String {
         let rows = serde_json::to_string(&art.data).unwrap_or_default();
         out.push(format!("data {rows}"));
     }
-    let part = |p: &&crate::edit::art::part::Part| match p.text.is_empty() {
-        true => format!("{} {}", name_of(&p.kind), p.id),
-        false => format!("{} {} \"{}\"", name_of(&p.kind), p.id, p.text),
+    let part = |p: &&crate::edit::art::part::Part| {
+        let own = p.art.as_deref().map(|a| match a.like.is_empty() {
+            true => a.say.as_str(),
+            false => a.like.as_str(),
+        });
+        match own.unwrap_or(&p.text) {
+            "" => format!("{} {}", name_of(&p.kind), p.id),
+            said => format!("{} {} \"{said}\"", name_of(&p.kind), p.id),
+        }
     };
     let all = art.all();
     let mut named: Vec<String> = all.iter().take(MOST_PARTS).map(part).collect();
@@ -145,7 +197,7 @@ pub fn line(b: &Block) -> String {
     let when = match b.kind {
         BlockKind::Camera => time::say(b.from),
         // Only what is on all the time has no end.
-        BlockKind::Look if b.to == 0 => "whole video".into(),
+        BlockKind::Look | BlockKind::Music if b.to == 0 => "whole video".into(),
         _ => time::say_span(b.from, b.to),
     };
     let name = match b.kind {

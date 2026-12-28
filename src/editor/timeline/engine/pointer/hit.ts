@@ -1,6 +1,6 @@
 import type { Block, Span, TrackId } from "../../model/blocks";
-import { isPoint, TRIM_IN } from "../../model/blocks";
-import { fitIn, neighbours, room, rowFor, stacks } from "../../model/place";
+import { isPoint, leastWide, TRIM_IN } from "../../model/blocks";
+import { fitIn, musicSpot, neighbours, room, rowFor, stacks } from "../../model/place";
 import { placeOf, RULER, type TrackBox, type TrackLayout } from "../../model/tracks";
 import type { Viewport } from "../view/viewport";
 
@@ -47,7 +47,8 @@ export function hitAt(scene: Scene, x: number, y: number): Hit | null {
     if (b.kind === "trim") continue;
     const at = placeOf(scene.tracks, b.track, b.row)!;
     if (v < at.y || v >= at.y + at.h) continue;
-    const [a, z] = [view.x(b.s), view.x(b.e)];
+    const a = view.x(b.s);
+    const z = Math.max(view.x(b.e), a + leastWide(b));
     if (isPoint(b)) {
       if (Math.abs(x - a) <= POINT) return { block: b, part: "move" };
       continue;
@@ -94,6 +95,7 @@ export function dropSpot(
 ): (Span & { row: number }) | null {
   const len = Math.min(thing.e - thing.s, view.dur);
   const want = Math.max(0, Math.min(at, view.dur - len));
+  if (thing.kind === "music") return musicSpot(blocks, view.dur, Math.max(0, Math.min(at, view.dur)));
   if (stacks(thing)) {
     const span = { s: want, e: want + len };
     return { ...span, row: rowFor(thing, blocks, span, row) };

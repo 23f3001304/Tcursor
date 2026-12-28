@@ -28,14 +28,14 @@ Renders the recording into `paths.folder/final.<ext>`.
 
 ### Returns
 
-Warnings about things left out: an unreadable sound track, a webcam that failed, an object that was not found. Errors on any failure, including `Cancelled`.
+Warnings about things left out: an unreadable sound track, added sounds that could not be made, a webcam that failed, an object that was not found. Errors on any failure, including `Cancelled`.
 
 ### Implementation
 
 0. `objects::ahead::for_export` finds the shapes that are missing.
 1. `capture_fps` is the display refresh, at most 60. The output rate is `settings.fps.resolve_hz(capture_fps)`, at most 50 for GIF.
 2. `FrameRenderer::new` without a preview cap, then `TimeMap::frame_plan`. An empty plan is refused ("everything is cut - there is nothing to export") before anything else starts.
-3. `Sound::start` begins making the sound beside the frames. The audio shift counts from `audio_origin_q`, the frame-floored time of the earliest source frame the plan uses, not of its first entry, because reordered clips can open on a later frame than a clip that plays after them. The length is the plan's.
+3. `Sound::start` begins making the sound beside the frames. The audio shift counts from `audio_origin_q`, the frame-floored time of the earliest source frame the plan uses, not of its first entry, because reordered clips can open on a later frame than a clip that plays after them. The length is the plan's. The sounds that were added to the film come in as one more file (`added_sound`).
 4. `Draft` names `tmp_export.<ext>` and deletes it when the export ends, however it ends. `ExportSink` takes NV12 for MP4 and WebM and BGRA for GIF, on the `Encoder` thread.
 5. `Pipes::open`, then `frame_loop::run` with the `Encoder` as its sink, drawing every frame from the first.
 6. `Encoder::finish`, `Pipes::close` (its webcam warning is added), `exporter_report::log_timing`, and `audio_mux::join`, which replaces `final.<ext>` only with a finished file.
@@ -43,6 +43,14 @@ Warnings about things left out: an unreadable sound track, a webcam that failed,
 The screen decode is rate-converted by ffmpeg to the output rate, so output frames pull decoded frames 1:1.
 
 Changes to this path should leave a recording's decoded frames unchanged: compare `ffmpeg -v error -i final.mp4 -an -f framemd5 -` before and after.
+
+## added_sound
+
+```rust
+fn added_sound(paths: &ProjectPaths, meta: &RenderMeta, map: &TimeMap, format: Format, fps: u64) -> (Option<PathBuf>, Option<String>)
+```
+
+The file with the added effects and music on the clock of this export (`sound/film/keep.md`), or a warning when it could not be made. A GIF has no sound, so nothing is made for it.
 
 ## preview_frame_bench
 

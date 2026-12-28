@@ -1,5 +1,6 @@
 use super::add::{add, dropped, keep, list, remove, rename};
 use super::{home, look, Asset, THUMB};
+use crate::edit::art::ready::photos::PHOTOS;
 use crate::edit::art::Art;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -13,7 +14,7 @@ pub struct Shown {
     pub thumb: Option<PathBuf>,
 }
 
-fn shown(root: &Path, asset: Asset) -> Shown {
+pub fn shown(root: &Path, asset: Asset) -> Shown {
     let thumb = Some(root.join(&asset.id).join(THUMB)).filter(|t| t.is_file());
     Shown { asset, thumb }
 }
@@ -29,6 +30,18 @@ async fn apart<T: Send + 'static>(
 #[tauri::command]
 pub async fn asset_list() -> Result<Vec<Shown>, String> {
     apart(|root| Ok(list(root).into_iter().map(|a| shown(root, a)).collect())).await
+}
+
+// The photographs that come with TCursor.
+#[tauri::command]
+pub async fn asset_photos() -> Result<Vec<Shown>, String> {
+    let one = |id: &str| {
+        look::asset(id).map(|a| Shown {
+            asset: (*a).clone(),
+            thumb: None,
+        })
+    };
+    apart(move |_| Ok(PHOTOS.iter().filter_map(|p| one(p.id)).collect())).await
 }
 
 #[tauri::command]

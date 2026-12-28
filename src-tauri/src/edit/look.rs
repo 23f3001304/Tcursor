@@ -54,6 +54,9 @@ pub struct Look {
     pub only: Option<Only>,
     #[serde(default)]
     pub layer: u32,
+    // Whether its start and its end lie on a hard cut into or out of a scene. Only `remap_doc` knows.
+    #[serde(skip)]
+    pub flush: (bool, bool),
 }
 
 #[cfg(test)]

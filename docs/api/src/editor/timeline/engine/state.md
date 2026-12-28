@@ -6,11 +6,11 @@ The engine's input, its events, and the small summary React reads back.
 
 ```ts
 export interface EngineState {
-  blocks; hints; picks; off; has; mic; system; gain; clicks; thumbs; dur; playing; snap; tones;
+  blocks; hints; picks; off; has; mic; system; waves; gain; clicks; thumbs; dur; playing; snap; tones;
 }
 ```
 
-All that drawing needs. `hints` are suggested blocks not yet kept. `off` are muted or hidden tracks.
+All that drawing needs. `hints` are suggested blocks not yet kept. `off` are muted or hidden tracks. `waves` are those of the added sounds, by their id.
 
 ## EngineEvents
 

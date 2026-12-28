@@ -52,6 +52,10 @@ fn aim(a: &Args, f: &Facts) -> Result<(Option<f32>, Value), String> {
 
 pub fn zoom(a: &Args, f: &Facts) -> Ops {
     let (start, end) = span(a)?;
+    f.recorded(
+        (start, end),
+        "there is nothing to zoom into. Let the camera of a graphic move: `view`",
+    )?;
     let (scale, target) = aim(a, f)?;
     let scale = scale.ok_or("a zoom needs \"on\", the box of the thing to show")?;
     if target.is_null() {
@@ -102,8 +106,12 @@ pub fn zoom_change(a: &Args, id: &str, f: &Facts) -> Result<EditOp, String> {
     }))
 }
 
-pub fn layout(a: &Args) -> Ops {
+pub fn layout(a: &Args, f: &Facts) -> Ops {
     let (at_ms, end) = span(a)?;
+    f.recorded(
+        (at_ms, end),
+        "it has no layout. A graphic can show the webcam: the picture \"@cam\"",
+    )?;
     Ok(vec![EditOp::AddLayoutSeg {
         at_ms,
         dur_ms: end - at_ms,

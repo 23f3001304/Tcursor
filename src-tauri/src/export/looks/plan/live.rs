@@ -1,10 +1,15 @@
+use super::near;
+use crate::edit::art::part::moves::{How, Move};
+use crate::edit::art::Art;
 use crate::edit::look::Look;
+use crate::edit::words::motion::Pose;
 use crate::export::looks::catalog::{entry, Entry, Place, PLACES};
+use crate::export::looks::core::state::Near;
 use crate::export::looks::story::gear;
 use crate::export::looks::story::gear::Gear;
 
 // Less than half a frame: two blocks this near to each other touch.
-const NEAR_MS: u32 = 8;
+pub const NEAR_MS: u32 = 8;
 
 // A look that is on at this moment, and how far into its block we are, in seconds.
 #[derive(Clone, Copy)]
@@ -16,8 +21,11 @@ pub struct Live<'a> {
     pub len: f32,
     // There is nothing to come from or go to: the block touches the start or the end of the video, it fills
     // the picture with a colour of its own, or it is a change-over or a drawing that such a colour lies right
-    // next to.
+    // next to, or the video cuts to or from a scene there. Or it says itself that it is there at once.
     pub open: (bool, bool),
+    // The drawing this one goes on from, and the one that goes on from it.
+    pub before: Option<Near<'a>>,
+    pub next: Option<&'a Art>,
 }
 
 impl Live<'_> {
@@ -61,7 +69,20 @@ fn next_to(looks: &[Look], look: &Look, ms: u32) -> bool {
     others.into_iter().any(|k| hides(k) && on(k))
 }
 
-fn live<'a>(looks: &[Look], look: &'a Look, out_ms: u32, all_ms: u32) -> Option<Live<'a>> {
+// Whether a drawing or a text wants to be there, and to be gone, from one frame to the next: a drawing says so, and a
+// text has no movement for it.
+fn at_once(look: &Look) -> (bool, bool) {
+    let none = |m: &Option<Move>| m.as_ref().is_some_and(|m| m.how == How::None);
+    if let Some(a) = look.art.as_deref() {
+        return (none(&a.come), none(&a.go));
+    }
+    look.words.as_deref().map_or((false, false), |w| {
+        let leaves = w.steps.iter().any(|s| s.end);
+        (w.from == Pose::default(), !leaves)
+    })
+}
+
+fn live<'a>(looks: &'a [Look], look: &'a Look, out_ms: u32, all_ms: u32) -> Option<Live<'a>> {
     let (entry, gear) = (entry(&look.look)?, gear(&look.look)?);
     let (start, end) = match look.whole {
         true if entry.place == Place::Cut => return None,
@@ -73,16 +94,24 @@ fn live<'a>(looks: &[Look], look: &'a Look, out_ms: u32, all_ms: u32) -> Option<
         _ if look.art.is_some() => ms.is_some_and(|ms| next_to(looks, look, ms)),
         _ => covers(look),
     };
-    (start <= out_ms && (out_ms < end || look.whole)).then(|| Live {
+    let once = at_once(look);
+    if out_ms < start || (out_ms >= end && !look.whole) {
+        return None;
+    }
+    let (before, next) = (near::before(looks, look), near::next(looks, look));
+    let (from, on) = (before.is_some(), next.is_some());
+    Some(Live {
         look,
         entry,
         gear,
         run: (out_ms - start) as f32 / 1000.0,
         len: (end - start) as f32 / 1000.0,
         open: (
-            start == 0 || bare(start.checked_sub(1)),
-            end >= all_ms || bare(Some(end)),
+            start == 0 || look.flush.0 || once.0 || from || bare(start.checked_sub(1)),
+            end >= all_ms || look.flush.1 || once.1 || on || bare(Some(end)),
         ),
+        before,
+        next,
     })
 }
 

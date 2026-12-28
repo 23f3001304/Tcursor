@@ -84,26 +84,35 @@ export type Part = { pixels: Pixels } | { sheets: Sheets };
 ## Knob
 
 ```ts
-export interface Knob { key: string; name: string; from: number; to: number; at: number }
+export interface Knob { key: string; name: string; from: number; to: number; at: number; names?: string[] }
 ```
 
-A slider. The formulas know its value by `key`.
+A slider. The formulas know its value by `key`. With `names` it is a choice, and the value is 0 for the first.
+
+## Word
+
+```ts
+export interface Word { text: string; font: string; weight: number }
+```
+
+A word whose letters the formulas of an effect use as shapes.
 
 ## Made
 
 ```ts
 export interface Made {
   like?: string; name: string; say?: string; on: On; knobs?: Knob[]; tones?: string[];
-  come: number; go: number; ease: Ease; fps?: number; parts: Part[];
+  come: number; go: number; ease: Ease; fps?: number; ground?: number;
+  word?: Word | null; past?: number; flash?: string; parts: Part[];
 }
 ```
 
-`like` is the ready-made one it began with. `come` and `go` are in seconds. `fps` 0 or missing is as smooth as the video.
+`like` is the ready-made one it began with. `come` and `go` are in seconds. `fps` 0 or missing is as smooth as the video. `past` is how many seconds it looks back, `flash` the formula of how bright it flashes.
 
 ## MadeChange
 
 ```ts
-export type MadeChange = { [K in keyof Made]?: Made[K] | null };
+export type MadeChange = { [K in keyof Omit<Made, "word">]?: Made[K] | null } & { word?: Partial<Word> | null };
 ```
 
-A list takes the place of the old one, `null` puts something back, and another `like` begins again from that one. The same `like` changes nothing.
+A list takes the place of the old one, `null` puts something back, a part of the word leaves the rest of it as it is, and another `like` begins again from that one. The same `like` changes nothing.

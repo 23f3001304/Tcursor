@@ -26,6 +26,10 @@ The object that a look is for. See `only.md`.
 
 Free texts and written effects (`text` and `effect`). See `own.md`.
 
+## sound
+
+Sound effects and music (`sound`). See `sound.md`.
+
 ## style
 
 The look of the whole video. See `style/mod.md`.
@@ -78,6 +82,8 @@ The edits of the op itself. `build` then lays over them which object they are fo
 
 A split undone: the later clip goes and the earlier one takes its video. Refused for the last clip, and where the later one does not go on where the earlier one ends.
 
+A recorded clip and a scene are never one, even where their times touch.
+
 ## dissolve
 
 Refused for the first clip, which has nothing before it.
@@ -85,6 +91,8 @@ Refused for the first clip, which has nothing before it.
 ## maker
 
 The op whose fields a `change` of this block takes: an older text block takes `OLD_TEXT`, a clip is refused, any other takes the op that made it. A look made by `text` or `effect` is changed by `own::change`, a graphic by `drawn::change`.
+
+A scene is changed with the fields of the op `scene`; other clips cannot be changed this way.
 
 ## change
 

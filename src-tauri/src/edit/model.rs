@@ -158,6 +158,8 @@ pub struct EditDoc {
     pub looks: Vec<crate::edit::look::Look>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub objects: Vec<crate::edit::object::Object>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sounds: Vec<crate::edit::sound::SoundItem>,
 }
 impl Default for EditDoc {
     fn default() -> Self {
@@ -178,6 +180,7 @@ impl Default for EditDoc {
             clips: vec![],
             looks: vec![],
             objects: vec![],
+            sounds: vec![],
         }
     }
 }

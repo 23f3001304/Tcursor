@@ -89,3 +89,7 @@ pub fn roll(&mut self, doc: &EditDoc, reel: &Reel) -> Result<()>
 ```
 
 Shows `doc`, then runs `frame_loop::run` over the 60 fps plan from `reel.from`, taking BGRA. At the first frame it fetches what is still blending out (`hold_left`, `from_before`), so a run that starts inside a dissolve or change-over shows it. A stopped run is not an error.
+
+### Effects that look back
+
+When playing begins in the middle, `arrive` draws the pictures from before it that an effect needs, and the camera is then set back. Otherwise the kept pictures are only forgotten.

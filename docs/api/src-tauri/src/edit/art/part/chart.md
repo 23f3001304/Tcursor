@@ -35,7 +35,7 @@ pub struct Plot { pub kind: Chart, pub data: String, pub columns: Vec<String>, p
 - `columns`: the names of the table's columns: periods, parts of a stack, or the two axes of `dots`.
 - `focus`: names of rows that the chart is about. They wear the accent and the others step back. Every name must be a row of the table.
 - `before`, `after`: what stands around every number, such as a currency sign or ` min`.
-- `digits`: digits after the point, at most 6 are used. Without it, as many as the numbers need, up to 2.
+- `digits`: digits after the point, at most 6 are used. Without it, as many as the numbers need, up to 2. When all numbers of the table are whole, none are written whatever it says.
 - `sort`: the rows from the largest first number to the smallest.
 - `most`, `least`: the ends of the scale. Which charts read them is in their pages.
 - `numbers`, `names`: whether numbers and row names are written. Both are on by default.

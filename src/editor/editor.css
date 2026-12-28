@@ -33,7 +33,7 @@
   --e-zoom: #8aa6ff; --e-fx: #ff9dbb; --e-layout: #6fe6b1; --e-cam: #6fe6b1; --e-ai: #8aa6ff; --e-ok: #5fd99a;
   --e-speed: #7ee9d5; --e-clip: #b4b9c6; --e-text: #ff9dbb; --e-cam-hi: #9af2ca; --e-cap: #ffc46a; --e-sound: #7fe3f3;
   --e-danger: #dd4a41; --e-dangerh: #ea5b52; --e-err-fg: #ffb0a8; --e-wave: #5f9be6;
-  --e-ring: rgb(243 243 246 / .7); --e-glow-primary: 0 0 24px rgb(80 124 255 / .3); --e-plate: #55555b;
+  --e-ring: rgb(243 243 246 / .7); --e-glow-primary: 0 0 24px rgb(80 124 255 / .3); --e-plate: #55555b; --e-sheet: #ece8df; --e-sheet-ink: #26282e;
 
   --e-shadow-1: 0 1px 2px rgb(0 0 0 / .35), 0 4px 14px rgb(0 0 0 / .24);
   --e-shadow-2: 0 6px 16px rgb(0 0 0 / .3), 0 28px 60px -12px rgb(0 0 0 / .72);
@@ -77,7 +77,7 @@
   --e-zoom: #2f56d8; --e-fx: #c02a5e; --e-layout: #0f7a4f; --e-cam: #0f7a4f; --e-ai: #2f56d8; --e-ok: #14773f;
   --e-speed: #0d7566; --e-clip: #4f5668; --e-text: #c02a5e; --e-cam-hi: #14935f; --e-cap: #92560a; --e-sound: #0c6f8c;
   --e-danger: #c9282e; --e-dangerh: #b02026; --e-err-fg: #b42318; --e-wave: #2a6bb0;
-  --e-ring: rgb(20 22 28 / .75); --e-glow-primary: 0 0 24px rgb(58 98 230 / .2); --e-plate: #55555b;
+  --e-ring: rgb(20 22 28 / .75); --e-glow-primary: 0 0 24px rgb(58 98 230 / .2); --e-plate: #55555b; --e-sheet: #ece8df; --e-sheet-ink: #26282e;
 
   --e-shadow-1: 0 1px 2px rgb(24 30 52 / .1), 0 4px 16px rgb(24 30 52 / .1);
   --e-shadow-2: 0 6px 16px rgb(24 30 52 / .14), 0 28px 60px -14px rgb(24 30 52 / .42);
@@ -122,7 +122,7 @@
     --e-zoom: #2f56d8; --e-fx: #c02a5e; --e-layout: #0f7a4f; --e-cam: #0f7a4f; --e-ai: #2f56d8; --e-ok: #14773f;
     --e-speed: #0d7566; --e-clip: #4f5668; --e-text: #c02a5e; --e-cam-hi: #14935f; --e-cap: #92560a; --e-sound: #0c6f8c;
     --e-danger: #c9282e; --e-dangerh: #b02026; --e-err-fg: #b42318; --e-wave: #2a6bb0;
-    --e-ring: rgb(20 22 28 / .75); --e-glow-primary: 0 0 24px rgb(58 98 230 / .2); --e-plate: #55555b;
+    --e-ring: rgb(20 22 28 / .75); --e-glow-primary: 0 0 24px rgb(58 98 230 / .2); --e-plate: #55555b; --e-sheet: #ece8df; --e-sheet-ink: #26282e;
 
     --e-shadow-1: 0 1px 2px rgb(24 30 52 / .1), 0 4px 16px rgb(24 30 52 / .1);
     --e-shadow-2: 0 6px 16px rgb(24 30 52 / .14), 0 28px 60px -14px rgb(24 30 52 / .42);

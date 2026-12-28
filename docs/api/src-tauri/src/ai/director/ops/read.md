@@ -14,18 +14,6 @@ A time may lie this far past the end, as a rounded length does. It then means th
 
 The shortest stretch.
 
-## near
-
-```rust
-pub fn near<'a>(word: &str, all: impl Iterator<Item = &'a str>) -> Vec<&'a str>
-```
-
-Up to three names that look like a word that does not exist.
-
-## or_near
-
-The same as the end of a sentence: ` Did you mean a or b?`, or nothing.
-
 ## at
 
 Checks a time against the length of the recording.
@@ -53,6 +41,14 @@ A time that is a hair past the end becomes the end.
 ## op_of
 
 The op named by `do`.
+
+## listed
+
+```rust
+fn listed<T: serde::de::DeserializeOwned>(v: &Value, most: usize) -> (bool, String)
+```
+
+Whether a value is a list of one to `most` of a type, and else what is wrong with one of them.
 
 ## fields
 
@@ -93,3 +89,19 @@ Words.
 ## moments
 
 Several times in milliseconds.
+
+## some
+
+```rust
+fn some(v: &Value, most: usize, each: impl Fn(&Value) -> bool) -> bool
+```
+
+Whether a value is a list that is not empty, not too long, and fine in each of its items.
+
+## words
+
+```rust
+fn words(v: &Value, most: usize) -> bool
+```
+
+Whether a value is a text that is not empty and not too long.

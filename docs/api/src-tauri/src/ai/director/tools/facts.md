@@ -34,6 +34,10 @@ One moment: a click with the thing it hit and what it changed, something that ch
 
 The camera that `ai::screen::advice` proposes, in one line at the end.
 
+## nothing
+
+What is told instead for a film without a recording: that all of it is scenes, which there are, and what to call next.
+
 ## look
 
 The list, for the whole recording or a part of it. A long one is told in rougher steps (`ai::context::thin`) until it fits.

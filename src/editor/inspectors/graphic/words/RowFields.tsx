@@ -1,9 +1,11 @@
 import { IconDots } from "@tabler/icons-react";
 import { cellOf, withCell, type Table } from "../../../../shared/art/read/tables";
 import type { Row } from "../../../../shared/art/types";
+import type { Asset } from "../../../../shared/ipc/graphics";
 import { Btn } from "../../../controls/Controls";
 import { below, useMenu } from "../../../menu/MenuHost";
 import { tidy } from "../../../menu/types";
+import { Pick } from "../../free/parts/Choice";
 import { Cell } from "../parts/Cell";
 import { SignButton, SignPick } from "../parts/SignPick";
 
@@ -15,6 +17,7 @@ export function RowFields({
   at,
   accent,
   signs,
+  pictures,
   onSigns,
   onName,
   onRow,
@@ -27,6 +30,7 @@ export function RowFields({
   at: number;
   accent: string;
   signs: boolean;
+  pictures: readonly Asset[];
   onSigns: () => void;
   onName: (name: string) => void;
   onRow: (change: (r: Row) => Row) => void;
@@ -77,6 +81,19 @@ export function RowFields({
         />
       </div>
       {signs && <SignPick value={row.icon ?? ""} onPick={(icon) => onRow((r) => ({ ...r, icon }))} />}
+      {table.pictures && (
+        <Pick
+          label="Shows"
+          value={row.asset ?? ""}
+          options={[
+            ...(pictures.some((a) => a.id === row.asset)
+              ? []
+              : [{ value: row.asset ?? "", label: "No picture" }]),
+            ...pictures.map((a) => ({ value: a.id, label: a.name })),
+          ]}
+          onChange={(asset) => onRow((r) => ({ ...r, asset }))}
+        />
+      )}
       {columns.length > BESIDE && (
         <div className="e-tvalues">
           {columns.map((c, i) => (

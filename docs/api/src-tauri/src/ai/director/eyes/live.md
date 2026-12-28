@@ -10,6 +10,14 @@ The longest side of a picture, 1920. Enough to read the text of a normal screen,
 
 The longest side of the pictures of `film`.
 
+## SMALLEST
+
+```rust
+const SMALLEST: u32 = 480;
+```
+
+The longer side of the pictures of `finished`, which only show whether something is there and moves.
+
 ## view
 
 The renderer for a draft, made anew only when it has to be.

@@ -7,6 +7,8 @@ export const MAX_PARTS = 6;
 export const MOST_SHEETS = 400;
 export const MAX_NAME = 40;
 export const MAX_LONG = 4000;
+export const MOST_PAST = 3;
+export const MAX_CHOICES = 8;
 
 const KINDS: readonly On[] = ["picture", "window", "cut", "space"];
 const PREFIX = "made-";
@@ -15,6 +17,9 @@ export const lookOf = (on: On): string => PREFIX + on;
 export const onOf = (look: string): On | undefined => KINDS.find((on) => lookOf(on) === look);
 // Whether a look is an effect of its own, which the catalogue only knows by the place it lies on.
 export const isMade = (look: string): boolean => onOf(look) !== undefined;
+
+// The most letters a word of an effect has.
+export const MAX_WORD = 16;
 
 const PLAIN: Required<Omit<Made, "like">> = {
   name: "My effect",
@@ -27,6 +32,9 @@ const PLAIN: Required<Omit<Made, "like">> = {
   ease: "smooth",
   fps: 0,
   ground: 1,
+  word: null,
+  past: 0,
+  flash: "",
   parts: [],
 };
 
@@ -60,8 +68,13 @@ export function usesName(m: Pick<Made, "parts"> | undefined, ...names: string[])
 export const hasGround = (m: Pick<Made, "parts">): boolean =>
   m.parts.some((p) => isSheets(p) && p.sheets.under === "tone");
 export const usesStrength = (m: Made | undefined): boolean => usesName(m, "s");
-export const usesPlace = (m: Made | undefined): boolean => usesName(m, "ax", "ay", "aw", "ah", "near");
-export const usesStills = (m: Made): boolean => m.parts.some((p) => isSheets(p) && p.sheets.of === "stills");
+// A word of its own is the place it is about.
+export const usesPlace = (m: Made | undefined): boolean =>
+  !m?.word && usesName(m, "ax", "ay", "aw", "ah", "near");
+export const usesStills = (m: Made): boolean =>
+  m.parts.some((p) => (isSheets(p) ? p.sheets.of === "stills" : !!p.pixels.still));
+export const looksBack = (m: Made): boolean =>
+  !!m.past || m.parts.some((p) => !isSheets(p) && !!p.pixels.ago) || usesName(m, "past_\\w+");
 export const usesTones = (m: Made): boolean =>
   !!m.tones?.length ||
   m.parts.some((p) => !!bodyOf(p).paint || !!bodyOf(p).glow) ||

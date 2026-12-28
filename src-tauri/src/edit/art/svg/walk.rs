@@ -153,7 +153,7 @@ impl<'a> Walk<'a> {
             // An SVG says where the letters stand, a part where their middle is.
             y: is(at[1] - size * 0.35),
             size: is(size),
-            weight: Some(d.weight.clamp(1, 1000)),
+            weight: is(d.weight.clamp(1, 1000) as f32),
             font: d.font().into(),
             side: Some(match d.anchor.as_str() {
                 "middle" => Side::Middle,

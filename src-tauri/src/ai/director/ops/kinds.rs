@@ -10,6 +10,8 @@ pub enum Kind {
     Flag,
     Pick(&'static [&'static str]),
     Words(usize),
+    // So many texts of so many letters.
+    Texts(usize, usize),
     Spot,
     Spots(usize),
     Shift,
@@ -24,6 +26,10 @@ pub enum Kind {
     // An object with fields of its own, all of them optional.
     Part(&'static [Field]),
     Ops(usize),
+    // Steps of a demo.
+    Steps(usize),
+    // Main frames of a sketch.
+    Frames(usize),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -75,6 +81,7 @@ impl Kind {
             Kind::Flag => json!({"type": "boolean"}),
             Kind::Pick(of) => json!({"type": "string", "enum": of}),
             Kind::Words(most) => json!({"type": "string", "maxLength": most}),
+            Kind::Texts(most, long) => list(json!({"type": "string", "maxLength": long}), 1, most),
             Kind::Spot => list(part, 2, 2),
             Kind::Spots(most) => list(list(part, 2, 2), 1, most),
             Kind::Shift => list(
@@ -90,6 +97,8 @@ impl Kind {
             Kind::Settings => json!({"type": "object"}),
             Kind::Tone => json!({"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}),
             Kind::Part(of) => object(of),
+            Kind::Steps(most) => list(crate::shoot::steps::schema(), 1, most),
+            Kind::Frames(most) => list(crate::ai::director::board::schema(), 1, most),
             Kind::Ops(most) => {
                 let all: Vec<Value> = super::table::OPS.iter().map(OpSpec::schema).collect();
                 list(json!({"anyOf": all}), 1, most)

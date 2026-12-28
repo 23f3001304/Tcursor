@@ -1,4 +1,5 @@
 pub mod draw;
+pub mod hole;
 pub mod spot;
 
 use super::letters::fonts::cut::CUT_BITS;
@@ -15,7 +16,7 @@ pub struct Grain {
     pub reach: f32,
 }
 
-pub const GRAINS: [Grain; 5] = [
+pub const GRAINS: [Grain; 6] = [
     Grain {
         em: 40.0,
         reach: 8.0,
@@ -36,7 +37,18 @@ pub const GRAINS: [Grain; 5] = [
         em: 448.0,
         reach: 12.0,
     },
+    // For a letter larger than the picture. A distance has 256 steps, so with a long reach its round edges would
+    // show corners.
+    Grain {
+        em: 900.0,
+        reach: 3.0,
+    },
 ];
+
+// Letters up to this many pixels are kept in a grain that knows enough around them for a rim.
+pub const RIMMED: f32 = 900.0;
+// The finest grain of a picture.
+const PICTURE: usize = 4;
 
 pub const WIDE: u32 = 2048;
 pub const HIGH: u32 = 8192;
@@ -49,14 +61,15 @@ pub fn grain(px: f32) -> u8 {
         p if p <= 90.0 => 1,
         p if p <= 210.0 => 2,
         p if p <= 420.0 => 3,
-        _ => 4,
+        p if p <= RIMMED => 4,
+        _ => 5,
     }
 }
 
 // The grain for pictures of this many pixels: they are drawn smaller than they are kept, never larger.
 pub fn picture_grain(px: f32) -> u8 {
     let fine = GRAINS.iter().position(|g| g.em >= px * 1.1);
-    fine.unwrap_or(GRAINS.len() - 1) as u8
+    fine.map_or(PICTURE, |g| g.min(PICTURE)) as u8
 }
 
 // One letter at one grain: its distance field, or the picture of an emoji.

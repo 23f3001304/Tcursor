@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { EditDoc, EditOp } from "../../../shared/edit";
+import { isSpeech } from "../../../shared/sound/catalog";
 import type { CaptionStyle } from "../../../hud/settings/settings";
 import { Btn, Cards, Disclosure, Item, Picker, Segmented, SwitchRow } from "../../controls/Controls";
 import { ConfirmDialog } from "../../controls/surfaces/ConfirmDialog";
@@ -58,6 +59,11 @@ export function CaptionsPanel({
       )}
     </>
   );
+  const told = !!doc.sounds?.some(isSpeech) && (
+    <Btn kind="soft" disabled={!!busy} onClick={() => void applyOp({ op: "caption_speech" })}>
+      Take them from the narration
+    </Btn>
+  );
   const speech = asr.models.length > 0 && (
     <>
       <Picker
@@ -92,6 +98,7 @@ export function CaptionsPanel({
               Write captions
             </Btn>
           )}
+          {told}
           {!busy && note && <p className="e-note small">{note}</p>}
           {state}
         </Item>
@@ -128,6 +135,7 @@ export function CaptionsPanel({
           <Btn kind="soft" disabled={!!busy || !model} onClick={() => setAsk("again")}>
             Write them again
           </Btn>
+          {told}
           <Btn
             kind="soft"
             onClick={() => set({ ...DEFAULT_CAPTION_STYLE, model: style.model, language: style.language })}

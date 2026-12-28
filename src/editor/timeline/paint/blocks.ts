@@ -1,16 +1,18 @@
 import type { Live } from "../engine/view/live";
-import type { Block } from "../model/blocks";
+import { leastWide, type Block } from "../model/blocks";
 import { drawMark } from "./marks";
 import { fade, FONT, roundBox, smooth, spot, writeIn, type Paint } from "./pen";
 import { drawPatch } from "./patches";
+import { drawSound } from "./sound";
 import { toneFor } from "./tones";
 
 export interface BlockLook {
   picked: boolean;
   dim: boolean;
+  wave?: readonly number[];
 }
 
-interface Shape {
+export interface Shape {
   x: number;
   y: number;
   w: number;
@@ -86,9 +88,10 @@ function fillBody({ pen, view, tones }: Paint, b: Block, s: Shape, bright: numbe
   pen.fillRect(s.x, s.y, s.w, 1);
 }
 
-function label(p: Paint, b: Block, s: Shape): void {
+// Where the name ends, or 0 when there is no room for one.
+function label(p: Paint, b: Block, s: Shape): number {
   const { pen, view, tones } = p;
-  if (b.kind === "clip" || b.kind === "trim" || s.w <= 30 || s.h < 15) return;
+  if (b.kind === "clip" || b.kind === "trim" || s.w <= 30 || s.h < 15) return 0;
   const zoom = b.kind === "zoom";
   const mid = s.y + s.h / 2 + 0.5;
   const x = Math.max(s.x, 0) + 9;
@@ -97,16 +100,16 @@ function label(p: Paint, b: Block, s: Shape): void {
   pen.font = `${zoom ? 600 : 460} 12px ${FONT}`;
   if (!zoom) {
     const mark = s.w > 34 ? drawMark(p, b.mark, x, mid) : 0;
-    if (rest - mark <= 26) return;
+    if (rest - mark <= 26) return 0;
     const all = b.hint ? `${b.label} · ${b.hint}` : b.label;
-    writeIn(pen, all, x + mark, mid, rest - mark);
-    return;
+    return x + mark + writeIn(pen, all, x + mark, mid, rest - mark);
   }
   const lead = Math.max(0, Math.min(s.w / 4, b.rampIn * view.scale * 0.5));
   if (rest - lead > 22) pen.fillText(b.label, x + lead, mid);
-  if (rest - lead <= 116) return;
+  if (rest - lead <= 116) return 0;
   pen.font = `460 12px ${FONT}`;
   pen.fillText(b.hint, x + lead + 32, mid);
+  return 0;
 }
 
 function drawPoint(p: Paint, v: Live, y: number, h: number, picked: boolean): void {
@@ -143,7 +146,7 @@ export function drawBlock(p: Paint, v: Live, look: BlockLook): void {
   if (b.kind === "cam") return drawPoint(p, v, at.y, at.h, picked);
   const x = view.x(v.s);
   const wide = view.x(v.e) - x;
-  const w = Math.max(1.5, wide - (wide > 4 ? 1 : 0.5));
+  const w = Math.max(leastWide(b), wide - (wide > 4 ? 1 : 0.5));
   if (x + w < -8 || x > view.w + 8) return;
 
   const pop = age > 640 ? 1 : 1 - Math.exp(-age / 95) * Math.cos(age / 85);
@@ -183,7 +186,8 @@ export function drawBlock(p: Paint, v: Live, look: BlockLook): void {
     if (b.covered) pen.globalAlpha = alpha * COVERED;
     fillBody(p, b, s, Math.max(v.glow, picked ? 1 : 0));
     pen.globalAlpha = alpha;
-    label(p, b, s);
+    const said = label(p, b, s);
+    if (look.wave) drawSound(p, b, s, look.wave, said + 4);
     pen.restore();
     if (picked) outline(p, s, true);
   }

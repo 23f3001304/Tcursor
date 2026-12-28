@@ -1,4 +1,5 @@
 pub mod funnel;
+mod over;
 pub mod race;
 pub mod stacked;
 pub mod up;
@@ -11,12 +12,20 @@ use crate::export::looks::ink::pen::paint::Paint;
 use crate::export::looks::ink::pen::Pen;
 
 const THICK: f32 = 0.56;
+// So much room for each bar, in sizes of the letters, and its name stands over it.
+const ROOMY: f32 = 2.7;
 
 // Bars that lie, one under the other: names on the left, numbers at their ends.
 pub fn across(pen: &mut Pen, s: &Sheet) {
     let [x, y, w, h] = s.at;
     let n = s.rows.len();
-    let slot = h / n as f32;
+    let above_zero = s.plot.least.unwrap_or(0.0) >= 0.0 && s.rows.iter().all(|r| r.value >= 0.0);
+    let roomy = h / n as f32 > s.size * ROOMY && s.names(1.0) > 0.0;
+    if s.plot.kind != Chart::Lollipop && above_zero && roomy {
+        return over::over(pen, s);
+    }
+    let foot = if s.plot.grid { s.size * 1.2 } else { 0.0 };
+    let slot = (h - foot) / n as f32;
     let icons = if s.rows.iter().any(|r| !r.icon.is_empty()) {
         s.size * 1.7
     } else {
@@ -49,11 +58,13 @@ pub fn across(pen: &mut Pen, s: &Sheet) {
     if s.plot.grid {
         let by = step(most - low, 4.0);
         for v in rungs(low, most, by) {
-            s.hairline(pen, [on(v), y], [on(v), y + h]);
+            s.hairline(pen, [on(v), y], [on(v), y + h - foot]);
+            let own = s.small(s.rung(v, by), [on(v), y + h - s.size * 0.5], Side::Middle);
+            s.put(pen, own);
         }
     }
     let dots = s.plot.kind == Chart::Lollipop;
-    let thick = (slot * s.plot.thick.unwrap_or(THICK).clamp(0.05, 1.0)).min(s.size * 2.4);
+    let thick = (slot * s.plot.thick.unwrap_or(THICK).clamp(0.05, 1.0)).min(s.size * 1.9);
     for (i, r) in s.rows.iter().enumerate() {
         let (q, mid) = (s.grown(i, n), y + slot * (i as f32 + 0.5));
         let c = s.tone(r);
@@ -66,40 +77,25 @@ pub fn across(pen: &mut Pen, s: &Sheet) {
             mark(pen, &r.icon, at, side / 12.0, seen, s.word(r).into());
         }
         if names > 0.0 {
-            let at = [x + icons + names, mid];
+            let at = [x + icons, mid];
             let own = Label {
                 tone: s.word(r),
                 alpha: seen,
                 wide: Some(names + 1.0),
-                ..s.label(&r.name, at, Side::Right)
+                ..s.label(&r.name, at, Side::Left)
             };
             s.put(pen, own);
         }
         if dots {
-            let r = (thick * 0.36).max(6.0);
-            pen.line(
-                &[[a, mid], [b, mid]],
-                (r * 0.3).max(2.5),
-                Paint::from(c).thin(0.55),
-            );
-            pen.dot([b, mid], r, c);
+            pen.line(&[[a, mid], [b, mid]], 2.5, Paint::from(c).thin(0.7));
+            pen.dot([b, mid], (thick * 0.3).max(6.0), c);
         } else if b >= a {
-            s.bar(
-                pen,
-                [a, mid - thick / 2.0, b, mid + thick / 2.0],
-                0,
-                c.into(),
-            );
+            s.bar(pen, [a, mid - thick / 2.0, b, mid + thick / 2.0], 0, c);
         } else {
-            s.bar(
-                pen,
-                [b, mid - thick / 2.0, a, mid + thick / 2.0],
-                2,
-                c.into(),
-            );
+            s.bar(pen, [b, mid - thick / 2.0, a, mid + thick / 2.0], 2, c);
         }
         if s.plot.numbers {
-            let air = if dots { (thick * 0.36).max(6.0) } else { 0.0 } + s.size * 0.4;
+            let air = if dots { (thick * 0.3).max(6.0) } else { 0.0 } + s.size * 0.4;
             let (at, side) = match r.value < 0.0 {
                 true => ([b - air, mid], Side::Left),
                 false => ([b + air, mid], Side::Left),
@@ -108,19 +104,19 @@ pub fn across(pen: &mut Pen, s: &Sheet) {
             let own = Label {
                 tone: s.word(r),
                 alpha: seen,
-                weight: 700,
+                weight: 620,
                 ..s.label(s.say(r.value * q), at, side)
             };
             s.put(pen, own);
         }
     }
-    s.hairline(pen, [on(0.0), y], [on(0.0), y + h]);
+    s.ground(pen, [on(0.0), y], [on(0.0), y + h - foot]);
     if let Some(m) = s.plot.mark.as_ref().filter(|m| m.value <= most) {
         let at = on(m.value);
         s.mark(
             pen,
             m,
-            [[at, y - s.size * 0.2], [at, y + h]],
+            [[at, y - s.size * 0.2], [at, y + h - foot]],
             [at, y - s.size * 0.8],
             Side::Middle,
         );

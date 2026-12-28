@@ -3,6 +3,7 @@ use super::films::Films;
 use super::opts::Opts;
 use super::space::{Pose, P2};
 use crate::edit::art::Art;
+use crate::edit::look::Look;
 use crate::edit::words::Words;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -11,11 +12,21 @@ pub struct Hit {
     pub age: f32,
 }
 
+// The block of a drawing that ends where this one begins, and how many seconds it lasts.
+#[derive(Clone, Copy)]
+pub struct Near<'a> {
+    pub look: &'a Look,
+    pub len: f32,
+}
+
 // What a story can look at. Places are in units, from the window's top left.
+#[derive(Clone, Copy)]
 pub struct Now<'a> {
     pub c: Clock,
     // Nothing to come from at its start, or to go to at its end.
     pub open: (bool, bool),
+    // Its last picture is followed by a hard cut, so nothing leaves by itself.
+    pub stays: bool,
     pub s: f32,
     pub o: Opts<'a>,
     pub win: P2,
@@ -36,6 +47,9 @@ pub struct Now<'a> {
     pub free: Option<&'a Words>,
     // The drawing of a graphic.
     pub art: Option<&'a Art>,
+    // The drawing that parts of this one go on from, and the one that goes on with parts of this one.
+    pub before: Option<Near<'a>>,
+    pub next: Option<&'a Art>,
     // What a drawing can show of the recording.
     pub films: Films<'a>,
     // How long a frame is, in seconds.

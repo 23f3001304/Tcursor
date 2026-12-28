@@ -1,11 +1,16 @@
-use super::kit::{above, rungs, step, Label, Sheet};
+use super::kit::{above, rungs, step, Sheet, SMALL};
 use crate::edit::art::part::chart::Chart;
 use crate::edit::words::ink::Side;
 use crate::export::looks::core::space::P2;
 use crate::export::looks::ink::pen::Pen;
 
-// The lowest and the highest number of a scale. Fields stand on zero; lines may start above it when all of
-// their numbers are far away from it.
+// Whether lines stand on zero, or start above it because all of their numbers are far away from it. They do so
+// sooner when a scale beside them says where it starts.
+fn from_zero(lo: f32, hi: f32, shown: bool) -> bool {
+    lo < (hi - lo) * if shown { 0.6 } else { 1.5 }
+}
+
+// The lowest and the highest number of a scale. Fields always stand on zero.
 pub fn ends(s: &Sheet, columns: usize) -> [f32; 2] {
     let all = || {
         s.rows
@@ -15,7 +20,7 @@ pub fn ends(s: &Sheet, columns: usize) -> [f32; 2] {
     let mark = s.plot.mark.as_ref().map(|m| m.value);
     let hi = all().chain(mark).fold(f32::MIN, f32::max);
     let lo = all().chain(mark).fold(f32::MAX, f32::min);
-    let near = s.plot.kind == Chart::Area || lo < (hi - lo) * 1.5;
+    let near = s.plot.kind == Chart::Area || from_zero(lo, hi, s.plot.grid);
     let by = step((hi - if near { lo.min(0.0) } else { lo }).max(1e-6), 4.0);
     let lo = if near {
         (lo.min(0.0) / by).floor() * by
@@ -58,46 +63,50 @@ impl Field {
     }
 }
 
+// The room for the numbers of a scale on its left.
+pub fn left(s: &Sheet, ends: [f32; 2]) -> f32 {
+    if !s.plot.grid {
+        return 0.0;
+    }
+    let by = step(ends[1] - ends[0], 4.0);
+    let wide = |v: f32| s.wide(&s.rung(v, by), s.size * SMALL);
+    wide(ends[0]).max(wide(ends[1])) + s.size * 0.6
+}
+
+// Fine lines with their numbers, the line things stand on, and the periods under it, each with a short mark.
 pub fn scale(pen: &mut Pen, s: &Sheet, f: &Field) {
     let ([x, y, w, h], [lo, hi]) = (f.on, f.ends);
     let by = step(hi - lo, 4.0);
-    let seen = (s.l.grown * 4.0).min(1.0);
     for v in rungs(lo, hi, by) {
         let at = f.at(0, v)[1];
-        let ground = (v - lo).abs() < by * 0.01;
-        if s.plot.grid || ground {
+        if (v - lo).abs() < by * 0.01 {
+            s.ground(pen, [x, at], [x + w, at]);
+        } else if s.plot.grid {
             s.hairline(pen, [x, at], [x + w, at]);
         }
         if s.plot.grid {
-            let own = Label {
-                size: s.size * 0.78,
-                tone: s.quiet,
-                alpha: seen,
-                ..s.label(s.say(v), [x - s.size * 0.5, at], Side::Right)
-            };
-            s.put(pen, own);
+            s.put(
+                pen,
+                s.small(s.rung(v, by), [x - s.size * 0.5, at], Side::Right),
+            );
         }
     }
     // As many names of the periods as fit side by side, with the last one always among them.
     let names = &s.plot.columns;
-    let widest = names
-        .iter()
-        .map(|n| s.wide(n, s.size * 0.82))
-        .fold(0.0, f32::max)
-        + s.size * 0.8;
-    let each = (widest / (w / (f.columns - 1).max(1) as f32))
-        .ceil()
-        .max(1.0) as usize;
+    let widest = names.iter().map(|n| s.wide(n, s.size * SMALL));
+    let widest = widest.fold(0.0, f32::max) + s.size * 0.7;
+    let one = w / (f.columns - 1).max(1) as f32;
+    let each = (widest / one).ceil().max(1.0) as usize;
+    let low = y + h;
     for (i, name) in names.iter().enumerate().take(f.columns) {
-        if (f.columns - 1 - i) % each != 0 {
-            continue;
+        let at = f.at(i, lo)[0];
+        if (f.columns - 1 - i) % each == 0 {
+            s.hairline(pen, [at, low], [at, low + s.size * 0.3]);
+            s.put(pen, s.small(name, [at, low + s.size * 0.86], Side::Middle));
         }
-        let own = Label {
-            size: s.size * 0.82,
-            tone: s.quiet,
-            alpha: seen,
-            ..s.label(name, [f.at(i, lo)[0], y + h + s.size * 0.95], Side::Middle)
-        };
-        s.put(pen, own);
     }
 }
+
+#[cfg(test)]
+#[path = "scale_tests.rs"]
+mod tests;

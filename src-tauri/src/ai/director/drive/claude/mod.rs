@@ -191,7 +191,7 @@ impl Driver for Claude {
 
 #[cfg(test)]
 #[path = "fake_server.rs"]
-mod fake_server;
+pub(crate) mod fake_server;
 #[cfg(test)]
 #[path = "claude_tests.rs"]
 mod tests;

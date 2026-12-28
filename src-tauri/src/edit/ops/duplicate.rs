@@ -3,10 +3,12 @@ use crate::edit::look::Look;
 use crate::edit::model::{CameraMove, EditDoc, EffectRegion, LayoutSeg, Speed, Zoom};
 use crate::edit::ops::effects::next_effect_id;
 use crate::edit::ops::ids::{
-    next_cam_id, next_caption_id, next_layout_id, next_look_id, next_text_id, next_zoom_id,
+    next_cam_id, next_caption_id, next_layout_id, next_look_id, next_sound_id, next_text_id,
+    next_zoom_id,
 };
 use crate::edit::ops::region::dur_bound;
 use crate::edit::ops::timeops::next_speed_id;
+use crate::edit::sound::SoundItem;
 use crate::edit::text::TextItem;
 use serde::{Deserialize, Serialize};
 
@@ -78,6 +80,17 @@ fn copy_one(src: &EditDoc, doc: &mut EditDoc, item: &CopyAt, dur: u32) {
                 end_ms,
                 layer: row(k.layer),
                 ..k.clone()
+            });
+        }
+    } else if let Some(s) = src.sounds.iter().find(|s| s.id == item.id) {
+        if let Some((start_ms, end_ms)) = at(s.start_ms, s.end_ms) {
+            doc.sounds.push(SoundItem {
+                id: next_sound_id(doc),
+                start_ms,
+                end_ms,
+                whole: false,
+                layer: row(s.layer),
+                ..s.clone()
             });
         }
     } else if let Some(t) = src.texts.iter().find(|t| t.id == item.id) {

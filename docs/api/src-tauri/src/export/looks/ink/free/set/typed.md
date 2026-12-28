@@ -44,6 +44,7 @@ pub struct Typed {
     pub pieces: Vec<Piece>,
     pub held: Vec<Held>,
     pub back: bool,
+    pub airy: bool,
 }
 ```
 
@@ -64,6 +65,14 @@ pub fn of(runs: &[Run], w: &Words, counts: &mut Vec<Count>) -> Typed
 ```
 
 Shapes the runs and collects their counting numbers into `counts`.
+
+## Typed::air
+
+```rust
+pub fn air(&mut self)
+```
+
+Words stay apart although their letters are set close. Call `hold` afterwards.
 
 ## Typed::hold
 
@@ -139,3 +148,11 @@ pub fn fitted(all: &[Typed], f: &Face, wide: f32, ring: bool) -> Vec<Fit>
 ```
 
 One size for all typed lines, chosen so the longest line fits; if it would become much smaller than wanted it wraps instead (a ring never wraps). With `fill` each line gets its own size to fill the width.
+
+## kept
+
+```rust
+pub fn kept(all: &[Typed], f: &Face, wide: f32) -> Vec<Fit>
+```
+
+Another line comes before smaller letters. They only get smaller when a word is wider than the room.

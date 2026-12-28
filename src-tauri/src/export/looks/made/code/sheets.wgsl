@@ -16,6 +16,7 @@ fn p_red(x: f32, y: f32, r: f32) -> f32 { return p_see(x, y, r).r; }
 fn p_green(x: f32, y: f32, r: f32) -> f32 { return p_see(x, y, r).g; }
 fn p_blue(x: f32, y: f32, r: f32) -> f32 { return p_see(x, y, r).b; }
 fn p_lum(x: f32, y: f32, r: f32) -> f32 { return lum(p_see(x, y, r)); }
+fn p_was(x: f32, y: f32, r: f32) -> vec3f { return p_see(x, y, r); }
 fn p_next(x: f32, y: f32, r: f32) -> f32 { return lum(textureSampleLevel(s1, samp, p_uv(x, y), p_lod(r)).rgb); }
 fn p_word(x: f32, y: f32, r: f32) -> f32 { return p_words(p_uv(x, y), p_lod(r)); }
 

@@ -22,6 +22,14 @@ export const PIXEL_NAMES: readonly NameGroup[]
 export const SHEET_NAMES: readonly NameGroup[]
 ```
 
+## WORD_NAMES
+
+```ts
+export const WORD_NAMES: NameGroup
+```
+
+Only for an effect that has a word.
+
 ## MADE_FUNCTIONS
 
 ```ts

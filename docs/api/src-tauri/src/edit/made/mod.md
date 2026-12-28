@@ -19,6 +19,8 @@ The same keys are described for the AI in `ai/director/prompt/how/effects.md`.
 
 **The ground.** `ground` says how much of the flat colour under an effect's sheets shows, 1 by default. At 0 the picture is seen behind the words. A recipe whose ground is drawn by a pixel part has a knob called `ground` instead.
 
+**The word.** `word` gives the effect a word whose letters its pixel formulas can use as shapes: `word(x, y)`, `letter_at(i, u, v)` and `word_hole(x, y)`. It stands in the middle of the picture and as large as it fits. It is not a text on the timeline.
+
 ## MAX_KNOBS
 
 ```rust
@@ -82,14 +84,17 @@ The user's setting clamped to `from..to`, or `at` when there is none or it is no
 ## Made
 
 ```rust
-pub struct Made { pub like: String, pub name: String, pub say: String, pub on: On, pub knobs: Vec<Knob>, pub tones: Vec<String>, pub come: f32, pub go: f32, pub ease: Ease, pub fps: f32, pub parts: Vec<Part> }
+pub struct Made { pub like: String, pub name: String, pub say: String, pub on: On, pub knobs: Vec<Knob>, pub tones: Vec<String>, pub come: f32, pub go: f32, pub ease: Ease, pub fps: f32, pub ground: f32, pub word: Option<Word>, pub past: f32, pub flash: String, pub parts: Vec<Part> }
 ```
 
 - `like`: the ready-made effect it began with, empty for one written from nothing.
 - `tones`: colours as `#rrggbb`.
+- `past`: how many seconds back the effect may look with `ago` and the functions `past_red` to `past_lum`, up to `MOST_PAST`. 0 keeps no pictures and is not written.
+- `flash`: a formula for how bright the flash of the effect is, 0 to 1. Everything of the effect that gets bright or dark at once has to come from the name `flash`, because only that value is kept to three flashes in a second. Not written when empty.
 - `come`, `go`: seconds in which `p` rises from 0 to 1 and falls back. Default 0.5 each.
 - `ease`: the curve of those ramps.
 - `fps`: the effect's own clock goes in steps of this rate, as drawn animation. 0 is smooth.
+- `word`: see above. Not written down when there is none.
 
 ## Made::on_words
 
@@ -130,3 +135,35 @@ Pixel and sheet parts. See `parts/mod.md`.
 ## recipes
 
 The ready-made effects. See `recipes/mod.md`.
+
+## word
+
+A word used as a shape. See `word.md`.
+
+## Knob::names
+
+The names of a choice instead of a slider. The value is 0 for the first, 1 for the second. Not written when there are none.
+
+## Made::flashes
+
+```rust
+pub fn flashes(&self) -> bool
+```
+
+Whether it has a formula for its flash.
+
+## Made::looks_back
+
+```rust
+pub fn looks_back(&self) -> bool
+```
+
+Whether pictures from before have to be kept for it: `past` is above 0 and a part asks for them.
+
+## Made::shows_moments
+
+```rust
+pub fn shows_moments(&self) -> bool
+```
+
+Whether its pixels show other moments of the recording (`still`). Without chosen moments the plan takes four of its own.

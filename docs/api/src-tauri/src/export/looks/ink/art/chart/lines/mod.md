@@ -10,6 +10,10 @@ See `dots.md`.
 
 See `heat.md`.
 
+## single
+
+See `single.md`.
+
 ## slope
 
 See `slope.md`.
@@ -28,20 +32,24 @@ The colour of line `i`.
 pub fn lines(pen: &mut Pen, s: &Sheet)
 ```
 
-One line for each row, drawn from the left, with its name and last number at its end. A focused row lies on top and is stronger. A table with one number in each row goes to `single`.
+One line for each row, drawn from the left, with its last number and its name at its end, one over the other when there is room. A focused row lies on top and is stronger. A table with one number in each row goes to `single`.
 
-## one
+## BIG
+
+How large the last number of a line is beside its name.
+
+## limit
 
 ```rust
-fn one(pen: &mut Pen, s: &Sheet, f: &Field, points: &[P2], c: Rgb, strong: bool, q: f32)
+fn limit(pen: &mut Pen, s: &Sheet, f: &Field)
+```
+
+The dashed line of `plot.mark`, with its name over its beginning.
+
+## line
+
+```rust
+fn line(pen: &mut Pen, s: &Sheet, f: &Field, points: &[P2], c: Rgb, strong: bool, q: f32)
 ```
 
 One line as far as `q`, with its field for `area` and a dot at its head when `strong`.
-
-## single
-
-```rust
-fn single(pen: &mut Pen, s: &Sheet)
-```
-
-One line whose periods are the row names, in `accent`. The number moves with the head of the line, and the values of focused rows stay where the line passed them.

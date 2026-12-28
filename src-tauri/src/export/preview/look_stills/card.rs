@@ -20,6 +20,8 @@ pub(crate) struct Card {
     // Where in it, in seconds.
     pub best: f32,
     pub click: bool,
+    // The camera moves while it is taken.
+    pub moves: bool,
 }
 
 const TEXT_SECS: f32 = 4.0;
@@ -38,6 +40,7 @@ fn drawn(like: &str, style: Option<&str>, secs: f32) -> Option<Card> {
         secs,
         best: secs * 0.62,
         click: false,
+        moves: false,
     })
 }
 
@@ -59,6 +62,7 @@ fn own(look: &str, made: Option<&Ready>, words: Option<Words>) -> Box<Look> {
         stand: Default::default(),
         only: None,
         layer: 0,
+        flush: (false, false),
     })
 }
 
@@ -107,6 +111,7 @@ fn text_card(kind: &str, key: &str) -> Option<Card> {
             secs * r.best.unwrap_or(0.5)
         },
         click: false,
+        moves: false,
     })
 }
 
@@ -125,6 +130,7 @@ pub(crate) fn card(key: &str) -> Option<Card> {
                 secs: r.secs,
                 best: r.secs * r.best,
                 click: true,
+                moves: r.made.looks_back(),
             })
         }
         (FREE_TEXT, Some(kind), Some(key)) => text_card(kind, key),
@@ -137,6 +143,7 @@ pub(crate) fn card(key: &str) -> Option<Card> {
                 secs: e.secs,
                 best: e.best_secs(),
                 click: e.place == Place::Click,
+                moves: false,
             })
         }
         _ => None,

@@ -1,0 +1,716 @@
+[
+  {
+    "key": "white-flash",
+    "name": "White flash",
+    "group": "flash",
+    "secs": 0.34,
+    "best": 0.35,
+    "say": "A few pictures of light, burnt first where it was bright already, then the next clip.",
+    "made": {
+      "on": "cut",
+      "flash": "if(k < 0.2, k / 0.2, pow(1 - (k - 0.2) / 0.8, 1.7))",
+      "tones": [
+        "#fffaf0"
+      ],
+      "knobs": [
+        {
+          "key": "much",
+          "name": "Brightness",
+          "from": 0.2,
+          "to": 1,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "f1 = flash * much; g1 = 1 + f1 * 3.2; b1 = clamp((f1 - 0.35) * 1.55)",
+            "red": "mix(red * g1, tone_red(0), b1)",
+            "green": "mix(green * g1, tone_green(0), b1)",
+            "blue": "mix(blue * g1, tone_blue(0), b1)",
+            "next": "step(0.2, k)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "black-blink",
+    "name": "Black blink",
+    "group": "flash",
+    "secs": 0.2,
+    "best": 0.3,
+    "say": "The screen is black for a blink, then the next clip stands there.",
+    "made": {
+      "on": "cut",
+      "flash": "step(k, long)",
+      "tones": [
+        "#000000"
+      ],
+      "knobs": [
+        {
+          "key": "long",
+          "name": "How long",
+          "from": 0.2,
+          "to": 1,
+          "at": 0.75
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "paint": "flash",
+            "tone": "0",
+            "next": "step(0.5, k)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "colour-flash",
+    "name": "Colour flash",
+    "group": "flash",
+    "secs": 0.17,
+    "best": 0.3,
+    "say": "One flat colour for two or three pictures.",
+    "made": {
+      "on": "cut",
+      "flash": "step(k, long)",
+      "tones": [
+        "#ffd21f",
+        "#0b0b0f"
+      ],
+      "knobs": [
+        {
+          "key": "long",
+          "name": "How long",
+          "from": 0.2,
+          "to": 1,
+          "at": 0.8
+        },
+        {
+          "key": "tones1",
+          "name": "Colours",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "One",
+            "Two, one after the other"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "paint": "flash",
+            "tone": "if(tones1 > 0.5, step(0.5, k / long), 0)",
+            "next": "step(long * 0.5, k)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "negative-flash",
+    "name": "Negative flash",
+    "group": "flash",
+    "secs": 0.24,
+    "best": 0.35,
+    "say": "The last picture turns to its negative for a moment before the cut.",
+    "made": {
+      "on": "cut",
+      "flash": "if(both > 0.5, step(k, 0.78), step(k, 0.55))",
+      "knobs": [
+        {
+          "key": "both",
+          "name": "Turns",
+          "from": 0,
+          "to": 1,
+          "at": 1,
+          "names": [
+            "Only the old one",
+            "The next one too"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "f1 = flash",
+            "red": "mix(red, 1 - red, f1)",
+            "green": "mix(green, 1 - green, f1)",
+            "blue": "mix(blue, 1 - blue, f1)",
+            "next": "step(0.55, k)",
+            "x": "x * (1 - 0.03 * k)",
+            "y": "y * (1 - 0.03 * k)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "outline-flash",
+    "name": "Outline flash",
+    "group": "flash",
+    "secs": 0.3,
+    "best": 0.4,
+    "say": "The last picture stands still as bright lines on black, then the next one hits.",
+    "made": {
+      "on": "cut",
+      "flash": "step(k, 0.82) * (0.65 + 0.35 * (1 - k))",
+      "tones": [
+        "#050507",
+        "#ff5b2e",
+        "#fff3e0"
+      ],
+      "knobs": [
+        {
+          "key": "thick",
+          "name": "Line width",
+          "from": 0.5,
+          "to": 4,
+          "at": 1.2
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "f1 = flash; e1 = edge_much(x, y, 0.0016 * thick); e2 = edge_much(x, y, 0.006); g1 = clamp(smoothstep(0.04, 0.2, e1) + e2 * 0.5); z1 = 1 - 0.05 * k",
+            "x": "x * z1",
+            "y": "y * z1",
+            "tone": "g1 * f1",
+            "paint": "step(0.01, flash)",
+            "next": "step(0.82, k)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "poster-hit",
+    "name": "Poster hit",
+    "group": "flash",
+    "secs": 0.4,
+    "best": 0.3,
+    "say": "The last picture turns to two hard colours for a few pictures, then the cut.",
+    "made": {
+      "on": "cut",
+      "flash": "step(k, 0.75)",
+      "tones": [
+        "#e8321f",
+        "#fff4df"
+      ],
+      "knobs": [
+        {
+          "key": "swap1",
+          "name": "Colours",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "Stay",
+            "Trade places"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "n1 = floor(k * 4); s1 = swap1 * step(0.375, k); l1 = lum(x, y, 0.0025); m1 = lum(x, y, 0.09); h1 = smoothstep(-0.03, 0.03, l1 - mix(0.5, m1, 0.6)); z1 = 1 - 0.035 * n1",
+            "x": "x * z1",
+            "y": "y * z1",
+            "tone": "abs(h1 - s1)",
+            "paint": "step(0.01, flash)",
+            "next": "step(0.75, k)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "burst",
+    "name": "Burst",
+    "group": "flash",
+    "secs": 0.55,
+    "best": 0.3,
+    "say": "A few other moments of the film flick past before the next clip lands.",
+    "made": {
+      "on": "cut",
+      "knobs": [
+        {
+          "key": "many",
+          "name": "Moments",
+          "from": 2,
+          "to": 5,
+          "at": 4
+        },
+        {
+          "key": "push",
+          "name": "Push in",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "n1 = floor(many + 0.5); i1 = floor(k * (n1 + 1)); f1 = fract(k * (n1 + 1)); on1 = step(i1, n1 - 0.5); z1 = 1 - (0.05 * f1 + 0.02 * i1) * push",
+            "still": "(i1 + 1) * on1",
+            "x": "x * mix(1, z1, on1)",
+            "y": "y * mix(1, z1, on1)",
+            "next": "1 - on1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "stutter-cut",
+    "name": "Stutter cut",
+    "group": "flash",
+    "secs": 0.6,
+    "best": 0.4,
+    "say": "Old and new trade places, faster each time, until the new one stays. At most three times in a second.",
+    "made": {
+      "on": "cut",
+      "flash": "if(k > 0.9, 1, mod(floor(pow(k, 0.62) * (floor(times + 0.5) * 2 + 1)), 2))",
+      "knobs": [
+        {
+          "key": "times",
+          "name": "Times",
+          "from": 1,
+          "to": 3,
+          "at": 2
+        },
+        {
+          "key": "push",
+          "name": "Closer each time",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "n1 = floor(times + 0.5); i1 = min(floor(pow(k, 0.62) * (n1 * 2 + 1)), n1 * 2 + 1); e1 = step(0.9, k); z1 = 1 - 0.022 * i1 * push * (1 - e1)",
+            "next": "max(step(0.5, flash), e1)",
+            "x": "x * z1",
+            "y": "y * z1",
+            "x2": "x * z1",
+            "y2": "y * z1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "shutter",
+    "name": "Shutter",
+    "group": "flash",
+    "secs": 0.42,
+    "best": 0.35,
+    "say": "Dark blades fall shut and open again on the next clip.",
+    "made": {
+      "on": "cut",
+      "flash": "if(k < 0.46, into(k / 0.46), if(k < 0.54, 1, 1 - out((k - 0.54) / 0.46)))",
+      "tones": [
+        "#07080a"
+      ],
+      "knobs": [
+        {
+          "key": "kind",
+          "name": "Blades",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "Two",
+            "Slats"
+          ]
+        },
+        {
+          "key": "slats",
+          "name": "Slats",
+          "from": 2,
+          "to": 16,
+          "at": 7
+        },
+        {
+          "key": "turn",
+          "name": "Angle",
+          "from": -90,
+          "to": 90,
+          "at": 0
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "c2 = flash; n1 = floor(slats + 0.5); a1 = turn * pi / 180; q1 = rot_y(x, y, a1); h0 = abs(sin(a1)) * w + abs(cos(a1)); g1 = if(kind < 0.5, h0 * 0.5 - abs(q1) - c2 * (h0 * 0.5 + 0.01), abs(fract(q1 / h0 * n1) - 0.5) * 2 * h0 / n1 * 0.5 - (1 - c2) * h0 / n1 * 0.5); m1 = if(kind < 0.5, fill(g1), 1 - fill(g1 * -1 - 0.0001)); m2 = if(kind < 0.5, m1, fill((1 - c2 - abs(fract(q1 / h0 * n1) - 0.5) * 2) * h0 / n1 * 0.5)); s1 = exp(abs(g1) * -60) * 0.35 * (1 - m2) * c2",
+            "paint": "m2",
+            "tone": "0",
+            "gain": "1 - s1",
+            "next": "step(0.5, k)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "strobe-in",
+    "name": "Strobe in",
+    "group": "flash",
+    "secs": 0.7,
+    "best": 0.35,
+    "say": "The next clip flickers on out of the dark, never more than three times a second.",
+    "made": {
+      "on": "cut",
+      "flash": "q1 = clamp((k - 0.12) / 0.68) * times; if(k < 0.12, 0, if(k > 0.8, 1, step(0.55, fract(q1)) * (0.55 + 0.45 * k)))",
+      "knobs": [
+        {
+          "key": "times",
+          "name": "Flashes",
+          "from": 1,
+          "to": 3,
+          "at": 2
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "f1 = flash; e1 = step(0.8, k); g1 = mix(f1, 1, e1)",
+            "next": "step(0.12, k)",
+            "gain": "if(k < 0.12, 1, 0.035 + g1 * 0.965)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "film-burn",
+    "name": "Film burn",
+    "group": "flash",
+    "secs": 0.8,
+    "best": 0.3,
+    "say": "The reel catches light from the side: red, then orange, then white, then the next clip.",
+    "made": {
+      "on": "cut",
+      "flash": "pow(pulse(k, 0.5, 0.5), 1.5)",
+      "knobs": [
+        {
+          "key": "side",
+          "name": "From",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "The left",
+            "The right"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "q1 = if(side > 0.5, 1 - u, u); a1 = fbm(x * 2.4 + 5, y * 2.4 + k * 1.2); a2 = noise(x * 1.1 + k * 2, y * 1.6 + 7); e1 = flash; h1 = e1 * 1.95 - q1 * 0.7 + (a1 - 0.5) * 1.1 + (a2 - 0.5) * 0.7 - 0.42; c1 = smoothstep(0, 0.5, h1); c2 = smoothstep(0.3, 1, h1); c3 = smoothstep(0.85, 1.5, h1); r1 = c1; r2 = c1 * 0.13 + c2 * 0.5 + c3 * 0.34; r3 = c1 * 0.02 + c2 * 0.05 + c3 * 0.75",
+            "red": "1 - (1 - red) * (1 - clamp(r1))",
+            "green": "mix(green, 1 - (1 - green * (1 - c1 * 0.6)) * (1 - clamp(r2)), c1)",
+            "blue": "mix(blue, 1 - (1 - blue * (1 - c1 * 0.85)) * (1 - clamp(r3)), c1)",
+            "next": "smoothstep(0.44, 0.56, k)",
+            "blur": "e1 * 0.006"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "whip-flash",
+    "name": "Whip with a flash",
+    "group": "flash",
+    "secs": 0.42,
+    "best": 0.33,
+    "say": "A fast turn of the camera with light in the middle of it.",
+    "made": {
+      "on": "cut",
+      "flash": "light1 * pow(pulse(k, 0.5, 0.34), 1.5)",
+      "knobs": [
+        {
+          "key": "way",
+          "name": "To",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "The left",
+            "The right"
+          ]
+        },
+        {
+          "key": "light1",
+          "name": "Flash",
+          "from": 0,
+          "to": 1,
+          "at": 0.8
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "s1 = if(way > 0.5, -1, 1); e1 = if(k < 0.5, into(k * 2) * 0.5, 0.5 + out(k * 2 - 1) * 0.5); v1 = pow(pulse(k, 0.5, 0.5), 1.6); f1 = flash; o1 = s1 * w",
+            "x": "x + e1 * o1 * 0.9",
+            "x2": "x + (e1 - 1) * o1 * 0.9",
+            "y": "y",
+            "smear_x": "v1 * w * 0.95",
+            "next": "step(0.5, k)",
+            "red": "mix(red * (1 + f1 * 1.6), 1, clamp(f1 * 1.2 - 0.3))",
+            "green": "mix(green * (1 + f1 * 1.6), 1, clamp(f1 * 1.2 - 0.3))",
+            "blue": "mix(blue * (1 + f1 * 1.6), 1, clamp(f1 * 1.2 - 0.3))",
+            "beyond": "mirror"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "zoom-punch",
+    "name": "Zoom punch",
+    "group": "flash",
+    "secs": 0.55,
+    "best": 0.35,
+    "say": "Rushes into the picture and lands in the next one with a small knock.",
+    "made": {
+      "on": "cut",
+      "knobs": [
+        {
+          "key": "much",
+          "name": "How hard",
+          "from": 0.2,
+          "to": 2,
+          "at": 1
+        },
+        {
+          "key": "at1",
+          "name": "Into",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "The middle",
+            "The pointer"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "a1 = clamp(k / 0.42); b1 = clamp((k - 0.42) / 0.58); z1 = 1 / (1 + into(a1) * 1.9 * much); z2 = 1 + (0.34 * exp(b1 * -7) * cos(b1 * 11)) * much * -1; v1 = into(a1) * step(k, 0.42) * 0.55 + exp(b1 * -16) * step(0.42, k) * 0.4; c0 = if(at1 > 0.5, px, 0); c1 = if(at1 > 0.5, py, 0)",
+            "x": "c0 + (x - c0) * z1",
+            "y": "c1 + (y - c1) * z1",
+            "x2": "x * z2",
+            "y2": "y * z2",
+            "smear_x": "(x - c0) * v1 * much",
+            "smear_y": "(y - c1) * v1 * much",
+            "next": "step(0.42, k)",
+            "beyond": "mirror"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "three-steps",
+    "name": "Three steps in",
+    "group": "flash",
+    "secs": 0.6,
+    "best": 0.55,
+    "say": "Three hard jumps closer to the pointer, then the next clip.",
+    "made": {
+      "on": "cut",
+      "knobs": [
+        {
+          "key": "much",
+          "name": "How far",
+          "from": 0.3,
+          "to": 2,
+          "at": 1
+        },
+        {
+          "key": "at1",
+          "name": "Towards",
+          "from": 0,
+          "to": 1,
+          "at": 0,
+          "names": [
+            "The pointer",
+            "The middle"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "n1 = floor(k * 4); z1 = pow(0.7, n1 * much); f1 = fract(k * 4); z2 = z1 * (1 - 0.02 * f1); c0 = if(at1 > 0.5, 0, px); c1 = if(at1 > 0.5, 0, py)",
+            "x": "c0 + (x - c0) * z2",
+            "y": "c1 + (y - c1) * z2",
+            "next": "step(0.75, k)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "exposure-pop",
+    "name": "Exposure pop",
+    "group": "flash",
+    "secs": 0.45,
+    "best": 0.2,
+    "say": "The next clip stands there much too bright and settles at once.",
+    "made": {
+      "on": "cut",
+      "flash": "pow(1 - k, 2.4)",
+      "knobs": [
+        {
+          "key": "much",
+          "name": "Brightness",
+          "from": 0.2,
+          "to": 1.2,
+          "at": 0.9
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "f1 = flash * much; g1 = 1 + f1 * 3.4",
+            "red": "mix(red * g1, 1, clamp(f1 * 0.9 - 0.28)) + f1 * 0.05",
+            "green": "mix(green * g1, 1, clamp(f1 * 0.9 - 0.28)) + f1 * 0.05",
+            "blue": "mix(blue * g1, 1, clamp(f1 * 0.9 - 0.28)) + f1 * 0.05",
+            "next": "1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "smash-colour",
+    "name": "Smash to a colour",
+    "group": "flash",
+    "secs": 0.7,
+    "best": 0.5,
+    "say": "A flat colour stands there for half a second. Put one word on it.",
+    "made": {
+      "on": "cut",
+      "flash": "step(k, 0.999)",
+      "tones": [
+        "#ff4b1f"
+      ],
+      "knobs": [
+        {
+          "key": "way",
+          "name": "Comes",
+          "from": 0,
+          "to": 2,
+          "at": 0,
+          "names": [
+            "At once",
+            "From below",
+            "From the middle"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "e1 = snap(clamp(k * 4)); a1 = if(way < 0.5, 1, if(way < 1.5, fill(0.5 - y - e1 * 1.002), fill(length(x, y) - e1 * length(w, 1) * 0.505)))",
+            "paint": "a1 * step(0.01, flash)",
+            "tone": "0",
+            "next": "step(0.5, k)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "light-wipe",
+    "name": "Light wipe",
+    "group": "flash",
+    "secs": 0.8,
+    "best": 0.5,
+    "say": "A slanted bar of light runs across and the next clip is behind it.",
+    "made": {
+      "on": "cut",
+      "tones": [
+        "#fff2d8"
+      ],
+      "knobs": [
+        {
+          "key": "turn",
+          "name": "Slant",
+          "from": -60,
+          "to": 60,
+          "at": 18
+        },
+        {
+          "key": "wide",
+          "name": "Width",
+          "from": 0.2,
+          "to": 4,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "a1 = (90 + turn) * pi / 180; q1 = rot_y(x, y, a1) * -1; h0 = w * 0.5 + abs(sin(turn * pi / 180)) * 0.5; e1 = ease(k); f1 = mix(h0 * -1 - 0.3, h0 + 0.3, e1); d1 = q1 - f1; s1 = wide * 0.09; g1 = exp(d1 * d1 / (s1 * s1) * -1); g2 = exp(abs(d1) * -7) * 0.35",
+            "next": "fill(d1)",
+            "red": "red * (1 + g2 * 1.4) + g1 * tone_red(0) * 1.15 + g2 * 0.12",
+            "green": "green * (1 + g2 * 1.2) + g1 * tone_green(0) * 1.1 + g2 * 0.09",
+            "blue": "blue * (1 + g2) + g1 * tone_blue(0) + g2 * 0.06",
+            "smear_x": "g1 * 0.05"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "film-slip",
+    "name": "Film slip",
+    "group": "flash",
+    "secs": 0.6,
+    "best": 0.45,
+    "say": "The film slips in the projector: the frame line runs through and the next picture catches.",
+    "made": {
+      "on": "cut",
+      "tones": [
+        "#0a0908"
+      ],
+      "knobs": [
+        {
+          "key": "turns1",
+          "name": "Pictures that run past",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "e1 = if(k < 0.8, into(k / 0.8) * (1 + turns1), 1 + turns1 + (1 - out((k - 0.8) / 0.2)) * 0.03); e2 = if(k < 0.8, e1, 1 + turns1 + 0.05 * exp((k - 0.8) * -26) * cos((k - 0.8) * 60)); h1 = 1.07; y0 = (y + 0.5) + e2 * h1; i1 = floor(y0 / h1); y1 = y0 - i1 * h1; b1 = step(1, y1); s1 = pulse(k, 0.6, 0.5); j1 = (rand(floor(t * 24), 3) - 0.5) * 0.008 * s1",
+            "y": "y1 - 0.5",
+            "y2": "y1 - 0.5",
+            "x": "x + j1",
+            "x2": "x + j1",
+            "next": "step(1 + turns1, i1 + 0.5)",
+            "smear_y": "s1 * 0.09 * step(k, 0.82)",
+            "paint": "b1 * (1 - s1 * 0.25)",
+            "tone": "0"
+          }
+        }
+      ]
+    }
+  }
+]

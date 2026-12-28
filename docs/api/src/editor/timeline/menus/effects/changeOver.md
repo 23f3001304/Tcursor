@@ -8,7 +8,7 @@
 export function changeOver(p: ShellProps, t: number, near?: number): MenuRow | null
 ```
 
-`null` when no join is near `t`. It lists the ready-made ones and then every change-over of the catalogue, with a tick at the one that is there. Choosing another swaps it, "Nothing" removes it.
+`null` when no join is near `t`. It shows a few that suit most films (`FEW_READY`, `FEW`) and the one that is there with a tick. "All change-overs…" opens the page of effects at the join, and typing finds each of them by its name or its group. Choosing another swaps it, "Nothing" removes it.
 
 ### Used by
 

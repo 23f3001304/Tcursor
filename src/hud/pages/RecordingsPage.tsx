@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { IconFolderOpen, IconMovie } from "@tabler/icons-react";
+import { IconFolderOpen, IconMovie, IconPlus } from "@tabler/icons-react";
 import { Btn } from "../../editor/controls/Controls";
 import { fileSrc, listRecentProjects, type RecentProject } from "../../shared/ipc";
 import { wordsOf } from "./takes";
+import type { Opener } from "./useOpener";
 import "./pages.css";
 
 function Poster({ path }: { path: string | null | undefined }) {
@@ -18,13 +19,7 @@ function Poster({ path }: { path: string | null | undefined }) {
   );
 }
 
-export function RecordingsPage({
-  onOpen,
-  onBrowse,
-}: {
-  onOpen: (folder: string) => Promise<void>;
-  onBrowse: () => Promise<void>;
-}) {
+export function RecordingsPage({ opener }: { opener: Opener }) {
   const [takes, setTakes] = useState<RecentProject[] | null>(null);
   const [opening, setOpening] = useState(false);
   useEffect(() => {
@@ -53,7 +48,7 @@ export function RecordingsPage({
               className="h-take"
               title={t.folder}
               disabled={opening}
-              onClick={() => doing(() => onOpen(t.folder))}
+              onClick={() => doing(() => opener.open(t.folder))}
             >
               <Poster path={t.poster} />
               <span className="h-words">
@@ -67,16 +62,24 @@ export function RecordingsPage({
           <div className="h-empty">
             <IconMovie size={32} stroke={1.4} aria-hidden />
             <b>No recordings yet</b>
-            <p>Record something, and you can open it again from here.</p>
+            <p>Record something, or begin a film without a recording. You can open both again from here.</p>
           </div>
         )}
       </div>
       <footer className="h-foot">
         <Btn
           kind="soft"
+          icon={<IconPlus size={18} stroke={1.8} />}
+          disabled={opening}
+          onClick={() => doing(opener.begin)}
+        >
+          New film
+        </Btn>
+        <Btn
+          kind="soft"
           icon={<IconFolderOpen size={18} stroke={1.8} />}
           disabled={opening}
-          onClick={() => doing(onBrowse)}
+          onClick={() => doing(opener.browse)}
         >
           Open another…
         </Btn>

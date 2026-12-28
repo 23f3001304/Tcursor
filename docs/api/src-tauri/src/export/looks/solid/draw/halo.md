@@ -40,7 +40,7 @@ Takes the light of a tile, whose first cell is `at`.
 ## Halo::over
 
 ```rust
-pub fn over(&self, out: &mut [u8], w: usize, h: usize)
+pub fn over(&self, out: &mut [u8], w: usize, window: Window)
 ```
 
 Lays the halo over the picture. Towards the border it goes out, so that it is never cut off.

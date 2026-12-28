@@ -42,6 +42,14 @@ pub fn frame(&mut self, at: [f32; 4], round: f32, wide: f32, p: impl Into<Paint>
 
 The edge of a box as a line.
 
+## paper
+
+```rust
+pub fn paper(&mut self, at: [f32; 4], form: f32, [gap, wide]: [f32; 2], p: Paint)
+```
+
+A box full of dots (`form` 0), squares (1), lines (2) or little crosses (3), drawn as one shape: the pattern is worked out in `ink.wgsl`. The first one stands half a gap from the corner. What is thinner than a pixel gets paler instead of thinner, and seen from very far the pattern becomes an even tint, so a camera that flies back sees no flicker. `patterned_paper_is_as_dense_from_far_as_from_near` measures it.
+
 ## darkness
 
 ```rust
@@ -120,6 +128,14 @@ pub fn under(&mut self, points: &[P2], ground: f32, p: impl Into<Paint>)
 ```
 
 What lies between a line and the ground, as in a chart.
+
+## strip
+
+```rust
+pub fn strip(&mut self, one: &[P2], two: &[P2], p: impl Into<Paint>)
+```
+
+What lies between two edges, whose points lie across from each other. Pieces that follow each other share the way across and leave no gap; only the first and the last one end softly.
 
 ## corner
 

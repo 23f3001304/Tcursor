@@ -22,6 +22,40 @@ export function needsOutClock(map: TimeMap): boolean
 
 Whether this document needs the clock at all: true only once a SECOND clip contributes segments. The test is on the segment list rather than on `doc.clips.length > 1` because `buildTimeMap` drops a clip whose source range is inverted or empty, and a dropped clip must not flip the loop into a mode it does not need. With one clip left, however it was trimmed, the shipped element-driven loop is exactly right, and it stays byte for byte itself: `useCompositeLoop` computes no tick and takes no new branch while this is `false`.
 
+Always with scenes: the recording cannot drive a film that goes on without it.
+
+## lastMs
+
+```ts
+export const lastMs = (map: TimeMap): number
+```
+
+The last moment the video shows, on the clock of the recording.
+
+## playFrom
+
+```ts
+export function playFrom(map: TimeMap, clipMs: number): number
+```
+
+Where playing begins: at the playhead, or at the start again when the video is over.
+
+## sceneTick
+
+```ts
+export function sceneTick(map: TimeMap, outMs: number, dtMs: number): ClipTick | null
+```
+
+One step through a scene by the clock on the wall. `null` outside of one. At its end the media is sent to the start of the next clip.
+
+## mediaMs
+
+```ts
+export function mediaMs(map: TimeMap, v: { currentTime: number; ended: boolean }): number
+```
+
+Where the media stands. One that has played to its end stops a little before the end of its part and would never reach it.
+
 ## clipTick
 
 ```ts

@@ -26,7 +26,10 @@ describe("the parts of a graphic", () => {
       ["g", 0, "rows"],
       ["b", 1, "rows"],
     ]);
-    expect(partOf(stored("steps"), "card")?.kind).toBe("box");
+    const art = stored("quote", {
+      parts: [{ id: "g", kind: "group", parts: [{ id: "card", kind: "box" }] }],
+    });
+    expect(partOf(art, "card")?.kind).toBe("box");
   });
 
   it("have names that a person can read", () => {
@@ -72,19 +75,19 @@ describe("the words of a graphic", () => {
   it("are only those that are written in the drawing itself", () => {
     expect(fromTable("{name}")).toBe(true);
     expect(fromTable("{0>40}%")).toBe(false);
-    expect(ownWords(stored("steps")).map((p) => p.id)).toEqual(["title"]);
-    expect(ownWords(stored("bars")).map((p) => p.id)).toEqual(["title", "sub", "source"]);
+    expect(ownWords(stored("timeline")).map((p) => p.id)).toEqual(["title"]);
+    expect(ownWords(stored("bars")).map((p) => p.id)).toEqual(["title", "source"]);
   });
 });
 
 describe("the tables of a graphic", () => {
   it("say what each row has", () => {
-    const [steps] = tablesOf(stored("steps"));
-    expect(steps).toMatchObject({ columns: [], notes: true, icons: true, chart: null });
+    const [toggles] = tablesOf(stored("toggles"));
+    expect(toggles).toMatchObject({ columns: [], notes: true, icons: true, chart: null });
     const [bars] = tablesOf(stored("bars"));
     expect(bars).toMatchObject({ name: "Table", columns: [""], icons: false });
-    expect(bars.chart).toMatchObject({ id: "chart", focus: ["Editing"], after: " min", named: false });
-    expect(tablesOf(stored("heat"))[0].columns).toHaveLength(6);
+    expect(bars.chart).toMatchObject({ id: "chart", focus: ["Asia, Everest"], after: " m", named: false });
+    expect(tablesOf(stored("heat"))[0].columns).toHaveLength(12);
   });
 
   it("can all be read, for every ready-made graphic", () => {
@@ -107,14 +110,14 @@ describe("the tables of a graphic", () => {
   it("move a row, and begin a new one with as many values as the others", () => {
     expect(moved(["a", "b", "c"], 0, 1)).toEqual(["b", "a", "c"]);
     const [heat] = tablesOf(stored("heat"));
-    expect(newRow(heat)).toMatchObject({ name: "New 6", more: expect.any(Array) });
-    expect(newRow(heat).more).toHaveLength(5);
+    expect(newRow(heat)).toMatchObject({ name: "New 8", more: expect.any(Array) });
+    expect(newRow(heat).more).toHaveLength(11);
   });
 
   it("keep a row held up under its new name", () => {
     const [bars] = tablesOf(stored("bars"));
     expect(renamed(bars, bars.rows, 0, "Cutting")).toMatchObject({
-      data: { rows: [{ name: "Cutting" }, {}, {}, {}] },
+      data: { rows: [{ name: "Cutting" }, {}, {}, {}, {}, {}] },
       parts: { chart: { chart: { focus: ["Cutting"] } } },
     });
     expect(renamed(bars, bars.rows, 1, "Taking").parts).toBeUndefined();

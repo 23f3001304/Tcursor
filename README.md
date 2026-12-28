@@ -110,7 +110,7 @@ Only binaries built by the [Release workflow](.github/workflows/release.yml) fro
 
 This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
-TCursor records, edits and exports on your machine. It has no account, no telemetry and no update check. It uses the network in exactly three cases, all started by you: downloading a speech-recognition model from huggingface.co the first time you ask for captions; talking to an [Ollama](https://ollama.com) server on your own machine (`localhost:11434`) when you ask the AI on your computer for an edit; and, if you choose Claude and agree to it, sending pictures of the recording, its captions and where you clicked to Anthropic when you ask Claude for an edit.
+TCursor records, edits and exports on your machine. It has no account, no telemetry and no update check. It uses the network only in these cases, all started by you: downloading a speech-recognition model from huggingface.co the first time you ask for captions; talking to an [Ollama](https://ollama.com) server on your own machine (`localhost:11434`) when you ask the AI on your computer for an edit; if you choose Claude and agree to it, sending pictures of the recording, its captions and where you clicked to Anthropic when you ask Claude for an edit; and, if you set up making pictures or 3D models, either fetching the models for it once from github.com and huggingface.co, after a button that names the size, or sending your words and the pictures it should look like to Google, OpenAI or Tripo with your own key.
 
 ## License
 

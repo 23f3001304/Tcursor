@@ -21,7 +21,7 @@ The scene as one far lamp sees it: how much of each spot is covered, how deep it
 
 ```rust
 pub struct Caster<'a> {
-    pub corners: &'a [Corner],
+    pub corners: Vec<P3>,
     pub mesh: &'a Mesh,
     pub alpha: f32,
     pub mirrored: bool,
@@ -29,6 +29,8 @@ pub struct Caster<'a> {
 ```
 
 A thing that can throw a shadow. A see-through one throws a weaker shadow.
+
+Something that throws a shadow, with the places of its corners.
 
 ## Map::of
 

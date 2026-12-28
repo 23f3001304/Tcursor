@@ -85,10 +85,46 @@ pub fn uses(&self, name: usize) -> bool
 
 Whether any step or the result reads the name at this position.
 
+## Formula::drawing
+
+```rust
+pub fn drawing(text: &str, names: &[&str]) -> Result<Formula, String>
+```
+
+Like `read`, and also allows what only a drawing knows: the functions of `DRAWING` and the words of `TABLE`, which ask for its table and its sheet. `Formula::reading` works it out.
+
+## KEPT
+
+```rust
+const KEPT: usize = 1200;
+```
+
+How many formulas of one kind are remembered. Beyond that all of them are forgotten and read again.
+
+## kept
+
+```rust
+fn kept(text: &str, which: (usize, u64), read: impl Fn() -> Result<Formula, String>) -> Read
+```
+
+A formula from the memory, or read now. `which` stands for the names it was read with. One that is known already is found without a copy of its text, as a drawing asks for thousands of them in every frame.
+
 ## known
 
 ```rust
-pub fn known(text: &str, names: Names) -> Option<Arc<Formula>>
+pub fn known(text: &str, names: &'static [&'static str]) -> Read
 ```
 
-`read` with a cache, for code that asks every frame. `None` when the text is empty or wrong. The cache is emptied when it holds more than 400 entries.
+`read` with that memory, for code that asks every frame. `None` when the text is empty or wrong.
+
+## drawn
+
+```rust
+pub fn drawn(text: &str, which: u64, names: impl Fn() -> Vec<String>) -> Read
+```
+
+`drawing` with the same memory. `which` is a number for the names, because a drawing has some of its own (its beats). `names` is only asked when the formula is new.
+
+## table
+
+What stands in the table of a drawing. See `table.md`.

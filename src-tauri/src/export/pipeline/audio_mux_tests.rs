@@ -21,6 +21,7 @@ pub fn mux(
         sys_vol,
         out_dur_ms,
         segs,
+        film: None,
     };
     let (job, left_out) = sound.start()?;
     join(tmp, job, paths, format)?;
@@ -84,7 +85,7 @@ fn track(path: &str, shift_ms: i64, vol: f32) -> AudioTrack<'_> {
 }
 
 fn args_of(tracks: &[AudioTrack], segs: &[AudioSeg]) -> Vec<String> {
-    sound_args(tracks, "aac", 1500, Path::new("s.mp4"), segs)
+    sound_args(tracks, "aac", 1500, Path::new("s.mp4"), segs, None)
         .iter()
         .map(|a| a.to_string_lossy().into_owned())
         .collect()
@@ -132,6 +133,7 @@ fn without_segments_the_tracks_are_levelled_and_mixed() {
         start_s: 0.0,
         end_s: 1.5,
         factor: 1.0,
+        silent: false,
     }];
     let one = args_of(&[track("mic.wav", -250, 1.0)], &plain);
     assert_eq!(one[..4], ["-ss", "0.250", "-i", "mic.wav"]);
@@ -144,6 +146,7 @@ fn segments_ride_the_mix_on_x_and_land_on_a_for_both_track_counts() {
         start_s,
         end_s,
         factor,
+        silent: false,
     };
     let segs = [seg(0.0, 1.0, 1.0), seg(2.0, 3.0, 2.0)];
     let filter = |tracks: &[AudioTrack]| {

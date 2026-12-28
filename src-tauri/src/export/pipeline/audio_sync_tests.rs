@@ -3,7 +3,7 @@ use super::*;
 
 const RATE: usize = 48_000;
 
-fn click_wav(path: &Path, len_s: f64, at_s: f64) {
+pub fn click_wav(path: &Path, len_s: f64, at_s: f64) {
     let n = (len_s * RATE as f64) as usize;
     let at = (at_s * RATE as f64) as usize;
     let data: Vec<u8> = (0..n)
@@ -33,7 +33,7 @@ fn click_wav(path: &Path, len_s: f64, at_s: f64) {
     std::fs::write(path, w).unwrap();
 }
 
-fn clicks(file: &Path) -> Vec<f64> {
+pub fn clicks(file: &Path) -> Vec<f64> {
     let out = crate::process::proc::ffcmd("ffmpeg")
         .args(["-v", "error", "-i"])
         .arg(file)
@@ -58,12 +58,12 @@ fn clicks(file: &Path) -> Vec<f64> {
     found
 }
 
-struct Take {
-    paths: ProjectPaths,
-    tmp: PathBuf,
+pub struct Take {
+    pub paths: ProjectPaths,
+    pub tmp: PathBuf,
 }
 
-fn take(name: &str, secs: &str) -> Take {
+pub fn take(name: &str, secs: &str) -> Take {
     let folder = std::env::temp_dir().join(format!("tcursor-sync-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let tmp = folder.join("tmp_export.mp4");
@@ -102,15 +102,16 @@ impl Take {
     }
 }
 
-fn seg(start_s: f64, end_s: f64, factor: f64) -> AudioSeg {
+pub fn seg(start_s: f64, end_s: f64, factor: f64) -> AudioSeg {
     AudioSeg {
         start_s,
         end_s,
         factor,
+        silent: false,
     }
 }
 
-fn near(got: &[f64], want: &[f64]) {
+pub fn near(got: &[f64], want: &[f64]) {
     let ok = got.len() == want.len() && got.iter().zip(want).all(|(g, w)| (g - w).abs() < 0.03);
     assert!(ok, "clicks at {got:?}, wanted {want:?}");
 }

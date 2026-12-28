@@ -37,9 +37,11 @@ export const KIND_NAME: Record<PartKind, string> = {
   words: "Words",
   icon: "Icon",
   picture: "Picture",
+  graphic: "Graphic",
   chart: "Chart",
   stage: "3D scene",
   solid: "3D object",
+  paper: "Paper",
 };
 
 // Short names of the ready-made graphics that say little on their own.

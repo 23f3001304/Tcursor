@@ -24,7 +24,7 @@ None. All configuration is sourced from `tauri::generate_context!()` (the `tauri
 2. `.plugin(tauri_plugin_opener::init())` - register the opener plugin for OS-level file and URL opening. `.plugin(tauri_plugin_dialog::init())` - register the dialog plugin for native file/save dialogs.
 3. `.manage(session::record::recorder::Recorder::default())` - register the shared `Recorder` state. *Why a single managed instance:* the recorder is stateful (tracks recording lifecycle) and must be accessible from any IPC command handler without passing it explicitly. `.manage(export::preview::PreviewSession::default())` - register the warm preview-renderer cache (`PreviewSession`) so the preview/editor commands share one `FrameRenderer` instead of rebuilding it per call. `.manage(session::look::LookSession::default())` - the live picture in the recorder card.
 4. `.on_window_event(|window, event| { ... })` - registered for all windows (there is only "main"). On `WindowEvent::CloseRequested`, checks `Recorder::is_busy()`; if a take is recording or its stop is still finalizing, calls `api.prevent_close()` and (once per close attempt, guarded by the module-level `CLOSING` static) spawns `session::record::close_guard::finish_and_close` to finalize the take and then close the window itself. *Why here, not left to the frontend alone:* this is the R6 fix for the Critical finding that closing the HUD mid-recording silently destroyed the take - it must hold even if the renderer is hung or the window is closed via the OS chrome / Alt+F4, neither of which run any HUD JS at all. See `close_guard.md`.
-5. `.invoke_handler(tauri::generate_handler![...])` - register all IPC command handlers, including (among many others) `start_recording`/`stop_recording`, `session::record::switch_display::switch_display` (changing the recorded display mid-take), `export_project` and `export::pipeline::run::cancel_export`, `commands::target_thumbnail`, `session::look::{look_open, look_next, look_stop}`, `get_settings`/`set_settings`, the `edit`/`ai`/`export::preview`/`export::cursor` command groups (`click_zooms` and `audio_peaks` among them), the free text and written effect checks (`free_text_area`, `free_text_try`, `made_try`), the graphic commands (`graphic_try`, `graphic_area`, `graphic_icons`), the shelf commands (`asset_list`, `asset_add`, `asset_keep`, `asset_rename`, `asset_remove`), and `session::project::commands::open_project` / `list_recent_projects` / `get_launch_project`.
+5. `.invoke_handler(tauri::generate_handler![...])` - register all IPC command handlers, including (among many others) `start_recording`/`stop_recording`, `session::record::switch_display::switch_display` (changing the recorded display mid-take), `export_project` and `export::pipeline::run::cancel_export`, `commands::target_thumbnail`, `session::look::{look_open, look_next, look_stop}`, `get_settings`/`set_settings`, the `edit`/`ai`/`export::preview`/`export::cursor` command groups (`click_zooms` and `audio_peaks` among them), the free text and written effect checks (`free_text_area`, `free_text_try`, `made_try`), the graphic commands (`graphic_try`, `graphic_area`, `graphic_icons`), the shelf commands (`asset_list`, `asset_add`, `asset_keep`, `asset_rename`, `asset_remove`), the added sounds (`film_sounds`, `try_sound`), the demos (`demo_ready`, `demo_plan`, `demo_film`, `demo_stop`, `demo_open`, `demo_close`), the questions of an AI (`asks_waiting`, `asks_answer`), and `session::project::commands::open_project` / `list_recent_projects` / `get_launch_project`.
 6. `.setup(|app| { ... Ok(()) })` - run startup side effects:
    a. `app.manage(Arc::new(platform::current()))` - build the ONE adapter bundle for this target and register it as managed state. *Why first, before anything else in `setup`:* the capture exclusion in step (e) is the first thing in the process that reaches an OS API through a port, and every command that resolves `State<'_, Arc<Platform>>` can fire the moment the webview loads. *Why `Arc` and not the bundle itself:* `run_export` and `with_warm_app` hand a port down into work that outlives the command, so the bundle has to be shareable as a handle. See `platform/mod.md`.
    b. `app.manage(session::project::commands::LaunchProject(session::project::commands::launch_project_from_argv(std::env::args())))` - resolve the cold-start file-association argv (a `.tcursor` path from a Windows double-click) into a project folder, if any, and register it as managed state read once by the frontend via `get_launch_project`. *Why here:* cheap and side-effect-free; must run before the frontend's first invoke.
@@ -44,7 +44,7 @@ Key items: `commands::ai_propose` (the propose pass - returns reviewable proposa
 
 Everything speech (M5 captions): the table of Whisper GGML models the app knows about, a resumable and sha256-checked download of one into `<config dir>/TCursor/models/whisper/`, and the IPC the Captions panel drives it with. Nothing outside this module knows what a model file is or where it lives. Transcription itself lands here in later tasks of the milestone.
 
-Key items: `models::MODELS` / `find` / `model_path` / `is_installed` / `resolve_model` (which model a `CaptionStyle` actually means, or a message saying why not), `download::download_model` / `resume_from` / `verify_or_remove`, `sha256::sha256_file` (hand-rolled, no crate), `commands::whisper_models` / `download_whisper_model` / `transcribe_project`, and the transcription pass itself - `audio::{pick_source, decode_16k_mono, source_shift_ms, shift_words}`, `words::words_from_tokens`, `group::group_words`, `whisper::transcribe`.
+Key items: `models::MODELS` / `find` / `model_path` / `is_installed` / `resolve_model` (which model a `CaptionStyle` actually means, or a message saying why not), `download::download_model`, `commands::whisper_models` / `download_whisper_model` / `transcribe_project`, and the transcription pass itself - `audio::{pick_source, decode_16k_mono, source_shift_ms, shift_words}`, `words::words_from_tokens`, `group::group_words`, `whisper::transcribe`.
 
 ## domain
 
@@ -82,6 +82,12 @@ Audio capture and WAV output: microphone (cpal) and system loopback (WASAPI), ea
 
 Key items: `audio_source::AudioSource`, `cpal_mic::CpalMic` (`open`, `default_input`), `system_audio::SystemAudio::loopback`, `wav_writer::WavWriter`.
 
+## make
+
+Pictures and 3D models that TCursor makes itself, on this computer or with the user's own key at a service. Nothing is fetched and nothing is sent before the user has set it up.
+
+Key items: `Ask` (what is wanted, as plain data), `job::make`, `engine::pick`, `fetch::list::{PICTURES, MODELS}`, `commands`.
+
 ## session
 
 Recording orchestration and lifecycle: the Tauri `Recorder` state, the start/pause/resume/stop commands, the per-frame capture loop, project paths, and the A/V sync log. This is the heart of "record".
@@ -98,9 +104,27 @@ The pictures, moving pictures and drawings the user added for graphics, and the 
 
 Key items: `Asset` / `Kind`, `add::add` / `add::keep`, `asset` / `drawing` / `image`, `bring`, `commands::asset_list`.
 
+## shoot
+
+TCursor records a demo by itself: a list of steps is played in a browser of its own or in an open window, with a pointer that moves like a calm person's, and becomes an ordinary recording. See `shoot/mod.md`.
+
+## bridge
+
+Scripts that run in other programs, such as Blender, and what they make on the shelf. See `bridge/mod.md`.
+
+## consent
+
+What the person allowed an AI to do on this computer. See `consent/mod.md`.
+
 ## shell
 
 Tauri-only chrome: `shell::brand_icon` (the moving icon, the REC icon, the taskbar progress bar). Moved out of `win/` in the same batch, its `#[cfg(windows)]` gates removed. See `shell/mod.md`.
+
+## sound
+
+The sound that TCursor makes itself: effects, music, and the mix of everything that was added to a film. See `sound/mod.md`.
+
+Key items: `catalog::catalog`, `effects::make`, `music::make`, `film::film_sound`, `film::commands::{film_sounds, try_sound}`.
 
 ## commands
 

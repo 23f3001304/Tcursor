@@ -1,7 +1,7 @@
 use super::paint::{light, Paint, Rgb, NIGHT, PAPER};
 use super::shapes::{LETTER, PICTURE};
 use super::{Edge, Pen, FILL};
-use crate::export::looks::ink::atlas::{grain, picture_grain, Cell, Key, GRAINS};
+use crate::export::looks::ink::atlas::{grain, picture_grain, Cell, Key, GRAINS, RIMMED};
 use crate::export::looks::ink::letters::block::{Align, Block, Room, Spot};
 use crate::export::looks::ink::letters::fonts::pictured::PICTURED;
 use crate::export::looks::ink::letters::fonts::Glyph;
@@ -23,19 +23,15 @@ impl Shade {
     // The shadow that keeps words of this colour readable on any picture: dark behind light words, and a
     // light glow behind dark ones.
     pub fn of(c: Rgb, k: f32) -> Shade {
-        if light(c) > 0.34 {
-            return Shade {
-                by: 15.0,
-                down: 8.0,
-                alpha: 0.62 * k,
-                tone: NIGHT,
-            };
-        }
+        let (by, down, alpha, tone) = match light(c) > 0.34 {
+            true => (15.0, 8.0, 0.62 * k, NIGHT),
+            false => (13.0, 0.0, 0.85 * k, PAPER),
+        };
         Shade {
-            by: 13.0,
-            down: 0.0,
-            alpha: 0.85 * k,
-            tone: PAPER,
+            by,
+            down,
+            alpha,
+            tone,
         }
     }
 }
@@ -73,8 +69,12 @@ impl Pen {
 
     // A block that was set without a pen.
     pub fn adopt(&mut self, block: Block) -> Block {
-        self.stock_text(&block.text, block.size);
+        self.know(&block);
         block
+    }
+
+    pub fn know(&mut self, block: &Block) {
+        self.stock_text(&block.text, block.size);
     }
 
     fn stock_text(&mut self, text: &Text, size: f32) {
@@ -125,7 +125,7 @@ impl Pen {
             let g = GRAINS[grain(px) as usize];
             g.reach / g.em > far
         };
-        [own, NEAR_PX, 1.0]
+        [own, RIMMED, NEAR_PX, 1.0]
             .into_iter()
             .filter(|px| *px <= own)
             .find(|px| wide(*px))
@@ -187,6 +187,7 @@ impl Pen {
         let kind = if picture { PICTURE } else { LETTER };
         let px = match self.far > 0.0 {
             true => self.px(size, e.soft.max(e.outer) / size),
+            false if e != FILL => (size * self.page.k).min(RIMMED),
             false => size * self.page.k,
         };
         let (key, n) = (self.keep(g, px, picture), self.quads.len());

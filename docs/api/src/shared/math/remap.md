@@ -30,6 +30,8 @@ export interface TimeMap { readonly segments: Segment[]; readonly outDur: number
 
 Built once per doc change (`useTimeMap`); every reader below is pure and cheap per tick. `plain` is true with no cuts and no speed spans (a trim may exist): every clock function is then the identity on kept time and the transport hides the clip-time fine print.
 
+`scenesFrom` is the moment from which segments are scenes. Without scenes it is not there.
+
 ## resolveTrim
 
 ```ts

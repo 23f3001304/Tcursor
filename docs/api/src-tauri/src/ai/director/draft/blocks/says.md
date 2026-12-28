@@ -26,6 +26,26 @@ The box of a mark, or that it follows the pointer.
 
 Strength, settings, box, parts and moments of an effect, those that are set.
 
+## heard
+
+How loud a sound is and whether it is muted, when that is not as usual.
+
+## sound_more
+
+The key of an effect and the moment on which it is strongest.
+
+## speech_more
+
+```rust
+pub fn speech_more(s: &SoundItem) -> String
+```
+
+Who says it, and the words that are heard.
+
+## music_more
+
+The music as the AI writes it, with its moments in seconds.
+
 ## MOST_PARTS
 
 The most parts of a graphic that are named in a list of blocks.
@@ -56,7 +76,7 @@ A ready-made effect that nobody changed is written as `{"like": key}`, any other
 pub fn line(b: &Block) -> String
 ```
 
-One line about a block, with its op and id: `zoom z0 2x: 4 to 8, follows the pointer`. An effect that is on all the time says `whole video` where the times would stand.
+One line about a block, with its op and id: `zoom z0 2x: 4 to 8, follows the pointer`. An effect or music that is on all the time says `whole video` where the times would stand.
 
 ## only
 

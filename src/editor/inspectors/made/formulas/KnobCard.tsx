@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { MAX_NAME } from "../../../../shared/made/made";
+import { MAX_CHOICES, MAX_NAME } from "../../../../shared/made/made";
 import type { Knob } from "../../../../shared/made/types";
 import { Card } from "../../free/motion/card/Card";
-import { isAt, keyError, renameKnob, withKnob, withoutKnob } from "./model/body";
+import { asChoice, isAt, keyError, renameKnob, withKnob, withoutKnob } from "./model/body";
 import type { Draft } from "./model/useDraft";
 import { NumberInput } from "./parts/NumberInput";
 
@@ -47,6 +47,38 @@ function Short({ at, draft }: { at: number; draft: Draft }) {
   );
 }
 
+const wordsIn = (text: string): string[] =>
+  text
+    .split(",")
+    .map((n) => n.trim())
+    .filter(Boolean)
+    .slice(0, MAX_CHOICES);
+function Choices({ names, put }: { names: readonly string[]; put: (names: string[]) => void }) {
+  const now = names.join(", ");
+  const [typed, setTyped] = useState<string | null>(null);
+  useEffect(() => setTyped(null), [now]);
+  return (
+    <label className="e-worded">
+      Choices, with commas between them
+      <input
+        className="e-input"
+        placeholder="None: it is a slider"
+        autoComplete="off"
+        value={typed ?? now}
+        onChange={(e) => setTyped(e.target.value)}
+        onBlur={() => {
+          if (typed !== null && typed !== now) put(wordsIn(typed));
+          setTyped(null);
+        }}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+      />
+    </label>
+  );
+}
+
 export function KnobCard({
   at,
   draft,
@@ -65,7 +97,7 @@ export function KnobCard({
   return (
     <Card
       name={k.name}
-      says={`${k.key}, from ${k.from} to ${k.to}`}
+      says={k.names?.length ? `${k.key}, ${k.names.join(", ")}` : `${k.key}, from ${k.from} to ${k.to}`}
       open={open}
       onOpen={onOpen}
       onDrop={() => edit(withoutKnob(body, at), { part: "knob", key: k.key }, true)}
@@ -82,6 +114,7 @@ export function KnobCard({
         />
       </label>
       <Short at={at} draft={draft} />
+      <Choices names={k.names ?? []} put={(names) => put(asChoice(k, names))} />
       <div className="e-three">
         <NumberInput label="From" value={k.from} onChange={(from) => put({ from })} />
         <NumberInput label="To" value={k.to} onChange={(to) => put({ to })} />

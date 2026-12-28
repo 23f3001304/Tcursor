@@ -33,6 +33,14 @@ Several moments of the recording. The real eyes fetch them at the same time.
 
 The whole recording in small pictures, one every so often, handed over one by one so that they are never all in memory.
 
+## Eyes::finished
+
+```rust
+fn finished(&mut self, _doc: &EditDoc, _at_ms: &[u32], _each: &mut dyn FnMut(u32, Frame))
+```
+
+Small pictures of the finished video of a draft at these moments, one after the other. Nothing for eyes that cannot.
+
 ## Eyes::read
 
 The words in a picture, line by line.

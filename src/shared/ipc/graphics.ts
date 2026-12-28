@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Art, ArtChange } from "../art/types";
 import type { Area } from "./looks";
+import type { MakeAsk } from "./make";
 
 export const graphicTry = (art: Art, change: ArtChange) => invoke<Art>("graphic_try", { art, change });
 
@@ -30,12 +31,16 @@ export interface Asset {
   moves: string[];
   from: string;
   added_ms: number;
+  // Of something that TCursor made: from which words, and with what.
+  made?: { ask: MakeAsk; by: string };
   // A small picture of it, if a file shows one. Others are drawn with `assetStill`.
   thumb: string | null;
 }
 
 // What the user keeps for graphics, the newest first. A film has its own copy of what it uses.
 export const assetList = () => invoke<Asset[]>("asset_list");
+// The photographs that come with TCursor.
+export const assetPhotos = () => invoke<Asset[]>("asset_photos");
 export const assetAdd = (path: string) => invoke<Asset>("asset_add", { path });
 
 // Files from the desktop arrive without their paths, so their bytes are sent. All of one drop belong together: a

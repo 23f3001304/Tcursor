@@ -19,9 +19,11 @@ const mount = (wantsScreenB: boolean) =>
         wantsScreenB={wantsScreenB}
         webcamRef={{ current: null }}
         audioRef={{ current: null }}
+        filmRef={{ current: null }}
         src="screen.mp4"
         webcamSrc=""
         audioSrc=""
+        filmSrc=""
         err={null}
         onRetry={noop}
         onScreenLoadedData={noop}

@@ -1,3 +1,4 @@
+pub mod back;
 pub mod older;
 pub mod shapes;
 pub mod spots;
@@ -8,6 +9,7 @@ use crate::edit::look::Look;
 use crate::export::fx::caption::captionlayout;
 use crate::export::fx::fx_state::FxState;
 use crate::export::gpu::frame::{ShapeIn, Still};
+use crate::export::looks::made::time::flash::Guard;
 use crate::export::looks::plan::clicks::{on_output, Click};
 use crate::export::looks::plan::live::{cut_at, live_at};
 use crate::export::looks::plan::told::Moment;
@@ -31,12 +33,16 @@ pub struct LookState {
     pub list: Vec<Look>,
     pub clicks: Vec<Click>,
     pretend: Option<Click>,
+    // How far away in the film a change-over that is only tried on finds the clip it leaves.
+    apart_ms: u32,
     pub stills: stills::Stills,
     pub shapes: shapes::Shapes,
     rev: u64,
     held: Option<(u64, u32)>,
     follow: Option<[f32; 2]>,
     was: Option<(Camera, FramePoint)>,
+    // Every flash of the film, worked out again when the looks or the length of the film change.
+    guard: Option<(u32, Guard)>,
 }
 
 // What one frame needs from the looks, worked out before the graphics card is asked.
@@ -58,14 +64,17 @@ impl LookState {
 
     pub fn change(&mut self, list: Vec<Look>) {
         self.list = list;
+        self.guard = None;
         self.rev += 1;
         self.stills.changed(self.rev);
     }
 
-    // A look that is not in the project, with a click of its own.
-    pub fn try_on(&mut self, look: Look, click: Option<Click>) {
+    // A look that is not in the project, with a click of its own. A change-over leaves another moment, half the
+    // film away: between two pictures that look the same nobody would see it.
+    pub fn try_on(&mut self, look: Look, click: Option<Click>, all_ms: u32) {
         self.change(vec![look]);
         self.pretend = click;
+        self.apart_ms = all_ms / 2;
     }
 
     // The pointer jumps here, so nothing may glide or smear across.
@@ -103,8 +112,13 @@ impl LookState {
         same.or_else(|| {
             // Without its own `cut`: frames would otherwise hold on to each other in a long chain.
             let pose = last.map(|p| {
+                let out_t = match self.apart_ms {
+                    0 => p.out_t,
+                    half => (p.out_t + half) % (half * 2),
+                };
                 Arc::new(FramePose {
                     cut: None,
+                    out_t,
                     ..p.clone()
                 })
             });
@@ -120,7 +134,8 @@ impl FrameRenderer {
             y: self.sh as f32 * 0.5,
         };
         let click = click_ms.map(|out_ms| Click { out_ms, at });
-        self.looks.try_on(look, click);
+        let all_ms = self.map.out_dur_ms();
+        self.looks.try_on(look, click, all_ms);
     }
 
     // `plan` is the whole video, frame by frame: clicks are placed on it once per walk.
@@ -156,10 +171,18 @@ impl FrameRenderer {
             return None;
         }
         self.looks.shapes.renew();
+        let (out, all_ms) = (
+            (self.layout.out_w, self.layout.out_h),
+            self.map.out_dur_ms(),
+        );
+        if self.looks.guard.as_ref().is_none_or(|g| g.0 != all_ms) {
+            let guard = Guard::of(&self.looks.list, all_ms, out.0 as f32 / out.1 as f32);
+            self.looks.guard = Some((all_ms, guard));
+        }
         let moment = Moment {
-            out: (self.layout.out_w, self.layout.out_h),
+            out,
             out_ms: pose.out_t,
-            all_ms: self.map.out_dur_ms(),
+            all_ms,
             scene: &pose.scene,
             cam: pose.cam,
             cur: pose.cur,
@@ -173,6 +196,7 @@ impl FrameRenderer {
             webcam: webcam && pose.scene.camera.alpha > 0.001,
             face: webcam.then_some((self.webcam.0, self.webcam.1)),
             known: self.looks.shapes.known(),
+            guard: &self.looks.guard.as_ref().expect("made above").1,
         };
         let plan = plan(&moment, &self.looks.list, before)?;
         let stills = self.stills_of(&plan.stills);

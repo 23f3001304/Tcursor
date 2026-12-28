@@ -38,6 +38,14 @@ export function keysOf(p: Part, cut: boolean): readonly Key[]
 
 The next clip only where there is one.
 
+## FLASH
+
+```ts
+export const FLASH: Omit<Key, "key"> & { key: "flash" };
+```
+
+The formula for how bright an effect flashes. It belongs to the whole effect, not to a part.
+
 ## BY_ITSELF
 
 ```ts

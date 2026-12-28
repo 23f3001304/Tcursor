@@ -3,7 +3,7 @@ use super::{accented, style};
 use crate::edit::words::ink::Face;
 use crate::edit::words::Words;
 use crate::export::looks::ink::letters::text::order::order;
-use crate::export::looks::ink::letters::text::{Style, Text};
+use crate::export::looks::ink::letters::text::{aired, Style, Text};
 use std::ops::Range;
 
 // Words that no line break may part, from one run.
@@ -30,6 +30,8 @@ pub struct Typed {
     pub pieces: Vec<Piece>,
     pub held: Vec<Held>,
     pub back: bool,
+    // Whether letters set close leave their words apart.
+    pub airy: bool,
 }
 
 const SMALLEST_LINE: f32 = 0.78;
@@ -62,14 +64,22 @@ impl Typed {
             pieces,
             held: Vec::new(),
             back,
+            airy: false,
         };
         out.hold(plain);
         out
     }
 
+    pub fn air(&mut self) {
+        self.airy = true;
+        self.pieces.iter_mut().for_each(|p| p.text.air());
+    }
+
     // A break is allowed between words, but not between runs that stand right next to each other.
     pub fn hold(&mut self, plain: Style) {
+        let gap = |g: f32, track: f32| if self.airy { aired(g, track) } else { g };
         let space = plain.face().glyph(' ').map_or(0.25, |g| g.wide) + plain.track;
+        let space = gap(space, plain.track);
         self.held.clear();
         for (run, p) in self.pieces.iter().enumerate() {
             let mut from = 0;
@@ -184,6 +194,17 @@ impl Typed {
 pub struct Fit {
     pub size: f32,
     pub lines: Broken,
+}
+
+// Another line comes before smaller letters.
+pub fn kept(all: &[Typed], f: &Face, wide: f32) -> Vec<Fit> {
+    let longest = all.iter().map(Typed::widest).fold(0.05, f32::max) - f.space;
+    let size = (f.size * 1080.0).min(wide / longest);
+    let fit = |t: &Typed| Fit {
+        size,
+        lines: t.even(wide / size + f.space),
+    };
+    all.iter().map(fit).collect()
 }
 
 // How large the letters are and where the lines break. With `fill` every line gets a size of its own.

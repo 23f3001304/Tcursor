@@ -182,6 +182,8 @@ export const preprocessProject = (folder: string) => invoke<void>("preprocess_pr
 export const joinSegments = (folder: string) => invoke<void>("join_segments", { folder });
 
 export const openProject = () => invoke<string>("open_project");
+// A film without a recording. It gives the folder of the new project.
+export const newFilm = () => invoke<string>("new_film");
 
 export const getLaunchProject = () => invoke<string | null>("get_launch_project");
 
@@ -189,5 +191,6 @@ export * from "./ipc/takes";
 export * from "./ipc/preview";
 export * from "./ipc/graphics";
 export * from "./ipc/looks";
+export * from "./ipc/sounds";
 export * from "./ipc/media";
 export * from "./ipc/asr";

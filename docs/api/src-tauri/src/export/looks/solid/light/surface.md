@@ -27,6 +27,14 @@ pub fn of(s: &Skin) -> Stuff
 
 The material of a skin, with every number put where it belongs.
 
+## Stuff::even
+
+```rust
+pub fn even(&self) -> f32
+```
+
+How much the way of the surface may differ over a few pixels, as a cosine, for its colour to go evenly between them. A mirror needs more care than something matt.
+
 ## colour
 
 ```rust

@@ -1,0 +1,52 @@
+[fields]
+password, passwort, kennwort, passcode, passphrase, mot de passe, contrasena, senha, pin, cvv, cvc, csc,
+security code, verification code, one time code, otp, 2fa, tan, card number, credit card, debit card,
+kartennummer, kreditkarte, numero de carte, expiry, expiration date, iban, bic, swift, account number,
+kontonummer, routing number, sort code, bank account, social security, ssn, tax id, steuernummer,
+passport, passport number, id number, ausweisnummer, driving licence, driver license, api key,
+secret key, access token, private key, seed phrase, recovery phrase, wallet
+[sign in]
+sign in, signin, log in, login, log on, sign up, signup, register, create account, create an account,
+create your account, create my account, open an account, join now, join free, start free trial,
+start trial, start your free trial, continue with google, continue with apple, continue with microsoft,
+continue with facebook, continue with github, anmelden, einloggen, registrieren, konto erstellen,
+se connecter, connexion, s inscrire, iniciar sesion, registrarse, crear cuenta, entrar, accedi,
+registrati
+[pay]
+buy, buy now, buy it now, purchase, order now, place order, place your order, order, complete order,
+checkout, check out, pay, pay now, book, book now, book it, reserve, reserve now, subscribe,
+subscribe now, upgrade now, donate, donate now, transfer, send money, bid, place bid, place bet, trade,
+sell, sell now, add card, kaufen, jetzt kaufen, zahlungspflichtig bestellen, bestellen, bezahlen, buchen,
+jetzt buchen, abonnieren, spenden, acheter, payer, commander, reserver, comprar, pagar, reservar, compra,
+acquista, paga
+[ask]
+send, send now, send message, send prompt, submit, submit message, submit prompt, ask, ask now, senden,
+absenden, nachricht senden, envoyer, envoyer le message, enviar, enviar mensaje, enviar mensagem, invia
+[send]
+send email, send invite, invite, reply, post, post now, post comment, tweet, publish, publish now,
+share now, share publicly, submit form, submit review, go live, deploy, veroffentlichen, teilen, publier,
+publicar, pubblica
+[delete]
+delete, delete all, delete forever, remove, erase, discard, destroy, wipe, empty trash, empty bin,
+clear all, reset all, close account, deactivate, uninstall, loschen, entfernen, supprimer, effacer,
+eliminar, borrar, excluir, elimina
+[agree]
+accept, accept all, i accept, agree, i agree, agree and continue, accept and continue, accept terms,
+accept cookies, allow all, consent, akzeptieren, alle akzeptieren, zustimmen, ich stimme zu, accepter,
+tout accepter, j accepte, aceptar, aceptar todo, aceitar, accetta
+[human]
+are you a human, are you a robot, i m not a robot, i am not a robot, verify you are human,
+verify that you are human, verifying you are human, confirm you are human, prove you are human,
+unusual traffic, checking your browser, press and hold, bist du ein mensch, kein roboter,
+je ne suis pas un robot, no soy un robot
+[delete first]
+delete, remove, erase, loschen, supprimer, eliminar
+[pay first]
+buy, pay, purchase, donate, subscribe, book a, book an, book your, book this, reserve a, reserve your,
+kaufen, bezahlen
+[send first]
+send, publish, submit, senden, envoyer, enviar
+[agree first]
+accept, agree
+[terms]
+i agree, i accept, terms, conditions, privacy policy, consent, agb, datenschutz

@@ -1,6 +1,11 @@
-import { LAYERED, restack, type Block, type Span } from "./blocks";
+import { LAYERED, type Block, type Span } from "./blocks";
+import { restack } from "./rows";
 
 export const MIN_LEN = 300;
+
+export interface Spot extends Span {
+  row: number;
+}
 
 export const neighbours = (b: Block, all: readonly Block[], row = b.row): Block[] =>
   all.filter(
@@ -20,6 +25,18 @@ export function room(b: Span, others: readonly Span[], dur: number): Span {
     s: others.reduce((m, o) => (o.e <= b.s ? Math.max(m, o.e) : m), 0),
     e: others.reduce((m, o) => (o.s >= b.e ? Math.min(m, o.s) : m), dur),
   };
+}
+
+const SHORTEST_MUSIC = 1000;
+// A film has one music at a time. A new one takes the free stretch around `at`, or the place of the one there.
+export function musicSpot(blocks: readonly Block[], dur: number, at: number): Spot {
+  const all = blocks.filter((b) => b.kind === "music");
+  const far = (b: Block) => Math.max(b.s - at, at - b.e, 0);
+  const free = room({ s: at, e: at }, all, dur);
+  const near = [...all].sort((a, b) => far(a) - far(b))[0];
+  if (near && ((at >= near.s && at < near.e) || free.e - free.s < SHORTEST_MUSIC))
+    return { s: near.s, e: near.e, row: near.row };
+  return { ...free, row: 0 };
 }
 
 export function fitIn(want: number, len: number, others: readonly Span[], dur: number): number | null {

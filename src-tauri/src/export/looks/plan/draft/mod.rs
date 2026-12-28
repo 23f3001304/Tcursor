@@ -5,12 +5,13 @@ use super::numbers::own::{members, TOGETHER};
 use super::numbers::{numbers, row, Geo, Role, U};
 use super::told::Told;
 use super::window::shared::Shared;
+use super::written::written;
 use super::{Draw, Step};
 use crate::edit::made::parts::Of;
 use crate::edit::words::Words;
 use crate::export::looks::catalog::Place;
-use crate::export::looks::core::state::Now;
-use crate::export::looks::ink::pen::{Page, Pen};
+use crate::export::looks::ink::pen::Page;
+use crate::export::looks::made::time::memory::keeps;
 use crate::export::looks::made::{self, Eye, GLASS, MADE};
 use crate::export::looks::story::gear::{Shares, PLAIN};
 
@@ -40,19 +41,9 @@ fn alone(fx: &'static str) -> Draw {
 
 impl Draft {
     fn add(&mut self, draw: Draw, mut u: U, role: Role) {
-        let inner = role.inner;
         let holds = self.steps.iter().any(|s| s.draw == Draw::Keep);
         u.0[row::SHADE][2] = if holds { 1.0 } else { 0.0 };
-        self.steps.push(Step {
-            draw,
-            u: Box::new(u),
-            ink: None,
-            own: None,
-            two: false,
-            inner,
-            pen: role.pen,
-            moves: false,
-        });
+        self.steps.push(Step::new(draw, u, role));
     }
 
     pub fn bare(&mut self, draw: Draw, all: &Shared, role: Role) {
@@ -151,21 +142,13 @@ impl Draft {
             step.own = Some(d.own.clone());
             step.two = nth == 0 && t.place() == Place::Cut;
             step.pen |= pen;
+            step.keeps = keeps(t, m, nth);
         }
     }
 
     // `own` takes the place of the look's text.
     fn write(&mut self, t: &Told, own: Option<&Words>) {
-        let ink = t.live.gear.ink.map(|write| {
-            let mut pen = Pen::new(self.page);
-            if t.state.stand.is_none() {
-                pen.stand(&t.live.look.stand);
-            }
-            let now = t.now();
-            let free = own.or(now.free);
-            write(&mut pen, &Now { free, ..now }, &t.state);
-            pen.done()
-        });
+        let ink = written(t, own, self.page, self.geo.units.out);
         let step = self.steps.last_mut().expect("just added");
         step.ink = ink;
         step.two = t.place() == Place::Cut;

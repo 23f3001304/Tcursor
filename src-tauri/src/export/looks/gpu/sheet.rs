@@ -99,7 +99,7 @@ impl Chain {
             p.set_bind_group(0, &from, &[]);
             p.draw(0..3, 0..1);
         }
-        self.copy(enc, &sum.one[0], &sheet.one[0], SHEET);
+        self.copy(enc, &sum.one[0], &sheet.one[0], ("fs_mean", SHEET));
         self.rooms.give(sum);
     }
 

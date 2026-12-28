@@ -33,6 +33,9 @@ pub fn pixels(m: &Made, nth: usize, p: &Pixels, read: &ReadPart) -> String {
             ("high", "0.0"),
             ("bend", "0.0"),
             ("shine", "0.0"),
+            ("ago", "0.0"),
+            ("still", "0.0"),
+            ("daub", "0.0"),
             ("red", "h.n_red"),
             ("green", "h.n_green"),
             ("blue", "h.n_blue"),
@@ -54,5 +57,16 @@ pub fn pixels(m: &Made, nth: usize, p: &Pixels, read: &ReadPart) -> String {
         has(&["smear_x", "smear_y", "blur", "split_x", "split_y"]),
     );
     out += &flag("HIGH", has(&["high"]));
-    out + include_str!("pixels.wgsl") + include_str!("ink.wgsl")
+    out += &flag("AGO", has(&["ago"]) && !p.words);
+    out += &flag("STILL", has(&["still"]));
+    out += &flag("DAUB", has(&["daub"]) && !two && !p.words);
+    out += &flag("CLEAN", has(&["clean"]));
+    // The first part sees the picture as it is, and a change-over then has the coming clip there.
+    out += &flag("WAS", nth > 0);
+    let words = match m.word {
+        Some(_) => include_str!("letters.wgsl"),
+        None => include_str!("words.wgsl"),
+    };
+    let asks = include_str!("asks.wgsl");
+    out + include_str!("pixels.wgsl") + words + include_str!("ink.wgsl") + asks
 }

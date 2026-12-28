@@ -8,4 +8,4 @@ What is behind a graphic.
 export function BehindFields({ art, send }: GraphicProps): JSX.Element
 ```
 
-Nothing, a flat colour with how much of it, or the picture darker and softer. Below it is what the graphic lies on: the picture, or the window with its movements.
+Nothing, a colour with how much of it and how strong the light on it is, or the picture darker and softer. Below it is what the graphic lies on: the picture, or the window with its movements.

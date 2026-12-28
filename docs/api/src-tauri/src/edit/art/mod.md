@@ -52,6 +52,14 @@ pub const MAX_LISTS: usize = 12;
 
 The most tables in `data`.
 
+## OF_ROW
+
+```rust
+pub const OF_ROW: &str = "row"
+```
+
+An icon, a colour or a picture that each row of the table brings.
+
 ## SIDES
 
 ```rust
@@ -71,15 +79,23 @@ Whether a value is its default. Such a value is not written to `edit.json`.
 ## Fit
 
 ```rust
-pub enum Fit { Inside, Cover }
+pub enum Fit { Inside, Cover, Page }
 ```
 
-`Inside` leaves room around the sheet: it takes at most 88% of the picture's width and 84% of its height. `Cover` makes the sheet fill the whole picture, and what does not fit is cut off. Written `inside` and `cover`.
+`Inside` leaves room around the sheet: it takes at most 88% of the picture's width and 84% of its height. `Cover` makes the sheet fill the whole picture, and what does not fit is cut off. `Page` fills the picture without cutting anything off: the sheet takes the shape of the picture, with a shorter side of `SHORT` units, and formulas place their parts by `wide` and `high`. Written `inside`, `cover` and `page`.
+
+## SHORT
+
+```rust
+pub const SHORT: f32 = 900.0;
+```
+
+The shorter side of a sheet that takes the shape of the picture.
 
 ## Art
 
 ```rust
-pub struct Art { pub say: String, pub like: String, pub style: String, pub size: [f32; 2], pub fit: Fit, pub hold: Hold, pub font: String, pub tones: BTreeMap<String, String>, pub data: BTreeMap<String, Vec<Row>>, pub parts: Vec<Part>, pub behind: Behind, pub view: Vec<Stop>, pub blur: Option<f32>, pub come: Option<Move>, pub go: Option<Move> }
+pub struct Art { pub say: String, pub like: String, pub style: String, pub size: [f32; 2], pub fit: Fit, pub hold: Hold, pub font: String, pub tones: BTreeMap<String, String>, pub data: BTreeMap<String, Vec<Row>>, pub beats: BTreeMap<String, Num>, pub parts: Vec<Part>, pub behind: Behind, pub view: Vec<Stop>, pub blur: Option<f32>, pub come: Option<Move>, pub go: Option<Move> }
 ```
 
 - `say`: what it shows, in a few words. It is the name of the block on the timeline.
@@ -89,6 +105,7 @@ pub struct Art { pub say: String, pub like: String, pub style: String, pub size:
 - `hold`: `picture` stands still over the video, `window` lies on the recorded window and moves with it.
 - `font`: `rounded`, `classic`, `typewriter` or `poster`. Empty takes the font of the style.
 - `tones`: names for colours, each `#rgb` or `#rrggbb`. A name here wins over the same name of the style.
+- `beats`: numbers with a name that every formula of the drawing knows, at most `MAX_BEATS`. Led by keys they tell its story: all parts that follow one move together. One may build on others.
 - `behind`: what happens to the video behind it: darkened, blurred, pushed back, or covered by a flat ground.
 - `view`: the camera that flies over the sheet (`view.md`). With it the sheet fills the picture, parts of the sheet itself with a `z` stand above or below it, and what moves leaves a streak.
 - `blur`: how much of a frame the shutter is open. Without it half of one when there is a `view`, else nothing.
@@ -102,6 +119,22 @@ pub fn all(&self) -> Vec<&Part>
 
 Every part in drawing order, each one before the parts inside of it.
 
+## Art::on
+
+```rust
+pub fn on(&self, page: [f32; 2]) -> Cow<'_, Art>
+```
+
+The drawing as it lies on a picture of this size. Only a sheet with the fit `page` changes.
+
+## Art::names
+
+```rust
+pub fn names(&self, along: bool) -> Vec<&str>
+```
+
+What its formulas may name: `NAMES`, or `ALONG` for those along a line or a text, and its beats.
+
 ## Art::table
 
 ```rust
@@ -109,6 +142,22 @@ pub fn table(&self, name: &str) -> &[Row]
 ```
 
 The table of that name. An empty name takes the first table by the order of the names. A name that does not exist gives no rows.
+
+## Art::whole
+
+```rust
+pub fn whole(&self) -> Vec<&Art>
+```
+
+The drawing and every one that lies in it, at any depth.
+
+## Art::pictures
+
+```rust
+fn pictures(&self) -> Vec<(&str, &str)>
+```
+
+Every picture that a part or a row of a table names, those of the recording included, with the object that the part cuts out of it. A part that takes its picture from its row gives every row's.
 
 ## Art::assets
 
@@ -134,13 +183,13 @@ pub fn moments(&self) -> Vec<u32>
 
 The moments among them, at most `MAX_MOMENTS`. They become stills of the look.
 
-## Art::pictures
+## Art::recorded
 
 ```rust
-fn pictures(&self, deep: u8, each: &mut impl FnMut(Film, &Part))
+fn recorded(&self, deep: u8, each: &mut impl FnMut(Film, &str))
 ```
 
-Goes through every part that shows a picture of the recording, also in the drawings from the shelf that lie in it, as far down as `DEEP`.
+Goes through every picture of the recording in it with the object it is cut to, also in the drawings from the shelf that lie in it, as far down as `DEEP`.
 
 ## Art::forget
 
@@ -148,7 +197,7 @@ Goes through every part that shows a picture of the recording, also in the drawi
 pub fn forget(&mut self, object: &str)
 ```
 
-Every picture that showed only this object shows all of itself again. Used when the object is removed.
+Every picture that showed only this object shows all of itself again, also in the graphics inside it. Used when the object is removed.
 
 ## Art::cut_outs
 

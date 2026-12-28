@@ -19,8 +19,9 @@ fn cells(letters: &str, grain: u8) -> HashMap<Key, Cell> {
 
 #[test]
 fn larger_letters_are_kept_more_finely() {
-    let all = [20.0, 60.0, 150.0, 300.0, 700.0].map(grain);
-    assert_eq!(all, [0, 1, 2, 3, 4]);
+    let all = [20.0, 60.0, 150.0, 300.0, 700.0, 2000.0].map(grain);
+    assert_eq!(all, [0, 1, 2, 3, 4, 5]);
+    assert_eq!(picture_grain(5000.0), 4);
     // A letter is never drawn much larger than it is kept, or its corners would go round.
     for px in 10..=600 {
         assert!(
@@ -28,6 +29,34 @@ fn larger_letters_are_kept_more_finely() {
             "{px}"
         );
     }
+}
+
+// How far off the edge of a round letter is in its picture, in ems, where it is worst.
+fn off(nth: u8) -> f32 {
+    let (c, g) = (cell('o', nth), GRAINS[nth as usize]);
+    let s = sheet(&HashMap::from([(c.key(), c)]));
+    let place = s.at[&c.key()];
+    let read = |[x, y]: [f32; 2]| {
+        let at = [
+            place.on[0] + x - place.frame[0] * g.em - 0.5,
+            place.on[1] + y - place.frame[1] * g.em - 0.5,
+        ];
+        let (i, k) = (at.map(|v| v.floor()), at.map(|v| v.fract()));
+        let one = |x: f32, y: f32| s.atlas.data[y as usize * WIDE as usize + x as usize] as f32;
+        let row = |y: f32| one(i[0], y) * (1.0 - k[0]) + one(i[0] + 1.0, y) * k[0];
+        let v = row(i[1]) * (1.0 - k[1]) + row(i[1] + 1.0) * k[1];
+        (v - 127.5).abs() / 255.0 * 2.0 * g.reach / g.em
+    };
+    let all = outline(&c.glyph, g.em);
+    all.iter().map(|e| read(e[0])).fold(0.0, f32::max)
+}
+
+#[test]
+fn a_letter_larger_than_the_picture_has_round_edges() {
+    // On one that is ten times as high as a full HD picture the edge is off by no more than a pixel or so.
+    let (fine, coarse) = (off(5), off(4));
+    assert!(fine * 10_000.0 < 1.0, "{fine}");
+    assert!(coarse > fine * 3.0, "{coarse} {fine}");
 }
 
 #[test]
@@ -65,6 +94,15 @@ fn too_many_large_letters_get_a_coarser_grain() {
     let s = sheet(&all);
     assert_eq!(s.at.len(), all.len());
     assert!(s.atlas.size.1 <= HIGH);
+    // Smaller letters beside them stay as they are.
+    let small = cell('b', 1);
+    let huge = (0x21u32..0x7f)
+        .filter_map(char::from_u32)
+        .map(|c| cell(c, 5));
+    let s = sheet(&huge.chain([small]).map(|c| (c.key(), c)).collect());
+    let place = s.at[&small.key()];
+    let em = (place.on[2] - place.on[0]) / (place.frame[2] - place.frame[0]);
+    assert!((em - GRAINS[1].em).abs() < 0.5, "{em}");
 }
 
 #[test]

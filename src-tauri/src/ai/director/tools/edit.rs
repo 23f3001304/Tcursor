@@ -1,6 +1,7 @@
 use super::screen::say_shot;
+use super::went::{scenes, went};
 use super::{Reply, Tool};
-use crate::ai::director::check::check;
+use crate::ai::director::check::{check, sketched, voice};
 use crate::ai::director::draft::blocks::{blocks, line, name_of, Block, BlockKind};
 use crate::ai::director::draft::plan::Act;
 use crate::ai::director::draft::time::{say, say_span, to_ms};
@@ -54,7 +55,7 @@ pub const APPLY: Tool = Tool {
 pub const CHECK: Tool = Tool {
     name: "check",
     title: "Checking the edit",
-    say: "Looks for what usually goes wrong: effects that fight for one place, words that are gone before they can be read, effects over reading time, long stretches where nothing happens, too much at once, cuts in the middle of a word. Call it before you finish.",
+    say: "Looks for what usually goes wrong: effects that fight for one place, words that are gone before they can be read, effects over reading time, long stretches where nothing happens or the picture is empty, one layout again and again, too much at once, cuts in the middle of a word. Call it before you finish.",
     timed: true,
     fields: &[],
     run: check_draft,
@@ -74,8 +75,12 @@ pub const FINISH: Tool = Tool {
 };
 
 fn lengths(w: &Workspace) -> String {
+    let ends = match w.ends_ms() {
+        end if end > w.take.dur_ms => format!(", the last scene ends at {}", say(end)),
+        _ => String::new(),
+    };
     format!(
-        "The finished video is {} s long (the recording {} s)",
+        "The finished video is {} s long (the recording {} s{ends})",
         say(w.clock().finished_ms()),
         say(w.take.dur_ms)
     )
@@ -100,7 +105,10 @@ fn read_edit(w: &mut Workspace, a: &Args) -> Result<Reply, String> {
         .clock()
         .kept()
         .iter()
-        .map(|&(s, e)| say_span(s, e))
+        .map(|&(s, e)| match s >= w.take.dur_ms {
+            true => format!("{} (scene)", say_span(s, e)),
+            false => say_span(s, e),
+        })
         .collect();
     let all = blocks(&w.draft);
     let (captions, mut rest): (Vec<Block>, Vec<Block>) =
@@ -156,7 +164,7 @@ fn one(w: &mut Workspace, op: &Value) -> Result<Vec<Act>, String> {
         op,
         &Facts {
             doc: &w.draft,
-            dur_ms: w.take.dur_ms,
+            dur_ms: w.ends_ms(),
             has_webcam: w.has_webcam,
             shot,
         },
@@ -165,9 +173,11 @@ fn one(w: &mut Workspace, op: &Value) -> Result<Vec<Act>, String> {
     let acts = w
         .edit(ops)
         .ok_or("nothing changed: the draft is already like that, or there is no room for it")?;
-    if w.clock().finished_ms() < SHORTEST_VIDEO_MS {
+    let short = w.clock().finished_ms() < SHORTEST_VIDEO_MS;
+    let short = short.then(|| "this would leave nothing of the video".into());
+    if let Some(why) = short.or_else(|| voice::waits(&was, &w.draft, op)) {
         w.draft = was;
-        return Err("this would leave nothing of the video".into());
+        return Err(why);
     }
     Ok(acts)
 }
@@ -196,10 +206,11 @@ fn apply(w: &mut Workspace, a: &Args) -> Result<Reply, String> {
     let (mut said, mut all, mut refused) = (Vec::new(), Vec::new(), 0);
     for (i, op) in ops.iter().enumerate() {
         let name = op["do"].as_str().unwrap_or("?");
-        let was = w.clock().finished_ms();
+        let (was, stood) = (w.clock().finished_ms(), scenes(w));
         match one(w, op) {
             Ok(acts) => {
                 let mut line = format!("{} {name}: {}", i + 1, made(w, op, &acts));
+                line += &went(&stood, &scenes(w));
                 let gone = was.saturating_sub(w.clock().finished_ms());
                 if name == "remove" && gone > 0 {
                     line += &format!(", and {} s of the video went with it", say(gone));
@@ -223,7 +234,12 @@ fn apply(w: &mut Workspace, a: &Args) -> Result<Reply, String> {
         n => format!("{} applied, {n} refused.", ops.len() - n),
     };
     Ok(Reply {
-        text: format!("{head} {}.\n{}", lengths(w), said.join("\n")),
+        text: format!(
+            "{head} {}.\n{}{}",
+            lengths(w),
+            said.join("\n"),
+            sketched::after(w, &ops)
+        ),
         pictures: Vec::new(),
         error: none,
     })

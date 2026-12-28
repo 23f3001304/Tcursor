@@ -35,7 +35,8 @@ fn pack(cells: &[Cell]) -> Option<(Vec<[u32; 2]>, u32)> {
     Some((at, y + row))
 }
 
-// The cells at the finest grain at which all of them fit, their places and the height they need.
+// The cells at the finest grain at which all of them fit, their places and the height they need. The largest ones
+// give way first.
 fn fitted(mut cells: Vec<Cell>) -> (Vec<Cell>, Vec<[u32; 2]>, u32) {
     // A long joined word may be wider than the atlas. Only its own grain gets coarser then.
     for c in &mut cells {
@@ -50,9 +51,9 @@ fn fitted(mut cells: Vec<Cell>) -> (Vec<Cell>, Vec<[u32; 2]>, u32) {
                 cells.truncate(cells.len() / 2);
             }
             None => {
-                for c in &mut cells {
-                    c.grain = c.grain.saturating_sub(1);
-                }
+                let most = cells.iter().map(|c| c.grain).max().unwrap_or(0);
+                let largest = cells.iter_mut().filter(|c| c.grain == most);
+                largest.for_each(|c| c.grain -= 1);
             }
         }
     }

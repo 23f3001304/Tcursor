@@ -18,3 +18,8 @@
 
 .e-known { display: grid; gap: 4px; }
 .e-known h4 { margin: 0; font-size: 12px; line-height: 16px; font-weight: 560; color: var(--e-mut); }
+
+.e-palettes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.e-palettes button { display: flex; height: 24px; padding: 0; border: 0; border-radius: var(--e-r-sm); overflow: hidden; box-shadow: 0 0 0 1px var(--e-line-strong) inset; }
+.e-palettes button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--e-surface), 0 0 0 4px var(--e-pick); }
+.e-palettes i { flex: 1; }

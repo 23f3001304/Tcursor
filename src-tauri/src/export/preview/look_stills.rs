@@ -85,6 +85,7 @@ fn sample(e: &Entry, start_ms: u32, film_ms: u32) -> Look {
         stand: Default::default(),
         only: None,
         layer: 0,
+        flush: (false, false),
     }
 }
 
@@ -116,6 +117,7 @@ impl Cards {
                 ..*k
             },
         };
+        self.view.moving(card.moves.then_some(start + best));
         self.view.renderer.try_on(look, click);
         let px = self.view.frame((start + best).min(last))?;
         let (w, h) = self.view.size();

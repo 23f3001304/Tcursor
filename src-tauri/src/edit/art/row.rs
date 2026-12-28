@@ -22,6 +22,9 @@ pub struct Row {
     pub icon: String,
     #[serde(skip_serializing_if = "usual")]
     pub note: String,
+    // A picture of its own, for a part whose asset is "row".
+    #[serde(skip_serializing_if = "usual")]
+    pub asset: String,
 }
 
 #[derive(Deserialize, Default)]
@@ -33,6 +36,7 @@ struct Whole {
     tone: String,
     icon: String,
     note: String,
+    asset: String,
 }
 
 // A row can also be written as a list, `["May", 12, 14]`, or as a name or a number alone.
@@ -73,6 +77,7 @@ impl From<Raw> for Row {
                 tone: w.tone,
                 icon: w.icon,
                 note: w.note,
+                asset: w.asset,
             },
         }
     }

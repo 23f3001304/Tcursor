@@ -14,7 +14,7 @@ import {
   usesTones,
   wholeMade,
 } from "./made";
-import { LOOKING, MADE_FUNCTIONS, PIXEL_NAMES, SHEET_NAMES } from "./names";
+import { LOOKING, MADE_FUNCTIONS, PIXEL_NAMES, SHEET_NAMES, WORD_NAMES } from "./names";
 import { TEXT_GROUPS } from "../words/recipes";
 import { madeOf, madeStill, READY, READY_GROUPS, readyFor, readyOf } from "./recipes";
 import type { Made } from "./types";
@@ -60,7 +60,15 @@ describe("the ready-made effects", () => {
     const groups = (look: string) => new Set(readyFor({ look }).map((r) => r.group));
     const onText = ["type", ...TEXT_GROUPS.map((g) => g.key)];
     expect(onText).toEqual(expect.arrayContaining([...groups("free-text")]));
-    expect([...groups("made-cut")]).toEqual(["changes"]);
+    expect([...groups("made-cut")]).toEqual([
+      "changes",
+      "grids",
+      "blocks",
+      "letters",
+      "dither",
+      "signal",
+      "flash",
+    ]);
     expect(groups("made-space").has("changes")).toBe(false);
     expect(groups("made-space").has("type")).toBe(false);
   });
@@ -103,8 +111,9 @@ describe("the help for formulas", () => {
   it("names everything the engine knows, and nothing else", () => {
     const names = rust("edit/made/names.rs");
     const has = (...sets: string[]) => new Set(sets.flatMap((s) => list(names, s)));
-    expect(new Set(said(PIXEL_NAMES))).toEqual(has("EVERY", "POINT", "SEEN"));
-    expect(new Set(said(SHEET_NAMES))).toEqual(has("EVERY", "CORNER", "ON_SHEET", "SEEN"));
+    expect(new Set(said(PIXEL_NAMES))).toEqual(has("EVERY", "FLASH", "POINT", "SEEN"));
+    expect(new Set(said(SHEET_NAMES))).toEqual(has("EVERY", "FLASH", "CORNER", "ON_SHEET", "SEEN"));
+    expect(new Set(said([WORD_NAMES]))).toEqual(has("WORD"));
   });
 
   it("lists every function, with one name for those that have two", () => {

@@ -9,10 +9,12 @@ export { TEXT_SIZE_FRACS } from "./editText";
 export type { Clip } from "./editClips";
 export type { Look, LookChange, LookValue, Rect4 } from "./looks/types";
 export type { FilmObject, ObjectChange, Only } from "./objects/types";
+export type { SoundItem } from "./sound/types";
 import type { TextItem } from "./editText";
 import type { Clip } from "./editClips";
 import type { Look } from "./looks/types";
 import type { FilmObject } from "./objects/types";
+import type { SoundItem } from "./sound/types";
 import type { CamZoomAction } from "../hud/settings/settings";
 
 export interface Zoom {
@@ -136,6 +138,7 @@ export interface EditDoc {
   effects: EffectRegion[];
   looks: Look[];
   objects?: FilmObject[];
+  sounds?: SoundItem[];
   camera_moves: CameraMove[];
   aspect: Aspect;
   settings: Settings;

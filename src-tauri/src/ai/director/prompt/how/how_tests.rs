@@ -22,28 +22,72 @@ fn every_example_works_as_it_is_written() {
             words::patched(&Words::default(), &v).unwrap_or_else(|e| panic!("{about}: {v}: {e}"));
         }
     }
-    let all = examples("effects");
-    assert!(all.len() > 3);
+    for about in ["effects", "styles"] {
+        let all = examples(about);
+        assert!(all.len() > 3, "{about}");
+        for v in all {
+            let m = made::patched(&Made::default(), &v).unwrap_or_else(|e| panic!("{v}: {e}"));
+            assert!(!m.parts.is_empty() && !m.name.is_empty());
+        }
+    }
+}
+
+#[test]
+fn every_change_over_of_rectangles_and_letters_has_its_line() {
+    let ready = made::recipes::ready();
+    let text = part("cuts").unwrap();
+    let own = ["grids", "blocks", "letters"];
+    for r in ready.all.iter().filter(|r| own.contains(&r.group.as_str())) {
+        assert!(text.contains(&format!("\n- {}: ", r.key)), "{}", r.key);
+    }
+    let all = examples("cuts");
+    assert!(all.len() > 1);
     for v in all {
-        let m = made::patched(&Made::default(), &v).unwrap_or_else(|e| panic!("{v}: {e}"));
-        assert!(!m.parts.is_empty() && !m.name.is_empty());
+        let key = v["like"].as_str().unwrap();
+        let r = made::recipes::named(key).unwrap_or_else(|| panic!("{key}"));
+        let change = v.get("made").cloned().unwrap_or(serde_json::json!({}));
+        made::patched(&r.made, &change).unwrap_or_else(|e| panic!("{v}: {e}"));
+        for k in v["set"].as_object().into_iter().flatten() {
+            assert!(
+                r.made.knobs.iter().any(|own| own.key == *k.0),
+                "{key}: {}",
+                k.0
+            );
+        }
     }
 }
 
 #[test]
 fn every_drawing_in_the_guide_can_be_drawn() {
-    for about in ["graphics", "charts", "drawing", "space"] {
+    for about in [
+        "graphics",
+        "infographics",
+        "charts",
+        "drawing",
+        "letters",
+        "mixing",
+        "space",
+        "world",
+        "scenes",
+        "films",
+        "craft",
+        "explainers",
+        "essays",
+    ] {
         let all = examples(about);
-        assert!(all.len() > 1, "{about}");
+        assert!(!all.is_empty(), "{about}");
         for v in all {
             let a =
                 art::patched(&Art::default(), &v).unwrap_or_else(|e| panic!("{about}: {v}: {e}"));
             assert!(!a.parts.is_empty() && !a.say.is_empty(), "{about}: {v}");
         }
     }
-    let text = part("graphics").unwrap();
-    for g in art::ready::graphics::graphics() {
-        assert!(text.contains(&g.key), "{}", g.key);
+    for g in art::ready::graphics::offered() {
+        let about = match g.group.as_str() {
+            "editorial" => "infographics",
+            _ => "graphics",
+        };
+        assert!(part(about).unwrap().contains(&g.key), "{}", g.key);
     }
 }
 
@@ -75,6 +119,49 @@ fn every_op_about_objects_is_taken() {
 }
 
 #[test]
+fn every_sound_in_the_guide_can_be_made_and_every_one_is_named() {
+    use crate::ai::director::{fixture::workspace, ops::build::tests::put};
+    let all = examples("sound");
+    assert!(all.len() > 4);
+    for v in all {
+        put(&mut workspace().0, v.clone()).unwrap_or_else(|e| panic!("{v}: {e}"));
+    }
+    let text = part("sound").unwrap();
+    let list = crate::sound::catalog::catalog();
+    let effects = list.effects.iter().map(|e| &e.key);
+    for key in effects.chain(list.styles.iter().map(|s| &s.key)) {
+        assert!(text.contains(&format!("`{key}`")), "{key}");
+    }
+}
+
+#[test]
+fn every_narration_in_the_guide_can_be_said_and_its_picture_waits_for_the_words() {
+    use crate::ai::director::{fixture::workspace, tools};
+    use crate::make::fake::Place;
+    let (mut w, _) = workspace();
+    let place = Place::new("how-voice");
+    w.making.bench = Some(place.0.clone());
+    let all = examples("voice");
+    let (said, drawn): (Vec<_>, Vec<_>) = all.iter().partition(|v| v.get("why").is_some());
+    assert_eq!((said.len(), drawn.len()), (3, 2));
+    for v in said {
+        let r = tools::run(tools::tool("speak").unwrap(), &mut w, v);
+        assert!(!r.error, "{v}: {}", r.text);
+    }
+    // The picture belongs to the first example, as it was said.
+    let (mut w, _) = workspace();
+    w.making.bench = Some(place.0.clone());
+    tools::run(tools::tool("speak").unwrap(), &mut w, &all[0]);
+    let scene = w.draft.clips.last().unwrap().clone();
+    let secs = |ms: u32| ms as f64 / 1000.0;
+    let (from, to) = (secs(scene.src_in_ms), secs(scene.src_out_ms));
+    let op = serde_json::json!({"do": "graphic", "from": from, "to": to, "art": drawn[0]});
+    let given = serde_json::json!({"why": "Drawing", "ops": [op]});
+    let r = tools::run(tools::tool("apply").unwrap(), &mut w, &given);
+    assert!(!r.error, "{}", r.text);
+}
+
+#[test]
 fn every_part_can_be_paid_for_and_keeps_the_house_rules() {
     for about in TOPICS {
         let text = part(about).unwrap();
@@ -99,7 +186,13 @@ fn every_function_and_every_name_is_explained() {
         assert!(known || text.contains(&format!("{name},")), "{name}");
     }
     let text = part("effects").unwrap();
-    for name in made::names::EVERY.iter().chain(&made::names::POINT) {
+    assert!(part("styles").unwrap().contains("`flash`"));
+    let own = &made::names::WORD;
+    for name in made::names::EVERY
+        .iter()
+        .chain(&made::names::POINT)
+        .chain(own)
+    {
         assert!(text.contains(&format!("`{name}`")), "{name}");
     }
     let [movement, marks] = ["movement", "marks"].map(|a| part(a).unwrap());
@@ -109,5 +202,32 @@ fn every_function_and_every_name_is_explained() {
     for name in words::marks::MARK {
         let known = words::own::PLAY.contains(&name);
         assert!(known || marks.contains(&format!("`{name}`")), "{name}");
+    }
+}
+
+// Whoever reads which look fits a moment has to be able to take it.
+#[test]
+fn the_styles_name_only_looks_that_exist() {
+    let text = part("styles").unwrap();
+    let known = made::recipes::ready();
+    let groups = [
+        "dither", "signs", "print", "signal", "drawn", "surface", "colour", "time", "shine",
+        "through", "flash",
+    ];
+    for g in groups {
+        assert!(known.groups.iter().any(|k| k.key == g), "{g}");
+        assert!(text.contains(&format!("- {g}: ")), "{g}");
+        assert!(
+            known
+                .all
+                .iter()
+                .any(|r| r.group == g && text.contains(&r.key)),
+            "{g}"
+        );
+    }
+    let said = text.split(|c: char| !(c.is_ascii_lowercase() || c == '-'));
+    let said = said.filter(|w| w.contains('-') && !w.starts_with('-') && !w.ends_with('-'));
+    for word in said {
+        assert!(made::recipes::named(word).is_some(), "{word}");
     }
 }

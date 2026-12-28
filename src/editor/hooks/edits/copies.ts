@@ -12,6 +12,7 @@ const LISTS = [
   "speed",
   "captions",
   "texts",
+  "sounds",
   "clips",
 ] as const;
 const NEXT_POINT = 1000;

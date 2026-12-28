@@ -1,7 +1,9 @@
+use super::numbers::Role;
 use super::numbers::U;
 use super::only::Why;
 use crate::export::looks::ink::pen::own::Own;
 use crate::export::looks::ink::pen::Ink;
+use crate::export::looks::made::time::memory::Keeps;
 use std::sync::Arc;
 
 // One pass over the picture. Every pass reads the picture the one before it left.
@@ -63,9 +65,25 @@ pub struct Step {
     pub pen: bool,
     // This pass puts the window somewhere, and the shapes on it go along.
     pub moves: bool,
+    // What a written effect hands on from part to part, and from picture to picture.
+    pub keeps: Keeps,
 }
 
 impl Step {
+    pub(super) fn new(draw: Draw, u: U, role: Role) -> Step {
+        Step {
+            draw,
+            u: Box::new(u),
+            ink: None,
+            own: None,
+            two: false,
+            inner: role.inner,
+            pen: role.pen,
+            moves: false,
+            keeps: Keeps::default(),
+        }
+    }
+
     pub fn shapes(&self) -> bool {
         matches!(self.draw, Draw::Mesh { .. })
     }

@@ -2,6 +2,7 @@ use super::{ClipDissolve, ClipMixTrack};
 use crate::edit::clip::Clip;
 use crate::edit::model::Trim;
 use crate::export::remap::TimeMap;
+use crate::export::render::clipmix::Melts;
 use crate::export::types::Easing;
 
 fn clips(t0: u32, t1: u32) -> Vec<Clip> {
@@ -47,6 +48,7 @@ fn the_window_opens_where_the_clip_starts_also_behind_a_slowed_down_part() {
             out_start_ms: 5000,
             prev_clip: 0,
             dur_ms: 500,
+            what: Melts::Both,
         }],
         "clip 1 opens at plan index 50, which is its own out_start of 5000 ms"
     );
@@ -125,6 +127,7 @@ fn a_transition_longer_than_its_own_clip_is_clamped_to_the_incoming_span() {
             out_start_ms: 5000,
             prev_clip: 0,
             dur_ms: 2100,
+            what: Melts::Both,
         }],
         "the incoming span is 21 plan entries at 10 fps, so the window is [5000, 7100) and not [5000, 10000)"
     );
@@ -151,11 +154,13 @@ fn an_over_long_window_no_longer_masks_the_next_joins_own_dissolve() {
                 out_start_ms: 3000,
                 prev_clip: 0,
                 dur_ms: 3000,
+                what: Melts::Both,
             },
             ClipDissolve {
                 out_start_ms: 6000,
                 prev_clip: 1,
                 dur_ms: 400,
+                what: Melts::Both,
             },
         ],
         "clip 1 spans 30 plan entries and clip 2 spans 31, so 5000 ms clamps to 3000 and 400 ms stands"

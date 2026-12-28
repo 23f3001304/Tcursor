@@ -21,6 +21,8 @@ const kindOf = (b: Behind | undefined): Kind =>
 export function BehindFields({ art, send }: GraphicProps) {
   const b = art.behind;
   const kind = kindOf(b);
+  const lit = b?.tone === "ground" ? 1 : 0;
+  const light = b?.light ?? lit;
   const set = (behind: { [K in keyof Behind]: Behind[K] | null }) => send({ behind });
   const pick = (next: Kind) => {
     if (next === "none") return send({ behind: null });
@@ -42,6 +44,7 @@ export function BehindFields({ art, send }: GraphicProps) {
             onChange={(tone) => set({ tone })}
           />
           <Share label="How much of it" value={b?.much ?? 1} usual={1} onChange={(much) => set({ much })} />
+          <Share label="Light on it" value={light} usual={lit} onChange={(next) => set({ light: next })} />
         </>
       )}
       {kind === "dim" && (

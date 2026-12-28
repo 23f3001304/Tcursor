@@ -1,69 +1,84 @@
-import type { EditDoc } from "../../../shared/edit";
-import { Btn, Disclosure, Item, Slider } from "../../controls/Controls";
-import { Glyph } from "../../shell/glyphs/Glyph";
+import { useRef, useState } from "react";
+import { SOUND_GROUPS, soundOf, styleOf, type SoundGroup } from "../../../shared/sound/catalog";
+import { Item, Picker } from "../../controls/Controls";
+import type { ShellProps } from "../../shell/shellProps";
+import { findThings } from "../../timeline/add/findThings";
+import { Pulled } from "../../timeline/add/Pulled";
+import { useCarry } from "../../timeline/add/useCarry";
+import { MUSIC_THINGS, SOUND_THINGS, thingsIn } from "../../timeline/model/soundThings";
+import type { Thing } from "../../timeline/model/things";
+import { Find } from "../effects/pages/Find";
+import { Shelf } from "../effects/shelves/Shelf";
+import { useShelves } from "../effects/shelves/useShelves";
+import { Recorded } from "./Recorded";
+import { SayBox } from "./say/SayBox";
+import { SoundCards } from "./SoundCards";
+import { useTrial } from "./useTrial";
+import { WaveArt } from "./WaveArt";
 
-const pct = (v: number) => (v > 0 ? `${Math.round(v)}%` : "Off");
+type SoundShelf = "recorded" | "say" | "music" | SoundGroup;
+const PLACES: { value: SoundShelf; label: string }[] = [
+  { value: "recorded", label: "Recorded" },
+  { value: "say", label: "Say this" },
+  { value: "music", label: "Music" },
+  ...SOUND_GROUPS.map((g) => ({ value: g.key, label: g.name })),
+];
+const EVERY: readonly Thing[] = [...MUSIC_THINGS, ...SOUND_THINGS];
 
-const timing = (v: number) => (v === 0 ? "In time" : `${v > 0 ? "+" : ""}${v} ms`);
+const sayOf = (t: Thing): string => (styleOf(t.sound!.style) ?? soundOf(t.sound!.kind))!.say;
 
-export function SoundPanel({
-  settings,
-  mic,
-  system,
-  onChange,
-}: {
-  settings: EditDoc["settings"];
-  mic: boolean;
-  system: boolean;
-  onChange: (next: EditDoc["settings"]) => void;
-}) {
-  const set = (patch: Partial<EditDoc["settings"]>) => onChange({ ...settings, ...patch });
-  if (!mic && !system)
-    return (
-      <Item className="e-blank">
-        <span className="e-tile t-sound lit">
-          <Glyph of="sound" size={34} />
-        </span>
-        <p>This recording has no sound. Turn on the microphone or the computer sound before the next take.</p>
-      </Item>
-    );
-  const volume = (label: string, value: number, keep: (v: number) => void) => (
-    <Slider
-      min={0}
-      max={150}
-      step={5}
-      value={Math.round(value * 100)}
-      onChange={(v) => keep(v / 100)}
+export function SoundPanel({ p }: { p: ShellProps }) {
+  const page = useRef<HTMLDivElement>(null);
+  const [mic, system] = [!!p.sound.mic, !!p.sound.system];
+  const places = mic || system ? PLACES : PLACES.slice(1);
+  const { here, goTo } = useShelves<SoundShelf>(page, places[0].value);
+  const [query, setQuery] = useState("");
+  const trials = useTrial(p.volume / 100, p.playing);
+  const carry = useCarry(p.line.current, (thing, spot) => void p.edits.place(thing, spot));
+  const found = query.trim() ? findThings(EVERY, query) : null;
+  const cards = (label: string, things: readonly Thing[]) => (
+    <SoundCards
       label={label}
-      formatValue={pct}
+      things={things}
+      says={sayOf}
+      trials={trials}
+      carry={carry}
+      onAdd={(t) => {
+        trials.stop();
+        void p.edits.add(t);
+      }}
     />
   );
   return (
-    <>
-      <Item>
-        {mic && volume("Microphone", settings.audio_mic_volume, (v) => set({ audio_mic_volume: v }))}
-        {system && volume("Computer", settings.audio_sys_volume, (v) => set({ audio_sys_volume: v }))}
-      </Item>
-      <Item>
-        <Disclosure id="sound" start>
-          <Slider
-            min={-300}
-            max={300}
-            step={10}
-            value={settings.audio_offset_ms}
-            onChange={(v) => set({ audio_offset_ms: v })}
-            label="Voice timing"
-            formatValue={timing}
-          />
-          <p>If your voice comes before the picture, move this right. If it comes after, move it left.</p>
-          <Btn
-            kind="soft"
-            onClick={() => set({ audio_offset_ms: 0, audio_mic_volume: 1, audio_sys_volume: 1 })}
-          >
-            Reset sound
-          </Btn>
-        </Disclosure>
-      </Item>
-    </>
+    <div ref={page} className="e-effects">
+      <div className={`e-bar${found ? " wide" : ""}`}>
+        <Find value={query} onChange={setQuery} among={EVERY.length} label="Find a sound" />
+        {!found && <Picker value={here} options={places} onChange={goTo} ariaLabel="Go to" />}
+      </div>
+      {found ? (
+        <Item>{found.length ? cards("Found", found) : <p>No sound by that name.</p>}</Item>
+      ) : (
+        <>
+          {(mic || system) && (
+            <Shelf of="recorded" name="Recorded">
+              <Recorded settings={p.doc.settings} mic={mic} system={system} onChange={p.saveDocSettings} />
+            </Shelf>
+          )}
+          <Shelf of="say" name="Say this">
+            <SayBox p={p} trials={trials} />
+          </Shelf>
+          <Shelf of="music" name="Music" count={MUSIC_THINGS.length}>
+            <p>Click to listen, then add it or drag it onto the timeline. It is written to fit your video.</p>
+            {cards("Music", MUSIC_THINGS)}
+          </Shelf>
+          {SOUND_GROUPS.map((g) => (
+            <Shelf key={g.key} of={g.key} name={g.name} count={thingsIn(g.key).length}>
+              {cards(g.name, thingsIn(g.key))}
+            </Shelf>
+          ))}
+        </>
+      )}
+      <Pulled carry={carry} art={(t) => <WaveArt wave={t.sound!.wave} />} />
+    </div>
   );
 }

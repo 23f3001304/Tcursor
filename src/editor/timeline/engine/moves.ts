@@ -1,4 +1,5 @@
-import { restack, type Block } from "../model/blocks";
+import type { Block } from "../model/blocks";
+import { restack } from "../model/rows";
 
 export class Moves {
   private readonly at = new Map<string, { b: Block; ask: number }>();

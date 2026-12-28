@@ -21,6 +21,7 @@ import type { Picking } from "../hooks/input/usePicking";
 import type { Picks } from "../hooks/input/usePicks";
 import type { Auto } from "../hooks/edits/makeAuto";
 import type { Edits } from "../hooks/edits/makeEdits";
+import type { FilmAudio } from "../hooks/doc/useFilmSounds";
 import type { Sound } from "../hooks/doc/useMediaAssets";
 import type { Engine } from "../timeline/engine/Engine";
 import type { Block, Span } from "../timeline/model/blocks";
@@ -44,9 +45,13 @@ export interface ShellProps {
   ask: (text: string) => void;
   plan: Plan;
   openAi: () => void;
+  openMaking: () => void;
+  openVoices: () => void;
   captions: Transcribe;
   writeCaptions: () => void;
   dur: number;
+  // The recording alone, without the scenes that stand after it on the timeline.
+  filmed: number;
   timeMsRef: RefObject<number>;
   playing: boolean;
   muted: boolean;
@@ -68,6 +73,7 @@ export interface ShellProps {
   srcUrl: string;
   webcamSrc: string;
   audioUrl: string;
+  film: FilmAudio;
   bg: StageBg;
   map: TimeMap;
   outDoc: EditDoc;

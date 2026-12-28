@@ -61,3 +61,5 @@ export function clipSpans(m: TimeMap, fps: number): ClipSpan[]
 ```
 
 Mirrors `TimeMap::clip_spans`.
+
+`scene` marks the clips without a recording.

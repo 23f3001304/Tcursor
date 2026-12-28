@@ -1,5 +1,6 @@
-import { usesName } from "../../../../shared/made/made";
+import { looksBack, MOST_PAST, usesName } from "../../../../shared/made/made";
 import type { Made, MadeChange } from "../../../../shared/made/types";
+import { Slider } from "../../../controls/Controls";
 import { Choice, Pick } from "../../free/parts/Choice";
 import { EASES } from "../../free/model/options";
 import { Seconds } from "../../parts/Seconds";
@@ -36,6 +37,18 @@ export function Movement({ made, send }: { made: Made; send: (change: MadeChange
           />
           <Pick label="Movement" value={made.ease} options={EASES} onChange={(ease) => send({ ease })} />
         </>
+      )}
+      {looksBack(made) && (
+        <Slider
+          label="Looks back"
+          min={0}
+          max={MOST_PAST}
+          step={0.1}
+          value={made.past ?? 0}
+          usual={0}
+          formatValue={(s) => (s ? `${s} s` : "Not at all")}
+          onChange={(past) => void send({ past })}
+        />
       )}
       {steps(made) && (
         <Choice

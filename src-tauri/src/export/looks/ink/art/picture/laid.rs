@@ -80,7 +80,7 @@ pub fn laid(p: &Part, l: &Live, own: &Own, at: Frame) -> Laid {
         return Laid {
             all: beyond(seen, around),
             seen: seen_in,
-            round: l.or(&p.round, 0.0),
+            round: l.round(p),
             cut: p.clip,
         };
     }
@@ -88,7 +88,7 @@ pub fn laid(p: &Part, l: &Live, own: &Own, at: Frame) -> Laid {
     let part = see.is_some_and(|s| s.w.is_some() || s.h.is_some());
     let fit = placed(size, at, false);
     let seen = if p.clip || part { at } else { fit };
-    let round = l.or(&p.round, 0.0).min(seen[2] / 2.0).min(seen[3] / 2.0);
+    let round = l.round(p).min(seen[2] / 2.0).min(seen[3] / 2.0);
     Laid {
         all: match see {
             Some(s) => closer(s, l, size, seen),

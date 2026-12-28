@@ -10,6 +10,8 @@ pub(crate) fn dur_bound(doc: &EditDoc) -> u32
 
 The document's known upper time bound for PLACING a new or moved region. `clip_ms` (the true recording length) wins when known, so trimming the clip does not collapse a region added past the trim point; `trim.out_ms` is the fallback for a doc predating `clip_ms`; `u32::MAX` is the last resort for a not-yet-seeded doc (which `edit::seed` should always prevent).
 
+With scenes it is the end of the last one, so that a block can be put on them.
+
 ## clamp_order
 
 ```rust

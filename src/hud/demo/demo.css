@@ -1,0 +1,13 @@
+/* The page on which TCursor is told what demo to record. Distances are 8 and 16. */
+.h-steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.h-step { display: grid; gap: 8px; padding: 8px; border-radius: var(--e-r-lg); background: var(--e-glass); box-shadow: var(--e-edge); }
+.h-step.wrong { box-shadow: 0 0 0 1px var(--e-err-fg) inset; }
+.e-roll .h-step p { color: var(--e-err-fg); }
+.h-step-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px; }
+.h-step-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.h-demo-foot { display: grid; gap: 8px; padding-top: 8px; }
+.h-demo-foot p { margin: 0; color: var(--e-mut); }
+.h-demo-foot p[role="alert"] { color: var(--e-err-fg); max-height: 80px; overflow: hidden auto; }
+.h-demo-foot .h-record:disabled { opacity: .5; }
+.h-demo-foot .h-record.busy > [role="status"] { max-width: 240px; margin-right: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 560; }
+.h-demo-open { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }

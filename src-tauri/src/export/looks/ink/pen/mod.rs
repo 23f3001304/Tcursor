@@ -11,6 +11,7 @@ pub mod write;
 
 use super::atlas::{Cell, Key};
 use crate::edit::stand::Stand;
+use crate::export::looks::solid::Window;
 pub use ink::{Atlas, Ink, Pictures, Quad};
 use own::Own;
 use page::OPEN;
@@ -69,8 +70,11 @@ pub struct Pen {
     pub mark: u32,
     // Where the second time begins: the page as it is when the shutter opens, then as it is when it closes.
     pub again: Option<usize>,
-    // The size in pixels that a picture was made at, by whom it belongs to.
-    pub sizes: HashMap<u32, [usize; 2]>,
+    // For what is slow to draw and lies on both times. What of a box is on the page at either of them, in parts of the
+    // box, and which pixels of it were drawn, by whom it belongs to. While it `scouts`, only the first is found out.
+    pub scouts: bool,
+    pub seen: HashMap<u32, [f32; 4]>,
+    pub drawn: HashMap<u32, (Window, [usize; 2])>,
     quads: Vec<Quad>,
     marks: Vec<u32>,
     letters: Vec<(u32, Key)>,
@@ -91,7 +95,9 @@ impl Pen {
             own: None,
             mark: 0,
             again: None,
-            sizes: HashMap::new(),
+            scouts: false,
+            seen: HashMap::new(),
+            drawn: HashMap::new(),
             quads: Vec::new(),
             marks: Vec::new(),
             letters: Vec::new(),
@@ -108,6 +114,17 @@ impl Pen {
         (
             self.at, self.alpha, self.clip, self.emoji, self.dust, self.stuff, self.mark,
         ) = was;
+    }
+
+    // An empty page that stands as this one does, to find out what will be seen on it.
+    pub fn scout(&self) -> Pen {
+        Pen {
+            at: self.at,
+            alpha: self.alpha,
+            mark: self.mark,
+            scouts: true,
+            ..Pen::new(self.page)
+        }
     }
 
     // Everything from here on is moved, turned and sized around the middle of the page.

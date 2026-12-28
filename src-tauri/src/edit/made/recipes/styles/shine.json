@@ -1,0 +1,184 @@
+[
+  {
+    "key": "halation",
+    "name": "Halation",
+    "group": "shine",
+    "secs": 4,
+    "say": "A warm rim around everything bright, as light leaves it in real film.",
+    "made": {
+      "on": "picture",
+      "come": 0.4,
+      "go": 0.4,
+      "ease": "smooth",
+      "tones": [
+        "#ff4a1c"
+      ],
+      "knobs": [
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        },
+        {
+          "key": "size",
+          "name": "Reach",
+          "from": 0.002,
+          "to": 0.05,
+          "at": 0.011
+        },
+        {
+          "key": "from1",
+          "name": "From this light",
+          "from": 0.2,
+          "to": 0.95,
+          "at": 0.55
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "o1 = size; a1 = smoothstep(from1, 1, lum(x, y, o1)); a2 = smoothstep(from1, 1, lum(x, y, o1 * 2.6)); h1 = max(a1 * 0.75 + a2 * 0.55 - smoothstep(from1 - 0.1, 1, bright) * 0.5, 0) * much * p; b1 = (1 - bright * 0.6) * (1 - smoothstep(0.45, 0.85, lum(x, y, 0.045)) * 0.86)",
+            "red": "red + tone_red(0) * h1 * 0.62 * b1 * mix(1, red + 0.35, 0.3)",
+            "green": "green + tone_green(0) * h1 * 0.62 * b1",
+            "blue": "blue + tone_blue(0) * h1 * 0.62 * b1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "gate-weave",
+    "name": "Gate weave",
+    "group": "shine",
+    "secs": 4,
+    "say": "The whole picture moves a hair, as film does in an old projector.",
+    "made": {
+      "on": "picture",
+      "come": 0.3,
+      "go": 0.3,
+      "ease": "smooth",
+      "knobs": [
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 4,
+          "at": 1
+        },
+        {
+          "key": "flicker",
+          "name": "Flicker",
+          "from": 0,
+          "to": 3,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "f1 = floor(t * 24); a1 = (noise(t * 1.1, 3) - 0.5) * 0.0055 + (rand(f1, 1) - 0.5) * 0.0011; a2 = (noise(t * 1.4, 9) - 0.5) * 0.0045 + (rand(f1, 2) - 0.5) * 0.0016; j1 = step(0.985, rand(floor(t * 8), 5)) * 0.011; g1 = 1 - (0.035 * noise(t * 9, 4) + 0.02 * rand(f1, 7)) * flicker; k1 = much * p; z1 = 1 - 0.014 * k1",
+            "x": "x * z1 + a1 * k1",
+            "y": "y * z1 + (a2 + j1) * k1",
+            "gain": "mix(1, g1, p)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "strobe",
+    "name": "Strobe",
+    "group": "shine",
+    "secs": 2,
+    "best": 0.02,
+    "say": "Hard light that comes and goes. It is held to three flashes a second, so that nobody is harmed.",
+    "made": {
+      "on": "picture",
+      "come": 0,
+      "go": 0,
+      "flash": "p1 = fract(t * rate) / rate; if(sharp1 > 0.5, exp(p1 * -11), step(p1, 0.07))",
+      "tones": [
+        "#fff7ea"
+      ],
+      "knobs": [
+        {
+          "key": "rate",
+          "name": "Flashes a second",
+          "from": 0.5,
+          "to": 3,
+          "at": 2
+        },
+        {
+          "key": "much",
+          "name": "Brightness",
+          "from": 0,
+          "to": 1,
+          "at": 0.9
+        },
+        {
+          "key": "sharp1",
+          "name": "Fades",
+          "from": 0,
+          "to": 1,
+          "at": 1,
+          "names": [
+            "Hard",
+            "Dies away"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "f1 = flash * much; h1 = 1 + f1 * 1.6",
+            "red": "mix(red * h1, tone_red(0), f1 * 0.62)",
+            "green": "mix(green * h1, tone_green(0), f1 * 0.62)",
+            "blue": "mix(blue * h1, tone_blue(0), f1 * 0.62)",
+            "show": "1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "soft-mist",
+    "name": "Soft mist",
+    "group": "shine",
+    "secs": 4,
+    "say": "Bright places bloom gently and the shadows open, as with a mist glass in front of the lens.",
+    "made": {
+      "on": "picture",
+      "come": 0.6,
+      "go": 0.6,
+      "ease": "smooth",
+      "knobs": [
+        {
+          "key": "much",
+          "name": "How much",
+          "from": 0,
+          "to": 2,
+          "at": 1
+        },
+        {
+          "key": "size",
+          "name": "Reach",
+          "from": 0.2,
+          "to": 3,
+          "at": 1
+        }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "o1 = 0.012 * size; r1 = red(x, y, o1) * 0.5 + red(x, y, o1 * 3) * 0.32 + red(x, y, o1 * 8) * 0.18; g1 = green(x, y, o1) * 0.5 + green(x, y, o1 * 3) * 0.32 + green(x, y, o1 * 8) * 0.18; b1 = blue(x, y, o1) * 0.5 + blue(x, y, o1 * 3) * 0.32 + blue(x, y, o1 * 8) * 0.18; y1 = max(r1, max(g1, b1)); k1 = much * p * 0.55 * smoothstep(0.15, 0.8, y1); d1 = 1 - smoothstep(0.55, 0.95, lum(x, y, 0.03)) * 0.85",
+            "red": "1 - (1 - red) * (1 - r1 * k1 * d1)",
+            "green": "1 - (1 - green) * (1 - g1 * k1 * d1)",
+            "blue": "1 - (1 - blue) * (1 - b1 * k1 * d1)"
+          }
+        }
+      ]
+    }
+  }
+]

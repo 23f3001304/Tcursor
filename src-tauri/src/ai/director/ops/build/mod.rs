@@ -1,6 +1,8 @@
 use super::kinds::OpSpec;
-use super::read::{fields, or_near, read, Args};
-use super::table::{spec, CHANGE, OLD_TEXT};
+use super::near::or_near;
+use super::old::OLD_TEXT;
+use super::read::{fields, read, Args};
+use super::table::{spec, CHANGE};
 use crate::ai::director::draft::blocks::{blocks, name_of, Block, BlockKind};
 use crate::ai::director::draft::time::say_span;
 use crate::ai::plan::schema::NEW_ID;
@@ -15,6 +17,8 @@ mod looks;
 pub mod motion;
 pub mod only;
 mod own;
+mod scenes;
+pub mod sound;
 pub mod style;
 mod words;
 
@@ -101,6 +105,10 @@ fn made(v: &Value, spec: &OpSpec, a: &Args, f: &Facts) -> Ops {
         }
         "trim" => {
             let (in_ms, out_ms) = span(a)?;
+            f.recorded(
+                (in_ms, out_ms),
+                "trim leaves it alone. Name the part of the recording",
+            )?;
             Ok(vec![EditOp::SetTrim { in_ms, out_ms }])
         }
         "split" => Ok(vec![EditOp::SplitAt {
@@ -112,12 +120,15 @@ fn made(v: &Value, spec: &OpSpec, a: &Args, f: &Facts) -> Ops {
         }]),
         "join" => join(a, f),
         "dissolve" => dissolve(a, f),
-        "layout" => f.webcam().and_then(|_| motion::layout(a)),
+        "scene" => scenes::scene(a),
+        "layout" => f.webcam().and_then(|_| motion::layout(a, f)),
         "camera" => f.webcam().and_then(|_| motion::camera(a)),
         "text" => own::text(a),
         "effect" => own::effect(a),
         "graphic" => drawn::graphic(a, f.doc),
+        "sound" => sound::sound(a, f),
         "caption" => words::caption(a),
+        "captions" => words::captions(f),
         "look" => looks::look(a),
         "mix" => looks::mix(a),
         "mark" => looks::mark(a, f.doc),
@@ -141,7 +152,8 @@ fn join(a: &Args, f: &Facts) -> Ops {
     let i = clips.iter().position(|k| k.id == c.id).unwrap_or(0);
     let (this, next) = (&clips[i], clips.get(i + 1));
     let next = next.ok_or_else(|| format!("{} is the last clip", c.id))?;
-    if this.src_out_ms != next.src_in_ms {
+    let same = f.doc.is_scene(this) == f.doc.is_scene(next);
+    if this.src_out_ms != next.src_in_ms || !same {
         return Err(format!(
             "{} does not go on where {} ends, so they were never one",
             next.id, c.id
@@ -170,7 +182,7 @@ fn dissolve(a: &Args, f: &Facts) -> Ops {
 
 fn maker(b: &Block) -> Result<&'static OpSpec, String> {
     match b.kind {
-        BlockKind::Clip => {
+        BlockKind::Clip if b.by.is_none() => {
             Err("a clip is changed with move_clip and dissolve, or shortened with cut".into())
         }
         BlockKind::Text => Ok(&OLD_TEXT),
@@ -210,7 +222,8 @@ fn change(v: &Value, b: &Block, f: &Facts) -> Ops {
             "op": "update_speed", "id": id, "start_ms": start_ms, "end_ms": end_ms,
             "factor": a.num("times"),
         })),
-        BlockKind::Clip => Err("a clip cannot be changed this way".into()),
+        BlockKind::Sound | BlockKind::Music | BlockKind::Voice => sound::change(&a, id, f),
+        BlockKind::Clip => scenes::change(&a, b),
     };
     let mut ops = vec![op?];
     only::lay(&mut ops, &a, f.doc, f.dur_ms)?;

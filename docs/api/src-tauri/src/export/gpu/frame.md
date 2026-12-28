@@ -137,3 +137,19 @@ pub struct ShapeIn { pub form: Form, pub there: f32 }
 ```
 
 `there` is how much of it there is, for coming and going softly.
+
+## FrameEngine::glance
+
+```rust
+fn glance(&mut self, f: &FrameIn) -> anyhow::Result<()>
+```
+
+Draws a picture that nobody sees, for effects that look back at it later.
+
+## FrameEngine::forget_pasts
+
+```rust
+fn forget_pasts(&mut self)
+```
+
+Forgets every picture effects have kept. Called before a still and before playing begins.

@@ -5,9 +5,10 @@ import type { Made, MadeChange } from "../../../../shared/made/types";
 import { Btn, Disclosure } from "../../../controls/Controls";
 import { Help } from "./Help";
 import { KnobCard } from "./KnobCard";
-import { addKnob, newPart } from "./model/body";
-import { FORMULAS } from "./model/keys";
+import { addKnob, isAt, newPart } from "./model/body";
+import { FLASH, FORMULAS } from "./model/keys";
 import { useDraft } from "./model/useDraft";
+import { FormulaField } from "./parts/FormulaField";
 import { PartCard } from "./PartCard";
 
 const plus = <IconPlus size={15} />;
@@ -67,6 +68,15 @@ export function Formulas({
           </Btn>
         </div>
       )}
+      {(!!body.flash || isAt(wrong, "flash", "flash")) && (
+        <FormulaField
+          of={FLASH}
+          value={body.flash ?? ""}
+          why={isAt(wrong, "flash", "flash") ? wrong!.why : ""}
+          onEdit={(flash) => edit({ ...body, flash }, { part: "flash", key: "flash" })}
+          onDrop={() => edit({ ...body, flash: "" }, { part: "flash", key: "flash" }, true)}
+        />
+      )}
       <h3>Sliders</h3>
       {body.knobs.map((_, i) => (
         <KnobCard key={i} at={i} draft={draft} open={open === `knob-${i}`} onOpen={flip(`knob-${i}`)} />
@@ -83,7 +93,7 @@ export function Formulas({
           Add a slider
         </Btn>
       )}
-      <Help part={body.parts[at] ?? body.parts[0]} />
+      <Help part={body.parts[at] ?? body.parts[0]} word={!!made.word} />
     </Disclosure>
   );
 }

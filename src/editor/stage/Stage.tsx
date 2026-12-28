@@ -14,6 +14,7 @@ import { useStageEngine } from "./useStageEngine";
 import { PickedFrame } from "./frame/PickedFrame";
 import { useHeld } from "./frame/useHeld";
 import type { StageProps } from "./stageProps";
+import { screenEvents } from "./transport/screenEvents";
 import { stageFrameStyle, useFrameSize, useViewMode } from "./transport/viewMode";
 import "./stage.css";
 
@@ -28,6 +29,7 @@ export const Stage = memo(function Stage(p: StageProps) {
   const screenB = useRef<HTMLVideoElement>(null);
   const webcam = useRef<HTMLVideoElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
+  const film = useRef<HTMLAudioElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -46,7 +48,7 @@ export const Stage = memo(function Stage(p: StageProps) {
     timeRef,
     playRef,
     onTimeRef,
-  } = useStageEngine(p, { screen, screenB, webcam, audio, canvas }, canvasW, canvasH);
+  } = useStageEngine(p, { screen, screenB, webcam, audio, film, canvas }, canvasW, canvasH);
 
   const { targetUnderPointer, reticle, aimDrag, onReticleDown } = useStagePointer({
     canvasRef: canvas,
@@ -165,26 +167,18 @@ export const Stage = memo(function Stage(p: StageProps) {
           wantsScreenB={wantsScreenB}
           webcamRef={webcam}
           audioRef={audio}
+          filmRef={film}
           src={p.src}
           webcamSrc={p.webcamSrc}
           audioSrc={p.audioSrc}
+          filmSrc={p.filmSrc}
           err={err}
           onScreenLoadedData={() => {
             setErr(null);
             redraw();
           }}
           onScreenSeeked={redraw}
-          onScreenEnded={() => {
-            const v = screen.current;
-            if (v && isFinite(v.duration)) onTimeRef.current(Math.round(v.duration * 1000));
-          }}
-          onScreenLoadedMetadata={(e) => {
-            const v = e.currentTarget;
-            const d = v.duration;
-            if (isFinite(d) && d > 0) p.onDuration(Math.round(d * 1000));
-            v.currentTime = Math.max(0, timeRef.current / 1000);
-            if (playRef.current) v.play().catch(() => {});
-          }}
+          {...screenEvents(p, { timeRef, playRef, onTimeRef })}
           onScreenError={(e) => setErr(mediaError(e.currentTarget.error?.code))}
           onWebcamLoadedData={redraw}
           onWebcamSeeked={redraw}

@@ -61,7 +61,8 @@ pub enum Show {
 }
 
 // What the picture does behind the text: gets darker, goes soft, steps back, all from 0 to 1. With `tone` it
-// makes room for a flat ground of that colour, and `much` is how much of that there is.
+// makes room for a ground of that colour, and `much` is how much of that there is. `light` is how strong the
+// lamp over it is, from 0 to 1. Without it only the ground of a drawing's own set of colours is lit.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Behind {
@@ -72,6 +73,8 @@ pub struct Behind {
     pub tone: Option<String>,
     #[serde(skip_serializing_if = "all_of_it")]
     pub much: f32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub light: Option<f32>,
 }
 
 impl Default for Behind {
@@ -82,6 +85,7 @@ impl Default for Behind {
             back: 0.0,
             tone: None,
             much: 1.0,
+            light: None,
         }
     }
 }

@@ -16,7 +16,19 @@ export interface AiStatus {
 }
 
 export type StepBlockKind =
-  "zoom" | "cut" | "speed" | "clip" | "layout" | "text" | "caption" | "look" | "mark" | "camera";
+  | "zoom"
+  | "cut"
+  | "speed"
+  | "clip"
+  | "layout"
+  | "text"
+  | "caption"
+  | "look"
+  | "mark"
+  | "camera"
+  | "sound"
+  | "voice"
+  | "music";
 
 export interface StepBlock {
   kind: StepBlockKind;
@@ -39,6 +51,8 @@ export interface PlanStep {
 export interface DirectorPlan {
   steps: PlanStep[];
   note: string;
+  // Pages of the storyboard, as addresses that hold the picture.
+  sketch?: string[];
 }
 
 export const directorStatus = () => invoke<AiStatus>("director_status");
@@ -57,3 +71,5 @@ export const directorWaiting = (folder: string) =>
 export const directorDropWaiting = (folder: string) => invoke<void>("director_drop_waiting", { folder });
 export const onDirectorNow = (heard: (now: { folder: string; line: string }) => void) =>
   listen<{ folder: string; line: string }>("director-now", (e) => heard(e.payload));
+export const onDirectorSketch = (seen: (now: { folder: string; pages: string[] }) => void) =>
+  listen<{ folder: string; pages: string[] }>("director-sketch", (e) => seen(e.payload));

@@ -16,6 +16,8 @@ export interface TimeMap {
   readonly outDur: number;
   readonly trimIn: number;
   readonly plain: boolean;
+  // From here on the clock of the recording is empty film.
+  readonly scenesFrom?: number;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));

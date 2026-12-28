@@ -1,4 +1,5 @@
-import type { Eye, Part, PartChange } from "../../../../../shared/art/types";
+import type { Eye } from "../../../../../shared/art/depth";
+import type { Part, PartChange } from "../../../../../shared/art/types";
 import { SwitchRow } from "../../../../controls/Controls";
 import { pct } from "../../../parts/item";
 import { ByHand } from "../ByHand";

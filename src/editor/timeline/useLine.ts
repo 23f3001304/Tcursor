@@ -7,6 +7,7 @@ import { Engine } from "./engine/Engine";
 import type { EngineEvents, Look } from "./engine/state";
 import { menuAt } from "./menus/menuAt";
 import { overBlocks, type Block, type TrackId } from "./model/blocks";
+import { allMuted } from "./menus/trackState";
 import { thingOf } from "./model/things";
 import { useTones } from "./useTones";
 
@@ -23,7 +24,7 @@ export const useLook = (line: Engine | null): Look =>
 function openBlock(p: ShellProps, b: Block): void {
   p.picks.openItem();
   const free = b.kind === "look" && isFree(p.doc.looks.find((k) => k.id === b.id));
-  if (free || b.kind === "text" || b.kind === "caption") p.focusWords();
+  if (free || ["text", "caption", "voice"].includes(b.kind)) p.focusWords();
 }
 
 export function useLine(p: ShellProps, blocks: readonly Block[], draw: (line: Engine) => void) {
@@ -76,11 +77,15 @@ export function useLine(p: ShellProps, blocks: readonly Block[], draw: (line: En
   const { picks } = p.picks;
   const off = useMemo(() => {
     const ids: (TrackId | false)[] = [mic === 0 && "mic", system === 0 && "system", !shown && "caption"];
-    return new Set(ids.filter((id): id is TrackId => !!id));
-  }, [mic, system, shown]);
+    const silent = (["voice", "sound", "music"] as const).filter((id) => allMuted(blocks, id));
+    return new Set([...ids.filter((id): id is TrackId => !!id), ...silent]);
+  }, [mic, system, shown, blocks]);
   const clicks = useMemo(() => p.clicks.map((c) => c.t), [p.clicks]);
-  const { sound, thumbs, dur, playing, lineUi, hasWebcam } = p;
-  const hints = useMemo(() => overBlocks(p.hints, blocks), [p.hints, blocks]);
+  const { sound, film, thumbs, dur, filmed, playing, lineUi, hasWebcam } = p;
+  const hints = useMemo(
+    () => overBlocks(p.hints, blocks).map((h) => (h.e > dur ? { ...h, e: dur } : h)),
+    [p.hints, blocks, dur],
+  );
   useEffect(() => {
     line?.set({
       blocks,
@@ -91,9 +96,11 @@ export function useLine(p: ShellProps, blocks: readonly Block[], draw: (line: En
       has: { mic: !!sound.mic, system: !!sound.system, webcam: hasWebcam },
       ...sound,
       gain: { mic, system },
+      waves: film.waves,
       clicks,
       thumbs,
       dur: Math.max(1, dur),
+      filmed: Math.max(1, filmed),
       playing,
       tones,
     });
@@ -107,9 +114,11 @@ export function useLine(p: ShellProps, blocks: readonly Block[], draw: (line: En
     sound,
     mic,
     system,
+    film.waves,
     clicks,
     thumbs,
     dur,
+    filmed,
     playing,
     tones,
     hasWebcam,

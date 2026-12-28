@@ -25,7 +25,13 @@ impl Chain {
         let sheet = paper
             .as_ref()
             .map(|r| if small { &r.all } else { &r.one[0] });
-        let main = self.main(at, from.wall, from.hand);
+        let past = s.keeps.past.as_ref().and_then(|p| self.pasts.of(p));
+        let hand = from.hand.unwrap_or(&self.blank);
+        let main = self.main_with(
+            at,
+            [from.wall, hand],
+            past.as_deref().unwrap_or(&self.blanks),
+        );
         let before = self.before.take();
         let (a, b) = match (&before, s.two) {
             (Some(b), true) => (b.as_ref(), Some(&last.all)),

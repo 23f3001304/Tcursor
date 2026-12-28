@@ -25,6 +25,7 @@ const SHEETS = [
   "editor/menu/menu.css",
   "editor/motion/motion.css",
   "editor/panels/pages.css",
+  "editor/panels/sound/sound.css",
   "editor/shell/dialogs/dialogs.css",
   "editor/shell/shell.css",
   "editor/shell/side/side.css",
@@ -32,10 +33,12 @@ const SHEETS = [
   "editor/stage/stage.css",
   "editor/timeline/add/add.css",
   "editor/timeline/timeline.css",
+  "hud/demo/demo.css",
   "hud/hud.css",
   "hud/pages/pages.css",
   "hud/preview/preview.css",
   "hud/take/take.css",
+  "shared/asks/asks.css",
   "shared/wave.css",
 ];
 
@@ -112,10 +115,10 @@ describe("editor palette: the light theme answers for every token", () => {
     expect(Object.fromEntries(tokensOf(system.body))).toEqual(Object.fromEntries(tokensOf(light.body)));
   });
 
-  it("moves every palette token between the themes except the two that cannot", () => {
+  it("moves every palette token between the themes except those of things that look the same in both", () => {
     const lightTokens = tokensOf(light.body);
     const same = [...tokensOf(dark.body)].filter(([k, v]) => lightTokens.get(k) === v).map(([k]) => k);
-    expect(same.sort()).toEqual(["--e-on-fill", "--e-plate"]);
+    expect(same.sort()).toEqual(["--e-on-fill", "--e-plate", "--e-sheet", "--e-sheet-ink"]);
   });
 
   it("leaves the dark palette as the default, so an editor with no theme attribute is unchanged", () => {

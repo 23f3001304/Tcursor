@@ -4,7 +4,7 @@ The whisper.cpp run itself, and the ONLY file in the tree that knows the `whispe
 
 That seam is load-bearing twice over: it is what lets every other file in `asr/` be tested with no model on disk, and it is where a `whisper-cli` fallback (plan T0's declined branch) would plug in with nothing else in the milestone changing.
 
-**GPU backend (owner ruling 2026-09-15).** `whisper-rs` 0.16 is built with its `vulkan` feature, so inference runs on the GPU through whisper.cpp's Vulkan backend: one build serves NVIDIA, AMD and Intel, the app ships nothing extra (every current Windows driver carries Vulkan), and `WhisperContextParameters::default()` turns `use_gpu` on whenever a GPU feature is compiled in. On the owner's machine the log reads `ggml_vulkan: Found 2 Vulkan devices: 0 = NVIDIA GeForce RTX 5080 ... matrix cores: NV_coopmat2`; device 0 is used. CUDA is the opt-in cargo feature `asr-cuda` (`whisper-rs/cuda`): faster on NVIDIA but it needs the CUDA toolkit to build and its runtime DLLs beside the exe, so it is not the shipped default. Plan T0's CPU-only choice was a build-convenience call the owner overruled ("why leave acceleration").
+**GPU backend (owner ruling 2026-09-15).** `whisper-rs` 0.16 is built with its `vulkan` feature, so inference runs on the GPU through whisper.cpp's Vulkan backend: one build serves NVIDIA, AMD and Intel, the app ships nothing extra (every current Windows driver carries Vulkan), and `WhisperContextParameters::default()` turns `use_gpu` on whenever a GPU feature is compiled in. On the owner's machine the log reads `ggml_vulkan: Found 2 Vulkan devices: 0 = NVIDIA GeForce RTX 5080 ... matrix cores: NV_coopmat2`; the one with the most memory is used (`card/mod.md`), and the processor when the model does not fit onto it. CUDA is the opt-in cargo feature `asr-cuda` (`whisper-rs/cuda`): faster on NVIDIA but it needs the CUDA toolkit to build and its runtime DLLs beside the exe, so it is not the shipped default. Plan T0's CPU-only choice was a build-convenience call the owner overruled ("why leave acceleration").
 
 **Build prerequisites.** `whisper-rs-sys` vendors whisper.cpp and drives cmake over it. Building needs CMake 3.14+ on PATH, the MSVC C++ workload, an LLVM whose libclang bindgen can find (`LIBCLANG_PATH` if it is not on a default search path), and the Vulkan SDK (`winget install KhronosGroup.VulkanSDK`; it sets `VULKAN_SDK`, and its `glslc` compiles the ~300 shader variants at build time, about 3.5 minutes on a warm machine). One Windows trap: whisper.cpp's shader generator is a nested CMake project whose object paths pass CMake's 250-character limit from the repo's default `src-tauri/target`, so `src-tauri/.cargo/config.toml` points the crate at `C:/tct`; that file must hold nothing else - `src-tauri/Cargo.toml`'s own comment records why the plan's `WHISPER_DONT_GENERATE_BINDINGS=1` shortcut is NOT used here (the crate's pre-generated bindings were produced on Linux and their glibc `size_of` assertions are false against the MSVC CRT).
 
@@ -23,6 +23,14 @@ pub fn default_threads() -> i32
 ```
 
 Every core the machine has, capped at 8. Past 8, whisper.cpp's own scaling flattens while the editor it is sharing the machine with starts to stutter, so the cap buys responsiveness at almost no speed cost. Falls back to 4 when the core count is unavailable.
+
+## fits
+
+```rust
+fn fits(model: &std::path::Path) -> bool
+```
+
+Whether there is room for a model on the graphics card. Captions are worked out on the processor when there is not.
 
 ## transcribe
 

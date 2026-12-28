@@ -1,48 +1,17 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { EditDoc, EditOp } from "../../../../shared/edit";
+import { beforeEach, describe, expect, it } from "vitest";
 import { GRAPHIC } from "../../../../shared/art/ready";
 import { LOOKS } from "../../../../shared/looks/catalog";
 import { look } from "../../../../shared/looks/look.fixture";
 import { madeOf, READY, readyOf } from "../../../../shared/made/recipes";
 import { MOTIONS, STYLES } from "../../../../shared/words/recipes";
-import { isRow, searchMenu, type MenuItem, type MenuRow } from "../../../menu/types";
-import { DOC, editsFor, NO_PICKS, shellProps } from "../../../shell/shellFixture";
-import type { ShellProps } from "../../../shell/shellProps";
+import { searchMenu } from "../../../menu/types";
 import { pictureMenu } from "../../../stage/pick/pictureMenu";
 import { clipMenu } from "../clipMenu";
 import { placeMenu } from "../placeMenu";
-import { withPicks } from "../withPicks";
 import { addEffect } from "./addEffect";
+import { done, forget, names, onSeek, openSection, ops, props, rowOf } from "./effectsFixture";
 
-const DUR = 20_000;
-let ops: EditOp[];
-const openSection = vi.fn();
-const onSeek = vi.fn();
-const pick = vi.fn();
-const clip = (id: string, a: number, b: number) => ({ id, src_in_ms: a, src_out_ms: b, transition_in_ms: 0 });
-
-function props(over: Partial<EditDoc> = {}, ids: string[] = []): ShellProps {
-  const doc = { ...DOC, zooms: [], ...over } as EditDoc;
-  const edits = editsFor(doc, {
-    apply: async (op) => {
-      ops.push(op);
-      return doc;
-    },
-    dur: () => DUR,
-    picks: () => ids,
-  });
-  const p = shellProps({ doc, edits, dur: DUR, onSeek, picks: { ...NO_PICKS, openSection, pick } });
-  return ids.length ? withPicks(p, ids) : p;
-}
-const rowOf = (items: readonly MenuItem[], label: string): MenuRow =>
-  items.filter(isRow).find((r) => r.label === label)!;
-const names = (items: readonly MenuItem[] = []) => items.filter(isRow).map((r) => r.label);
-const done = () => new Promise((r) => setTimeout(r));
-
-beforeEach(() => {
-  ops = [];
-  [openSection, onSeek, pick].forEach((f) => f.mockClear());
-});
+beforeEach(forget);
 
 describe("Add an effect", () => {
   it("shows a few, and finds every other one by its name", () => {
@@ -76,66 +45,6 @@ describe("Add an effect", () => {
     void rowOf(rowOf(menu.items, "Add an effect").sub!, "Circle").run!();
     await done();
     expect(ops[0]).toMatchObject({ look: "circle", rect: [0.38, 0.42, 0.24, 0.16] });
-  });
-});
-
-describe("Change over with", () => {
-  const clips = [clip("a", 0, 8000), clip("b", 8000, DUR)];
-  const film = (over: Partial<EditDoc>, t: number) =>
-    rowOf(placeMenu(props(over), "film", t, { x: 0, y: 0 }).items, "Change over with…");
-
-  it("is only offered near a join", () => {
-    expect(film({ clips }, 8900)).toBeDefined();
-    expect(film({ clips }, 12_000)).toBeUndefined();
-    expect(film({}, 8000)).toBeUndefined();
-  });
-
-  it("lists every change-over and puts it right on the join", async () => {
-    const row = film({ clips }, 8900);
-    const [old, ready] = [LOOKS.filter((e) => e.place === "cut" && e.group !== "own"), READY];
-    const changes = ready.filter((r) => r.group === "changes").map((r) => r.name);
-    expect(names(row.sub)).toEqual(["Nothing", ...changes, ...old.map((e) => e.name)]);
-    expect(rowOf(row.sub!, "Nothing").on).toBe(true);
-    rowOf(row.sub!, "Page turn").run!();
-    await done();
-    expect(ops[0]).toMatchObject({ op: "add_look", look: "page-turn", start_ms: 8000 });
-  });
-
-  it("puts a ready-made one of the studio there, also in place of another", async () => {
-    rowOf(film({ clips }, 8900).sub!, "Dive").run!();
-    await done();
-    expect(ops[0]).toMatchObject({
-      op: "add_look",
-      look: "made-cut",
-      start_ms: 8000,
-      made: { like: "dive" },
-    });
-    ops = [];
-    const made = madeOf(readyOf("dive")!);
-    const had = film({ clips, looks: [look("k", "made-cut", 8000, 8900, { made })] }, 8000);
-    expect([had.more, rowOf(had.sub!, "Dive").on]).toEqual(["Dive", true]);
-    rowOf(film({ clips, looks: [look("k", "whip", 8000, 8700)] }, 8000).sub!, "Swing").run!();
-    await done();
-    expect(JSON.stringify(ops)).toContain('"look":"made-cut","made":{"like":"swing"}');
-  });
-
-  it("swaps the one that is there, or takes it out", async () => {
-    const row = film({ clips, looks: [look("k", "whip", 8000, 8700)] }, 8000);
-    expect(row.more).toBe("Whip");
-    rowOf(row.sub!, "Page turn").run!();
-    rowOf(row.sub!, "Nothing").run!();
-    await done();
-    expect(ops).toMatchObject([
-      { op: "update_look", id: "k", look: "page-turn" },
-      { op: "remove_look", id: "k" },
-    ]);
-    expect(pick).toHaveBeenCalledWith(["k"]);
-  });
-
-  it("is on a clip near its end, and on a part that was taken out", () => {
-    expect(names(clipMenu(props({ clips }, ["b"]), 8200).items)).toContain("Change over with…");
-    const cuts = [{ id: "c", start_ms: 4000, end_ms: 14_000 }];
-    expect(names(clipMenu(props({ cuts }, ["c"]), 9000).items)).toContain("Change over with…");
   });
 });
 

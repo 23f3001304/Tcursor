@@ -34,22 +34,62 @@ fn shown_ms(map: &TimeMap, at: PreviewAt) -> u32 {
     }
 }
 
-pub(crate) fn walk_to(r: &mut FrameRenderer, video_start: u64, out_ms: u32) -> FramePose {
+// Walks to a moment as the export does. Also gives back how the frames numbered `also` looked on the way, with their
+// places in the recording.
+pub(crate) fn walk_to(
+    r: &mut FrameRenderer,
+    video_start: u64,
+    out_ms: u32,
+    also: &[usize],
+) -> (FramePose, Vec<(u32, FramePose)>) {
     let map = r.time_map().clone();
     let plan = map.frame_plan(OUT_FPS);
     if plan.is_empty() {
-        return r.step_camera(video_start, 0, OUT_STEP_MS);
+        return (r.step_camera(video_start, 0, OUT_STEP_MS), Vec::new());
     }
     let j_target = (out_ms as u64 * OUT_FPS / 1000).min(plan.len() as u64 - 1) as usize;
-    r.walk_plan(
+    let mut there = Vec::new();
+    let last = r.walk_plan(
         video_start,
         OUT_FPS,
         &plan,
         j_target,
         OUT_STEP_MS,
-        |_, _, _, _| true,
-    )
-    .expect("plan is non-empty")
+        |_, j, k, pose| {
+            if also.binary_search(&j).is_ok() {
+                there.push(((k * 1000 / OUT_FPS) as u32, pose.clone()));
+            }
+            true
+        },
+    );
+    (last.expect("plan is non-empty"), there)
+}
+
+// Goes to a moment and draws the pictures that effects look back at from there, as the export has done on its way.
+// It costs one decode of that stretch and up to a dozen pictures, and nothing when no effect looks back.
+pub(crate) fn arrive(
+    r: &mut FrameRenderer,
+    meta: &RenderMeta,
+    film: &mut Film,
+    out_ms: u32,
+) -> FramePose {
+    r.reset_camera();
+    r.forget_pasts();
+    let also = r.looks_back_at(out_ms);
+    let (pose, there) = walk_to(r, meta.video_start, out_ms, &also);
+    let times: Vec<u32> = there.iter().map(|t| t.0).collect();
+    match film.screens(meta, &times) {
+        Err(e) => eprintln!("[PREVIEW] the pictures before {out_ms}ms: {e}"),
+        Ok(all) => {
+            for ((_, pose), screen) in there.iter().zip(&all) {
+                hold_left(r, meta, film, pose);
+                if let Err(e) = r.glance(pose, Shot::of(screen)) {
+                    eprintln!("[PREVIEW] a picture before {out_ms}ms: {e}");
+                }
+            }
+        }
+    }
+    pose
 }
 
 fn latched_frame(
@@ -97,9 +137,12 @@ pub(crate) fn hold_left(
     let Some(cut) = pose.cut.as_ref().filter(|c| !r.holds(c)) else {
         return;
     };
-    let at = cut.pose.as_ref();
-    let at = at.and_then(|p| latched_ms(r.time_map(), p.out_t, OUT_FPS));
     let mut screen = Vec::new();
+    if cut.pose.as_ref().is_some_and(|p| p.empty) {
+        screen = vec![0u8; meta.screen_bytes];
+    }
+    let at = cut.pose.as_ref().filter(|p| !p.empty);
+    let at = at.and_then(|p| latched_ms(r.time_map(), p.out_t, OUT_FPS));
     if let Some(ms) = at {
         screen = vec![0u8; meta.screen_bytes];
         if let Err(e) = film.screen(meta, ms, &mut screen) {
@@ -127,15 +170,22 @@ pub(super) fn composite_from(
     film: &mut Film,
     at: PreviewAt,
 ) -> Result<Vec<u8>> {
-    renderer.reset_camera();
     let (out_ms, _) = at_instants(renderer.time_map(), at);
     let time_ms = shown_ms(renderer.time_map(), at);
-    let pose = walk_to(renderer, meta.video_start, out_ms);
+    let pose = arrive(renderer, meta, film, out_ms);
 
     let mut screen_buf = vec![0u8; meta.screen_bytes];
-    film.screen(meta, time_ms, &mut screen_buf)?;
+    let time_ms = match pose.empty {
+        false => Some(time_ms),
+        true => pose
+            .leaves
+            .and_then(|o| latched_ms(renderer.time_map(), o, OUT_FPS)),
+    };
+    if let Some(ms) = time_ms {
+        film.screen(meta, ms, &mut screen_buf)?;
+    }
     let (held, latched) = from_before(renderer, meta, film, &pose);
-    let webcam = film.webcam(meta, time_ms);
+    let webcam = time_ms.and_then(|ms| film.webcam(meta, ms));
     hold_left(renderer, meta, film, &pose);
     let shot = Shot {
         screen: &screen_buf,

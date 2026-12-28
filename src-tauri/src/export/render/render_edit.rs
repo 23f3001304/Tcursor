@@ -41,7 +41,7 @@ impl EditState {
         video_start: u64,
         full_dur_ms: u32,
     ) -> Self {
-        let map = TimeMap::build(&raw.trim, &raw.cuts, &raw.speed, &raw.clips, full_dur_ms);
+        let map = TimeMap::of(raw, full_dur_ms);
         let mut clip_mix = crate::export::render::clipmix::ClipMixTrack::new(
             crate::export::render::fromedit::easing_from(
                 &raw.settings.motion.easing,

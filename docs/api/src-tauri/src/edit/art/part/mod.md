@@ -25,7 +25,60 @@ Whether an optional field is empty, so that it is not written.
 ## Part
 
 ```rust
-pub struct Part { pub id: String, pub kind: Kind, .. }
+pub struct Part {
+    pub id: String,
+    pub kind: Kind,
+    pub x: Option<Num>,
+    pub y: Option<Num>,
+    pub w: Option<Num>,
+    pub h: Option<Num>,
+    pub turn: Option<Num>,
+    pub tip: Option<Num>,
+    pub flip: Option<Num>,
+    pub scale: Option<Num>,
+    pub alpha: Option<Num>,
+    pub about: Option<[f32; 2]>,
+    pub along: String,
+    pub way: Option<Num>,
+
+    pub fill: Option<Fill>,
+    pub line: String,
+    pub thick: Option<Num>,
+    pub dash: Option<[f32; 2]>,
+    pub round: Option<Num>,
+    pub shade: f32,
+    pub glow: f32,
+    pub soft: Option<Num>,
+    pub draw: Option<Num>,
+    pub part: Option<Num>,
+
+    pub points: Vec<Spot>,
+    pub d: String,
+    pub into: String,
+    pub morph: Option<Num>,
+    pub tips: [Tip; 2],
+    pub from: String,
+    pub to: String,
+    pub bend: Way,
+
+    pub text: String,
+    pub size: Option<Num>,
+    pub font: String,
+    pub weight: Option<u16>,
+    pub side: Option<Side>,
+
+    pub icon: String,
+    pub asset: String,
+    pub play: Option<Num>,
+    pub chart: Option<Plot>,
+    pub solid: Solid,
+
+    pub many: Option<Many>,
+    pub come: Option<Move>,
+    pub go: Option<Move>,
+    pub clip: bool,
+    pub parts: Vec<Part>,
+}
 ```
 
 Place and pose:

@@ -8,6 +8,7 @@ export const STUFFS: readonly { value: Stuff; label: string }[] = [
   { value: "metal", label: "Metal" },
   { value: "glass", label: "Glass" },
   { value: "glow", label: "Glowing" },
+  { value: "screen", label: "Screen" },
 ];
 
 const LETTERS = 64;

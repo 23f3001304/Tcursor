@@ -2,7 +2,6 @@ use super::super::super::light::studio::{missing, Sight, Studio, LAMPS, WAYS};
 use super::super::super::light::surface::colour;
 use super::super::super::light::tone::within;
 use super::super::super::place::{add, by, dot, sub, unit, P3};
-use super::super::halo::border;
 use super::super::{Id, Set};
 use super::cover::NONE;
 use super::point::Point;
@@ -201,6 +200,8 @@ impl Light {
 
 // The floor under the scene, as the eye sees it.
 pub struct Floor {
+    // How deep it is on the picture: x, y and a constant.
+    deep: P3,
     at: P3,
     up: P3,
     tone: [f32; 3],
@@ -213,17 +214,24 @@ impl Floor {
             .scene
             .ground
             .filter(|g| g.alpha > 0.0 && g.high.abs() < 1e6)?;
+        let at = set.view.place.put([0.0, g.high, 0.0]);
+        let up = unit(set.view.turned.put([0.0, 1.0, 0.0]));
         Some(Floor {
-            at: set.view.place.put([0.0, g.high, 0.0]),
-            up: unit(set.view.turned.put([0.0, 1.0, 0.0])),
+            deep: set.view.plane(at, up),
+            at,
+            up,
             tone: g.tone.map(|v| within(v, 1.0)),
             alpha: within(g.alpha, 1.0),
         })
     }
 
+    pub fn deep(&self, m: [f32; 2]) -> f32 {
+        self.deep[0] * m[0] + self.deep[1] * m[1] + self.deep[2]
+    }
+
     // The colour of a shadow that is so dark, in a pixel around `m`.
     fn dark(&self, set: &Set, dark: f32, m: [f32; 2]) -> [f32; 4] {
-        let fade = border([m[0] as usize, m[1] as usize], set.size);
+        let fade = set.window.border([m[0] as usize, m[1] as usize]);
         let a = within(dark, 1.0) * self.alpha * fade;
         [self.tone[0] * a, self.tone[1] * a, self.tone[2] * a, a]
     }

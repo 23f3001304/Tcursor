@@ -28,15 +28,20 @@ The lists that a tile needs. One is used for many tiles after each other.
 pub struct Drawn {
     pub pixels: Vec<[u8; 4]>,
     pub shine: Vec<P3>,
+    pub deep: Vec<f32>,
 }
 ```
 
 The pixels of a tile, and the light that it throws around for each cell of the halo. Either is empty when there is nothing.
 
+`deep` is how deep the nearest thing in each pixel is, where only a slice of the scene is drawn.
+
 ## Tile::drawn
 
 ```rust
-pub fn drawn(&mut self, set: &Set, list: &[Id], at: [usize; 2]) -> Drawn
+pub fn drawn(&mut self, set: &Set, list: &[Id], at: [usize; 2], slice: Slice) -> Drawn
 ```
 
 Draws the tile `at` with the faces of `list`.
+
+Only what lies in the `slice`. The floor is behind everything and only in the furthest one.

@@ -1,3 +1,4 @@
+use super::Window;
 use rayon::prelude::*;
 
 // The halo is worked out in squares of this many pixels.
@@ -25,7 +26,8 @@ impl Halo {
         for (i, c) in cells.iter().enumerate() {
             let (x, y) = (at[0] + i % wide, at[1] + i / wide);
             if x < self.size[0] && y < self.size[1] {
-                self.light[y * self.size[0] + x] = *c;
+                let own = &mut self.light[y * self.size[0] + x];
+                (0..3).for_each(|i| own[i] += c[i]);
             }
         }
     }
@@ -60,8 +62,8 @@ impl Halo {
     }
 
     // Lays the halo over the picture. Towards the border it goes out, so that it is never cut off.
-    pub fn over(&self, out: &mut [u8], w: usize, h: usize) {
-        let short = w.min(h) as f32;
+    pub fn over(&self, out: &mut [u8], w: usize, window: Window) {
+        let short = window.of[0].min(window.of[1]) as f32;
         let mut light = vec![[0.0f32; 3]; self.light.len()];
         for [wide, k] in PARTS {
             let part = self.spread(wide * short / CELL as f32);
@@ -79,7 +81,7 @@ impl Halo {
             for (x, p) in row.chunks_exact_mut(4).enumerate() {
                 let (x0, x1, fx) = find(x, gw);
                 let get = |x: usize, y: usize, i: usize| light[y * gw + x][i];
-                let fade = border([x, y], [w, h]);
+                let fade = window.border([x, y]);
                 let c = [0, 1, 2].map(|i| {
                     let a = get(x0, y0, i) + (get(x1, y0, i) - get(x0, y0, i)) * fx;
                     let b = get(x0, y1, i) + (get(x1, y1, i) - get(x0, y1, i)) * fx;

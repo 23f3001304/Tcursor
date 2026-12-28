@@ -82,3 +82,7 @@ pub fn patched(now: &Art, with: &Value) -> Result<Art, String> {
 #[cfg(test)]
 #[path = "patch_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "space_tests.rs"]
+mod space_tests;

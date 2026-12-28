@@ -47,6 +47,10 @@ fn tidy_part(p: &mut Part, taken: &mut HashSet<String>) {
         .filter(|d| d.iter().all(|v| v.is_finite() && *v > 0.0));
     short(&mut p.text, MAX_TEXT);
     p.points.truncate(MAX_POINTS);
+    p.points.retain(|p| p.0.iter().all(|v| v.is_finite()));
+    if let Some(e) = &mut p.solid.eye {
+        e.tidy();
+    }
     p.parts.iter_mut().for_each(|p| tidy_part(p, taken));
 }
 

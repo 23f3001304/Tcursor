@@ -1,5 +1,6 @@
 use super::live::Live;
 use crate::edit::art::part::kinds::Kind;
+use crate::edit::art::part::spot::Spot;
 use crate::edit::art::part::Part;
 use crate::edit::art::shape::read::read;
 use crate::edit::art::shape::Outline;
@@ -96,7 +97,7 @@ pub fn frame(p: &Part, l: &Live) -> Frame {
         }
         Kind::Line => {
             let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
-            for [px, py] in &p.points {
+            for Spot([px, py, _]) in &p.points {
                 b = [b[0].min(*px), b[1].min(*py), b[2].max(*px), b[3].max(*py)];
             }
             [x + b[0], y + b[1], b[2] - b[0], b[3] - b[1]]

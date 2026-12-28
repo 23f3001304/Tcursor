@@ -1,4 +1,4 @@
-use super::super::live::Live;
+use super::super::super::live::Live;
 use crate::edit::art::part::kinds::{Fill, Kind};
 use crate::edit::art::part::stage::Stuff;
 use crate::edit::art::part::Part;
@@ -13,10 +13,12 @@ pub fn stuff(s: Stuff, mut k: Skin) -> Skin {
         Stuff::Glass => (0.08, 0.0, 1.0),
         Stuff::Glow => (0.5, 0.0, 0.0),
         Stuff::Clay => (0.95, 0.0, 0.0),
+        Stuff::Screen => (0.3, 0.0, 0.8),
     };
     match s {
         Stuff::Glass => k.alpha *= 0.38,
         Stuff::Glow => k.glow = k.glow.max(1.5),
+        Stuff::Screen => k.glow = k.glow.max(0.86),
         _ => {}
     }
     k

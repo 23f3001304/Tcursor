@@ -1,4 +1,4 @@
-# src-tauri/src/export/looks/solid/draw/tile/cover.rs
+# src-tauri/src/export/looks/solid/draw/tile/cover/mod.rs
 
 Which face is the nearest one at every spot of a tile.
 
@@ -55,6 +55,7 @@ pub struct Cover {
     ends: Vec<[f32; 2]>,
     spots: Vec<Spots>,
     layers: Vec<Layer>,
+    slice: Slice,
 }
 ```
 
@@ -63,7 +64,7 @@ Which face is seen at every spot of a tile.
 ## Cover::clear
 
 ```rust
-pub fn clear(&mut self)
+pub fn clear(&mut self, slice: Slice)
 ```
 
 Empties it for the next tile. Its memory is used again.
@@ -90,6 +91,14 @@ pub fn over<'a>(&mut self, f: &Face, id: u32, from: [usize; 2], face: impl Fn(u3
 ```
 
 Lays a see-through face, which hides nothing. To be called only after every solid one.
+
+## Cover::nearest
+
+```rust
+pub fn nearest(&self, pixel: usize) -> Option<f32>
+```
+
+How deep the nearest solid thing in a pixel is. None when there is none.
 
 ## Cover::order
 

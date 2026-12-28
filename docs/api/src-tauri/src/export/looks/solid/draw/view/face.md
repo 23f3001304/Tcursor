@@ -20,6 +20,22 @@ pub struct Face {
 
 A face on the picture. `sides` are 0 on each side of it and larger inside: x, y and a constant. `deep` is its depth in the same way.
 
+## Face::middle
+
+```rust
+pub fn middle(&self, [x, y]: [f32; 2]) -> f32
+```
+
+How deep it is at a spot, as if it went on without end.
+
+## plane
+
+```rust
+pub fn plane(s: [Spot; 3]) -> Option<([[f32; 3]; 3], [f32; 3], f32)>
+```
+
+The sides of a face around its corners and how it gets deeper. None when it has no size.
+
 ## face
 
 ```rust

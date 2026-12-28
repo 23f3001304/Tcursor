@@ -76,6 +76,7 @@ The shadow at the corners of a square of STEP pixels that shows nothing but the 
 
 ```rust
 pub struct Floor {
+    deep: P3,
     at: P3,
     up: P3,
     tone: [f32; 3],
@@ -92,6 +93,14 @@ pub fn of(set: &Set) -> Option<Floor>
 ```
 
 None when the scene has no floor or a see-through one.
+
+## Floor::deep
+
+```rust
+pub fn deep(&self, m: [f32; 2]) -> f32
+```
+
+How deep it is at a spot of the picture.
 
 ## Floor::point
 

@@ -1,4 +1,4 @@
-use crate::export::looks::solid::{Scene, Thing};
+use crate::export::looks::solid::{Eye, Scene, Thing, Window};
 use crate::shelf::Image;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -20,9 +20,27 @@ impl Sum {
         }
     }
 
+    // The number of all of it with one more.
+    pub fn with(mut self, v: u64) -> u64 {
+        self.add(v);
+        self.end()
+    }
+
     pub fn end(&self) -> u64 {
         self.0 ^ (self.0 >> 29)
     }
+}
+
+// The number of a part by its name and of which copy it is.
+pub fn key(id: &str, i: usize) -> u64 {
+    let mut s = Sum::new(i as u64);
+    id.bytes().for_each(|b| s.add(b as u64));
+    s.end()
+}
+
+fn eye(s: &mut Sum, e: &Eye) {
+    s.numbers([e.near, e.turn, e.tip, e.roll, e.zoom]);
+    s.numbers(e.at);
 }
 
 fn thing(s: &mut Sum, t: &Thing) {
@@ -35,16 +53,29 @@ fn thing(s: &mut Sum, t: &Thing) {
     s.numbers(k.tone);
     s.numbers([k.rough, k.metal, k.glow, k.alpha, k.coat]);
     s.add(k.holes as u64 + k.picture.as_ref().map_or(2, |p| p.size[0] as u64 + 4));
+    if let Some((mesh, place)) = &t.then {
+        s.numbers(mesh.points.iter().flatten().copied());
+        s.numbers(place.0.into_iter().flatten());
+    }
 }
 
 // A number for everything that can be seen in this picture. INVARIANT: two scenes that look different never share
 // it, because pictures are kept under it. `seen` stands for the pictures from the shelf that lie on the things.
-pub fn of(scene: &Scene, seen: u64, [w, h]: [usize; 2]) -> u64 {
+pub fn of(scene: &Scene, seen: u64, [w, h]: [usize; 2], on: &Window) -> u64 {
     let mut s = Sum::new(seen);
-    s.add((w as u64) << 32 | h as u64);
-    let (e, l) = (&scene.eye, &scene.lamp);
-    s.numbers([e.near, e.turn, e.tip, e.roll, e.zoom]);
-    s.numbers(e.at);
+    for [a, b] in [[w, h], on.from, on.of] {
+        s.add((a as u64) << 32 | b as u64);
+    }
+    eye(&mut s, &scene.eye);
+    if let Some(e) = &scene.then {
+        eye(&mut s, e);
+    }
+    if let Some(f) = &scene.focus {
+        s.numbers(f.at);
+        s.numbers([f.much, f.deep]);
+    }
+    let l = &scene.lamp;
+    s.add(l.with_eye as u64);
     s.numbers([
         l.turn, l.up, l.strength, l.warm, l.soft, l.fill, l.rim, l.shade,
     ]);

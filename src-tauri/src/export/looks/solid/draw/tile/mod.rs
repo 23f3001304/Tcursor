@@ -6,9 +6,11 @@ use super::super::light::tone::within;
 use super::super::place::{add, by, P3};
 use super::halo::{grain, CELL};
 use super::{Id, Set};
-use cover::{Cover, Layer, NONE, SPOTS};
+use cover::{moving, Cover, Layer, NONE, SPOTS};
 use light::{Floor, Light, STEP};
 use point::Point;
+
+pub use cover::Slice;
 
 pub const SIZE: usize = 32;
 // A tile looks one pixel further to the right and down, so that its light goes on in the next one.
@@ -29,36 +31,57 @@ pub struct Tile {
 pub struct Drawn {
     pub pixels: Vec<[u8; 4]>,
     pub shine: Vec<P3>,
+    // How deep the nearest thing in each pixel is, where only a slice of the scene is drawn. Endlessly far
+    // where nothing is.
+    pub deep: Vec<f32>,
 }
 
 impl Tile {
-    pub fn drawn(&mut self, set: &Set, list: &[Id], at: [usize; 2]) -> Drawn {
-        let floor = Floor::of(set);
+    // What lies in a slice of the scene. The floor is behind everything and only in the furthest one.
+    pub fn drawn(&mut self, set: &Set, list: &[Id], at: [usize; 2], slice: Slice) -> Drawn {
+        let whole = slice == Slice::default();
+        let floor = Floor::of(set).filter(|_| slice.from == Slice::default().from);
         if list.is_empty() && floor.is_none() {
             return Drawn::default();
         }
         let from = at.map(|v| v * SIZE);
-        self.cover.clear();
+        self.cover.clear(slice);
         let face = |i: u32| {
             let id = list[i as usize];
             &set.seen[id[0] as usize].faces[id[1] as usize]
+        };
+        let ways = |i: u32| {
+            let s = &set.seen[list[i as usize][0] as usize];
+            let ways = s.ways(face(i))?;
+            let spots = face(i).corners.map(|c| s.corners[c as usize].spot);
+            Some(moving(spots, ways))
         };
         let clear = |i: &u32| set.stuff[list[*i as usize][0] as usize].clear;
         let first = |a: u32, b: u32| b == NONE || list[a as usize] < list[b as usize];
         let all = 0..list.len() as u32;
         for i in all.clone().filter(|i| !clear(i)) {
-            self.cover.lay(face(i), i, from, face, first);
+            match ways(i) {
+                Some(f) => self.cover.moved(f, i, from, face),
+                None => self.cover.lay(face(i), i, from, face, first),
+            }
         }
         for i in all.filter(clear) {
-            self.cover.over(face(i), i, from, face);
+            match ways(i) {
+                Some(f) => self.cover.moved_over(f, i, from, face),
+                None => self.cover.over(face(i), i, from, face),
+            }
         }
         self.cover.order();
         let middle = |x: usize, y: usize| [from[0] + x, from[1] + y].map(|v| v as f32 + 0.5);
         let cover = &self.cover;
+        // Where something fast goes by, no pixel shows one thing alone, but its light changes slowly.
+        let fast =
+            |id: &u32| *id != NONE && !set.seen[list[*id as usize][0] as usize].ways.is_empty();
+        let any = |pixel: usize| cover.ids(pixel).into_iter().find(fast);
         self.light.begin(
             &set.studio,
             if list.is_empty() { 4 } else { 2 },
-            |x, y| match cover.one(y * WIDE + x)? {
+            |x, y| match cover.one(y * WIDE + x).or_else(|| any(y * WIDE + x))? {
                 NONE => floor.as_ref().and_then(|f| f.point(set, middle(x, y))),
                 id => Some(Point::on(set, list[id as usize], middle(x, y))),
             },
@@ -95,7 +118,24 @@ impl Tile {
         Drawn {
             pixels: out,
             shine: self.shine.clone(),
+            deep: match whole {
+                true => vec![],
+                false => self.deep(floor.as_ref(), middle),
+            },
         }
+    }
+
+    // How deep the nearest thing in each pixel of the tile is.
+    fn deep(&self, floor: Option<&Floor>, middle: impl Fn(usize, usize) -> [f32; 2]) -> Vec<f32> {
+        let one = |i: usize| {
+            let (x, y) = (i % SIZE, i / SIZE);
+            let pixel = y * WIDE + x;
+            let clear = self.cover.through(pixel).iter().map(|l| l.deep);
+            let all = clear.chain(self.cover.nearest(pixel));
+            let on = || floor.map_or(f32::NEG_INFINITY, |f| f.deep(middle(x, y)));
+            all.reduce(f32::max).unwrap_or_else(on)
+        };
+        (0..SIZE * SIZE).map(one).collect()
     }
 
     // Whether nothing stands in a square of STEP pixels.

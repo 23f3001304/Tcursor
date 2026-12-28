@@ -87,7 +87,11 @@ pub fn outline(p: &Part, l: &Live, places: &Places, fine: f32) -> Vec<Vec<P2>> {
         }
         Kind::Line => {
             let (dx, dy) = (l.or(&p.x, 0.0), l.or(&p.y, 0.0));
-            let line: Vec<P2> = p.points.iter().map(|q| [q[0] + dx, q[1] + dy]).collect();
+            let line: Vec<P2> = p
+                .points
+                .iter()
+                .map(|q| [q.0[0] + dx, q.0[1] + dy])
+                .collect();
             vec![rounded(&line, l.or(&p.round, 0.0))]
         }
         Kind::Oval => oval([x + w / 2.0, y + h / 2.0], [w / 2.0, h / 2.0]).flat(fine),

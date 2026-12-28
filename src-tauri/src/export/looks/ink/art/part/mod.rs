@@ -1,12 +1,13 @@
 pub mod due;
 mod moved;
+mod pinned;
 
 use super::chart;
 use super::draw::{paint, riding, shape, sign, words};
 use super::live::Live;
 use super::picture::picture;
 use super::places::{frame, Frame, Places};
-use super::stage::{self, stage};
+use super::stage::{self, stage, Held};
 use crate::edit::art::part::kinds::{Fill, Kind};
 use crate::edit::art::part::moves::Move;
 use crate::edit::art::part::Part;
@@ -14,16 +15,22 @@ use crate::export::looks::ink::pen::turn::after;
 use crate::export::looks::ink::pen::Pen;
 use due::{copies, due, lined, queue, Over};
 use moved::{leaned, pen_size, Moved};
+use pinned::pinned;
+use std::cell::RefCell;
+use std::collections::HashMap;
 
 const MOST: usize = 9000;
 
 struct Sheet<'a> {
     places: Places<'a>,
+    // The stages that were drawn, when something holds on to what is in one.
+    held: Option<RefCell<HashMap<&'a str, Held>>>,
 }
 
 pub fn sheet<'a>(pen: &mut Pen, l: &Live<'a>, come: Option<&'a Move>, go: &'a Move) {
     let s = Sheet {
         places: Places::of(l),
+        held: (l.art.all().iter().any(|p| p.solid.pin.is_some())).then(Default::default),
     };
     let [w, h] = l.art.size;
     // All of it moves as one; with `each` the parts follow one another instead.
@@ -47,7 +54,14 @@ impl<'a> Sheet<'a> {
         for (p, over) in queue(parts, over) {
             copies(p, l, over, |l, over, [x, y]| {
                 pen.apart(|pen| {
-                    pen.shift(x, y);
+                    match (&p.solid.pin, &self.held) {
+                        (Some(pin), Some(held)) => {
+                            if !pinned(pen, p, pin, l, over, &held.borrow()) {
+                                return;
+                            }
+                        }
+                        _ => pen.shift(x, y),
+                    }
                     self.one(pen, p, l, over);
                 });
             });
@@ -131,7 +145,12 @@ impl<'a> Sheet<'a> {
             Kind::Icon => sign(pen, p, l, drawn),
             Kind::Chart => chart::draw(pen, p, l, at),
             Kind::Picture => picture(pen, p, l, at, l.t - inner.since),
-            Kind::Stage => stage(pen, p, l, at, inner, &self.places),
+            Kind::Stage => {
+                let drawn = stage(pen, p, l, at, inner, &self.places);
+                if let (Some(h), Some(held)) = (drawn, &self.held) {
+                    held.borrow_mut().insert(&p.id, h);
+                }
+            }
             Kind::Solid => {}
             _ => shape(pen, p, l, &self.places, drawn),
         }

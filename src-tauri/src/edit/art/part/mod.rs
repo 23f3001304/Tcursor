@@ -1,6 +1,7 @@
 pub mod chart;
 pub mod kinds;
 pub mod moves;
+pub mod spot;
 pub mod stage;
 
 use super::num::Num;
@@ -10,6 +11,7 @@ use chart::Plot;
 use kinds::{Fill, Kind, Many, Tip, Way};
 use moves::Move;
 use serde::{Deserialize, Serialize};
+use spot::Spot;
 use stage::Solid;
 
 fn none<T>(v: &Option<T>) -> bool {
@@ -78,7 +80,7 @@ pub struct Part {
     pub part: Option<Num>,
 
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub points: Vec<[f32; 2]>,
+    pub points: Vec<Spot>,
     #[serde(skip_serializing_if = "usual")]
     pub d: String,
     // Another outline, and how far it has turned into that one.

@@ -1,13 +1,15 @@
 mod halo;
+mod soft;
 mod tile;
 pub mod view;
 
 use super::light::studio::Studio;
 use super::light::surface::Stuff;
-use super::scene::Scene;
-use halo::{Halo, CELL};
+use super::place::P3;
+use super::scene::{Eye, Scene};
+use halo::{border, Halo, CELL};
 use rayon::prelude::*;
-use tile::{Drawn, Tile, SIZE};
+use tile::{Drawn, Slice, Tile, SIZE};
 use view::{Seen, View};
 
 const LARGEST: usize = 8192;
@@ -20,6 +22,21 @@ pub struct Set<'a> {
     pub studio: Studio,
     pub stuff: Vec<Stuff>,
     pub size: [usize; 2],
+    pub window: Window,
+}
+
+// A part of a larger picture: which pixel of that is its first one, and how large all of it is.
+#[derive(Clone, Copy, Debug)]
+pub struct Window {
+    pub from: [usize; 2],
+    pub of: [usize; 2],
+}
+
+impl Window {
+    // 1 inside the whole picture, down to 0 at its border.
+    pub fn border(&self, [x, y]: [usize; 2]) -> f32 {
+        border([x + self.from[0], y + self.from[1]], self.of)
+    }
 }
 
 // A face of a thing.
@@ -47,38 +64,43 @@ fn sorted(seen: &[Seen], wide: usize, high: usize) -> Vec<Vec<Id>> {
     lists
 }
 
-// The scene as one picture: red, green, blue and opacity, 8 bit each, with the opacity already in
-// the colours.
-pub fn picture(scene: &Scene, w: usize, h: usize) -> Vec<u8> {
-    let (w, h) = (w.min(LARGEST), h.min(LARGEST));
-    let mut out = vec![0u8; w * h * 4];
-    if w == 0 || h == 0 || scene.things.is_empty() {
-        return out;
-    }
-    let view = View::of(&scene.eye, w, h);
-    let seen = view::seen(scene, &view);
-    let studio = Studio::of(scene, &view, &seen);
-    let set = Set {
-        scene,
-        view,
-        studio,
-        stuff: scene.things.iter().map(|t| Stuff::of(&t.skin)).collect(),
-        seen,
-        size: [w, h],
+// What was drawn of a slice of the scene: its pixels, how deep the nearest thing in each of them is, when it is not
+// all of the scene, and the light that shines out of it, by tiles.
+#[derive(Default)]
+pub struct Layer {
+    pub pixels: Vec<u8>,
+    pub deep: Vec<f32>,
+    pub shine: Vec<(usize, Vec<P3>)>,
+}
+
+fn layer(set: &Set, lists: &[Vec<Id>], slice: Slice) -> Layer {
+    let [w, h] = set.size;
+    let wide = w.div_ceil(SIZE);
+    let near = |id: &&Id| {
+        let f = &set.seen[id[0] as usize].faces[id[1] as usize];
+        slice.meets([f.depths[0] - f.bulge, f.depths[1] + f.bulge])
     };
-    let (wide, high) = (w.div_ceil(SIZE), h.div_ceil(SIZE));
-    let lists = sorted(&set.seen, wide, high);
-    let tiles: Vec<Drawn> = lists
+    let all = slice == Slice::default();
+    let mut tiles: Vec<Drawn> = lists
         .par_iter()
         .enumerate()
         .map_init(Tile::default, |t, (i, list)| {
-            t.drawn(&set, list, [i % wide, i / wide])
+            let at = [i % wide, i / wide];
+            match all {
+                true => t.drawn(set, list, at, slice),
+                false => {
+                    let own: Vec<Id> = list.iter().filter(near).copied().collect();
+                    t.drawn(set, &own, at, slice)
+                }
+            }
         })
         .collect();
-    out.par_chunks_mut(w * 4 * SIZE)
+    let full = |t: &&Drawn| !t.pixels.is_empty();
+    let mut pixels = vec![0u8; w * h * 4];
+    pixels
+        .par_chunks_mut(w * 4 * SIZE)
         .zip(tiles.par_chunks(wide))
         .for_each(|(out, tiles)| {
-            let full = |t: &&Drawn| !t.pixels.is_empty();
             for (i, row) in out.chunks_exact_mut(w * 4).enumerate() {
                 let own = row.chunks_mut(SIZE * 4).zip(tiles);
                 for (to, t) in own.filter(|(_, t)| full(t)) {
@@ -87,20 +109,72 @@ pub fn picture(scene: &Scene, w: usize, h: usize) -> Vec<u8> {
                 }
             }
         });
-    let mut halo = None;
-    for (i, t) in tiles
-        .iter()
-        .enumerate()
-        .filter(|(_, t)| !t.shine.is_empty())
-    {
-        let halo = halo.get_or_insert_with(|| Halo::new(w, h));
-        let n = SIZE / CELL;
-        halo.put(&t.shine, n, [i % wide * n, i / wide * n]);
+    let mut deep = vec![];
+    if !all {
+        deep = vec![f32::NEG_INFINITY; w * h];
+        for (n, t) in tiles.iter().enumerate().filter(|(_, t)| full(t)) {
+            let (x, y) = (n % wide * SIZE, n / wide * SIZE);
+            for (i, row) in t.deep.chunks_exact(SIZE).enumerate().take(h - y) {
+                let n = SIZE.min(w - x);
+                deep[(y + i) * w + x..][..n].copy_from_slice(&row[..n]);
+            }
+        }
     }
-    if let Some(halo) = halo {
-        halo.over(&mut out, w, h);
+    let shine = tiles.iter_mut().enumerate();
+    let shine = shine.filter(|(_, t)| !t.shine.is_empty());
+    Layer {
+        pixels,
+        deep,
+        shine: shine
+            .map(|(i, t)| (i, std::mem::take(&mut t.shine)))
+            .collect(),
     }
-    out
+}
+
+// The scene as one picture: red, green, blue and opacity, 8 bit each, with the opacity already in
+// the colours.
+pub fn picture(scene: &Scene, w: usize, h: usize) -> Vec<u8> {
+    let (w, h) = (w.min(LARGEST), h.min(LARGEST));
+    let whole = Window {
+        from: [0, 0],
+        of: [w, h],
+    };
+    part(scene, w, h, whole)
+}
+
+// `w` times `h` pixels of a larger picture.
+pub fn part(scene: &Scene, w: usize, h: usize, window: Window) -> Vec<u8> {
+    if w == 0 || h == 0 || scene.things.is_empty() {
+        return vec![0; w * h * 4];
+    }
+    let view = |e: &Eye| View::of(e, window.of[0], window.of[1]).from_pixel(window.from);
+    let then = scene.then.as_ref().map(view);
+    let view = view(&scene.eye);
+    let seen = view::seen(scene, &view, then.as_ref(), [w, h]);
+    let studio = Studio::of(scene, &view, &seen);
+    let set = Set {
+        scene,
+        view,
+        studio,
+        stuff: scene.things.iter().map(|t| Stuff::of(&t.skin)).collect(),
+        seen,
+        size: [w, h],
+        window,
+    };
+    let (wide, high) = (w.div_ceil(SIZE), h.div_ceil(SIZE));
+    let lists = sorted(&set.seen, wide, high);
+    let mut out = match &scene.focus {
+        Some(f) => soft::picture(&set, &lists, f),
+        None => layer(&set, &lists, Slice::default()),
+    };
+    if !out.shine.is_empty() {
+        let (mut halo, n) = (Halo::new(w, h), SIZE / CELL);
+        for (i, shine) in &out.shine {
+            halo.put(shine, n, [i % wide * n, i / wide * n]);
+        }
+        halo.over(&mut out.pixels, w, window);
+    }
+    out.pixels
 }
 
 #[cfg(test)]

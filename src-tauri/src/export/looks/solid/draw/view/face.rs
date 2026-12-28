@@ -21,6 +21,13 @@ pub struct Face {
     pub way: P3,
 }
 
+impl Face {
+    // How deep it is there, as if it went on without end.
+    pub fn middle(&self, [x, y]: [f32; 2]) -> f32 {
+        self.deep[0] * x + self.deep[1] * y + self.deep[2]
+    }
+}
+
 // INVARIANT: a side is worked out from the same end by both faces that share it, so the two results
 // are the same number with the other sign and no point falls between them.
 fn side(a: Spot, b: Spot) -> [f32; 3] {
@@ -35,16 +42,22 @@ fn side(a: Spot, b: Spot) -> [f32; 3] {
     }
 }
 
-// `front` is the sign of the outside, 0 to see both sides.
-pub fn face(corners: [u32; 3], c: [&Corner; 3], front: f32) -> Option<Face> {
-    let s = c.map(|c| c.spot);
+// The sides of a face around its corners, larger inside, and how it gets deeper. None when it has no size.
+pub fn plane(s: [Spot; 3]) -> Option<([[f32; 3]; 3], [f32; 3], f32)> {
     let area = (s[1].x - s[0].x) * (s[2].y - s[0].y) - (s[1].y - s[0].y) * (s[2].x - s[0].x);
-    if !area.is_finite() || area.abs() < 1e-7 || area * front > 0.0 {
+    if !area.is_finite() || area.abs() < 1e-7 {
         return None;
     }
     let flip = if area < 0.0 { -1.0 } else { 1.0 };
     let sides = [(1, 2), (2, 0), (0, 1)].map(|(a, b)| side(s[a], s[b]).map(|v| v * flip));
     let deep = [0, 1, 2].map(|k| (0..3).map(|i| sides[i][k] * s[i].deep).sum::<f32>() / area.abs());
+    Some((sides, deep, area))
+}
+
+// `front` is the sign of the outside, 0 to see both sides.
+pub fn face(corners: [u32; 3], c: [&Corner; 3], front: f32) -> Option<Face> {
+    let s = c.map(|c| c.spot);
+    let (sides, deep, area) = plane(s).filter(|(_, _, area)| area * front <= 0.0)?;
     let ends = |f: fn(&Spot) -> f32| {
         let all = s.map(|s| f(&s));
         (

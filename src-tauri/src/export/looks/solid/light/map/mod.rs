@@ -1,6 +1,5 @@
 mod spare;
 
-use super::super::draw::view::Corner;
 use super::super::place::{cross, dot, unit, P3};
 use super::super::scene::Mesh;
 use super::tone::log2;
@@ -17,8 +16,9 @@ pub struct Map {
     levels: Vec<Vec<[f32; 4]>>,
 }
 
+// Something that throws a shadow, with the places of its corners.
 pub struct Caster<'a> {
-    pub corners: &'a [Corner],
+    pub corners: Vec<P3>,
     pub mesh: &'a Mesh,
     pub alpha: f32,
     pub mirrored: bool,
@@ -45,8 +45,8 @@ impl Map {
         let axes = [u, cross(way, u), way];
         let mut spots: Vec<P3> = spare(0, [0.0; 3]);
         let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
-        for c in casters.iter().flat_map(|c| c.corners) {
-            let p = axes.map(|a| dot(a, c.at));
+        for c in casters.iter().flat_map(|c| &c.corners) {
+            let p = axes.map(|a| dot(a, *c));
             for i in 0..3 {
                 lo[i] = lo[i].min(p[i]);
                 hi[i] = hi[i].max(p[i]);

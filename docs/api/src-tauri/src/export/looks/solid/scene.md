@@ -87,10 +87,13 @@ pub struct Thing {
     pub mesh: Arc<Mesh>,
     pub place: Place,
     pub skin: Skin,
+    pub then: Option<(Arc<Mesh>, Place)>,
 }
 ```
 
 A body with its place in the scene and its material.
+
+`then` is what it is and where at the end of the time that the picture shows, of which `place` is the middle.
 
 ## Thing::room
 
@@ -152,15 +155,31 @@ A floor that is only seen where a shadow falls on it. `high` is its y.
 
 - `a_floor_is_only_seen_where_a_shadow_falls`
 
+## Focus
+
+```rust
+pub struct Focus {
+    pub at: P3,
+    pub deep: f32,
+    pub much: f32,
+}
+```
+
+What lies as far away as `at` is sharp, and what is up to `deep` nearer or further. All else gets soft, from 0, not at all, to 1.
+
 ## Scene
 
 ```rust
 pub struct Scene {
     pub things: Vec<Thing>,
     pub eye: Eye,
+    pub then: Option<Eye>,
+    pub focus: Option<Focus>,
     pub lamp: Lamp,
     pub ground: Option<Ground>,
 }
 ```
 
 Everything in one picture.
+
+`then` is where the eye is at the end of the time that the picture shows, when it moves in it.

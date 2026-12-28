@@ -1,0 +1,214 @@
+use super::tests::{art, drawn, seen};
+use crate::edit::art::Art;
+use serde_json::{json, Value};
+
+// How many pixels of the picture are mostly red, green or blue.
+fn tones(art: &Art, t: f32) -> [usize; 3] {
+    let ink = drawn(art, t);
+    let mut out = [0; 3];
+    for c in ink.atlas.pictures.data.chunks_exact(4) {
+        for i in 0..3 {
+            let others = c[(i + 1) % 3].max(c[(i + 2) % 3]) as i32;
+            out[i] += (c[i] as i32 > others + 90) as usize;
+        }
+    }
+    out
+}
+
+fn stage(more: Value, parts: Value) -> Value {
+    let mut s = json!({"id": "s", "kind": "stage", "w": 1600, "h": 900, "parts": parts});
+    s.as_object_mut()
+        .unwrap()
+        .extend(more.as_object().unwrap().clone());
+    s
+}
+
+#[test]
+fn a_cut_opens_a_body_in_its_own_colour() {
+    let cube = |cut: Value| {
+        let part = json!({"kind": "box", "x": 600, "y": 250, "w": 400, "h": 400, "deep": 400,
+            "fill": "#2040ff", "cut": cut});
+        art(json!([stage(json!({"eye": {"turn": -30}}), json!([part]))]))
+    };
+    let whole = tones(&cube(json!({"z": 200, "fill": "#ff2010"})), 1.0);
+    let half = tones(&cube(json!({"z": 0, "fill": "#ff2010"})), 1.0);
+    let away = tones(&cube(json!({"z": -201, "fill": "#ff2010"})), 1.0);
+    assert!(whole[0] < 30 && whole[2] > 3000, "{whole:?}");
+    assert!(half[0] > 3000 && half[2] > 300, "{half:?}");
+    assert_eq!(away, [0; 3]);
+}
+
+#[test]
+fn a_cut_goes_through_a_group_and_can_travel() {
+    let own = art(json!([stage(
+        json!({}),
+        json!([{
+            "kind": "group", "x": 500, "y": 200, "w": 600, "h": 500,
+            "cut": {"x": [[0, 320], [2, -320]], "fill": "#ff2010"},
+            "parts": [
+                {"kind": "box", "x": 0, "y": 0, "w": 250, "h": 500, "fill": "#2040ff"},
+                {"kind": "box", "x": 350, "y": 0, "w": 250, "h": 500, "fill": "#10c030", "cut": {}}
+            ]
+        }])
+    )]));
+    let [first, last] = [0.0, 2.0].map(|t| tones(&own, t));
+    assert!(first[2] > 3000 && first[1] > 3000);
+    assert!(last[2] < 30, "{last:?}");
+    assert!(last[1] + 40 > first[1], "one that says so stays whole");
+}
+
+#[test]
+fn a_shell_is_hollow_only_where_it_is_open() {
+    let ball = |more: Value| {
+        let mut p = json!({"kind": "oval", "x": 600, "y": 250, "w": 400, "h": 400, "deep": 400,
+            "fill": "#2040ff", "shell": 30});
+        p.as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        tones(&art(json!([stage(json!({}), json!([p]))])), 1.0)
+    };
+    let cut = |more: Value| ball(json!({ "cut": more }));
+    let open = cut(json!({"z": 0, "fill": "#ff2010"}))[0];
+    let full = ball(json!({"shell": 0, "cut": {"z": 0, "fill": "#ff2010"}}))[0];
+    // A ring of 30 around a round of 200.
+    let part = open as f32 / full as f32;
+    assert!((part - 0.2775).abs() < 0.03, "{part}");
+    assert_eq!(ball(json!({}))[0], 0);
+}
+
+#[test]
+fn parts_move_apart_and_together_again() {
+    let own = |much: Value| {
+        let plate = |y: i32| json!({"kind": "box", "x": 600, "y": y, "w": 400, "h": 40});
+        let group = json!({"kind": "group", "x": 0, "y": 0, "w": 1600, "h": 900,
+            "apart": {"much": much, "gap": 100}, "parts": [plate(400), plate(440), plate(480)]});
+        art(json!([stage(json!({}), json!([group]))]))
+    };
+    let high = |a: &Art| {
+        let ink = drawn(a, 1.0);
+        let p = &ink.atlas.pictures;
+        let rows = p.data.chunks_exact(p.size.0 as usize * 4);
+        let mut there = rows
+            .enumerate()
+            .filter(|(_, r)| r.chunks_exact(4).any(|c| c[3] > 200))
+            .map(|(y, _)| y as f32);
+        let first = there.next().unwrap();
+        there.last().unwrap() - first
+    };
+    let (none, mid) = seen(&own(json!(0)), 1.0);
+    let (_, there) = seen(&own(json!(1)), 1.0);
+    let grown = high(&own(json!(1))) / high(&own(json!(0)));
+    assert!((grown - 320.0 / 120.0).abs() < 0.15, "{grown}");
+    assert!((mid[1] - there[1]).abs() < 2.0, "the middle stays");
+    let still = art(json!([stage(
+        json!({}),
+        json!([{"kind": "box", "x": 600, "y": 400, "w": 400, "h": 120}])
+    )]));
+    assert!((none / seen(&still, 1.0).0 - 1.0).abs() < 0.05);
+}
+
+#[test]
+fn a_label_holds_on_to_a_body_and_goes_when_that_is_hidden() {
+    let own = |x: i32, more: Value| {
+        let mut tag = json!({"kind": "box", "x": 100, "y": -200, "w": 200, "h": 60,
+            "fill": "#2040ff", "pin": {"to": "a"}});
+        tag.as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        art(json!([
+            stage(
+                json!({}),
+                json!([
+                    {"id": "a", "kind": "box", "x": x, "y": 400, "w": 100, "h": 100},
+                    {"id": "wall", "kind": "box", "x": 900, "y": 200, "z": 300, "w": 400, "h": 500}
+                ])
+            ),
+            tag
+        ]))
+    };
+    let quads = |a: &Art| drawn(a, 1.0).quads.len();
+    let open = own(400, json!({}));
+    let hidden = own(1050, json!({}));
+    assert!(
+        quads(&open) >= quads(&hidden) + 3,
+        "a box, a line and a dot"
+    );
+    // It goes where the body goes.
+    let at = |x: i32| {
+        let ink = drawn(&own(x, json!({})), 1.0);
+        ink.quads.last().unwrap().0[1][0]
+    };
+    let (a, b) = (at(300), at(500));
+    let by = b - a;
+    assert!((150.0..260.0).contains(&by), "{by}");
+}
+
+#[test]
+fn a_stream_never_ends_and_goes_along_its_line() {
+    let own = art(json!([stage(
+        json!({}),
+        json!([
+            {"id": "way", "kind": "line", "points": [[200, 450, -200], [800, 200, 0], [1400, 450, 200]], "alpha": 0},
+            {"kind": "box", "w": 50, "h": 50, "deep": 50, "many": {"n": 12}, "along": "way",
+             "stream": {"secs": 4, "loose": 0.5, "wide": 40}}
+        ])
+    )]));
+    let much = [0.0, 1.3, 3.9, 7.7].map(|t| seen(&own, t).0);
+    for m in much {
+        assert!(m > 400.0 && (m / much[0] - 1.0).abs() < 0.35, "{much:?}");
+    }
+    let (_, mid) = seen(&own, 2.0);
+    let flat = art(json!([stage(
+        json!({}),
+        json!([{"kind": "box", "x": 775, "y": 425, "w": 50, "h": 50}])
+    )]));
+    assert!(mid[1] < seen(&flat, 2.0).1[1] - 10.0, "over the middle");
+}
+
+#[test]
+fn the_eye_goes_to_what_it_is_told() {
+    let own = art(json!([stage(
+        json!({"eye": {"near": 0.3, "drift": 0, "views": [
+            {"at": 0, "on": "a", "size": 0.5},
+            {"at": 1, "secs": 1, "on": "b", "size": 0.8, "turn": 20}
+        ]}}),
+        json!([
+            {"id": "a", "kind": "box", "x": 100, "y": 400, "w": 200, "h": 200, "deep": 40, "fill": "#2040ff"},
+            {"id": "b", "kind": "box", "x": 1300, "y": 200, "w": 100, "h": 100, "deep": 40, "fill": "#ff2010"}
+        ])
+    )]));
+    let (first, last) = (tones(&own, 0.5), tones(&own, 2.5));
+    // The stage is 1080 pixels high: half of it, and then most of it.
+    assert!((260_000..320_000).contains(&first[2]), "{first:?}");
+    assert!((640_000..860_000).contains(&last[0]), "{last:?}");
+    assert_eq!(drawn(&own, 0.3).atlas.id, drawn(&own, 0.8).atlas.id);
+}
+
+#[test]
+fn a_shallow_focus_and_a_shutter_make_edges_soft() {
+    let own = |more: Value| {
+        let mut s = stage(
+            json!({"eye": {"near": 0.4}}),
+            json!([
+                {"id": "a", "kind": "box", "x": 300, "y": 300, "w": 200, "h": 300, "fill": "#2040ff"},
+                {"id": "b", "kind": "box", "x": "900 + t * 900", "y": 300, "z": -600, "w": 300, "h": 300, "fill": "#ff2010"}
+            ]),
+        );
+        for (k, v) in more.as_object().unwrap() {
+            match k.as_str() {
+                "shutter" => s[k] = v.clone(),
+                _ => s["eye"][k] = v.clone(),
+            }
+        }
+        art(json!([s]))
+    };
+    // Pixels that are there only in part.
+    let soft = |a: &Art| {
+        let ink = drawn(a, 0.1);
+        let all = ink.atlas.pictures.data.chunks_exact(4);
+        all.filter(|c| c[3] > 8 && c[3] < 247).count()
+    };
+    let sharp = soft(&own(json!({})));
+    assert!(soft(&own(json!({"focus": 1, "sharp": "a"}))) > sharp * 4);
+    assert!(soft(&own(json!({"shutter": 1}))) > sharp * 2);
+}

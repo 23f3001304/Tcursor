@@ -1,15 +1,12 @@
 use super::super::draw::view::{Seen, View};
 use super::super::place::{add, by, cross, dot, mix, unit, P3};
 use super::super::scene::{Lamp, Scene};
-use super::map::{Caster, Map};
+use super::shadows::Shadows;
 use super::tone::{linear, within};
-use rayon::prelude::*;
 
 // The lamp is a round field of small ones, and the room is seen in that many ways.
 pub const LAMPS: usize = 8;
 pub const WAYS: usize = 16;
-const LAMP_MAP: usize = 256;
-const ROOM_MAP: usize = 128;
 
 // How much of each lamp and of the room in each way a point sees.
 pub type Sight = [f32; LAMPS + WAYS];
@@ -34,7 +31,7 @@ pub struct Studio {
     panels: [Panel; 4],
     spread: f32,
     shade: f32,
-    maps: Vec<Map>,
+    shadows: Shadows,
 }
 
 fn from(turn: f32, up: f32) -> P3 {
@@ -149,49 +146,27 @@ impl Studio {
             panels,
             spread: wide,
             shade: l.shade,
-            maps: vec![],
+            shadows: Shadows::default(),
         };
-        s.maps = s.shadows(scene, l, seen);
+        if l.shade > 0.0 {
+            let ways: Vec<P3> = s.lamps.iter().chain(&s.ways).copied().collect();
+            s.shadows = Shadows::of(scene, v, seen, &ways);
+        }
         s
     }
 
-    fn shadows(&self, scene: &Scene, l: &Lamp, seen: &[Seen]) -> Vec<Map> {
-        let casters: Vec<Caster> = scene
-            .things
-            .iter()
-            .zip(seen)
-            .filter(|(_, s)| !s.corners.is_empty())
-            .map(|(t, s)| Caster {
-                corners: &s.corners,
-                mesh: &t.mesh,
-                alpha: within(t.skin.alpha, 1.0),
-                mirrored: t.place.mirrored(),
-            })
-            .collect();
-        if casters.is_empty() || l.shade <= 0.0 {
-            return vec![];
-        }
-        let all: Vec<(P3, usize)> = self
-            .lamps
-            .iter()
-            .map(|w| (*w, LAMP_MAP))
-            .chain(self.ways.iter().map(|w| (*w, ROOM_MAP)))
-            .collect();
-        all.par_iter()
-            .map(|(way, side)| Map::of(*way, *side, &casters))
-            .collect()
-    }
-
     pub fn sight(&self, p: P3, n: P3) -> Sight {
+        let own = n;
+        let [p, n] = self.shadows.on(p, n);
         std::array::from_fn(|i| {
-            let Some(m) = self.maps.get(i) else {
+            let Some(m) = self.shadows.maps.get(i) else {
                 return 1.0;
             };
             let (way, spread) = match i < LAMPS {
                 true => (self.lamps[i], self.spread * 0.8),
                 false => (self.ways[i - LAMPS], 0.85),
             };
-            match dot(way, n) < -0.2 {
+            match dot(way, own) < -0.2 {
                 true => 1.0 - self.shade,
                 false => 1.0 - (1.0 - m.seen(p, n, spread)) * self.shade,
             }

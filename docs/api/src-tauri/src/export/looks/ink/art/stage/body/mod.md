@@ -42,13 +42,34 @@ pub fn hollow(p: &Part) -> bool
 
 A part of which only the line is there: an icon that is not filled, or a box, oval or path with a `line` and no `fill`.
 
+## thick
+
+```rust
+pub fn thick(p: &Part, l: &Live, flat: Option<f32>, size: [f32; 2]) -> f32
+```
+
+How deep a part is: what it says, else `flat`, else what fits its kind.
+
+## Ask
+
+```rust
+pub struct Ask {
+    pub deep: f32,
+    pub drawn: f32,
+    pub k: f32,
+    pub shell: Option<f32>,
+}
+```
+
+What the bodies of a part have to know: how deep it is, how much of its lines is there, how long one unit of the stage is in the scene, so that meshes are made at their size there, and how thick its wall is where it is hollow.
+
 ## bodies
 
 ```rust
-pub fn bodies(p: &Part, l: &Live, places: &Places, deep: Option<f32>, drawn: f32, k: f32) -> Bodies
+pub fn bodies(p: &Part, l: &Live, places: &Places, ask: Ask) -> Bodies
 ```
 
-`k` is one unit of the stage in the scene, so meshes are made at their size there. `deep` is the thickness of flat things in a drawing from the shelf. `drawn` cuts tubes short. An oval is a ball, but with `part` it is a pie and stays one when it is whole, so that nothing jumps at the end of its movement.
+An oval is a ball, but with `part` it is a pie and stays one when it is whole, so that nothing jumps at the end of its movement. With a `shell` a body gets a smaller one of the same shape left out of it.
 
 ## solid
 

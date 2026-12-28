@@ -1,5 +1,11 @@
+mod moving;
+mod slice;
+
 use super::super::view::Face;
 use super::WIDE;
+
+pub use moving::moving;
+pub use slice::Slice;
 
 pub const SPOTS: usize = 16;
 // One bit for each spot.
@@ -49,12 +55,13 @@ pub struct Cover {
     ends: Vec<[f32; 2]>,
     spots: Vec<Spots>,
     layers: Vec<Layer>,
+    slice: Slice,
 }
 
 // How deep a face is at every spot of a pixel, and which spots lie in it.
 fn deep(f: &Face, [px, py]: [f32; 2]) -> ([f32; SPOTS], Mask) {
     let e = f.sides.map(|s| s[0] * px + s[1] * py + s[2]);
-    let mid = f.deep[0] * px + f.deep[1] * py + f.deep[2];
+    let mid = f.middle([px, py]);
     let (mut z, mut mask) = ([0.0f32; SPOTS], 0);
     for (s, a) in AT.iter().enumerate() {
         let w0 = e[0] + (f.sides[0][0] * a[0] + f.sides[0][1] * a[1]);
@@ -78,7 +85,8 @@ fn ends(near: &[f32; SPOTS]) -> [f32; 2] {
 }
 
 impl Cover {
-    pub fn clear(&mut self) {
+    pub fn clear(&mut self, slice: Slice) {
+        self.slice = slice;
         self.one.clear();
         self.one.resize(WIDE * WIDE, NONE);
         self.ends.clear();
@@ -119,6 +127,23 @@ impl Cover {
         }
     }
 
+    // The spots of a pixel around `m`, each with what is seen there so far.
+    fn opened<'a>(
+        &mut self,
+        at: usize,
+        m: [f32; 2],
+        face: &impl Fn(u32) -> &'a Face,
+    ) -> &mut Spots {
+        let all = &mut self.spots[at];
+        match self.one[at] {
+            SOME => {}
+            NONE => *all = ([NONE; SPOTS], [f32::MIN; SPOTS]),
+            was => *all = ([was; SPOTS], deep(face(was), m).0),
+        }
+        self.one[at] = SOME;
+        all
+    }
+
     // Lays a solid face. The nearest is seen, and of two at one depth the `first`. `face` gives the ones
     // that lie here already.
     pub fn lay<'a>(
@@ -131,10 +156,10 @@ impl Cover {
     ) {
         let off = (f.deep[0].abs() + f.deep[1].abs()) * FURTHEST;
         self.each(f, from, |c, at, m, whole| {
-            let mid = f.deep[0] * m[0] + f.deep[1] * m[1] + f.deep[2];
+            let mid = f.middle(m);
             let hi = (mid + off).min(f.depths[1]) + f.bulge;
             let [low, high] = c.ends[at];
-            if hi < low {
+            if hi < low || !c.slice.has(f, mid) {
                 return;
             }
             let lo = (mid - off).max(f.depths[0]) - f.bulge;
@@ -146,20 +171,24 @@ impl Cover {
             if mask == 0 {
                 return;
             }
-            let (ids, near) = &mut c.spots[at];
-            match c.one[at] {
-                SOME => {}
-                NONE => (*ids, *near) = ([NONE; SPOTS], [f32::MIN; SPOTS]),
-                was => (*ids, *near) = ([was; SPOTS], deep(face(was), m).0),
-            }
+            let (ids, near) = c.opened(at, m, &face);
             for s in 0..SPOTS {
                 let own = mask >> s & 1 == 1;
                 if own && (z[s] > near[s] || z[s] == near[s] && first(id, ids[s])) {
                     (near[s], ids[s]) = (z[s], id);
                 }
             }
-            (c.one[at], c.ends[at]) = (SOME, ends(near));
+            c.ends[at] = ends(near);
         });
+    }
+
+    // How near each spot of a pixel is seen.
+    fn depths<'a>(&self, at: usize, m: [f32; 2], face: &impl Fn(u32) -> &'a Face) -> [f32; SPOTS] {
+        match self.one[at] {
+            NONE => [f32::MIN; SPOTS],
+            SOME => self.spots[at].1,
+            was => deep(face(was), m).0,
+        }
     }
 
     // Lays a see-through face. INVARIANT: only after every solid one.
@@ -171,17 +200,13 @@ impl Cover {
         face: impl Fn(u32) -> &'a Face,
     ) {
         self.each(f, from, |c, at, m, _| {
-            let mid = f.deep[0] * m[0] + f.deep[1] * m[1] + f.deep[2];
+            let mid = f.middle(m);
             let mid = mid.max(f.depths[0]).min(f.depths[1]);
-            if mid <= c.ends[at][0] {
+            if mid <= c.ends[at][0] || !c.slice.has(f, mid) {
                 return;
             }
             let (_, mut mask) = deep(f, m);
-            let near = match c.one[at] {
-                NONE => [f32::MIN; SPOTS],
-                SOME => c.spots[at].1,
-                was => deep(face(was), m).0,
-            };
+            let near = c.depths(at, m, &face);
             for s in (0..SPOTS).filter(|s| mid <= near[*s]) {
                 mask &= !(1 << s);
             }
@@ -194,6 +219,11 @@ impl Cover {
                 });
             }
         });
+    }
+
+    // How deep the nearest solid thing in a pixel is. None when there is none.
+    pub fn nearest(&self, pixel: usize) -> Option<f32> {
+        (self.one[pixel] != NONE).then_some(self.ends[pixel][1])
     }
 
     // INVARIANT: to be called once after every face of the tile is laid, before `through`. The layers go

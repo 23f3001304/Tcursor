@@ -73,6 +73,9 @@ pub struct Thing {
     pub mesh: Arc<Mesh>,
     pub place: Place,
     pub skin: Skin,
+    // What it is and where at the end of the time that the picture shows, of which `place` is the middle. Missing
+    // for something at rest.
+    pub then: Option<(Arc<Mesh>, Place)>,
 }
 
 impl Thing {
@@ -176,10 +179,23 @@ impl Default for Ground {
     }
 }
 
+// What lies as far away as `at` is sharp, and what is up to `deep` nearer or further, in short sides of the
+// picture. All else gets soft, from 0, not at all, to 1.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Focus {
+    pub at: P3,
+    pub deep: f32,
+    pub much: f32,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Scene {
     pub things: Vec<Thing>,
     pub eye: Eye,
+    // Where the eye is at the end of the time that the picture shows, when it moves in it. `eye` is where it is
+    // in the middle of that time.
+    pub then: Option<Eye>,
+    pub focus: Option<Focus>,
     pub lamp: Lamp,
     pub ground: Option<Ground>,
 }

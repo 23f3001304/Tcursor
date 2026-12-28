@@ -42,7 +42,7 @@ pub struct Studio {
     panels: [Panel; 4],
     spread: f32,
     shade: f32,
-    maps: Vec<Map>,
+    shadows: Shadows,
 }
 ```
 

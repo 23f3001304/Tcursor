@@ -35,6 +35,10 @@ const NOTHING = "Nothing was found there. Try another place on it.";
 const NO_FILM = "This part of the film has no recording. Go to a moment that shows it.";
 const EMPTY = { id: "", name: "", start_ms: 0, end_ms: 0 };
 
+type Spot = [number, number, number];
+
+const inside = ([x, y]: Spot, [l, t, w, h]: Rect4) => x >= l && x <= l + w && y >= t && y <= t + h;
+
 export function usePicking(a: {
   folder: string;
   doc: EditDoc | null;
@@ -50,6 +54,8 @@ export function usePicking(a: {
   const held = useRef(pick);
   held.current = pick;
   const turn = useRef(0);
+  // The click that a card or a button was found with.
+  const clicked = useRef<Spot | null>(null);
 
   const stop = useCallback(() => {
     turn.current++;
@@ -91,6 +97,7 @@ export function usePicking(a: {
     const old = doc ? objectOf(doc, object) : undefined;
     onStill();
     turn.current++;
+    clicked.current = null;
     const fresh = { id: old?.id ?? null, name: old?.name ?? "", draft: old ?? null };
     setPick({ ids, rest, ...fresh, shape: null, busy: false, why: "" });
     if (!old) return;
@@ -98,20 +105,26 @@ export function usePicking(a: {
     void look(old, false);
   };
 
-  // Points belong to the moment they were set at. At another moment, or after a box, it starts anew.
+  // The clicks that a new one goes on from. They belong to the moment they were set at. Another click on a card that
+  // was found with one means something on that card.
+  const earlier = (at_ms: number, at: Spot): Spot[] => {
+    const old = held.current?.draft;
+    if (!old || old.at_ms !== at_ms || old.of !== "screen") return [];
+    if (old.kind === "thing") return old.points ?? [];
+    return clicked.current && old.rect && inside(at, old.rect) ? [clicked.current] : [];
+  };
   const point = ([x, y]: [number, number], on: boolean) => {
     const at_ms = Math.round(latest.current.now());
-    const old = held.current?.draft;
-    const goes = old?.kind === "thing" && old.at_ms === at_ms && old.of === "screen";
-    if (!goes && old?.kind === "box" && !on) return;
-    const points = [
-      ...(goes ? (old.points ?? []) : []),
-      [x, y, on || !goes ? 1 : 0] as [number, number, number],
-    ];
+    const before = earlier(at_ms, [x, y, 1]);
+    if (!before.length && held.current?.draft?.kind === "box" && !on) return;
+    const points = [...before, [x, y, on || !before.length ? 1 : 0] as Spot];
+    clicked.current = before.length ? null : points[0];
     void look({ ...EMPTY, of: "screen", kind: "thing", at_ms, points }, true);
   };
-  const box = (rect: Rect4) =>
+  const box = (rect: Rect4) => {
+    clicked.current = null;
     void look({ ...EMPTY, of: "screen", kind: "box", at_ms: Math.round(latest.current.now()), rect }, true);
+  };
   const person = () =>
     void look({ ...EMPTY, of: "cam", kind: "person", at_ms: Math.round(latest.current.now()) }, false);
 

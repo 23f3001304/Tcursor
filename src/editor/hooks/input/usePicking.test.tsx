@@ -113,18 +113,43 @@ describe("showing what an effect is for", () => {
     expect(asked[1].object).toMatchObject({ at_ms: 3000, points: [[0.6, 0.6, 1]] });
   });
 
-  it("turns a click into a box when the engine only finds surfaces", async () => {
-    act(() => p.begin(["look1"], false));
-    act(() => p.point([0.2, 0.2], true));
-    const object = {
-      ...asked[0].object,
-      kind: "box" as const,
-      rect: [0.1, 0.1, 0.3, 0.3] as FilmObject["rect"],
+  describe("after a click that found a card", () => {
+    const card = async () => {
+      act(() => p.begin(["look1"], false));
+      act(() => p.point([0.2, 0.2], true));
+      const rect = [0.1, 0.1, 0.3, 0.3] as FilmObject["rect"];
+      const { at_ms, of } = asked[0].object;
+      await answer({ object: { ...CHART, at_ms, of, kind: "box", points: [], rect }, shape: null });
+      expect(p.pick).toMatchObject({ why: "", draft: { kind: "box" } });
     };
-    await answer({ object, shape: null });
-    expect(p.pick).toMatchObject({ why: "", draft: { kind: "box" } });
-    act(() => p.point([0.2, 0.2], false));
-    expect(asked).toHaveLength(1);
+
+    it("takes another click on it for something on the card", async () => {
+      await card();
+      act(() => p.point([0.3, 0.3], false));
+      expect(asked[1].object).toMatchObject({
+        kind: "thing",
+        points: [
+          [0.2, 0.2, 1],
+          [0.3, 0.3, 0],
+        ],
+      });
+    });
+
+    it("begins anew with a click beside it, and has nothing to take away there", async () => {
+      await card();
+      act(() => p.point([0.8, 0.8], false));
+      expect(asked).toHaveLength(1);
+      act(() => p.point([0.8, 0.8], true));
+      expect(asked[1].object.points).toEqual([[0.8, 0.8, 1]]);
+    });
+
+    it("forgets the click once a box is drawn", async () => {
+      await card();
+      act(() => p.box([0.1, 0.1, 0.3, 0.3]));
+      await answer({ shape: null });
+      act(() => p.point([0.3, 0.3], true));
+      expect(asked[2].object.points).toEqual([[0.3, 0.3, 1]]);
+    });
   });
 
   it("believes only the last question", async () => {

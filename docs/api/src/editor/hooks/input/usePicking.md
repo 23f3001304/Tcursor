@@ -24,4 +24,4 @@ The ways to pick: a point, a box, or the person.
 function usePicking(a: { folder: string; doc: EditDoc | null; sel: string | null; now: () => number; onSeek: (ms: number) => void; onStill: () => void; applyOp: (op: EditOp) => Promise<EditDoc | null>;)
 ```
 
-A click finds what is there, a second one adds a part or takes one away. The answer to an older click is thrown away. Another block, or playing on, ends the picking. In a scene it says that there is no recording.
+A click finds what is there, a second one adds a part or takes one away. When the first one has found a card, the second one finds the thing on it that both lie on, and a click beside the card begins anew. The answer to an older click is thrown away. Another block, or playing on, ends the picking. In a scene it says that there is no recording.

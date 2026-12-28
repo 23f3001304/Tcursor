@@ -48,3 +48,13 @@ All inputs are `RefObject`s (not plain values) so the one long-lived `rAF` loop 
 
 - `lastReportRef`, `lastFrameTRef`, `lastOutTRef`, `outClockRef` and `lastMapRef` are private to this hook: they are the loop's own memory of the last painted tick, plus (T6) the output clock itself, which holds `clipTick`'s UNROUNDED `tOut` so the segment arithmetic never accumulates a rounding error and only the painter's copy is rounded, plus the identity of the map the last tick ran on. The draw's scratch state (the two canvases, the tilt filter and the five FX-request refs) is one `newFrameScratch()` object created once here and handed to every `drawCompositeFrame` call - see `compositeFrame.md`.
 - The effect's dep list is empty on purpose (the `eslint-disable` above it): every input is a `RefObject`, so one long-lived loop always reads current state and never re-subscribes. `refs` itself is captured from the first render, which is safe for the same reason.
+
+In a scene the media rests and `sceneTick` moves the playhead on; when the recording comes back it is sought and played again.
+
+## LONGEST_TICK_MS
+
+```ts
+const LONGEST_TICK_MS = 200;
+```
+
+A longer pause between two pictures, as after the window was hidden, does not make a scene jump.

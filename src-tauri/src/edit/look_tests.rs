@@ -41,6 +41,7 @@ fn everything_that_was_changed_comes_back() {
         art: None,
         stand: Default::default(),
         layer: 4,
+        flush: (false, false),
     };
     let json = serde_json::to_string(&k).unwrap();
     assert_eq!(serde_json::from_str::<Look>(&json).unwrap(), k);

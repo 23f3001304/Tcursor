@@ -26,6 +26,14 @@ Loads the recording and starts the draft as a copy of the user's edit.
 
 The same from a recording that is loaded already, with any eyes. Tests use it.
 
+## ends_ms
+
+```rust
+pub fn ends_ms(&self) -> u32
+```
+
+The last moment a tool or an op may name: the end of the recording, or of the last scene.
+
 ## clock
 
 The clock of the draft as it is now.

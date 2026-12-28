@@ -129,6 +129,7 @@ export function shellProps(over: Partial<ShellProps>): ShellProps {
     captions: NO_ASR,
     writeCaptions: noop,
     dur: 5000,
+    filmed: 5000,
     timeMsRef: { current: 0 },
     playing: false,
     muted: false,

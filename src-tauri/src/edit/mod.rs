@@ -12,6 +12,7 @@ mod migrate;
 pub mod model;
 pub mod ops;
 pub mod remap_doc;
+pub mod scene;
 pub mod seed;
 pub mod stand;
 pub mod text;

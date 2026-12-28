@@ -26,9 +26,9 @@ export function drawWave(p: Paint, id: "mic" | "system", look: WaveLook): void {
   const mid = at.y + at.h / 2;
   const top = at.h / 2 - 2;
   const left = Math.max(0, view.x(0));
-  const end = Math.min(view.w, view.x(view.dur));
+  const end = Math.min(view.w, view.x(p.filmed));
   pen.save();
-  roundBox(pen, view.x(0), at.y, view.dur * view.scale, at.h, 7);
+  roundBox(pen, view.x(0), at.y, p.filmed * view.scale, at.h, 7);
   pen.clip();
   pen.fillStyle = tones.wave.back;
   pen.fillRect(0, at.y, view.w, at.h);

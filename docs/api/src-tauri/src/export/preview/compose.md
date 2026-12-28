@@ -99,3 +99,5 @@ The same with the caller's `Film`, which may keep the decoded frames. Used by th
 **The source pin.** `the_paused_dissolve_decodes_the_latched_frame_and_hands_it_to_composite_at` in `compose_tests.rs` reads this file's own text: `latched_frame` must find the latched instant (`latched_ms`) before it decodes (`film.screen`), and `composite_from` must hand the result to the renderer. It also reads `render/composite.rs` to check that the clip blend there still runs on the incoming clip's weight.
 
 **Rendered tests.** `take_tests.rs` makes a one second take with ffmpeg and compares real frames: past the end of the video and of the webcam, between two frames, and after settings changed.
+
+In a scene the recording is black and out of sight and there is no webcam. While the window melts into the scene the last picture of the clip before it is shown.

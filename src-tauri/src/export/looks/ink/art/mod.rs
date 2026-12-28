@@ -164,7 +164,14 @@ fn drawn(pen: &mut Pen, art: &Art, n: &Now, aside: f32) {
         aside,
         ..Live::of(art, (n.c.run + aside).max(0.0), len)
     };
-    let fade = fading(len);
+    // A cut takes everything away at once.
+    let fade = match n.stays {
+        true => Move {
+            how: How::None,
+            ..Move::default()
+        },
+        false => fading(len),
+    };
     let go = art.go.as_ref().unwrap_or(&fade);
     let page = flies.then_some(page);
     part::sheet(pen, &live, page, art.come.as_ref(), go);

@@ -132,6 +132,7 @@ fn without_segments_the_tracks_are_levelled_and_mixed() {
         start_s: 0.0,
         end_s: 1.5,
         factor: 1.0,
+        silent: false,
     }];
     let one = args_of(&[track("mic.wav", -250, 1.0)], &plain);
     assert_eq!(one[..4], ["-ss", "0.250", "-i", "mic.wav"]);
@@ -144,6 +145,7 @@ fn segments_ride_the_mix_on_x_and_land_on_a_for_both_track_counts() {
         start_s,
         end_s,
         factor,
+        silent: false,
     };
     let segs = [seg(0.0, 1.0, 1.0), seg(2.0, 3.0, 2.0)];
     let filter = |tracks: &[AudioTrack]| {

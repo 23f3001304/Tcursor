@@ -59,11 +59,13 @@ fn a_cut_and_a_double_speed_span_shorten_the_muxed_audio_to_match() {
             start_s: 0.0,
             end_s: 1.0,
             factor: 1.0,
+            silent: false,
         },
         AudioSeg {
             start_s: 2.0,
             end_s: 3.0,
             factor: 2.0,
+            silent: false,
         },
     ];
     mux(&tmp, &paths, Format::Mp4, 0, 0, 1.0, 1.0, 1500, &segs).expect("mux");

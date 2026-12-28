@@ -22,10 +22,23 @@ impl FrameRenderer {
     }
 
     pub fn step_camera(&mut self, t_clip_abs: u64, t_out: u32, dt_ms: f32) -> FramePose {
+        self.step_beside((t_clip_abs, t_out), dt_ms, false)
+    }
+
+    // The same for a frame that may be in a scene without a recording.
+    fn step_beside(
+        &mut self,
+        (t_clip_abs, t_out): (u64, u32),
+        dt_ms: f32,
+        empty: bool,
+    ) -> FramePose {
+        let (there, leaves) = self.clip_mix.window(t_out, empty);
         let (ev_t, out_t) = (t_clip_abs.saturating_sub(self.events_ms) as u32, t_out);
         let smooth = self.cursor.at(ev_t, dt_ms);
         let fps = (1000.0 / dt_ms.max(0.001)).round().max(1.0) as u64;
         let (mut scene, mix, hold) = self.track.frame_at(out_t, fps);
+        let (mix, hold) = (mix.filter(|_| !empty), hold.filter(|_| !empty));
+        scene.screen.alpha *= there;
         let cur = to_panel(smooth, scene.src, scene.screen.rect);
         let (ow, oh) = (self.layout.out_w as f32, self.layout.out_h as f32);
         crate::export::scene::layout::anchor_frame(&self.regions, &scene, &mut self.frame_regions);
@@ -43,6 +56,7 @@ impl FrameRenderer {
             ow,
             oh,
         );
+        scene.camera.alpha *= there;
         if let Some(p) = frame_placement(
             cur,
             cam,
@@ -77,6 +91,8 @@ impl FrameRenderer {
             was,
             dt_ms,
             cut: None,
+            empty,
+            leaves,
         }
     }
 
@@ -93,15 +109,26 @@ impl FrameRenderer {
         self.clip_mix.resolve(&self.map, fps);
         self.place_clicks(video_start, fps, plan, &snaps);
         let ms = |k: u64| k * 1000 / fps;
-        for k in 0..plan.first().copied().unwrap_or(0) {
+        let spans = self.map.clip_spans(fps);
+        let scene = |j: usize| {
+            let own = spans.iter().rfind(|s| s.plan_start <= j);
+            own.is_some_and(|s| s.scene)
+        };
+        let run_up = plan.first().filter(|_| !scene(0));
+        for k in 0..run_up.copied().unwrap_or(0) {
             self.step_camera(video_start + ms(k), 0, dt_ms);
         }
         let (mut last, mut cut): (Option<FramePose>, _) = (None, None);
+        let mut seen = 0;
         for (j, &k) in plan.iter().enumerate().take(last_j.saturating_add(1)) {
             if snaps.binary_search(&j).is_ok() {
                 self.snap_cursor();
             }
-            let mut pose = self.step_camera(video_start + ms(k), ms(j as u64) as u32, dt_ms);
+            let empty = scene(j);
+            // The pointer waits in a scene where the recording left it.
+            seen = if empty { seen } else { k };
+            let at = (video_start + ms(seen), ms(j as u64) as u32);
+            let mut pose = self.step_beside(at, dt_ms, empty);
             cut = self.looks.leaves(pose.out_t, last.as_ref(), cut);
             pose.cut = cut.clone();
             let go = f(self, j, k, &pose);

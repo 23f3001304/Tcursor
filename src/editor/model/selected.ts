@@ -15,6 +15,7 @@ import { GRAPHIC } from "../../shared/art/ready";
 import { isMask } from "../../shared/edit";
 import { entryOf } from "../../shared/looks/catalog";
 import { titleOf } from "../../shared/looks/look";
+import { isScene } from "../../shared/math/scenes";
 import type { Mark } from "../shell/glyphs/Glyph";
 import { isFree } from "./freeText";
 
@@ -29,7 +30,7 @@ export type SelectedClip =
   | { kind: "speed"; speed: Speed }
   | { kind: "caption"; caption: Caption }
   | { kind: "text"; text: TextItem }
-  | { kind: "clip"; clip: Clip };
+  | { kind: "clip"; clip: Clip; scene?: true };
 
 export type SelectedKind = SelectedClip["kind"];
 
@@ -55,7 +56,7 @@ export function selectedClip(doc: EditDoc, sel: string | null): SelectedClip | n
   const text = doc.texts?.find(byId);
   if (text) return { kind: "text", text };
   const clip = doc.clips.find(byId);
-  if (clip) return { kind: "clip", clip };
+  if (clip) return { kind: "clip", clip, ...(isScene(doc, clip) && { scene: true }) };
   return null;
 }
 
@@ -94,7 +95,7 @@ export function wordFor(hit: SelectedClip): string {
     case "text":
       return TEXT_WORD[hit.text.kind];
     case "clip":
-      return "Clip";
+      return hit.scene ? "Scene" : "Clip";
   }
 }
 
@@ -112,6 +113,7 @@ export const lookMark = (key: string): Mark =>
   key === GRAPHIC ? "graphics" : (entryOf(key)?.group ?? "effects");
 export function markFor(hit: SelectedClip): Mark {
   if (hit.kind === "look") return lookMark(hit.look.look);
+  if (hit.kind === "clip" && hit.scene) return "graphics";
   return hit.kind === "fx" || hit.kind === "mask" ? hit.effect.kind : MARK_OF[hit.kind];
 }
 

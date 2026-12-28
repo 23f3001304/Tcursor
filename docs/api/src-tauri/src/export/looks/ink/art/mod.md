@@ -159,3 +159,5 @@ fn drawn(pen: &mut Pen, art: &Art, n: &Now, aside: f32)
 ```
 
 The drawing as it is `aside` seconds beside the middle of the frame.
+
+When a hard cut follows (`stays`) the drawing does not fade out by itself. An exit the user gave it still plays.

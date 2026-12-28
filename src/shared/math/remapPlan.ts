@@ -1,4 +1,5 @@
 import { frameBounds, type Segment, type TimeMap } from "./remap";
+import { sceneSegment } from "./scenes";
 
 export interface Run {
   seg: Segment;
@@ -44,6 +45,7 @@ export interface ClipSpan {
   planStart: number;
   planLen: number;
   firstK: number;
+  scene?: true;
 }
 
 export function clipSpans(m: TimeMap, fps: number): ClipSpan[] {
@@ -52,7 +54,10 @@ export function clipSpans(m: TimeMap, fps: number): ClipSpan[] {
   for (const { seg, kStart, len } of runs(m, fps)) {
     const last = out[out.length - 1];
     if (last && last.clip === seg.clip) last.planLen += len;
-    else out.push({ clip: seg.clip, planStart: at, planLen: len, firstK: kStart });
+    else {
+      const own = { clip: seg.clip, planStart: at, planLen: len, firstK: kStart };
+      out.push(sceneSegment(m, seg) ? { ...own, scene: true } : own);
+    }
     at += len;
   }
   return out;

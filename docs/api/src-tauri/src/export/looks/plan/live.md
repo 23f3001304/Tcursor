@@ -10,6 +10,8 @@ pub struct Live<'a> { pub look: &'a Look, pub entry: &'static Entry, pub gear: &
 
 A look that is on, with its seconds into the block. `open` says at which end there is nothing to come from or go to: the block touches the start or the end of the video, it is a text on a flat colour (`covers`), it is a change-over that such a text lies right next to, or it is a graphic that another block hiding the picture lies right next to. Without the last two, the app flashed up for some frames between a red change-over and the word on red after it.
 
+The ends that lie on a hard cut to or from a scene are open as well.
+
 ## NEAR_MS
 
 Less than half a frame. Two blocks this near to each other touch.

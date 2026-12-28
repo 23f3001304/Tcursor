@@ -18,7 +18,8 @@ fn the_identity_emits_no_chain_so_the_mux_command_is_unchanged() {
             &[AudioSeg {
                 start_s: 0.0,
                 end_s: 8.5,
-                factor: 1.0
+                factor: 1.0,
+                silent: false
             }],
             "[a]"
         ),
@@ -35,7 +36,8 @@ fn one_retimed_segment_needs_no_split_or_concat() {
             &[AudioSeg {
                 start_s: 0.0,
                 end_s: 2.0,
-                factor: 2.0
+                factor: 2.0,
+                silent: false
             }],
             "[a]"
         )
@@ -150,11 +152,13 @@ fn every_branch_of_a_multi_segment_chain_ramps_in_and_out() {
             start_s: 0.0,
             end_s: 0.5,
             factor: 1.0,
+            silent: false,
         },
         AudioSeg {
             start_s: 1.5,
             end_s: 2.5,
             factor: 2.0,
+            silent: false,
         },
     ];
     assert_eq!(segment_chain("[x]", &segs, "[a]").unwrap(),
@@ -168,11 +172,13 @@ fn a_branch_shorter_than_two_ramps_halves_them_rather_than_overlapping() {
             start_s: 0.0,
             end_s: 0.020,
             factor: 1.0,
+            silent: false,
         },
         AudioSeg {
             start_s: 1.0,
             end_s: 2.0,
             factor: 1.0,
+            silent: false,
         },
     ];
     let chain = segment_chain("[x]", &segs, "[a]").unwrap();

@@ -12,6 +12,14 @@ A clone of `doc` with: `zooms`, `layout`, `effects`, `texts` and `captions` mapp
 
 Captions carry one thing the other lists do not: each caption's `words` have their OWN timings, and `words_in` maps them too. Without that the line would move but the word-by-word highlight would drift off the syllable inside a speed span.
 
+## looks_on
+
+```rust
+fn looks_on(map: &TimeMap, looks: &[Look], edges: &[Edge]) -> Vec<Look>
+```
+
+The effects on the clock of the finished video. Pieces that touch stay one block, or a cut inside of it would play its entrance twice. One that ends on the edge of a scene is fitted to it (`scene::Edge::fit`).
+
 ## words_in
 
 ```rust

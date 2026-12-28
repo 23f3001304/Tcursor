@@ -136,6 +136,7 @@ export function useStageEngine(p: StageProps, el: StageElements, canvasW: number
     timeMs: p.timeMs,
     preseekMs,
     playRef: refs.playRef,
+    scenesFrom: p.map.scenesFrom,
   });
   useCompositeLoop({
     ...refs,

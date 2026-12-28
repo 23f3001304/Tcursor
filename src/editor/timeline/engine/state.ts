@@ -17,6 +17,7 @@ export interface EngineState {
   clicks: readonly number[];
   thumbs: readonly string[];
   dur: number;
+  filmed: number;
   playing: boolean;
   snap: boolean;
   tones: Tones;
@@ -73,6 +74,7 @@ export const EMPTY: EngineState = {
   clicks: [],
   thumbs: [],
   dur: 1,
+  filmed: 1,
   playing: false,
   snap: true,
   tones: DARK,

@@ -1,3 +1,4 @@
+import { LONGEST_SCENE_MS } from "../../../../shared/math/scenes";
 import { clock } from "../../../util/clock";
 import { isPoint, TRIM_IN, TRIM_OUT, type Block } from "../../model/blocks";
 import {
@@ -96,7 +97,11 @@ export function dragEdge(q: DragSpace, lead: Block, side: "l" | "r", want: numbe
     at =
       side === "l"
         ? clamp(v, Math.min(free.s, lead.s), Math.max(lead.s, lead.e - MIN_LEN))
-        : clamp(v, Math.min(lead.e, lead.s + MIN_LEN), Math.max(free.e, lead.e));
+        : clamp(
+            v,
+            Math.min(lead.e, lead.s + MIN_LEN),
+            lead.scene ? lead.s + LONGEST_SCENE_MS : Math.max(free.e, lead.e),
+          );
   }
   const now = side === "l" ? { ...lead, s: at } : { ...lead, e: at };
   const tip =

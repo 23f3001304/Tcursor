@@ -1,31 +1,33 @@
 import { useCallback, useRef, type RefObject } from "react";
 import type { Aspect, EditDoc, EditOp } from "../../../shared/edit";
+import type { TimeMap } from "../../../shared/math/remap";
 import type { TimeStore } from "../../model/timeStore";
+import { lastMs, needsOutClock, playFrom } from "../../stage/transport/outClock";
 
 export function useEditorCallbacks(args: {
   applyOp: (op: EditOp) => Promise<EditDoc | null>;
   sel: string | null;
   dur: number;
   time: TimeStore;
-  trimRangeRef: RefObject<{ inMs: number; outMs: number }>;
+  mapRef: RefObject<TimeMap>;
   setPlaying: (fn: boolean | ((p: boolean) => boolean)) => void;
   setAimOn: (v: boolean) => void;
   setMuted: (fn: (m: boolean) => boolean) => void;
   requestMoveMode: (want: boolean) => void;
 }) {
-  const { applyOp, dur, time, trimRangeRef, setPlaying, setAimOn, setMuted, requestMoveMode } = args;
+  const { applyOp, dur, time, mapRef, setPlaying, setAimOn, setMuted, requestMoveMode } = args;
   const selRef = useRef(args.sel);
   selRef.current = args.sel;
 
   const onTime = useCallback(
     (ms: number) => {
-      const { outMs } = trimRangeRef.current ?? { outMs: 0 };
-      if (dur > 0 && ms >= outMs) {
+      const outMs = lastMs(mapRef.current);
+      if (dur > 0 && !needsOutClock(mapRef.current) && ms >= outMs) {
         time.set(outMs);
         setPlaying(false);
       } else time.set(ms);
     },
-    [dur, trimRangeRef, time, setPlaying],
+    [dur, mapRef, time, setPlaying],
   );
 
   const aimAt = useCallback(
@@ -55,12 +57,10 @@ export function useEditorCallbacks(args: {
   const onPlayToggle = useCallback(
     () =>
       setPlaying((p: boolean) => {
-        const t = time.get(),
-          range = trimRangeRef.current;
-        if (!p && range && (t < range.inMs || t >= range.outMs)) time.set(range.inMs);
+        if (!p) time.set(playFrom(mapRef.current, time.get()));
         return !p;
       }),
-    [setPlaying, time, trimRangeRef],
+    [setPlaying, time, mapRef],
   );
 
   const onAspect = useCallback(

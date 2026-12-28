@@ -54,6 +54,14 @@ The next output frame, or `None` after the plan. `frame_loop::run` calls it once
 
 The warm-up step (the one with nothing decoded yet) counts from `base`, the source frame the decoder was started at, as `k - base + 1`. `base` is 0 until something calls `rebase`, and 0 is today's `k + 1`: a decoder spawned without a seek starts at the file's frame 0, so reaching frame `k` costs `k + 1` decodes. The subtraction saturates, so a `base` past the frame the plan wants still asks for one decode rather than underflowing.
 
+## PlanCursor::pass
+
+```rust
+pub fn pass(&mut self)
+```
+
+A frame of a scene: the plan goes on, the decoder stays.
+
 ## PlanCursor::rebase
 
 ```rust

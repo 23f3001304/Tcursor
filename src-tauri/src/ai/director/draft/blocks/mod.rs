@@ -66,10 +66,13 @@ impl Block {
         match self.by {
             Some("text") => "texts",
             Some("graphic") => "graphics",
+            Some("scene") => "scenes",
             _ => self.kind.words().1,
         }
     }
 }
+
+const SCENE: &str = "Scene";
 
 pub fn blocks(doc: &EditDoc) -> Vec<Block> {
     let mut all: Vec<Block> = Vec::new();
@@ -94,7 +97,8 @@ pub fn blocks(doc: &EditDoc) -> Vec<Block> {
             ),
         };
         let span = (c.src_in_ms, c.src_out_ms);
-        add(BlockKind::Clip, &c.id, span, 0, "Clip".into(), more);
+        let name = if doc.is_scene(c) { SCENE } else { "Clip" };
+        add(BlockKind::Clip, &c.id, span, 0, name.into(), more);
     }
     for c in &doc.cuts {
         let span = (c.start_ms, c.end_ms);
@@ -211,6 +215,10 @@ pub fn blocks(doc: &EditDoc) -> Vec<Block> {
     for b in all.iter_mut().filter(|b| b.kind == BlockKind::Look) {
         let look = doc.looks.iter().find(|k| k.id == b.id);
         b.by = look.and_then(own).map(|o| o.0);
+    }
+    for b in all.iter_mut().filter(|b| b.name == SCENE) {
+        let scene = b.kind == BlockKind::Clip;
+        b.by = scene.then_some("scene").or(b.by);
     }
     all
 }

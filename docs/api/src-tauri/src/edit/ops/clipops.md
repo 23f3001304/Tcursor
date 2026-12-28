@@ -22,6 +22,8 @@ pub fn trim(doc: &mut EditDoc, to: Trim)
 
 - `trimming_a_split_video_shortens_its_clips_and_drops_those_outside`.
 
+Scenes stay as they are: the trim is about the recording.
+
 ## apply_clip
 
 ```rust
@@ -49,3 +51,5 @@ Any other op is a no-op (`_ => {}`) - `api::apply`'s match only routes the four 
 - `a_transition_is_clamped_to_two_seconds_and_half_the_shorter_neighbour` - a 5 s request clamps to half a 1 s neighbour (500 ms), then to `MAX_TRANSITION_MS` once the neighbour is long enough, then to half its OUTPUT length once an 8x speed span shrinks that neighbour to 875 ms of output (437, floored); a first clip's transition is stored but only ever flat-capped.
 - `remove_clip_never_removes_the_last_one_and_never_normalises_back_to_empty` - removing one of two clips leaves the other; removing that last one is a no-op.
 - `the_four_ops_parse_from_their_wire_shapes` - all four ops round-trip through their `#[serde(tag = "op")]` wire shapes.
+
+Clips without a recording go to `sceneops`, and so does `AddScene`. Every other edit keeps a clip inside the recording.

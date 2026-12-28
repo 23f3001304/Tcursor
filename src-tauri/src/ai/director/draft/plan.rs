@@ -101,7 +101,15 @@ fn what(blocks: &[Block], acts: &[Act]) -> String {
     let mut said: Vec<String> = kinds
         .into_iter()
         .filter(|k| !(few_looks && matches!(k, BlockKind::Look | BlockKind::Mark)))
-        .map(|k| plural(k, blocks.iter().filter(|b| b.kind == k).count()))
+        .map(
+            |k| match blocks.iter().filter(|b| b.op() == "scene").count() {
+                // The clips around a new scene are only what it was put between.
+                n if n > 0 && k == BlockKind::Clip => {
+                    format!("{n} scene{}", if n == 1 { "" } else { "s" })
+                }
+                _ => plural(k, blocks.iter().filter(|b| b.kind == k).count()),
+            },
+        )
         .collect();
     if few_looks {
         said.extend(named);

@@ -16,7 +16,7 @@ pub struct Live<'a> {
     pub len: f32,
     // There is nothing to come from or go to: the block touches the start or the end of the video, it fills
     // the picture with a colour of its own, or it is a change-over or a drawing that such a colour lies right
-    // next to.
+    // next to, or the video cuts to or from a scene there.
     pub open: (bool, bool),
 }
 
@@ -80,8 +80,8 @@ fn live<'a>(looks: &[Look], look: &'a Look, out_ms: u32, all_ms: u32) -> Option<
         run: (out_ms - start) as f32 / 1000.0,
         len: (end - start) as f32 / 1000.0,
         open: (
-            start == 0 || bare(start.checked_sub(1)),
-            end >= all_ms || bare(Some(end)),
+            start == 0 || look.flush.0 || bare(start.checked_sub(1)),
+            end >= all_ms || look.flush.1 || bare(Some(end)),
         ),
     })
 }

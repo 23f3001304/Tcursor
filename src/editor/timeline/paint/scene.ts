@@ -30,7 +30,7 @@ function drawDrop(p: Paint, { drop }: Engine): void {
 export function paintScene(line: Engine, now: number, dpr: number): void {
   const { pen, view, tracks, state, pointer } = line;
   const { hold, over } = pointer;
-  const p: Paint = { pen, view, tracks, now, tones: state.tones };
+  const p: Paint = { pen, view, tracks, now, tones: state.tones, filmed: state.filmed };
   const all = [...line.live.all.values()];
   const look: FilmLook = {
     clips: all.filter((v) => v.b.kind === "clip"),

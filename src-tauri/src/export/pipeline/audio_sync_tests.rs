@@ -107,6 +107,7 @@ fn seg(start_s: f64, end_s: f64, factor: f64) -> AudioSeg {
         start_s,
         end_s,
         factor,
+        silent: false,
     }
 }
 

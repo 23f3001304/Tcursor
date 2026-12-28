@@ -6,6 +6,8 @@ The one place where times change their meaning. The AI speaks in seconds of the 
 
 The sentence about times that ends the description of every tool that takes or gives one.
 
+Scenes have a time after the end of the recording, and the sentence says that too.
+
 ## to_ms
 
 ```rust
@@ -69,3 +71,5 @@ The stretches that are kept, in the order in which the finished video plays them
 ### Used by
 
 - `ops/read.rs` (`to_ms`), `workspace.rs` (`Clock`), the tools and the checks.
+
+A scene is always a stretch of its own, also where its time goes on from the clip before it.

@@ -16,6 +16,8 @@ pub struct Now<'a> {
     pub c: Clock,
     // Nothing to come from at its start, or to go to at its end.
     pub open: (bool, bool),
+    // Its last picture is followed by a hard cut, so nothing leaves by itself.
+    pub stays: bool,
     pub s: f32,
     pub o: Opts<'a>,
     pub win: P2,

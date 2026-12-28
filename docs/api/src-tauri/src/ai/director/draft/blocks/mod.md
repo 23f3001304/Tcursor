@@ -42,6 +42,14 @@ pub fn blocks(doc: &EditDoc) -> Vec<Block>
 
 All of them: clips, cuts, speeds, zooms, layouts, looks, marks, texts, captions, webcam moves, in this order.
 
+## SCENE
+
+```rust
+const SCENE: &str = "Scene";
+```
+
+The name of a clip without a recording. Its `by` is `scene`, so that the model reads and changes it with the fields of that op.
+
 ## ids
 
 The ids of all blocks. Two of these sets, before and after an op, tell what the op made.

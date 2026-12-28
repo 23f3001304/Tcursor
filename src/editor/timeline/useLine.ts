@@ -79,7 +79,7 @@ export function useLine(p: ShellProps, blocks: readonly Block[], draw: (line: En
     return new Set(ids.filter((id): id is TrackId => !!id));
   }, [mic, system, shown]);
   const clicks = useMemo(() => p.clicks.map((c) => c.t), [p.clicks]);
-  const { sound, thumbs, dur, playing, lineUi, hasWebcam } = p;
+  const { sound, thumbs, dur, filmed, playing, lineUi, hasWebcam } = p;
   const hints = useMemo(() => overBlocks(p.hints, blocks), [p.hints, blocks]);
   useEffect(() => {
     line?.set({
@@ -94,6 +94,7 @@ export function useLine(p: ShellProps, blocks: readonly Block[], draw: (line: En
       clicks,
       thumbs,
       dur: Math.max(1, dur),
+      filmed: Math.max(1, filmed),
       playing,
       tones,
     });
@@ -110,6 +111,7 @@ export function useLine(p: ShellProps, blocks: readonly Block[], draw: (line: En
     clicks,
     thumbs,
     dur,
+    filmed,
     playing,
     tones,
     hasWebcam,

@@ -11,6 +11,7 @@ pub mod looks;
 pub mod metrics;
 pub mod motion;
 pub mod region;
+pub mod sceneops;
 pub mod settle;
 pub mod smart_zoom;
 pub mod style;

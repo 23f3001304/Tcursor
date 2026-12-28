@@ -1,4 +1,5 @@
-use super::TimeMap;
+use super::{Segment, TimeMap};
+use crate::edit::model::EditDoc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ClipSpan {
@@ -6,6 +7,8 @@ pub struct ClipSpan {
     pub plan_start: usize,
     pub plan_len: usize,
     pub first_k: u64,
+    // Empty film, without a recording.
+    pub scene: bool,
 }
 
 // The recorded pictures that one segment shows, and in how many pictures of the finished video.
@@ -18,6 +21,21 @@ pub struct Run {
 }
 
 impl TimeMap {
+    // The map of a whole project, with its scenes.
+    pub fn of(doc: &EditDoc, recorded_ms: u32) -> TimeMap {
+        let full = doc.with_scenes(recorded_ms);
+        let map = TimeMap::build(&doc.trim, &doc.cuts, &doc.speed, &doc.clips, full);
+        let scenes_from = match doc.clip_ms {
+            0 => u32::MAX,
+            end => end,
+        };
+        TimeMap { scenes_from, ..map }
+    }
+
+    pub fn is_scene(&self, s: &Segment) -> bool {
+        s.clip_start >= self.scenes_from
+    }
+
     // INVARIANT: a slow or fast segment ends on the picture where the output clock says it ends. Counting
     // each one by itself loses up to 1 / factor pictures, and everything after it runs early.
     pub fn runs(&self, fps: u64) -> Vec<Run> {
@@ -76,6 +94,7 @@ impl TimeMap {
                     plan_start: at,
                     plan_len: n,
                     first_k: r.k_start,
+                    scene: self.is_scene(s),
                 }),
             }
             at += n;

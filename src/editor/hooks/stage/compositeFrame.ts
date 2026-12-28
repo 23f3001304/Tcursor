@@ -9,6 +9,7 @@ import { gradeCanvas } from "../../stage/grade/gradePass";
 import { drawOverlays } from "../../stage/fx/overlayDraw";
 import { drawMasks } from "../../stage/mask/maskDraw";
 import { maskDraws } from "../../stage/mask/maskPreview";
+import { sceneAtOut } from "../../../shared/math/scenes";
 import { privacyAt } from "../../stage/mask/privacy";
 import { applyPrivacy, newPrivacyCanvases, type PrivacyCanvases } from "../../stage/mask/privacyLayer";
 import { layoutAlone, layoutAt } from "../../timeline/model/layoutTrack";
@@ -60,7 +61,8 @@ export function viewAt(r: CompositeLoopRefs, tOut: number, w: number, h: number)
     w,
     h,
   );
-  return { cam, layout };
+  const empty = layout && sceneAtOut(r.mapRef.current, tOut);
+  return { cam, layout: empty ? { ...layout, screenAlpha: 0, camAlpha: 0 } : layout };
 }
 
 export function drawCompositeFrame(

@@ -92,7 +92,7 @@ pub fn tool(name: &str) -> Option<&'static Tool> {
 pub fn run(t: &Tool, w: &mut Workspace, given: &Value) -> Reply {
     let empty = Value::Object(Default::default());
     let given = if given.is_null() { &empty } else { given };
-    fields(given, t.name, t.fields, false, w.take.dur_ms)
+    fields(given, t.name, t.fields, false, w.ends_ms())
         .and_then(|a| (t.run)(w, &a))
         .unwrap_or_else(Reply::error)
 }

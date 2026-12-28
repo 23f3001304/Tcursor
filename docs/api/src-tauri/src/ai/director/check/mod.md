@@ -38,6 +38,8 @@ pub fn check(w: &mut Workspace) -> Vec<String>
 
 One line for each problem, with the ids it is about and a way out, the plain mistakes first.
 
+Scenes with nothing on them are named too (`scenes::empty`).
+
 ## few
 
 Shortens a long list of one kind.

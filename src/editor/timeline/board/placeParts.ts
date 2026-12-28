@@ -46,12 +46,12 @@ function placeTip({ tip, view }: Engine, el: HTMLElement): void {
 
 function placePeek({ pointer, view, reel, state }: Engine, el: HTMLElement): void {
   const { hold, over } = pointer;
-  const show = hold?.kind === "seek" && !!over && state.thumbs.length > 0;
+  const show = hold?.kind === "seek" && !!over && state.thumbs.length > 0 && over.x < view.x(state.filmed);
   el.classList.toggle("show", show);
   if (!show || !over) return;
   const t = view.time(over.x);
   const face = el.firstElementChild as HTMLElement;
-  const picture = `url("${reel.url(t / view.dur)}")`;
+  const picture = `url("${reel.url(t / state.filmed)}")`;
   if (face.style.backgroundImage !== picture) face.style.backgroundImage = picture;
   face.style.aspectRatio = String(reel.aspect);
   el.lastElementChild!.textContent = clock(t);

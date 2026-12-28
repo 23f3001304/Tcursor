@@ -195,6 +195,7 @@ fn add(doc: &mut EditDoc, look: String, start_ms: u32, end_ms: u32, with: LookCh
         art: None,
         stand: Stand::default(),
         layer,
+        flush: (false, false),
     };
     let with = LookChange {
         look: None,

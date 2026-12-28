@@ -11,6 +11,8 @@ export interface Paint {
   tones: Tones;
   tracks: TrackLayout;
   now: number;
+  // How long the recording is. Scenes stand after it.
+  filmed: number;
 }
 
 export function spot(p: Paint, id: TrackId, row = 0): { y: number; h: number } | null {

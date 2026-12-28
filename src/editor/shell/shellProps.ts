@@ -43,6 +43,8 @@ export interface ShellProps {
   captions: Transcribe;
   writeCaptions: () => void;
   dur: number;
+  // The recording alone, without the scenes that stand after it on the timeline.
+  filmed: number;
   timeMsRef: RefObject<number>;
   playing: boolean;
   muted: boolean;

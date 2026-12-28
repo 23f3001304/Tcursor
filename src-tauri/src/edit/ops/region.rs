@@ -2,7 +2,7 @@ use crate::edit::model::EditDoc;
 
 pub(crate) fn dur_bound(doc: &EditDoc) -> u32 {
     if doc.clip_ms > 0 {
-        doc.clip_ms
+        doc.with_scenes(doc.clip_ms)
     } else if doc.trim.out_ms > 0 {
         doc.trim.out_ms
     } else {

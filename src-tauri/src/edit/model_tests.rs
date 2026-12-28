@@ -65,6 +65,7 @@ fn sample_doc() -> EditDoc {
             art: None,
             stand: Default::default(),
             layer: 1,
+            flush: (false, false),
         }],
         effects: vec![],
         camera_moves: vec![],

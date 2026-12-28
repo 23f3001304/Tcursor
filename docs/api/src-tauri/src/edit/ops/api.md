@@ -65,6 +65,7 @@ pub enum EditOp {
     TextToFree { id: String, tone: Option<String> },
     RemoveText { id: String },
     SplitAt { at_ms: u32 },
+    AddScene { at_ms: Option<u32>, ms: u32 },
     MoveClip { id: String, to_index: usize },
     UpdateClip { id: String, src_in_ms: Option<u32>, src_out_ms: Option<u32>, transition_in_ms: Option<u32> },
     RemoveClip { id: String },
@@ -91,6 +92,7 @@ Discriminated-union command type serialized to/from the Tauri IPC channel and th
 - `SetAspect` - *replace the output frame aspect ratio (`EditDoc.aspect`); `FrameRenderer::new` re-resolves `Layout` from it on the next build (export or preview).*
 - `SetStyle` - *lay changes over the settings that make up the look of the video (`style.rs`); only the director sends it.*
 - `AddCut` - *append a cut segment; cut order and overlap resolution are rendering concerns, not enforced here.*
+- `AddScene` - *`ms` of film without a recording, in front of the moment `at_ms` or at the end; see `sceneops.md`.*
 - `SetSpeed` - *append a speed segment with the given `factor`; the id is auto-assigned and the caller controls ordering via the plan.*
 - `AddLayoutSeg` / `UpdateLayoutSeg` / `RemoveLayoutSeg` - *add/patch/remove a named-layout segment (`"screen"`, `"camera"`, `"presenter"`, ...), auto-id `l{n}`, clamped to the clip duration. Both carry the exit-transition pair as `Option`s: on `Add` they seed the segment (omitted = `NEW_LAYOUT_TRANSITION_MS`, the same value the entry gets, so a new segment is symmetric - see that const), on `Update` they follow the usual "only `Some` fields are written" rule. `easing_out` runs through `valid_easing` like every other easing setter, and defaults to `"smooth"` - again the same as the entry.*
 - `SetArrangement` / `ClearArrangement` - *set/hide a segment's panel poses, or drop the arrangement so the segment resolves from its `layout` preset again (T34); dispatched to `edit::ops::arrangement::apply_arrangement`, which documents the full semantics. Each panel field is THREE-valued on the wire - key absent = "leave this panel alone", `null` = hide it, an object = that pose - which needs `arrangement::double_option` to deserialize, because plain `Option<Option<_>>` folds `null` into the outer `None` and would make "hide" indistinguishable from "don't touch". (This is the same ambiguity `SetZoomCamAction` exists to avoid; here the three-valued shape is unavoidable because two independent panels are patched by one op, so it is handled explicitly instead.)*

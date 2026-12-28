@@ -2,6 +2,7 @@ import { layoutName } from "../../model/layoutNames";
 import type { EditDoc, Look } from "../../../shared/edit";
 import { resolveTrim } from "../../../shared/edit";
 import { entryOf } from "../../../shared/looks/catalog";
+import { isScene } from "../../../shared/math/scenes";
 import { coverOf, titleOf } from "../../../shared/looks/look";
 import { firstWords, isFree, textRamps } from "../../model/freeText";
 import { lookMark, selectedClip, wordFor } from "../../model/selected";
@@ -27,6 +28,7 @@ export interface Block extends Span {
   rampOut: number;
   mark?: Mark;
   covered?: boolean;
+  scene?: boolean;
 }
 
 export const TRIM_IN = "trim-in";
@@ -120,6 +122,7 @@ export function blocksOf(doc: EditDoc, dur: number): Block[] {
     ? doc.clips.map((c, i) =>
         make("clip", c.id, c.src_in_ms, Math.min(c.src_out_ms, dur), {
           label: doc.clips.length > 1 ? `${i + 1}` : "",
+          ...(isScene(doc, c) && { scene: true }),
         }),
       )
     : [make("trim", TRIM_IN, 0, trim.inMs), make("trim", TRIM_OUT, trim.outMs, dur)];

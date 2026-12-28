@@ -1,6 +1,7 @@
 use super::kinds::OpSpec;
+use super::old::OLD_TEXT;
 use super::read::{fields, or_near, read, Args};
-use super::table::{spec, CHANGE, OLD_TEXT};
+use super::table::{spec, CHANGE};
 use crate::ai::director::draft::blocks::{blocks, name_of, Block, BlockKind};
 use crate::ai::director::draft::time::say_span;
 use crate::ai::plan::schema::NEW_ID;
@@ -13,6 +14,7 @@ mod drawn;
 mod looks;
 pub mod motion;
 mod own;
+mod scenes;
 pub mod style;
 mod words;
 
@@ -93,6 +95,10 @@ pub fn build(v: &Value, f: &Facts) -> Ops {
         }
         "trim" => {
             let (in_ms, out_ms) = span(&a)?;
+            f.recorded(
+                (in_ms, out_ms),
+                "trim leaves it alone. Name the part of the recording",
+            )?;
             Ok(vec![EditOp::SetTrim { in_ms, out_ms }])
         }
         "split" => Ok(vec![EditOp::SplitAt {
@@ -104,7 +110,8 @@ pub fn build(v: &Value, f: &Facts) -> Ops {
         }]),
         "join" => join(&a, f),
         "dissolve" => dissolve(&a, f),
-        "layout" => f.webcam().and_then(|_| motion::layout(&a)),
+        "scene" => scenes::scene(&a),
+        "layout" => f.webcam().and_then(|_| motion::layout(&a, f)),
         "camera" => f.webcam().and_then(|_| motion::camera(&a)),
         "text" => own::text(&a),
         "effect" => own::effect(&a),
@@ -133,7 +140,8 @@ fn join(a: &Args, f: &Facts) -> Ops {
     let i = clips.iter().position(|k| k.id == c.id).unwrap_or(0);
     let (this, next) = (&clips[i], clips.get(i + 1));
     let next = next.ok_or_else(|| format!("{} is the last clip", c.id))?;
-    if this.src_out_ms != next.src_in_ms {
+    let same = f.doc.is_scene(this) == f.doc.is_scene(next);
+    if this.src_out_ms != next.src_in_ms || !same {
         return Err(format!(
             "{} does not go on where {} ends, so they were never one",
             next.id, c.id
@@ -162,7 +170,7 @@ fn dissolve(a: &Args, f: &Facts) -> Ops {
 
 fn maker(b: &Block) -> Result<&'static OpSpec, String> {
     match b.kind {
-        BlockKind::Clip => {
+        BlockKind::Clip if b.by.is_none() => {
             Err("a clip is changed with move_clip and dissolve, or shortened with cut".into())
         }
         BlockKind::Text => Ok(&OLD_TEXT),
@@ -202,7 +210,7 @@ fn change(v: &Value, b: &Block, f: &Facts) -> Ops {
             "op": "update_speed", "id": id, "start_ms": start_ms, "end_ms": end_ms,
             "factor": a.num("times"),
         })),
-        BlockKind::Clip => Err("a clip cannot be changed this way".into()),
+        BlockKind::Clip => scenes::change(&a, b),
     };
     Ok(vec![op?])
 }

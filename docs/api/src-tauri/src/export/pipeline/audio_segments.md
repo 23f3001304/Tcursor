@@ -5,10 +5,17 @@ The audio half of the time remap (`docs/superpowers/specs/2026-09-13-time-remap-
 ## AudioSeg
 
 ```rust
-pub struct AudioSeg { pub start_s: f64, pub end_s: f64, pub factor: f64 }
+pub struct AudioSeg {
+    pub start_s: f64,
+    pub end_s: f64,
+    pub factor: f64,
+    pub silent: bool,
+}
 ```
 
 One kept range in seconds of TRIMMED-video time (0 = the exported file's first frame; the mux's per-input offsets already put every track there), with the factor it plays at.
+
+`silent` is a scene: its length is taken from the start of the sound with the volume at 0. Padding a stretch after the end of the file makes ffmpeg give up.
 
 ## RAMP_S
 
@@ -49,6 +56,8 @@ pub fn audio_segs(map: &TimeMap, out_fps: u64, trim_in_q_ms: u64) -> Vec<AudioSe
 The map's segments in trimmed-video seconds, in the map's own OUTPUT order (the clip list's order, not source order), which is the order `concat` needs. `trim_in_q_ms` is the shift every segment is measured from (`audio_origin_q`'s result), the same one `audio_shift_ms` applies to each mux input.
 
 Each segment is cut on the PICTURE's frames, not on the map's milliseconds: it starts at its first source frame (`frame_bounds`) and lasts as many output frames as `frame_plan` gives it (`TimeMap::runs`). A segment's picture is a whole number of frames, so sound cut at the raw boundaries drifted by up to a frame at every join. The last segment is clamped to its own clip end so it never reads past the kept range. `start_s` cannot go negative (`saturating_sub`). A segment with no frame at this rate contributes no audio either.
+
+A scene becomes a silent piece of exactly its length.
 
 ## audio_origin_q
 

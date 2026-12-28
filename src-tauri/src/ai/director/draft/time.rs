@@ -2,7 +2,7 @@ use crate::edit::model::EditDoc;
 use crate::export::remap::TimeMap;
 
 // The one sentence about times, in every tool that takes or gives one.
-pub const CLOCK: &str = "All times are seconds of the recording, not of the finished video: they stay the same when parts are cut, sped up or moved.";
+pub const CLOCK: &str = "All times are seconds of the recording, not of the finished video: they stay the same when parts are cut, sped up or moved. A scene has a time of its own after the end of the recording.";
 
 pub fn to_ms(secs: f64) -> Option<u32> {
     (secs.is_finite() && secs >= 0.0 && secs <= 1e6).then(|| (secs * 1000.0).round() as u32)
@@ -24,7 +24,7 @@ pub struct Clock {
 impl Clock {
     pub fn of(doc: &EditDoc, dur_ms: u32) -> Self {
         Self {
-            map: TimeMap::build(&doc.trim, &doc.cuts, &doc.speed, &doc.clips, dur_ms),
+            map: TimeMap::of(doc, dur_ms),
         }
     }
 
@@ -60,7 +60,9 @@ impl Clock {
         let mut out: Vec<(u32, u32)> = Vec::new();
         for s in self.map.segments() {
             match out.last_mut() {
-                Some(last) if last.1 == s.clip_start => last.1 = s.clip_end,
+                Some(last) if last.1 == s.clip_start && !self.map.is_scene(s) => {
+                    last.1 = s.clip_end
+                }
                 _ => out.push((s.clip_start, s.clip_end)),
             }
         }

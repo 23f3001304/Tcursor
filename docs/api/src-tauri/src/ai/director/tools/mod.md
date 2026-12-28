@@ -89,3 +89,5 @@ pub fn run(t: &Tool, w: &mut Workspace, given: &Value) -> Reply
 ```
 
 Checks the input, runs the tool, and turns a refusal into an answer.
+
+Times may lie on a scene, up to `Workspace::ends_ms`.

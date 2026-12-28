@@ -16,6 +16,7 @@ import { coverWith, type CoverKind } from "../../inspectors/mask/maskModel";
 import { SpotlightInspector } from "../../inspectors/spotlight/SpotlightInspector";
 import { TextInspector } from "../../inspectors/text/TextInspector";
 import { ClipInspector } from "../../inspectors/time/ClipInspector";
+import { SceneInspector } from "../../inspectors/time/SceneInspector";
 import { CutInspector } from "../../inspectors/time/CutInspector";
 import { SpeedInspector } from "../../inspectors/time/SpeedInspector";
 import { ZoomInspector } from "../../inspectors/zoom/ZoomInspector";
@@ -115,7 +116,7 @@ export function ItemPage({ p, picked }: { p: ShellProps; picked: Picked }) {
         looks: doc.looks,
         edits: p.edits.looks,
         thumbs: p.thumbs,
-        dur,
+        dur: p.filmed,
         now: () => p.timeMsRef.current,
         mid: () => p.edits.looks.boxAt(p.timeMsRef.current),
         onSeek: p.onSeek,
@@ -152,7 +153,9 @@ export function ItemPage({ p, picked }: { p: ShellProps; picked: Picked }) {
     case "text":
       return <TextInspector {...base} item={first.text} onFree={() => void toFree(p, first.text.id)} />;
     case "clip":
-      return (
+      return first.scene && hits.length === 1 ? (
+        <SceneInspector {...base} scene={first.clip} clips={doc.clips} map={p.map} />
+      ) : (
         <ClipInspector
           {...base}
           picked={hits.flatMap((h) => (h.kind === "clip" ? h.clip : []))}

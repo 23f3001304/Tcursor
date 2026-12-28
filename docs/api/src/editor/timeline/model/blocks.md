@@ -114,6 +114,8 @@ export function blocksOf(doc: EditDoc, dur: number): Block[]
 
 The film is either clips or the two trim blocks. A block that would hide another on its row is moved to the next row. Effects and texts share the effect track. An effect that is on for the whole video has no block. An effect that somebody made has the name they gave it. A free text is named by its first line, and its ramps are the time it needs to come in and to leave. Effects run together, but a change-over that is hidden by another one says "Covered by Melt", or "Partly covered by Melt".
 
+A clip without a recording has `scene`, which gives it a tile, a page and longer edges of its own.
+
 ## hintId
 
 ```ts

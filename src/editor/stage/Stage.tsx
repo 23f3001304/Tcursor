@@ -9,6 +9,8 @@ import { StageOutline } from "./StageOutline";
 import { StageEmpty } from "./StageEmpty";
 import { mediaError, StageMedia } from "./StageMedia";
 import { StageNotice } from "./StageNotice";
+import { inScene } from "../../shared/math/scenes";
+import { needsOutClock } from "./transport/outClock";
 import { useStageEngine } from "./useStageEngine";
 import { PickedFrame } from "./frame/PickedFrame";
 import { useHeld } from "./frame/useHeld";
@@ -172,6 +174,7 @@ export const Stage = memo(function Stage(p: StageProps) {
           onScreenSeeked={redraw}
           onScreenEnded={() => {
             const v = screen.current;
+            if (needsOutClock(p.map)) return;
             if (v && isFinite(v.duration)) onTimeRef.current(Math.round(v.duration * 1000));
           }}
           onScreenLoadedMetadata={(e) => {
@@ -179,7 +182,7 @@ export const Stage = memo(function Stage(p: StageProps) {
             const d = v.duration;
             if (isFinite(d) && d > 0) p.onDuration(Math.round(d * 1000));
             v.currentTime = Math.max(0, timeRef.current / 1000);
-            if (playRef.current) v.play().catch(() => {});
+            if (playRef.current && !inScene(p.map, timeRef.current)) v.play().catch(() => {});
           }}
           onScreenError={(e) => setErr(mediaError(e.currentTarget.error?.code))}
           onWebcamLoadedData={redraw}

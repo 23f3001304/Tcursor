@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { LayoutSeg } from "../../../shared/edit";
 import type { LayoutPresetDto } from "../../../shared/ipc";
+import { identityMap } from "../../../shared/math/remap";
 import type { CompositeLoopRefs } from "./compositeLoopRefs";
 
 const drawn: string[] = [];
@@ -41,6 +42,7 @@ const refs = (arranged: LayoutSeg | null) =>
     layoutPresetsRef: at({ screen: preset(0), presenter: preset(0.2), segs: [], spans: [] }),
     cameraMovesRef: at([{ id: "k0", t_ms: 0, x: 0.9, y: 0.9, size: 0.1, easing: "smooth" }]),
     dragPoseRef: at({ x: 0.5, y: 0.5, size: 0.4 }),
+    mapRef: at(identityMap(20_000)),
     zoomsRef: at([]),
     zoomSettingsRef: at({ on_action: "none", action_scale: 1, action_amount: 0 }),
     arrangeSegRef: at(arranged),

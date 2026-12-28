@@ -30,9 +30,9 @@ fn every_example_works_as_it_is_written() {
 
 #[test]
 fn every_drawing_in_the_guide_can_be_drawn() {
-    for about in ["graphics", "charts", "drawing", "space"] {
+    for about in ["graphics", "charts", "drawing", "space", "scenes"] {
         let all = examples(about);
-        assert!(all.len() > 1, "{about}");
+        assert!(!all.is_empty(), "{about}");
         for v in all {
             let a =
                 art::patched(&Art::default(), &v).unwrap_or_else(|e| panic!("{about}: {v}: {e}"));

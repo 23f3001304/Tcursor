@@ -143,6 +143,7 @@ impl<'a> Told<'a> {
         Now {
             c: self.clock,
             open: self.live.open,
+            stays: self.live.look.flush.1,
             s: self.live.look.strength,
             o: self.o,
             win: self.units.win,

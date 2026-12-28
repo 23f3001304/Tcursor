@@ -79,9 +79,21 @@ fn bare(a: &Args) -> bool {
     a.text("of").as_deref() == Some("recording")
 }
 
+// A scene has no picture of its own in the recording.
+fn recorded(w: &Workspace, last: Option<u32>) -> Result<(), String> {
+    let over = last.filter(|t| *t > w.take.dur_ms);
+    over.map_or(Ok(()), |t| {
+        Err(format!(
+            "{} lies in a scene, which has no recording. Leave \"of\" out to see the finished picture",
+            say(t)
+        ))
+    })
+}
+
 fn see(w: &mut Workspace, a: &Args) -> Result<Reply, String> {
     let moments = a.moments("moments").unwrap_or_default();
     if bare(a) {
+        recorded(w, moments.iter().copied().max())?;
         return look(w, moments.into_iter().map(At::Recorded).collect(), a, false);
     }
     let clock = w.clock();
@@ -119,6 +131,7 @@ fn motion(w: &mut Workspace, a: &Args) -> Result<Reply, String> {
     let n = a.num("frames").unwrap_or(6.0).round() as u32;
     let steps = |lo: u32, hi: u32| (0..n).map(move |i| lo + (hi - lo) * i / (n - 1));
     if bare(a) {
+        recorded(w, Some(to))?;
         return look(w, steps(from, to).map(At::Recorded).collect(), a, true);
     }
     let clock = w.clock();

@@ -5,6 +5,7 @@ import { TRIM_IN } from "../model/blocks";
 import { GAP } from "../model/tracks";
 import { outline } from "./blocks";
 import { drawPatch } from "./patches";
+import { sceneTile } from "./sceneTile";
 import { fade, FONT, roundBox, spot, type Paint } from "./pen";
 
 const CELL_H = 64;
@@ -15,7 +16,7 @@ function strip(p: Paint, reel: Reel, from: number, to: number, y: number, h: num
   const zero = view.x(0);
   const first = Math.floor((from - zero) / cell);
   for (let x = zero + first * cell; x < to; x += cell) {
-    const img = reel.at((view.t(x + cell / 2) || 0) / view.dur);
+    const img = reel.at((view.t(x + cell / 2) || 0) / p.filmed);
     if (img) pen.drawImage(img, x, y - (CELL_H - h) / 2, cell - 1, CELL_H);
   }
 }
@@ -67,7 +68,8 @@ export function drawFilm(p: Paint, reel: Reel, look: FilmLook): void {
     pen.fillStyle = tones.lifted;
     pen.fillRect(x, y, w, h);
     pen.translate(dx, 0);
-    strip(p, reel, Math.max(0, x) - dx, Math.min(view.w, x + w) - dx, y, h);
+    if (v?.b.scene) sceneTile(p, { x: view.x(span.s), y, w, h });
+    else strip(p, reel, Math.max(0, x) - dx, Math.min(view.w, x + w) - dx, y, h);
     pen.translate(-dx, 0);
     shine(p, x, y, w, h);
     if (v && v.glow > 0.01) {
@@ -121,7 +123,8 @@ export function drawCarried(p: Paint, reel: Reel, look: FilmLook): void {
   roundBox(pen, x, y, w, at.h, 8);
   pen.clip();
   pen.translate(look.carried.dx, 0);
-  strip(p, reel, x - look.carried.dx, x + w - look.carried.dx, y, at.h);
+  if (held.b.scene) sceneTile(p, { x: view.x(held.s), y, w, h: at.h });
+  else strip(p, reel, x - look.carried.dx, x + w - look.carried.dx, y, at.h);
   pen.restore();
   outline(p, { x, y, w, h: at.h, r: 8 }, false);
 }

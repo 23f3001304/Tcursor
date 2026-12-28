@@ -6,6 +6,7 @@ import {
   IconPlayerSkipBack,
   IconPlayerSkipForward,
   IconPlus,
+  IconSquarePlus,
   IconPointer,
   IconScissors,
   IconVolume,
@@ -69,6 +70,12 @@ function filmItems(p: ShellProps, t: number, add: MenuItem): MenuItem[] {
     addEffect(p, t),
     addGraphic(p, t),
     changeOver(p, t),
+    {
+      label: "Add a scene here",
+      icon: icon(IconSquarePlus),
+      more: secs(PIECE_MS),
+      run: () => void p.edits.addRun({ op: "add_scene", at_ms: Math.round(t), ms: PIECE_MS }),
+    },
     p.edits.canSplit(t) && {
       label: "Split here",
       icon: icon(IconScissors),

@@ -42,6 +42,7 @@ export function buildShellProps(a: {
     outDoc: s.outDoc ?? doc,
     map: s.map,
     dur: s.dur,
+    filmed: s.filmed,
     playing: s.playing,
     srcUrl: s.srcUrl,
     audioUrl: s.audioUrl,

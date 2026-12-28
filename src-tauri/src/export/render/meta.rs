@@ -44,6 +44,9 @@ pub struct FramePose {
     pub was: Option<(Camera, FramePoint)>,
     pub dt_ms: f32,
     pub cut: Option<crate::export::render::looks::Leaves>,
+    // In a scene, which has no recording. The window that still leaves shows the picture of `leaves`.
+    pub empty: bool,
+    pub leaves: Option<u32>,
 }
 
 const WEBCAM_ROWS: u32 = 1440;

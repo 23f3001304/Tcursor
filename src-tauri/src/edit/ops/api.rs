@@ -259,6 +259,12 @@ pub enum EditOp {
     RemoveClip {
         id: String,
     },
+    // Film without a recording, at a moment of the recording or at the end.
+    AddScene {
+        #[serde(default)]
+        at_ms: Option<u32>,
+        ms: u32,
+    },
     ApplyMotionDefault,
     AddCaption {
         start_ms: u32,
@@ -554,7 +560,8 @@ pub(crate) fn apply_one(doc: &mut EditDoc, op: EditOp) {
         op @ (EditOp::SplitAt { .. }
         | EditOp::MoveClip { .. }
         | EditOp::UpdateClip { .. }
-        | EditOp::RemoveClip { .. }) => crate::edit::ops::clipops::apply_clip(doc, op),
+        | EditOp::RemoveClip { .. }
+        | EditOp::AddScene { .. }) => crate::edit::ops::clipops::apply_clip(doc, op),
         EditOp::ApplyMotionDefault => motion::apply_default(doc),
         op @ (EditOp::AddCaption { .. }
         | EditOp::UpdateCaption { .. }

@@ -20,10 +20,6 @@ The four marks.
 
 The shapes of the finished video.
 
-## PLACES
-
-Where a text may stand.
-
 ## CLEARS
 
 What `clear` can empty.
@@ -40,13 +36,11 @@ The end of a stretch.
 
 The row of a block.
 
-## OLD_TEXT
-
-The fields a `change` of an older text block takes (kind, second line, place, size, style, how it enters and leaves). New texts are made with `text`, which takes `words`, `made` and `set` instead, so this spec is not in `OPS`.
-
 ## OPS
 
 The list.
+
+`scene` makes film without the recording; its rules are in `build/scenes.rs`, and the how-to page `scenes` tells the model how to use it.
 
 ## spec
 

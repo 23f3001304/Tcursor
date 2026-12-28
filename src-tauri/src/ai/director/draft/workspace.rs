@@ -46,6 +46,11 @@ impl Workspace {
         }
     }
 
+    // The last moment that can be named: the end of the recording, or of the scenes after it.
+    pub fn ends_ms(&self) -> u32 {
+        self.draft.with_scenes(self.take.dur_ms)
+    }
+
     pub fn clock(&self) -> Clock {
         Clock::of(&self.draft, self.take.dur_ms)
     }

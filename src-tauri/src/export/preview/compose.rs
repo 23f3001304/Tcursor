@@ -97,9 +97,12 @@ pub(crate) fn hold_left(
     let Some(cut) = pose.cut.as_ref().filter(|c| !r.holds(c)) else {
         return;
     };
-    let at = cut.pose.as_ref();
-    let at = at.and_then(|p| latched_ms(r.time_map(), p.out_t, OUT_FPS));
     let mut screen = Vec::new();
+    if cut.pose.as_ref().is_some_and(|p| p.empty) {
+        screen = vec![0u8; meta.screen_bytes];
+    }
+    let at = cut.pose.as_ref().filter(|p| !p.empty);
+    let at = at.and_then(|p| latched_ms(r.time_map(), p.out_t, OUT_FPS));
     if let Some(ms) = at {
         screen = vec![0u8; meta.screen_bytes];
         if let Err(e) = film.screen(meta, ms, &mut screen) {
@@ -133,9 +136,17 @@ pub(super) fn composite_from(
     let pose = walk_to(renderer, meta.video_start, out_ms);
 
     let mut screen_buf = vec![0u8; meta.screen_bytes];
-    film.screen(meta, time_ms, &mut screen_buf)?;
+    let time_ms = match pose.empty {
+        false => Some(time_ms),
+        true => pose
+            .leaves
+            .and_then(|o| latched_ms(renderer.time_map(), o, OUT_FPS)),
+    };
+    if let Some(ms) = time_ms {
+        film.screen(meta, ms, &mut screen_buf)?;
+    }
     let (held, latched) = from_before(renderer, meta, film, &pose);
-    let webcam = film.webcam(meta, time_ms);
+    let webcam = time_ms.and_then(|ms| film.webcam(meta, ms));
     hold_left(renderer, meta, film, &pose);
     let shot = Shot {
         screen: &screen_buf,

@@ -30,6 +30,8 @@ Ends the work with a few sentences for the user.
 
 How long the video is now, and the recording.
 
+With scenes it also says where the last one ends, which is where the next one will begin.
+
 ## drawing
 
 ```rust
@@ -41,6 +43,8 @@ The whole `Art` of one graphic as JSON, the form the op `graphic` takes. An id t
 ## read_edit
 
 Shape, length, what is kept, and every block. Captions are only counted unless they are asked for. With an `id` it answers with `drawing` instead.
+
+Scenes are marked in the list of what is kept.
 
 ## told
 
@@ -58,9 +62,27 @@ One op: built, applied, and taken back if nothing of the video would be left. An
 
 The blocks an op made, with their ids. A new or changed zoom also says what it shows and what its edge runs through.
 
+## scenes
+
+```rust
+fn scenes(w: &Workspace) -> Vec<Block>
+```
+
+The scenes of the draft.
+
+## went
+
+```rust
+fn went(was: &[Block], now: &[Block]) -> String
+```
+
+Names the scenes that an op moved and their new times. The model would otherwise put the next graphic where the scene was.
+
 ## apply
 
 Each op on its own: one that is refused does not stop the others. The answer names what was made and what was refused and why. A call in which nothing went through makes no step. A `remove` that makes the video shorter says by how much: a clip takes its video with it, which an AI that only wants to undo a split does not expect.
+
+When an op moved the scenes behind it, the line of that op says where they are now.
 
 ## check_draft
 

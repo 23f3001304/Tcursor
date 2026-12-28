@@ -10,6 +10,7 @@ mod cuts;
 mod drawn;
 mod free;
 mod pace;
+mod scenes;
 mod zooms;
 
 // Lines of one kind that are said out before the rest is only counted.
@@ -35,6 +36,7 @@ pub fn check(w: &mut Workspace) -> Vec<String> {
         drawn::too_small(&w.draft),
         drawn::two_at_once(&w.draft, &clock),
         pace::cut_words(&w.draft),
+        scenes::empty(&w.draft),
         halfway,
         cuts::flashes(looks, &clock),
         crowd::one_change(looks),

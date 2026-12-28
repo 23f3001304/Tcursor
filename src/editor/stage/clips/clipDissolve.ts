@@ -23,6 +23,8 @@ export function clipDissolves(map: TimeMap, clips: Clip[], fps = PREVIEW_FPS): C
   const spans = clipSpans(map, fps);
   const out: ClipDissolve[] = [];
   for (let i = 1; i < spans.length; i++) {
+    // The stage cannot melt a window into a scene. The engine's own pictures do.
+    if (spans[i].scene || spans[i - 1].scene) continue;
     const want = clips[spans[i].clip]?.transition_in_ms ?? 0;
     const durMs = Math.min(want, Math.floor((spans[i].planLen * 1000) / fps));
     if (durMs <= 0) continue;

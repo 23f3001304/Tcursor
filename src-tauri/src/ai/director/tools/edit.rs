@@ -74,8 +74,12 @@ pub const FINISH: Tool = Tool {
 };
 
 fn lengths(w: &Workspace) -> String {
+    let ends = match w.ends_ms() {
+        end if end > w.take.dur_ms => format!(", the last scene ends at {}", say(end)),
+        _ => String::new(),
+    };
     format!(
-        "The finished video is {} s long (the recording {} s)",
+        "The finished video is {} s long (the recording {} s{ends})",
         say(w.clock().finished_ms()),
         say(w.take.dur_ms)
     )
@@ -100,7 +104,10 @@ fn read_edit(w: &mut Workspace, a: &Args) -> Result<Reply, String> {
         .clock()
         .kept()
         .iter()
-        .map(|&(s, e)| say_span(s, e))
+        .map(|&(s, e)| match s >= w.take.dur_ms {
+            true => format!("{} (scene)", say_span(s, e)),
+            false => say_span(s, e),
+        })
         .collect();
     let all = blocks(&w.draft);
     let (captions, mut rest): (Vec<Block>, Vec<Block>) =
@@ -156,7 +163,7 @@ fn one(w: &mut Workspace, op: &Value) -> Result<Vec<Act>, String> {
         op,
         &Facts {
             doc: &w.draft,
-            dur_ms: w.take.dur_ms,
+            dur_ms: w.ends_ms(),
             has_webcam: w.has_webcam,
             shot,
         },
@@ -191,15 +198,40 @@ fn made(w: &mut Workspace, op: &Value, acts: &[Act]) -> String {
     }
 }
 
+fn scenes(w: &Workspace) -> Vec<Block> {
+    let mut all = blocks(&w.draft);
+    all.retain(|b| b.op() == "scene");
+    all
+}
+
+// A scene that gets longer or goes moves the ones behind it, with all that stands on them.
+fn went(was: &[Block], now: &[Block]) -> String {
+    let old = |b: &Block| was.iter().find(|o| o.id == b.id).cloned();
+    let moved = now
+        .iter()
+        .filter(|b| old(b).is_some_and(|o| o.from != b.from));
+    let said: Vec<String> = moved
+        .map(|b| format!("{} is at {} now", b.id, say_span(b.from, b.to)))
+        .collect();
+    match said.is_empty() {
+        true => String::new(),
+        false => format!(
+            ", and with all that stands on it, scene {}",
+            said.join(", ")
+        ),
+    }
+}
+
 fn apply(w: &mut Workspace, a: &Args) -> Result<Reply, String> {
     let ops: Vec<Value> = a.get("ops").unwrap_or_default();
     let (mut said, mut all, mut refused) = (Vec::new(), Vec::new(), 0);
     for (i, op) in ops.iter().enumerate() {
         let name = op["do"].as_str().unwrap_or("?");
-        let was = w.clock().finished_ms();
+        let (was, stood) = (w.clock().finished_ms(), scenes(w));
         match one(w, op) {
             Ok(acts) => {
                 let mut line = format!("{} {name}: {}", i + 1, made(w, op, &acts));
+                line += &went(&stood, &scenes(w));
                 let gone = was.saturating_sub(w.clock().finished_ms());
                 if name == "remove" && gone > 0 {
                     line += &format!(", and {} s of the video went with it", say(gone));

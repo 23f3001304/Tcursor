@@ -1,6 +1,7 @@
 use super::blocks::ids;
 use super::plan::{act, id_of, with_id, Plan};
 use crate::edit::model::EditDoc;
+use crate::edit::ops::api::EditOp;
 use std::collections::{HashMap, HashSet};
 
 // Repeats the steps of a plan on the edit as it is now, without the steps that are switched off.
@@ -11,10 +12,15 @@ pub fn replay(doc: &mut EditDoc, plan: &Plan, off: &[String]) -> Vec<String> {
     let mut now: HashMap<String, Option<String>> = HashMap::new();
     let mut mine: HashSet<String> = HashSet::new();
     let mut lost = Vec::new();
+    // INVARIANT: a scene that is not wanted is made all the same and goes at the end. The times of everything
+    // that stands on the scenes after it were given with it there.
+    let mut unwanted: Vec<String> = Vec::new();
+    let mut own: Vec<(&str, Vec<String>)> = Vec::new();
     for step in &plan.steps {
-        let mut fits = true;
+        let (mut fits, is_off) = (true, off.contains(&step.id));
+        let mut has = Vec::new();
         for a in &step.acts {
-            if off.contains(&step.id) {
+            if is_off && !matches!(a.op, EditOp::AddScene { .. }) {
                 now.extend(a.made.iter().map(|id| (id.clone(), None)));
                 continue;
             }
@@ -40,14 +46,33 @@ pub fn replay(doc: &mut EditDoc, plan: &Plan, off: &[String]) -> Vec<String> {
             }
             let made = done.map_or(Vec::new(), |d| d.made);
             mine.extend(made.iter().cloned());
+            has.extend(made.iter().cloned());
             let ids = a.made.iter().enumerate();
             now.extend(ids.map(|(i, id)| (id.clone(), made.get(i).cloned())));
         }
-        if !fits {
+        if is_off {
+            let scenes = doc.clips.iter().filter(|c| doc.is_scene(c));
+            unwanted.extend(scenes.map(|c| c.id.clone()).filter(|id| has.contains(id)));
+        } else if fits {
+            own.push((&step.why, has));
+        } else {
             lost.push(step.why.clone());
         }
     }
+    lost.extend(without(doc, unwanted, own));
     lost
+}
+
+// Takes the scenes out again and names the steps that had put something on them.
+fn without(doc: &mut EditDoc, scenes: Vec<String>, own: Vec<(&str, Vec<String>)>) -> Vec<String> {
+    let was = ids(doc);
+    for id in scenes {
+        act(doc, EditOp::RemoveClip { id }, &mut None);
+    }
+    let now = ids(doc);
+    let gone = |id: &String| was.contains(id) && !now.contains(id);
+    let steps = own.into_iter().filter(|(_, has)| has.iter().any(gone));
+    steps.map(|(why, _)| why.to_string()).collect()
 }
 
 #[cfg(test)]

@@ -21,6 +21,8 @@ export function drawFilm(p: Paint, reel: Reel, look: FilmLook): void
 
 Thumbnails across the whole film, or across each clip with its number, then the trimmed parts over them with their handles.
 
+Scenes are drawn with `sceneTile`.
+
 ## drawCarried
 
 ```ts

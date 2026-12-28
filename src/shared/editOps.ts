@@ -145,6 +145,7 @@ export type EditOp =
   | { op: "move_clip"; id: string; to_index: number }
   | { op: "update_clip"; id: string; src_in_ms?: number; src_out_ms?: number; transition_in_ms?: number }
   | { op: "remove_clip"; id: string }
+  | { op: "add_scene"; at_ms?: number; ms: number }
   | { op: "apply_motion_default" }
   | { op: "add_caption"; start_ms: number; end_ms: number; text: string }
   | { op: "update_caption"; id: string; start_ms?: number; end_ms?: number; text?: string }

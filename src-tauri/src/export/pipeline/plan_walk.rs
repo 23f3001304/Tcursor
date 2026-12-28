@@ -55,6 +55,11 @@ impl PlanCursor {
         Some(step)
     }
 
+    // A frame of a scene, for which nothing is decoded.
+    pub fn pass(&mut self) {
+        self.j += 1;
+    }
+
     pub fn rebase(&mut self, base_k: u64) {
         self.base = base_k;
         self.decoded = None;

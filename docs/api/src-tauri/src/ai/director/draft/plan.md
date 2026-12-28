@@ -58,6 +58,8 @@ A number of blocks in the user's words: `2 zooms`.
 
 The second line of a row of the plan card. Up to three effects and marks are named, a free text by its words in quotes; more are counted.
 
+A step that made scenes says how many. The clips around them only came from the place they were put into.
+
 ## settled
 
 ```rust

@@ -42,6 +42,7 @@ pub struct Look {
     pub art: Option<Box<Art>>,
     pub stand: Stand,
     pub layer: u32,
+    pub flush: (bool, bool),
 }
 ```
 
@@ -64,3 +65,5 @@ Fields that were never changed are not written to `edit.json`.
 - `what_was_never_changed_is_not_written_down`
 - `everything_that_was_changed_comes_back`
 - `a_whole_number_is_an_amount_and_digits_in_quotes_are_words`
+
+`flush` is never saved. `remap_doc` sets it when the start or the end lies on a hard cut into or out of a scene: then nothing fades there.

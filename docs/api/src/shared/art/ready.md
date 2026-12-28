@@ -32,7 +32,7 @@ The letters and the colours of a style.
 export const GRAPHICS: readonly ReadyGraphic[]
 ```
 
-All of them: numbers, charts, diagrams, figures and 3D.
+All of them: numbers, charts, diagrams, figures, interface, film, essay and 3D.
 
 ## STYLES
 

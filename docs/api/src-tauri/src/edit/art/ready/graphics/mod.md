@@ -1,12 +1,15 @@
 # src-tauri/src/edit/art/ready/graphics/mod.rs
 
-The ready-made drawings. A change with `like` and one of their keys begins from it. They are data in five files beside this one:
+The ready-made drawings. A change with `like` and one of their keys begins from it. They are data in eight files beside this one:
 
 - `numbers.json`: big numbers, counters, progress and countdown.
 - `charts.json`: one for every sort of chart but the lollipop.
 - `diagrams.json`: timeline, steps, checklist, flow and others.
 - `solids.json`: graphics with a stage, such as bars in a room, a podium or a trophy.
 - `figures.json`: name card, speech bubble, drawn arrow, a figure that waves and others.
+- `interface.json`: things people do on a screen, without a recording: a request that is typed and answered, things picked up by a pointer, a switch, a button that calls.
+- `film.json`: moments of a film: tiles one after the other with a flying camera, cards on a wheel, shapes that close to a ring around a name, a promise on a cloud of colour.
+- `essay.json`: what a filmed essay needs: the questions, a chapter, a year, the meaning of a word, an article under a felt pen, a photo with a note, a road from station to station.
 
 Each entry is a complete `Art` as JSON. Its `group` is the name of its file.
 
@@ -24,7 +27,7 @@ pub struct Graphic { pub key: String, pub name: String, pub group: String, pub s
 pub fn graphics() -> &'static [Graphic]
 ```
 
-All of them, in the order of the files above. It panics if a bundled file cannot be read.
+All of them, numbers, charts, diagrams, figures, interface, film, essay, solids. It panics if a bundled file cannot be read.
 
 ## ready
 

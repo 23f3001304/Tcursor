@@ -2,7 +2,7 @@ use super::super::super::live::Live;
 use crate::edit::art::part::kinds::{Fill, Kind};
 use crate::edit::art::part::stage::Stuff;
 use crate::edit::art::part::Part;
-use crate::export::looks::solid::Skin;
+use crate::export::looks::solid::{Grain, Skin};
 
 // What each stuff does with light.
 pub fn stuff(s: Stuff, mut k: Skin) -> Skin {
@@ -14,11 +14,20 @@ pub fn stuff(s: Stuff, mut k: Skin) -> Skin {
         Stuff::Glow => (0.5, 0.0, 0.0),
         Stuff::Clay => (0.95, 0.0, 0.0),
         Stuff::Screen => (0.3, 0.0, 0.8),
+        Stuff::Paper => (0.92, 0.0, 0.0),
+        Stuff::Rubber => (0.52, 0.0, 0.0),
+        Stuff::Satin => (0.36, 0.0, 0.0),
+        Stuff::Lacquer => (0.4, 0.0, 1.0),
+        Stuff::Stone => (0.72, 0.0, 0.0),
+        Stuff::Brushed => (0.36, 1.0, 0.0),
     };
     match s {
         Stuff::Glass => k.alpha *= 0.38,
         Stuff::Glow => k.glow = k.glow.max(1.5),
         Stuff::Screen => k.glow = k.glow.max(0.86),
+        Stuff::Paper => k.grain = Grain::Paper,
+        Stuff::Stone => k.grain = Grain::Stone,
+        Stuff::Brushed => k.grain = Grain::Brushed,
         _ => {}
     }
     k

@@ -121,6 +121,7 @@ fn a_scene_without_any_sense_still_gives_a_picture() {
                 high: a,
                 tone: [b; 3],
                 alpha: a,
+                cove: None,
             });
             assert_eq!(picture(&s, 40, 30).len(), 4800);
         }

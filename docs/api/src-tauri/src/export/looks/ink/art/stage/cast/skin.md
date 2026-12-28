@@ -10,6 +10,8 @@ Sets how rough, how metallic and how lacquered a skin is. `glass` also lets 62% 
 
 `screen` is glossy and shows its colours in any light.
 
+`paper`, `stone` and `brushed` also have a grain.
+
 ## tone
 
 ```rust

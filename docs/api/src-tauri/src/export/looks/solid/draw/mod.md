@@ -13,21 +13,32 @@ pub struct Set<'a> {
     pub stuff: Vec<Stuff>,
     pub size: [usize; 2],
     pub window: Window,
+    pub mirror: Option<Mirror>,
+    pub grains: Vec<Option<(Grain, Place)>>,
 }
 ```
 
 Everything a tile needs to know.
 
+## Set::grain
+
+```rust
+pub fn grain(&self, thing: u32, p: P3) -> f32
+```
+
+How much brighter or darker a thing is at a point, by its grain.
+
 ## Window
 
 ```rust
 pub struct Window {
-    pub from: [usize; 2],
+    pub from: [i32; 2],
     pub of: [usize; 2],
+    pub fades: bool,
 }
 ```
 
-A part of a larger picture: which pixel of that is its first one, and how large all of it is.
+A part of a larger picture: which pixel of that is its first one, and how large all of it is. The floor of a studio can also be drawn beyond that, so `from` may be below 0. With `fades` light and shadows go out towards the border of the larger one.
 
 ## Window::border
 
@@ -35,7 +46,7 @@ A part of a larger picture: which pixel of that is its first one, and how large 
 pub fn border(&self, [x, y]: [usize; 2]) -> f32
 ```
 
-1 inside the whole picture, down to 0 at its border.
+1 inside the whole picture, down to 0 at its border. 1 everywhere without `fades`.
 
 ## Id
 

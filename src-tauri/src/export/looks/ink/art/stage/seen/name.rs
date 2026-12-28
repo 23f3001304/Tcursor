@@ -52,6 +52,7 @@ fn thing(s: &mut Sum, t: &Thing) {
     let k = &t.skin;
     s.numbers(k.tone);
     s.numbers([k.rough, k.metal, k.glow, k.alpha, k.coat]);
+    s.add(k.grain as u64);
     s.add(k.holes as u64 + k.picture.as_ref().map_or(2, |p| p.size[0] as u64 + 4));
     if let Some((mesh, place)) = &t.then {
         s.numbers(mesh.points.iter().flatten().copied());
@@ -63,7 +64,8 @@ fn thing(s: &mut Sum, t: &Thing) {
 // it, because pictures are kept under it. `seen` stands for the pictures from the shelf that lie on the things.
 pub fn of(scene: &Scene, seen: u64, [w, h]: [usize; 2], on: &Window) -> u64 {
     let mut s = Sum::new(seen);
-    for [a, b] in [[w, h], on.from, on.of] {
+    let from = on.from.map(|v| v as u32 as usize);
+    for [a, b] in [[w, h], from, on.of, [on.fades as usize; 2]] {
         s.add((a as u64) << 32 | b as u64);
     }
     eye(&mut s, &scene.eye);
@@ -82,6 +84,10 @@ pub fn of(scene: &Scene, seen: u64, [w, h]: [usize; 2], on: &Window) -> u64 {
     if let Some(g) = &scene.ground {
         s.numbers([g.high, g.alpha]);
         s.numbers(g.tone);
+        if let Some(c) = &g.cove {
+            s.numbers(c.tone);
+            s.numbers([c.mirror]);
+        }
     }
     scene.things.iter().for_each(|t| thing(&mut s, t));
     s.end()

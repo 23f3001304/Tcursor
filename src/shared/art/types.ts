@@ -40,7 +40,20 @@ export interface Row {
 }
 
 // What a thing with depth is made of.
-export type Stuff = "matte" | "clay" | "glossy" | "metal" | "glass" | "glow" | "screen";
+export type Stuff =
+  | "matte"
+  | "clay"
+  | "glossy"
+  | "metal"
+  | "glass"
+  | "glow"
+  | "screen"
+  | "paper"
+  | "rubber"
+  | "satin"
+  | "lacquer"
+  | "stone"
+  | "brushed";
 
 // Where a stage is looked at from: `turn` goes around it, `tip` over it. `on` is the id of what is looked at.
 interface Seen {
@@ -111,7 +124,7 @@ export interface Part {
   shape?: string;
   eye?: Eye;
   lamp?: Record<string, Num>;
-  floor?: { y?: Num; alpha?: Num };
+  floor?: { y?: Num; alpha?: Num; fill?: string; mirror?: Num };
   act?: string;
   joints?: Record<string, Record<string, Num>>;
   cut?: { x?: Num; y?: Num; z?: Num; turn?: Num; tip?: Num; fill?: string };

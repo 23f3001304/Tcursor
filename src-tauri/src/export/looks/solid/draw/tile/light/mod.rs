@@ -1,11 +1,14 @@
-use super::super::super::light::studio::{missing, Sight, Studio, LAMPS, WAYS};
+mod floor;
+
+use super::super::super::light::studio::{self, Sight, Studio, LAMPS, WAYS};
 use super::super::super::light::surface::colour;
-use super::super::super::light::tone::within;
-use super::super::super::place::{add, by, dot, sub, unit, P3};
+use super::super::super::place::{dot, P3};
 use super::super::{Id, Set};
 use super::cover::NONE;
 use super::point::Point;
 use super::SIZE;
+
+pub use floor::Floor;
 
 // The light is worked out for every fourth pixel and goes evenly between them on one surface.
 pub const STEP: usize = 4;
@@ -80,7 +83,10 @@ impl Light {
         self.dark.clear();
         self.dark.extend(self.knots.iter().map(|k| {
             let (p, s) = k.as_ref().filter(|(p, _)| p.thing == FLOOR)?;
-            Some(missing(studio, s, p.normal))
+            Some(match studio.close {
+                true => studio::floor(studio, s, p.at, p.normal),
+                false => studio::missing(studio, s, p.normal),
+            })
         }));
     }
 
@@ -124,7 +130,13 @@ impl Light {
                 None => {
                     let (p, s) = self.knots[k].as_ref()?;
                     let to_eye = set.view.to_eye(p.at);
-                    let c = colour(&set.studio, &p.stuff(set), p.normal, to_eye, p.bend, s);
+                    let c = colour(
+                        &set.studio,
+                        &p.stuff(set),
+                        [p.at, p.normal, to_eye],
+                        p.bend,
+                        s,
+                    );
                     *self.tones[k].insert(c)
                 }
             };
@@ -160,8 +172,21 @@ impl Light {
 
     pub fn colour(&mut self, set: &Set, p: &Point, at: [usize; 2]) -> [f32; 4] {
         let sight = self.sight(&set.studio, p, at);
-        let to_eye = set.view.to_eye(p.at);
-        colour(&set.studio, &p.stuff(set), p.normal, to_eye, p.bend, &sight)
+        let on = [p.at, p.normal, set.view.to_eye(p.at)];
+        let [r, g, b, a] = colour(&set.studio, &p.stuff(set), on, p.bend, &sight);
+        let k = set.grain(p.thing, p.at);
+        [r * k, g * k, b * k, a]
+    }
+
+    // The thing in a square of STEP pixels that has a grain, and the points at its corners.
+    pub fn grained(&self, set: &Set, [x, y]: [usize; 2]) -> Option<(u32, [P3; 4])> {
+        let k = y * KNOTS + x;
+        let point = |k: usize| self.knots[k].as_ref().map(|(p, _)| p);
+        let thing = point(k)?.thing;
+        set.grains.get(thing as usize)?.as_ref()?;
+        let on = |k: usize| point(k).map(|p| p.at);
+        let far = k + KNOTS;
+        Some((thing, [on(k)?, on(k + 1)?, on(far)?, on(far + 1)?]))
     }
 
     // The shadow on the floor at a pixel around `m`. It is darkest right where something stands on
@@ -173,9 +198,7 @@ impl Light {
                 .iter()
                 .map(|(i, k)| self.dark[*i].unwrap_or(0.0) * k)
                 .sum(),
-            false => f.point(set, m).map_or(0.0, |p| {
-                missing(&set.studio, &set.studio.sight(p.at, p.normal), p.normal)
-            }),
+            false => f.bright(set, m),
         };
         f.dark(set, dark, m)
     }
@@ -190,56 +213,12 @@ impl Light {
         m: [f32; 2],
     ) -> Option<[[f32; 4]; 4]> {
         let k = y * KNOTS + x;
-        let [a, b, c, d] = [k, k + 1, k + KNOTS, k + KNOTS + 1].map(|k| self.dark[k]);
-        let four = [a?, b?, c?, d?];
+        let four = [k, k + 1, k + KNOTS, k + KNOTS + 1].map(|k| self.dark[k]);
         let step = STEP as f32;
         let at = |i: usize| [m[0] + (i % 2) as f32 * step, m[1] + (i / 2) as f32 * step];
+        // In a studio there is something to see also where no knot lies on the floor alone.
+        let own = |i: usize| four[i].or_else(|| f.studio().then(|| f.bright(set, at(i))));
+        let four = [own(0)?, own(1)?, own(2)?, own(3)?];
         Some([0, 1, 2, 3].map(|i| f.dark(set, four[i], at(i))))
-    }
-}
-
-// The floor under the scene, as the eye sees it.
-pub struct Floor {
-    // How deep it is on the picture: x, y and a constant.
-    deep: P3,
-    at: P3,
-    up: P3,
-    tone: [f32; 3],
-    alpha: f32,
-}
-
-impl Floor {
-    pub fn of(set: &Set) -> Option<Floor> {
-        let g = set
-            .scene
-            .ground
-            .filter(|g| g.alpha > 0.0 && g.high.abs() < 1e6)?;
-        let at = set.view.place.put([0.0, g.high, 0.0]);
-        let up = unit(set.view.turned.put([0.0, 1.0, 0.0]));
-        Some(Floor {
-            deep: set.view.plane(at, up),
-            at,
-            up,
-            tone: g.tone.map(|v| within(v, 1.0)),
-            alpha: within(g.alpha, 1.0),
-        })
-    }
-
-    pub fn deep(&self, m: [f32; 2]) -> f32 {
-        self.deep[0] * m[0] + self.deep[1] * m[1] + self.deep[2]
-    }
-
-    // The colour of a shadow that is so dark, in a pixel around `m`.
-    fn dark(&self, set: &Set, dark: f32, m: [f32; 2]) -> [f32; 4] {
-        let fade = set.window.border([m[0] as usize, m[1] as usize]);
-        let a = within(dark, 1.0) * self.alpha * fade;
-        [self.tone[0] * a, self.tone[1] * a, self.tone[2] * a, a]
-    }
-
-    pub fn point(&self, set: &Set, m: [f32; 2]) -> Option<Point> {
-        let [from, way] = set.view.ray(m[0], m[1]);
-        let down = dot(way, self.up);
-        let far = dot(sub(self.at, from), self.up) / down;
-        (down < -1e-3 && far > 0.0).then(|| Point::flat(FLOOR, add(from, by(way, far)), self.up))
     }
 }

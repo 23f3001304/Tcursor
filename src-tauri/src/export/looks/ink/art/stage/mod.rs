@@ -11,7 +11,7 @@ use crate::export::looks::ink::pen::Pen;
 use crate::export::looks::solid::{self, Eye, Scene};
 use crate::shelf::{self, Image};
 use cast::Cast;
-use seen::around::{pixels, Around};
+use seen::around::{pixels, Around, End};
 use seen::eye::Room;
 use seen::{name, scene};
 
@@ -32,11 +32,12 @@ pub fn alone(p: &Part) -> bool {
     p.kind == Kind::Solid || model(p)
 }
 
-fn shown(pen: &mut Pen, scene: &Scene, seen: u64, on: Frame, alpha: f32) {
-    if scene.things.is_empty() || alpha <= 0.002 {
+fn shown(pen: &mut Pen, scene: &Scene, seen: u64, (on, end): (Frame, End), alpha: f32) {
+    let studio = scene.ground.is_some_and(|g| g.cove.is_some());
+    if scene.things.is_empty() && !studio || alpha <= 0.002 {
         return;
     }
-    let Some((window, [w, h], on)) = pixels(pen, on).filter(|(_, [w, h], _)| *w > 1 && *h > 1)
+    let Some((window, [w, h], on)) = pixels(pen, on, end).filter(|(_, [w, h], _)| *w > 1 && *h > 1)
     else {
         return;
     };
@@ -46,6 +47,20 @@ fn shown(pen: &mut Pen, scene: &Scene, seen: u64, on: Frame, alpha: f32) {
         data: solid::part(scene, w, h, window),
     });
     pen.sharp(&format!("stage/{name:016x}"), image, on, alpha);
+}
+
+// Only the floor of a studio can be seen where the picture ends. It covers the page when the ground of its drawing does.
+fn ends(p: &Part, l: &Live, [x, y, w, h]: Frame) -> End {
+    if p.solid.floor.as_ref().is_none_or(|f| f.fill.is_empty()) {
+        return End::Soft;
+    }
+    let [sw, sh] = l.art.size;
+    let whole = x < 1.0 && y < 1.0 && x + w > sw - 1.0 && y + h > sh - 1.0;
+    match (p.clip, whole && l.deep == 0 && l.art.behind.hides()) {
+        (true, _) => End::Sharp,
+        (_, true) => End::Page,
+        _ => End::Soft,
+    }
 }
 
 // A stage in its box. Its parts count from its corner. Gives what is in it, for what holds on to that.
@@ -78,7 +93,8 @@ pub fn stage<'a>(
         cast.stage(places, p, l, inner, &root, at);
         cast
     });
-    shown(pen, &scene, cast.seen, around.whole(), 1.0);
+    let end = ends(p, l, at);
+    shown(pen, &scene, cast.seen, (around.whole(), end), 1.0);
     cast.things = scene.things;
     Some(Held {
         cast,
@@ -126,7 +142,8 @@ pub fn single<'a>(pen: &mut Pen, p: &'a Part, l: &Live<'a>, over: Over<'a>, plac
         alpha = cast.alone(places, p, l, over, &root);
         cast
     });
-    shown(pen, &scene, cast.seen, around.whole(), alpha);
+    let on = (around.whole(), End::Soft);
+    shown(pen, &scene, cast.seen, on, alpha);
 }
 
 #[cfg(test)]

@@ -33,6 +33,9 @@ pub fn space(sheet: &Sheet, p: &Part) -> Result<(), String> {
     if let Some(c) = &s.cut {
         sheet.colour(&c.fill).map_err(|e| at("cut.fill", e))?;
     }
+    if let Some(f) = &s.floor {
+        sheet.colour(&f.fill).map_err(|e| at("floor.fill", e))?;
+    }
     if s.stream.is_some() && p.along.is_empty() {
         let why = "it needs \"along\": the id of a line or a path to ride on";
         return Err(at("stream", why.into()));

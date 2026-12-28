@@ -38,10 +38,22 @@ pub fn free(pen: &Pen, l: &Live, [_, _, w, h]: Frame) -> [f32; 2]
 
 How wide and high a box can be seen when the drawing covers a page of other proportions. Views fill this and not the box.
 
+## End
+
+```rust
+pub enum End {
+    Soft,
+    Sharp,
+    Page,
+}
+```
+
+How the picture of a stage ends: its light and shadows go out before its box does (`Soft`), it is cut off there (`Sharp`), or its floor goes on to the edge of the page (`Page`).
+
 ## pixels
 
 ```rust
-pub fn pixels(pen: &Pen, all: Frame) -> Option<(Window, [usize; 2], Frame)>
+pub fn pixels(pen: &Pen, all: Frame, end: End) -> Option<(Window, [usize; 2], Frame)>
 ```
 
 As many pixels as the box takes on the page, at most `SHARP` on a side and 2.4 million in all. What lies beyond the edge of the page is left out, with a little more for what still moves the picture.

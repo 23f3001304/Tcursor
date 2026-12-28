@@ -75,12 +75,14 @@ struct Lit {
     room: f32,
 }
 
-fn lit(s: &Studio, tone: P3, n: P3, r: P3, sight: &Sight) -> Lit {
+fn lit(s: &Studio, tone: P3, at: P3, n: P3, r: P3, sight: &Sight) -> Lit {
     let (mut key, mut seen) = (0.0, 0.0);
     for (way, v) in s.lamps.iter().zip(sight) {
         key += falls(*way, n) * v;
         seen += v;
     }
+    let much = s.falls_off(at);
+    (key, seen) = (key * much, seen * much);
     let (mut open, mut whole, mut clear, mut all) = (0.0, 0.0, 0.0, 0.0);
     for (way, v) in s.ways.iter().zip(&sight[LAMPS..]) {
         let k = falls(*way, n);
@@ -89,7 +91,9 @@ fn lit(s: &Studio, tone: P3, n: P3, r: P3, sight: &Sight) -> Lit {
         let k = dot(*way, r).max(0.0).powi(2) * (k + 0.01);
         (clear, all) = (clear + k * v, all + k);
     }
-    let open = (open / whole.max(1e-4)).min(1.0);
+    let stands = s.stands(at, n);
+    let open = (open / whole.max(1e-4)).min(1.0) * stands;
+    key *= 0.4 + 0.6 * stands;
     let room = s.room(n);
     let light = [0, 1, 2].map(|i| {
         // Light that is thrown on by what stands close has the colour of the surface.
@@ -103,12 +107,20 @@ fn lit(s: &Studio, tone: P3, n: P3, r: P3, sight: &Sight) -> Lit {
     }
 }
 
-// The colour of a point as a screen shows it, with the opacity in it. `bend` is how fast the
-// surface turns here, `to_eye` the way to the eye.
-pub fn colour(s: &Studio, m: &Stuff, n: P3, to_eye: P3, bend: f32, sight: &Sight) -> [f32; 4] {
+// The colour of a point as a screen shows it, with the opacity in it: where it is, which way it looks and the way to
+// the eye. `bend` is how fast the surface turns here.
+pub fn colour(
+    s: &Studio,
+    m: &Stuff,
+    [at, n, to_eye]: [P3; 3],
+    bend: f32,
+    sight: &Sight,
+) -> [f32; 4] {
     let facing = dot(n, to_eye).clamp(0.0, 1.0);
     let r = sub(by(n, 2.0 * dot(n, to_eye)), to_eye);
-    let l = lit(s, m.tone, n, r, sight);
+    let l = lit(s, m.tone, at, n, r, sight);
+    let below = s.below(at, r);
+    let r = s.from_there(at, r);
     let bright = dot(l.light, GREY).max(1e-5);
     let light = by(l.light, eased(bright, 0.82, 1.05) / bright);
     // Shade is a little richer in colour, never grey.
@@ -125,7 +137,7 @@ pub fn colour(s: &Studio, m: &Stuff, n: P3, to_eye: P3, bend: f32, sight: &Sight
         let own = [0, 1, 2].map(|i| base[i] * a + b);
         // In a bright room everything dark and glossy would look grey, so only metal mirrors all of
         // it.
-        let much = (0.12 + 0.88 * l.room) * (0.55 + 0.45 * m.metal);
+        let much = (0.12 + 0.88 * l.room) * (0.55 + 0.45 * m.metal) * below;
         let light = add(by(lamp, l.lamp), by(room, much));
         (own, [0, 1, 2].map(|i| own[i] * light[i]))
     };
@@ -150,7 +162,8 @@ pub fn colour(s: &Studio, m: &Stuff, n: P3, to_eye: P3, bend: f32, sight: &Sight
         return [r, g, b, 1.0].map(|v| v * m.here);
     }
     // Seen from the side there is more of it in the way.
-    let body = 1.0 - exp2(log2((1.0 - m.alpha).max(1e-6)) / facing.max(0.22));
+    let thin = if s.close { m.alpha * 0.5 } else { m.alpha };
+    let body = 1.0 - exp2(log2((1.0 - thin).max(1e-6)) / facing.max(0.22));
     let (under, over) = (by(shown(c), body), shown(over));
     let c = [0, 1, 2].map(|i| under[i] + over[i] * (1.0 - under[i]));
     let a = body.max(c[0]).max(c[1]).max(c[2]).min(1.0);

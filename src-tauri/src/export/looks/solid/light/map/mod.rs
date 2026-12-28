@@ -2,7 +2,7 @@ mod spare;
 
 use super::super::place::{cross, dot, unit, P3};
 use super::super::scene::Mesh;
-use super::tone::log2;
+use super::tone::{exp2, log2};
 use spare::{give, spare};
 
 // The scene as one far lamp sees it: how much of each spot is covered, how deep it lies there and
@@ -26,6 +26,9 @@ pub struct Caster<'a> {
 
 // A shadow is never sharper than this, in spots of the map.
 const SHARPEST: f32 = 2.2;
+
+// How far around one looks for what stands close, and how much of the light that takes at the most.
+const CLOSE: [(f32, f32); 3] = [(0.02, 0.45), (0.07, 0.45), (0.22, 0.4)];
 
 impl Drop for Map {
     fn drop(&mut self) {
@@ -122,6 +125,22 @@ impl Map {
         let t = level - l as f32;
         let (a, b) = (self.one(l, x, y), self.one((l + 1).min(last), x, y));
         [0, 1, 2].map(|c| a[c] + (b[c] - a[c]) * t)
+    }
+
+    // How much of what lies around a point is covered by things that are close before it, looked at from near by and
+    // from further away.
+    pub fn close(&self, p: P3) -> f32 {
+        let [x, y, deep] = self.axes.map(|a| dot(a, p));
+        let (x, y) = (
+            (x - self.from[0]) * self.scale,
+            (y - self.from[1]) * self.scale,
+        );
+        let open = CLOSE.map(|(wide, much)| {
+            let [cover, one, _] = self.window((wide * self.scale).max(SHARPEST), x, y);
+            let gap = (one / cover.max(1e-4) + deep).max(0.0);
+            1.0 - cover * much * exp2(-2.0 * gap / wide)
+        });
+        1.0 - open.iter().product::<f32>()
     }
 
     // How much of the lamp a point sees, from 0 to 1. `spread` is how wide the lamp is, as a share

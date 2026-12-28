@@ -13,7 +13,7 @@
   "eye": {"turn": 0, "tip": 0, "roll": 0, "zoom": 1, "near": 0, "x": 0, "y": 0, "z": 0, "on": "", "focus": 0, "sharp": "", "far": 0, "drift": 0,
     "views": [{"at": 0, "secs": 0, "ease": "", "on": "", "size": 0, "turn": 0, "tip": 0, "roll": 0, "zoom": 1, "near": 0, "x": 0, "y": 0, "z": 0}]},
   "lamp": {"turn": 0, "up": 0, "strength": 1, "warm": 0, "soft": 0, "rim": 0, "shade": 0},
-  "floor": {"y": 0, "alpha": 0}, "act": "", "shell": 0, "curl": 0, "shutter": 0,
+  "floor": {"y": 0, "alpha": 0, "fill": "", "mirror": 0}, "act": "", "shell": 0, "curl": 0, "shutter": 0,
   "cut": {"x": 0, "y": 0, "z": 0, "turn": 0, "tip": 0, "fill": ""}, "apart": {"much": 0, "gap": 0, "axis": ""},
   "pin": {"to": "", "x": 0, "y": 0, "z": 0, "line": "", "thick": 0, "plate": ""}, "stream": {"secs": 1, "loose": 0, "wide": 0},
   "joints": {"*": {"x": 0, "y": 0, "z": 0, "turn": 0, "tip": 0, "flip": 0, "scale": 1}},

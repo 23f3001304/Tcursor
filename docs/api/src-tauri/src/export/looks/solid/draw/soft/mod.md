@@ -2,6 +2,14 @@
 
 The shallow focus of a lens. What is far away, what is sharp and what is near are drawn one by one, each without what stands before it, so that nothing of one gets into another and no edge has a halo. Where a body goes on from one slice to the next, the soft part ends and fades. There the picture is made as opaque as the scene is around that place, so that one does not see through the body.
 
+## light
+
+```rust
+pub fn light(p: &[u8]) -> [f32; 4]
+```
+
+A pixel as light.
+
 ## picture
 
 ```rust

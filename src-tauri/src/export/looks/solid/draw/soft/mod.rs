@@ -6,8 +6,9 @@ use super::halo::grain;
 use super::tile::Slice;
 use super::view::View;
 use super::{layer, Id, Layer, Set};
-use gather::gathered;
-use level::{Level, Tone};
+pub use gather::gathered;
+pub use level::Level;
+use level::Tone;
 use rayon::prelude::*;
 
 // How soft a thing gets that is one short side of the picture away from what is sharp, and the most that anything
@@ -51,7 +52,7 @@ fn left(above: (f32, u16), below: (f32, u16)) -> f32 {
 }
 
 // Squares are close enough to how light adds up, and quickly undone.
-fn light(p: &[u8]) -> [f32; 4] {
+pub fn light(p: &[u8]) -> [f32; 4] {
     let a = p[3] as f32 / 255.0;
     let k = if a > 0.0 {
         1.0 / (255.0 * 255.0 * a)

@@ -53,7 +53,7 @@ One row of a table. `more` has the numbers of the other columns.
 ## Stuff
 
 ```ts
-export type Stuff = "matte" | "clay" | "glossy" | "metal" | "glass" | "glow" | "screen"
+export type Stuff = "matte" | "clay" | "glossy" | "metal" | "glass" | "glow" | "screen" | "paper" | "rubber" | "satin" | "lacquer" | "stone" | "brushed"
 ```
 
 What a thing with depth is made of.

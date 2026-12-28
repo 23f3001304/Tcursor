@@ -1,3 +1,4 @@
+use super::light::grain::Grain;
 use super::picture::Copy;
 use super::place::{Place, P3};
 use std::sync::{Arc, OnceLock};
@@ -49,6 +50,7 @@ pub struct Skin {
     pub alpha: f32,
     pub coat: f32,
     pub picture: Option<Arc<Picture>>,
+    pub grain: Grain,
     // Where the picture is see-through, the body is as well. Otherwise its colour shows there.
     pub holes: bool,
 }
@@ -63,6 +65,7 @@ impl Default for Skin {
             alpha: 1.0,
             coat: 0.0,
             picture: None,
+            grain: Grain::None,
             holes: false,
         }
     }
@@ -167,6 +170,16 @@ pub struct Ground {
     pub high: f32,
     pub tone: P3,
     pub alpha: f32,
+    // With it the scene stands in a studio.
+    pub cove: Option<Cove>,
+}
+
+// A floor of this colour that is seen and goes over into the wall behind it without a line. The lamp hangs close by,
+// so that its light falls off. `mirror` is how clearly the things are seen in it, from 0 to 1.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Cove {
+    pub tone: P3,
+    pub mirror: f32,
 }
 
 impl Default for Ground {
@@ -175,6 +188,7 @@ impl Default for Ground {
             high: 0.0,
             tone: [0.03, 0.05, 0.11],
             alpha: 0.6,
+            cove: None,
         }
     }
 }

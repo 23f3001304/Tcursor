@@ -6,7 +6,7 @@ pub mod pin;
 use super::super::live::Live;
 use super::cast::Cast;
 use crate::edit::art::part::stage::Solid;
-use crate::export::looks::solid::{Ground, Lamp, Place, Scene, Thing};
+use crate::export::looks::solid::{Cove, Ground, Lamp, Scene, Thing};
 use eye::{eye, focus, Room};
 use std::collections::HashMap;
 
@@ -14,9 +14,11 @@ use std::collections::HashMap;
 const FRAME: f32 = 1.0 / 30.0;
 
 fn lamp(s: &Solid, l: &Live) -> Lamp {
-    // An eye that goes from place to place does not carry the lamp along.
+    // An eye that goes from place to place does not carry the lamp along, and nobody carries a studio.
+    let still = s.eye.as_ref().is_none_or(|e| e.views.is_empty());
+    let studio = s.floor.as_ref().is_some_and(|f| !f.fill.is_empty());
     let usual = Lamp {
-        with_eye: s.eye.as_ref().is_none_or(|e| e.views.is_empty()),
+        with_eye: still && !studio,
         ..Lamp::default()
     };
     let Some(a) = &s.lamp else { return usual };
@@ -32,16 +34,23 @@ fn lamp(s: &Solid, l: &Live) -> Lamp {
     }
 }
 
-fn floor(s: &Solid, l: &Live, root: &Place, cast: &Cast) -> Option<Ground> {
+fn floor(s: &Solid, l: &Live, room: &Room, cast: &Cast) -> Option<Ground> {
     let f = s.floor.as_ref()?;
-    let high = match &f.y {
-        Some(y) => root.put([0.0, -l.num(y), 0.0])[1],
-        None => cast.lowest()?,
-    };
+    let high = |y: f32| room.root.put([0.0, -y, 0.0])[1];
+    let cove = l.tone(&f.fill).map(|(tone, _)| Cove {
+        tone,
+        mirror: l.or(&f.mirror, 0.0),
+    });
     let usual = Ground::default();
     Some(Ground {
-        high,
+        high: match (&f.y, cast.lowest()) {
+            (Some(y), _) => high(l.num(y)),
+            (None, Some(low)) => low,
+            // The floor of a studio is also seen when nothing stands on it.
+            _ => cove.map(|_| high(room.mid[1] * 2.0))?,
+        },
         alpha: l.or(&f.alpha, usual.alpha),
+        cove,
         ..usual
     })
 }
@@ -87,7 +96,7 @@ pub fn scene(
         then,
         focus: focus(s.eye.as_ref(), l, &own, room, &cast),
         lamp: lamp(s, l),
-        ground: floor(s, l, room.root, &cast),
+        ground: floor(s, l, room, &cast),
         things: std::mem::take(&mut cast.things),
     };
     (scene, cast)

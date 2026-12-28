@@ -9,6 +9,12 @@ export const STUFFS: readonly { value: Stuff; label: string }[] = [
   { value: "glass", label: "Glass" },
   { value: "glow", label: "Glowing" },
   { value: "screen", label: "Screen" },
+  { value: "paper", label: "Paper" },
+  { value: "rubber", label: "Rubber" },
+  { value: "satin", label: "Satin" },
+  { value: "lacquer", label: "Lacquer" },
+  { value: "stone", label: "Stone" },
+  { value: "brushed", label: "Brushed metal" },
 ];
 
 const LETTERS = 64;

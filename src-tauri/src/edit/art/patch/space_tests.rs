@@ -102,3 +102,20 @@ fn numbers_of_a_room_stay_where_they_make_sense() {
         assert!(text.contains(part), "{part} in {text}");
     }
 }
+
+#[test]
+fn a_floor_with_a_colour_is_kept_and_one_without_is_written_as_before() {
+    let floor = |said: Value| {
+        let art = room(json!({ "floor": said }), json!({"kind": "box"}))?;
+        Ok::<_, String>(serde_json::to_string(&art.parts[0].solid.floor).unwrap())
+    };
+    assert_eq!(floor(json!({"alpha": 0.5})).unwrap(), "{\"alpha\":0.5}");
+    let own = floor(json!({"y": 700, "fill": "ground", "mirror": 7})).unwrap();
+    assert!(
+        own.contains("\"fill\":\"ground\"") && own.contains("\"mirror\":1"),
+        "{own}"
+    );
+    assert!(floor(json!({"fill": "loud"}))
+        .unwrap_err()
+        .contains("s.floor.fill"));
+}

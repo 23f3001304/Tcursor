@@ -34,6 +34,15 @@ pub enum Stuff {
     Clay,
     // Glass over light: what lies on it is as bright as on a device.
     Screen,
+    Paper,
+    Rubber,
+    // Smooth, with a wide soft gleam.
+    Satin,
+    // A colour under clear varnish.
+    Lacquer,
+    Stone,
+    // Metal with fine lines from the left to the right.
+    Brushed,
 }
 
 // The bodies that no flat part stands for. They stand upright in their box.

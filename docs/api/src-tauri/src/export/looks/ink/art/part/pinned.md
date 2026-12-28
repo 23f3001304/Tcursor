@@ -23,4 +23,4 @@ pub fn pinned<'a>(
 ) -> bool
 ```
 
-Moves the pen so that the part counts from its spot, and draws the line and the dot. A label directly on the sheet stays where one can see it, also when the sheet is larger than the page. The line grows as the label comes, and all of it fades when the spot gets hidden or leaves the page. Says whether anything can be seen.
+Moves the pen so that the part counts from its spot, and draws the line and the dot. With a `thick` of 0 there is neither. A label directly on the sheet stays where one can see it, also when the sheet is larger than the page. The line grows as the label comes, and all of it fades when the spot gets hidden or leaves the page. Says whether anything can be seen.

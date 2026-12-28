@@ -10,7 +10,7 @@ Sets how rough, how metallic and how lacquered a skin is. `glass` also lets 62% 
 
 `screen` is glossy and shows its colours in any light.
 
-A run of tones with `at` is one colour here too.
+A run of tones with `at` is one colour here too. `paper`, `stone` and `brushed` also have a grain.
 
 ## tone
 

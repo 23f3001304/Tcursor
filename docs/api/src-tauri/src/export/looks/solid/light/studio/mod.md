@@ -1,6 +1,6 @@
-# src-tauri/src/export/looks/solid/light/studio.rs
+# src-tauri/src/export/looks/solid/light/studio/mod.rs
 
-The studio around the scene: a soft lamp, a bright room and strips of light, all as sums and not as a picture, so that metal and lacquer have something to mirror that never flickers.
+The studio around the scene: a soft lamp, a bright room and strips of light, all as sums and not as a picture, so that metal and lacquer have something to mirror that never flickers. With a `cove` the lamp hangs close by and the room is darker (`cove.md`).
 
 ## LAMPS
 
@@ -39,10 +39,13 @@ pub struct Studio {
     pub behind: [P3; 2],
     sky: [P3; 3],
     lamp: Panel,
-    panels: [Panel; 4],
+    panels: Vec<Panel>,
     spread: f32,
     shade: f32,
     shadows: Shadows,
+    pub close: bool,
+    floor: f32,
+    pub zoom: f32,
 }
 ```
 
@@ -55,6 +58,14 @@ pub fn of(scene: &Scene, v: &View, seen: &[Seen]) -> Studio
 ```
 
 Sets up the light and looks at the scene from every lamp.
+
+## Studio::shares
+
+```rust
+pub fn shares(&mut self, o: &Studio, back: [Place; 2])
+```
+
+Takes over the shadows of the same room, seen in another way. `back` leads from there to here. The mirror image in the floor uses this.
 
 ## Studio::sight
 
@@ -79,15 +90,3 @@ pub fn mirrored(&self, r: P3, rough: f32) -> [P3; 2]
 ```
 
 What is mirrored in way `r`: the lamp, and everything else.
-
-## FAINT
-
-A little shadow of the room alone counts for less than its share.
-
-## missing
-
-```rust
-pub fn missing(s: &Studio, sight: &Sight, up: P3) -> f32
-```
-
-How much of the light that a floor would get does not reach it. The lamp counts in full. The room counts mostly from above, and faintly where only little of it is hidden.

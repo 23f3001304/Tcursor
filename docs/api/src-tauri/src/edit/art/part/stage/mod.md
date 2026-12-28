@@ -23,12 +23,20 @@ pub enum Stuff {
     Glow,
     Clay,
     Screen,
+    Paper,
+    Rubber,
+    Satin,
+    Lacquer,
+    Stone,
+    Brushed,
 }
 ```
 
 What a thing is made of. Written in lower case. Without it a thing is matte (`export/looks/ink/art/stage/skin.md`).
 
 `screen` is a sheet of glass that shines a little, so that what lies on it looks as on a device.
+
+`paper`, `stone` and `brushed` (metal with fine lines) show a grain from close by. `rubber` is dull with a faint gleam, `satin` has a wide soft one, and `lacquer` is a colour under clear varnish.
 
 ## Body
 

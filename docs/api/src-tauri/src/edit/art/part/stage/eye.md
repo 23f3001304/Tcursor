@@ -105,10 +105,14 @@ Every `Num` of the lamp, with its range.
 pub struct Floor {
     pub y: Option<Num>,
     pub alpha: Option<Num>,
+    pub fill: String,
+    pub mirror: Option<Num>,
 }
 ```
 
 The floor that shadows fall on. Without `y` it lies under the lowest thing. A stage without `floor` has none. `alpha` is 0 to 1.
+
+With a `fill`, a colour, the things stand in a studio: a floor of this colour that goes over into the wall, under a large lamp that is close and stands still in the room. `mirror` is how clearly they are seen in it, 0 to 1. When the stage fills its sheet and the drawing has a `behind` that hides everything, the floor covers the page. With `clip` it ends sharply at its box, otherwise it fades around it.
 
 ## Floor::numbers
 

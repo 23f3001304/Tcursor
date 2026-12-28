@@ -59,6 +59,7 @@ pub struct Skin {
     pub alpha: f32,
     pub coat: f32,
     pub picture: Option<Arc<Picture>>,
+    pub grain: Grain,
     pub holes: bool,
 }
 ```
@@ -79,6 +80,8 @@ What a body is made of. `tone` is the colour that is seen in good light. Everyth
 - `holes_in_a_picture_are_holes_in_the_body`
 - `a_light_has_a_halo`
 - `opacity_lies_in_the_colours`
+
+`grain` is what can be seen of the surface from close by (`light/grain.md`).
 
 ## Thing
 
@@ -144,6 +147,7 @@ pub struct Ground {
     pub high: f32,
     pub tone: P3,
     pub alpha: f32,
+    pub cove: Option<Cove>,
 }
 ```
 
@@ -154,6 +158,19 @@ A floor that is only seen where a shadow falls on it. `high` is its y.
 ### Behaviors
 
 - `a_floor_is_only_seen_where_a_shadow_falls`
+
+With a `cove` it is seen everywhere, and the scene stands in a studio.
+
+## Cove
+
+```rust
+pub struct Cove {
+    pub tone: P3,
+    pub mirror: f32,
+}
+```
+
+A floor of this colour that goes over into the wall behind it without a line. The lamp hangs close by, so that its light falls off. `mirror` is how clearly the things are seen in it, from 0 to 1.
 
 ## Focus
 

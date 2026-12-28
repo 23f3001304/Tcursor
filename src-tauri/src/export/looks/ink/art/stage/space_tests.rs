@@ -300,3 +300,21 @@ fn a_view_beside_a_thing_still_shows_all_of_it() {
     assert!((beside[0] / beside[1] - 1.0).abs() < 0.02, "{beside:?}");
     assert!(beside[0] < on[0] * 0.9, "{on:?} {beside:?}");
 }
+
+#[test]
+fn an_eye_stays_where_it_is_when_all_it_looks_at_is_cut_away() {
+    let own = |z: i32| {
+        let part = json!({"id": "a", "kind": "group", "x": 600, "y": 250, "w": 400, "h": 400,
+            "cut": {"z": z, "fill": "#2040ff"},
+            "parts": [{"kind": "box", "w": 400, "h": 400, "deep": 600}]});
+        let mark = json!({"kind": "box", "x": 750, "y": 100, "w": 100, "h": 80, "fill": "#ff2010"});
+        let eye = json!({"eye": {"drift": 0, "views": [
+            {"at": 0, "on": "a", "near": 0.6, "size": 0.5}]}});
+        tones(&art(json!([stage(eye, json!([part, mark]))])), 1.0)[0] as f32
+    };
+    let (last, gone) = (own(-299), own(-301));
+    assert!(
+        last > 500.0 && (gone / last - 1.0).abs() < 0.01,
+        "{last} {gone}"
+    );
+}

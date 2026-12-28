@@ -26,12 +26,14 @@ pub use skin::{stuff, tone};
 // Beyond this many things a scene takes too long.
 const MOST: usize = 1500;
 
-// Where a part of the drawing is: its middle, how large it is in the units there, and its things.
+// Where a part of the drawing is: its middle, how large it is in the units there, its things, and what of it was
+// cut away as a whole.
 #[derive(Clone)]
 pub struct Known {
     pub place: Place,
     pub size: P3,
     pub things: Range<usize>,
+    gone: Range<usize>,
 }
 
 // Everything that stands in a stage at one moment.
@@ -45,6 +47,7 @@ pub struct Cast {
     pub known: HashMap<u64, Known>,
     // Each body before anything was cut off, and which things are open faces with the way they look.
     whole: Vec<Arc<Mesh>>,
+    gone: Vec<(Arc<Mesh>, Place)>,
     opened: Vec<(usize, P3)>,
     layers: Option<Layers>,
     blade: Option<Blade>,
@@ -55,6 +58,12 @@ impl Cast {
     pub fn lowest(&self) -> Option<f32> {
         let low = self.things.iter().map(|t| t.room()[0][1]);
         low.reduce(f32::min).filter(|v| v.is_finite())
+    }
+
+    // Which things are only what a cut has left or opened.
+    pub fn cut(&self) -> Vec<bool> {
+        let all = self.things.iter().zip(&self.whole);
+        all.map(|(t, whole)| !Arc::ptr_eq(&t.mesh, whole)).collect()
     }
 
     // The part with a name. When that does not say which of its copies, it is number `i`, or else the first one
@@ -189,7 +198,8 @@ impl Cast {
         let from = Place::at([at[0] + at[2] / 2.0, -(at[1] + at[3] / 2.0), 0.0]);
         let middle = inside.after(&from);
 
-        let was = (self.tag, self.blade.clone(), self.things.len());
+        let was = (self.tag, self.blade.clone());
+        let from = (self.things.len(), self.gone.len());
         let lap = ride.map_or(0, |r| r.lap);
         self.tag = key(&p.id, l.i) ^ Sum::new(self.tag).with(lap);
         if let Some(c) = &p.solid.cut {
@@ -200,7 +210,8 @@ impl Cast {
         let known = Known {
             place: middle,
             size,
-            things: was.2..self.things.len(),
+            things: from.0..self.things.len(),
+            gone: from.1..self.gone.len(),
         };
         if l.deep == 0 {
             self.known.insert(key(&p.id, l.i), known);
@@ -235,17 +246,6 @@ impl Cast {
         [w + more[0], h + more[1], more[2]]
     }
 
-    // What some things stand for has moved with them.
-    fn moved(&mut self, all: &Range<usize>, by: &Place) {
-        let inside = |k: &&mut Known| {
-            let r = &k.things;
-            !r.is_empty() && r.start >= all.start && r.end <= all.end
-        };
-        for k in self.known.values_mut().filter(inside) {
-            k.place = by.after(&k.place);
-        }
-    }
-
     // One more thing, or what is left of it. `nth` tells it from the others of its part.
     fn push(&mut self, t: Thing, nth: usize) {
         let tag = |open: usize| Sum::new(self.tag).with((nth * 2 + open) as u64);
@@ -255,8 +255,11 @@ impl Cast {
             self.things.push(t);
             return self.tags.push(rest);
         };
-        let (mesh, way) = (t.mesh.clone(), b.way());
-        for (i, one) in b.cut(&t).into_iter().enumerate() {
+        let (mesh, way, parts) = (t.mesh.clone(), b.way(), b.cut(&t));
+        if parts.iter().all(|p| p.is_none()) {
+            self.gone.push((mesh.clone(), t.place));
+        }
+        for (i, one) in parts.into_iter().enumerate() {
             let Some(one) = one else { continue };
             if i == 1 {
                 self.opened.push((self.things.len(), way));

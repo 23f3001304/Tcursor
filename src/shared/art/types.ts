@@ -120,7 +120,7 @@ export interface Part {
   shape?: string;
   eye?: Eye;
   lamp?: Record<string, Num>;
-  floor?: { y?: Num; alpha?: Num };
+  floor?: { y?: Num; alpha?: Num; fill?: string; mirror?: Num };
   act?: string;
   joints?: Record<string, Record<string, Num>>;
   cut?: { x?: Num; y?: Num; z?: Num; turn?: Num; tip?: Num; fill?: string };

@@ -20,7 +20,7 @@ fn changed(now: &[u8], was: &[u8], (w, h): (usize, usize)) -> Vec<f32> {
         (of(0) + of(1) + of(2)) / 3.0
     };
     let all: Vec<f32> = (0..w * h).into_par_iter().map(one).collect();
-    super::edge::sums::mean(&all, w, R)
+    crate::objects::find::edge::sums::mean(&all, w, R)
 }
 
 fn middle(all: &[f32]) -> f32 {

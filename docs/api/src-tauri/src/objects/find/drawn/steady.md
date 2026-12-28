@@ -1,4 +1,4 @@
-# src-tauri/src/objects/find/steady.rs
+# src-tauri/src/objects/find/drawn/steady.rs
 
 Keeps an edge still where the picture is still.
 

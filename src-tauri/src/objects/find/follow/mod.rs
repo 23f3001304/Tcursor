@@ -1,5 +1,7 @@
+mod boxed;
 mod marks;
 
+pub use boxed::Boxed;
 pub use marks::Grey;
 use marks::{places, Area, Marks, Way};
 

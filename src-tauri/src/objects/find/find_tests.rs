@@ -1,6 +1,6 @@
 use super::*;
 use crate::objects::fake::{thing, Place, H, R, W};
-use crate::objects::film::ShapeFilm;
+use crate::objects::film::{Seen, ShapeFilm};
 use crate::objects::job;
 
 fn found(p: &Place, o: &Object) -> ShapeFilm {

@@ -21,7 +21,7 @@ Draw the caption covering `t` onto the preview canvas - the mirror of Rust `capt
 - `w`, `h` - the canvas backing-store size.
 - `caps` - `outDoc.captions`, read live through `captionsRef`.
 - `style` - `doc.settings.captions`, through `capStyleRef`: the colours, the pill alpha, the animation and its length.
-- `accent` - `doc.settings.ui.accent`, through `accentRef`. Used ONLY when `style.highlight_color` is `null`, which is the default and means "follow the interface accent".
+- `accent` - `doc.settings.ui.accent`, through `accentRef`. Used ONLY when `style.highlight_color` is `null`, which is the default and means "follow the interface accent". `captionLit.litColor` makes it readable on the box.
 - `t` - the instant on the OUTPUT clock (`tOut`), NOT clip time: the caption track is remapped like every other region list.
 
 ### Returns

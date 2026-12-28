@@ -69,7 +69,7 @@ impl Default for CaptionStyle {
             text_color: [255, 255, 255],
             highlight_color: None,
             pill_color: [0, 0, 0],
-            pill_alpha: 62,
+            pill_alpha: 80,
             animation: CaptionAnim::Fade,
             animation_ms: 120,
         }

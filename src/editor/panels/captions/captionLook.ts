@@ -13,7 +13,7 @@ export const DEFAULT_CAPTION_STYLE: CaptionStyle = {
   text_color: [255, 255, 255],
   highlight_color: null,
   pill_color: [0, 0, 0],
-  pill_alpha: 62,
+  pill_alpha: 80,
   animation: "fade",
   animation_ms: 120,
 };

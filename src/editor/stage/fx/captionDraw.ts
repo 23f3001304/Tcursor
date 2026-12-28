@@ -1,5 +1,6 @@
 import type { Caption } from "../../../shared/edit";
 import type { CaptionStyle } from "../../../hud/settings/settings";
+import { litColor } from "./captionLit";
 import { captionAt, layoutCaption, wordSpan } from "./captionPreview";
 
 const RADIUS = 0.3;
@@ -49,7 +50,7 @@ export function drawCaptions(
   const pen: Pen = {
     alpha: l.alpha,
     text: rgb(style.text_color),
-    lit: rgb(style.highlight_color ?? accent),
+    lit: rgb(litColor(style, accent)),
     hi: l.hi === null ? null : wordSpan(cap, l.hi),
     cut: l.wordsShown === null ? null : cutAt(cap, l.wordsShown),
     wordAlpha: l.wordAlpha,

@@ -1,4 +1,5 @@
 use super::captionlayout::{caption_at, layout, word_span, LaidCaption};
+use super::lit::lit;
 use crate::edit::captions::Caption;
 use crate::export::fx::glyph::{font as ui_font, put};
 use crate::settings::captions::CaptionStyle;
@@ -42,7 +43,7 @@ pub fn shown_at(
     Some(Shown {
         pill: style.pill.then_some((style.pill_color, pill_alpha)),
         text: style.text_color,
-        lit: style.highlight_color.unwrap_or(accent),
+        lit: lit(style, accent),
         hi: laid.hi.and_then(|i| word_span(cap, i)),
         cut: laid.words_shown.map(|n| cut_at(cap, n)),
         laid,

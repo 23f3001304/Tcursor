@@ -12,6 +12,7 @@ import {
   TEXT_COLORS,
   captionLinePct,
 } from "./captionLook";
+import { litColor } from "../../stage/fx/captionLit";
 
 const POSITIONS: { value: CaptionPos; label: string }[] = [
   { value: "top", label: "Top" },
@@ -53,7 +54,7 @@ export function CaptionTuning({
       {style.highlight && (
         <Colors
           label="Spoken word"
-          value={style.highlight_color ?? accent}
+          value={litColor(style, accent)}
           options={HIGHLIGHT_COLORS}
           onChange={(highlight_color) => set({ highlight_color })}
         />

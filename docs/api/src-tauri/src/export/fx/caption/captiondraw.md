@@ -25,7 +25,7 @@ pub fn shown_at(caps: &[Caption], style: &CaptionStyle, accent: [u8; 3], (ow, oh
 
 - `caps` - the caption track on the output clock.
 - `style` - `Settings::captions`.
-- `accent` - `Settings::ui::accent`, used for the lit word only when `style.highlight_color` is `None`.
+- `accent` - `Settings::ui::accent`, used for the lit word only when `style.highlight_color` is `None`, and then made readable on the box (`lit.md`).
 - `(ow, oh)` - output size, for `captionlayout::layout`.
 - `t_ms` - output time.
 

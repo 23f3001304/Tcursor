@@ -5,10 +5,10 @@ Moves the parts of something away from each other.
 ## Cast::deep
 
 ```rust
-pub fn deep(&self, k: &Known) -> f32
+pub fn deep(&self, k: &Known) -> (P3, f32)
 ```
 
-How deep a part is. A group is as deep as what is in it.
+The middle of a part, and how deep it is. A group is as deep as what is in it, and its middle is the middle of that.
 
 ## Cast::split
 

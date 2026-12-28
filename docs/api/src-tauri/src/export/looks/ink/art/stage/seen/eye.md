@@ -32,7 +32,7 @@ Where the eye is, and how far what it looks at reaches towards it and away from 
 pub fn eye(said: Option<&Said>, l: &Live, room: &Room, cast: &Cast) -> Stand
 ```
 
-The eye at this moment. It starts as the part says, goes from view to view, and drifts. A view on a part follows it wherever it moves, and comes so near that the part fills its `size`. On a long way the eye steps back a little.
+The eye at this moment. It starts as the part says, goes from view to view, and drifts. A view on a part follows it wherever it moves, and comes so near that the part fills its `size`, also when a near corner of it looks further out than a far one. Of a group it is the middle of what is in it, in depth too. On a long way the eye steps back a little.
 
 ## focus
 

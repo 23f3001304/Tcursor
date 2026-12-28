@@ -241,3 +241,49 @@ fn a_shallow_focus_and_a_shutter_make_edges_soft() {
     assert!(soft(&own(json!({"focus": 1, "sharp": "a"}))) > sharp * 4);
     assert!(soft(&own(json!({"shutter": 1}))) > sharp * 2);
 }
+
+// How wide and high what can be seen is, in pixels.
+fn extent(a: &Art) -> [f32; 2] {
+    let ink = drawn(a, 1.0);
+    let p = &ink.atlas.pictures;
+    let w = p.size.0 as usize;
+    let there = (0..p.data.len() / 4).filter(|i| p.data[i * 4 + 3] > 128);
+    let none = [[usize::MAX, 0]; 2];
+    let ends = there.fold(none, |e, i| {
+        let at = [i % w, i / w];
+        [0, 1].map(|k| [e[k][0].min(at[k]), e[k][1].max(at[k])])
+    });
+    ends.map(|[a, b]| (b - a) as f32)
+}
+
+#[test]
+fn a_view_shows_all_of_a_deep_row_seen_from_close_by() {
+    let plate = json!({"id": "plate", "kind": "box", "z": "-i * 340", "w": 900, "h": 560,
+        "many": {"n": 6, "lay": "still"}});
+    let all = json!({"id": "all", "kind": "group", "x": 350, "y": 170, "w": 900, "h": 560,
+        "parts": [plate]});
+    let eye = json!({"eye": {"drift": 0, "views": [
+        {"at": 0, "on": "all", "near": 0.6, "turn": -50, "tip": 16, "size": 1}]}});
+    let own = extent(&art(json!([stage(eye, json!([all]))])));
+    let page = json!([{"kind": "box", "w": 1600, "h": 900}]);
+    let page = extent(&art(json!([stage(json!({}), page)])));
+    let part = [own[0] / page[0], own[1] / page[1]];
+    assert!(part.iter().all(|v| *v < 1.01), "{part:?}");
+    assert!(part[0].max(part[1]) > 0.8, "{part:?}");
+}
+
+#[test]
+fn a_view_finds_the_first_copy_that_is_there() {
+    let own = |on: &str| {
+        let peak = json!({"id": "peak", "kind": "box", "x": "200 + 500 * i", "y": 400, "w": 100,
+            "h": 100, "alpha": "step(1.5, i)", "many": {"n": 3, "lay": "still"}});
+        let eye = json!({"eye": {"drift": 0, "views": [{"at": 0, "on": on, "size": 0.3}]}});
+        seen(&art(json!([stage(eye, json!([peak]))])), 1.0)
+    };
+    let (many, mid) = own("peak");
+    let (same, there) = own("peak:3");
+    assert!(many > 1000.0 && (many - same).abs() < 1.0);
+    assert!((mid[0] - there[0]).abs() < 1.0);
+    let away = own("peak:1").1[0] - there[0];
+    assert!(away.abs() > 50.0, "one that is not there moves no eye");
+}

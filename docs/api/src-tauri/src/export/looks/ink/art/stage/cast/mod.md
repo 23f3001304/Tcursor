@@ -50,7 +50,7 @@ The lowest point of all things.
 pub fn find(&self, name: &str, i: usize) -> Option<&Known>
 ```
 
-The part with a name. When that does not say which of its copies, it is the one asked for, or else the first.
+The part with a name. When that does not say which of its copies, it is the one asked for, or else the first that is there.
 
 ## Cast::stage
 

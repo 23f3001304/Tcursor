@@ -1,7 +1,7 @@
 use super::super::super::live::Live;
 use super::{Cast, Known};
 use crate::edit::art::part::stage::{Apart, Axis};
-use crate::export::looks::solid::place::{by, dot, long, unit, P3};
+use crate::export::looks::solid::place::{add, by, dot, long, unit, P3};
 use crate::export::looks::solid::Place;
 use std::ops::Range;
 
@@ -62,16 +62,20 @@ impl Cast {
         out
     }
 
-    // How deep a part is. A group is as deep as what is in it.
-    pub fn deep(&self, k: &Known) -> f32 {
+    // The middle of a part, and how deep it is. A group is as deep as what is in it.
+    pub fn deep(&self, k: &Known) -> (P3, f32) {
+        let mid = k.place.column(3);
         if k.size[2] > 0.0 || k.things.is_empty() {
-            return k.size[2];
+            return (mid, k.size[2]);
         }
         let way = k.place.column(2);
         let ahead = unit(way);
         let [back, front] = self.reach(&k.things, &[ahead; 3])[0];
-        let mid = dot(k.place.column(3), ahead);
-        2.0 * (front - mid).max(mid - back) / long(way).max(1e-9)
+        let on = (back + front) / 2.0 - dot(mid, ahead);
+        (
+            add(mid, by(ahead, on)),
+            (front - back) / long(way).max(1e-9),
+        )
     }
 
     // Moves the parts of something away from each other. `on` is where that stands, `parts` the things of each.

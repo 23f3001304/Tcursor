@@ -48,35 +48,37 @@ impl Room<'_> {
         self.root.put([l.or(x, mx), -l.or(y, my), l.or(z, 0.0)])
     }
 
-    // How far a thing reaches to the side, up and towards the eye, seen from where `e` looks.
-    fn reach(&self, k: &Known, e: &Eye, cast: &Cast) -> P3 {
+    // From the middle of a thing to its eight corners: to the side, up and towards the eye, seen from where `e` looks.
+    fn corners(&self, k: &Known, e: &Eye, cast: &Cast) -> [P3; 8] {
         let level = Place::turned([e.tip, 0.0, 0.0]).after(&Place::turned([0.0, e.turn, 0.0]));
-        let mut reach = [0.0f32; 3];
-        let deep = cast.deep(k);
-        for c in 0..3 {
-            let way = level.put(k.place.column(c));
-            let half = [k.size[0], k.size[1], deep][c] / 2.0;
-            reach = [0, 1, 2].map(|i| reach[i] + (way[i] * half).abs());
-        }
-        reach
+        let half = [k.size[0], k.size[1], cast.deep(k).1].map(|v| v / 2.0);
+        let ways = [0, 1, 2].map(|c| by(level.put(k.place.column(c)), half[c]));
+        std::array::from_fn(|n| {
+            let one = |c: usize| by(ways[c], if n >> c & 1 == 0 { 1.0 } else { -1.0 });
+            add(add(one(0), one(1)), one(2))
+        })
+    }
+
+    // How far a thing reaches towards the eye.
+    fn reach(&self, k: &Known, e: &Eye, cast: &Cast) -> f32 {
+        let all = self.corners(k, e, cast);
+        all.iter().fold(0.0, |v, p| v.max(p[2]))
     }
 
     fn stand(&self, eye: Eye, on: Option<&Known>, cast: &Cast) -> Stand {
-        let deep = on.map_or(0.0, |k| self.reach(k, &eye, cast)[2]);
+        let deep = on.map_or(0.0, |k| self.reach(k, &eye, cast));
         Stand { eye, deep }
     }
 
-    // How near the eye goes so that a thing fills `much` of the stage.
+    // How near the eye goes so that a thing fills `much` of the stage. A corner that is nearer looks further out.
     fn fits(&self, k: &Known, e: &Eye, much: f32, cast: &Cast) -> f32 {
-        let reach = self.reach(k, e, cast);
-        let room = self.size.map(|v| v * self.unit() / 2.0);
-        let [x, y] = [0, 1].map(|i| room[i] / reach[i].max(1e-4));
-        (much * x.min(y)).clamp(0.05, 50.0)
+        let room = self.size.map(|v| v * self.unit() / 2.0 * much);
+        let one =
+            |p: &P3| [0, 1].map(|i| room[i] / (p[i].abs() + p[2] * e.near * room[i]).max(1e-4));
+        let all = self.corners(k, e, cast);
+        let most = all.iter().flat_map(one).fold(f32::MAX, f32::min);
+        most.clamp(0.05, 50.0)
     }
-}
-
-fn centre(k: &Known) -> P3 {
-    k.place.column(3)
 }
 
 fn first(said: &Said, l: &Live, room: &Room, cast: &Cast) -> Stand {
@@ -90,7 +92,7 @@ fn first(said: &Said, l: &Live, room: &Room, cast: &Cast) -> Stand {
         zoom: l.or(&said.zoom, usual.zoom),
         near: l.or(&said.near, usual.near),
         at: match on {
-            Some(k) => add(centre(k), room.shift(xyz, l)),
+            Some(k) => add(cast.deep(k).0, room.shift(xyz, l)),
             None => room.point(xyz, l),
         },
     };
@@ -108,7 +110,7 @@ fn look(v: &Look, l: &Live, was: &Eye, room: &Room, cast: &Cast) -> Stand {
         zoom: was.zoom,
         near: l.or(&v.near, was.near),
         at: match on {
-            Some(k) => add(centre(k), room.shift(xyz, l)),
+            Some(k) => add(cast.deep(k).0, room.shift(xyz, l)),
             None if xyz.iter().all(|n| n.is_none()) => was.at,
             None => room.point(xyz, l),
         },
@@ -176,11 +178,11 @@ pub fn focus(said: Option<&Said>, l: &Live, on: &Stand, room: &Room, cast: &Cast
     let e = &on.eye;
     let much = l.or(&s.focus, 0.0);
     let named = cast.find(&s.sharp, 0).filter(|_| !s.sharp.is_empty());
-    let deep = named.map_or(on.deep, |k| room.reach(k, e, cast)[2]);
+    let deep = named.map_or(on.deep, |k| room.reach(k, e, cast));
     let away = Place::turned([e.tip, 0.0, 0.0]).after(&Place::turned([0.0, e.turn, 0.0]));
     let far = l.or(&s.far, 0.0) * room.unit();
     let way = away.0[2][..3].try_into().ok()?;
-    let at = add(named.map_or(e.at, centre), by(way, -far));
+    let at = add(named.map_or(e.at, |k| cast.deep(k).0), by(way, -far));
     let deep = (deep * e.zoom).clamp(SHARP[0], SHARP[1]);
     (much > 0.0 && dot(at, at).is_finite()).then_some(Focus { at, deep, much })
 }

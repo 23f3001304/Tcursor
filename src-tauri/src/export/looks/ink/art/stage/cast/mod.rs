@@ -57,12 +57,13 @@ impl Cast {
         low.reduce(f32::min).filter(|v| v.is_finite())
     }
 
-    // The part with a name. When that does not say which of its copies, it is number `i`, or else the first one.
+    // The part with a name. When that does not say which of its copies, it is number `i`, or else the first one
+    // that is there.
     pub fn find(&self, name: &str, i: usize) -> Option<&Known> {
         let at = |id, i| self.known.get(&key(id, i));
         match copy(name) {
             (id, Some(nth)) => at(id, nth),
-            _ => at(name, i).or_else(|| at(name, 0)),
+            _ => at(name, i).or_else(|| (0..MOST).find_map(|n| at(name, n))),
         }
     }
 

@@ -1,5 +1,6 @@
 // A part goes on from the place that another one had at the end of the drawing before, or from the window. The old
 // drawing is run once more for that: first to find out where its parts are, then to draw those that turn into others.
+mod home;
 mod spot;
 
 use super::live::Live;
@@ -16,6 +17,7 @@ use crate::export::looks::core::space::smooth;
 use crate::export::looks::core::state::Now;
 use crate::export::looks::ink::pen::turn::{of, Turn, STILL};
 use crate::export::looks::ink::pen::Pen;
+pub use home::{goes_home, sends_home};
 pub use spot::{on_way, Spot};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -102,27 +104,6 @@ pub fn takes(art: &Art) -> Vec<&str> {
     out.sort_unstable();
     out.dedup();
     out
-}
-
-// In the first half of the way back into the window everything else leaves.
-const GONE: f32 = 0.5;
-
-// How long before the end of a drawing everything has left but what turns into the window again. None when nothing does.
-pub fn goes_home(art: &Art) -> Option<f32> {
-    let all = art.all().into_iter().filter_map(back);
-    let gone = all.map(|m| m.at.secs + m.secs * (1.0 - GONE));
-    gone.reduce(f32::max)
-}
-
-// The way of a part back into the window.
-fn back(p: &Part) -> Option<&Move> {
-    carried(&p.go).filter(|m| film(&m.part) == Some(Film::Screen))
-}
-
-// Whether something in a group turns into the window again and the group itself does not.
-pub fn sends_home(p: &Part) -> bool {
-    let sends = |q: &Part| back(q).is_some() || sends_home(q);
-    p.kind == Kind::Group && back(p).is_none() && p.parts.iter().any(sends)
 }
 
 // When the last of them has arrived, in seconds. What follows one after the other counts as if all of it did.

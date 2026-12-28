@@ -2,6 +2,7 @@ pub mod actions;
 pub mod ai;
 pub mod asr;
 pub mod audio;
+pub mod bridge;
 pub mod capture;
 pub mod commands;
 pub mod domain;

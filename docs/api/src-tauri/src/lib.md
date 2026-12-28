@@ -102,6 +102,10 @@ Key items: `Asset` / `Kind`, `add::add` / `add::keep`, `asset` / `drawing` / `im
 
 TCursor records a demo by itself: a list of steps is played in a browser of its own, with a pointer that moves like a calm person's, and becomes an ordinary recording. See `shoot/mod.md`.
 
+## bridge
+
+Scripts that run in other programs, such as Blender, and what they make on the shelf. See `bridge/mod.md`.
+
 ## shell
 
 Tauri-only chrome: `shell::brand_icon` (the moving icon, the REC icon, the taskbar progress bar). Moved out of `win/` in the same batch, its `#[cfg(windows)]` gates removed. See `shell/mod.md`.

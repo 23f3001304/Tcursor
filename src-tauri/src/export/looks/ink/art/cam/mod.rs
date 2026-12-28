@@ -53,7 +53,7 @@ fn aimed(s: &Stop, l: &Live, places: &Places, page: [f32; 2]) -> Shot {
     let wide = (w.max(h * page[0] / page[1]) / room).max(1.0);
     Shot {
         mid: [x + w / 2.0, y + h / 2.0],
-        wide: wide * (-s.drift * (l.t - s.at).max(0.0)).exp(),
+        wide: wide * (-s.drift * (l.t - s.at.secs).max(0.0)).exp(),
         turn: s.turn,
         tip: s.tip,
         flip: s.flip,
@@ -66,9 +66,9 @@ impl Cam {
     pub fn of(l: &Live, places: &Places, page: [f32; 2]) -> Option<Cam> {
         let (first, more) = l.art.view.split_first()?;
         let mut shot = aimed(first, l, places, page);
-        for s in more.iter().take_while(|s| s.at <= l.t) {
+        for s in more.iter().take_while(|s| s.at.secs <= l.t) {
             let p = match s.secs > 0.0 {
-                true => ((l.t - s.at) / s.secs).clamp(0.0, 1.0),
+                true => ((l.t - s.at.secs) / s.secs).clamp(0.0, 1.0),
                 false => 1.0,
             };
             let q = s.ease.map_or_else(|| glide(p), |e| ease(e, p));

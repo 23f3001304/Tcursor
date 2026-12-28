@@ -11,6 +11,7 @@ export const TRACK_H: Record<TrackId, number> = {
   mic: 48,
   system: 36,
   sound: 28,
+  voice: 36,
   music: 36,
   zoom: 44,
   caption: 28,
@@ -23,6 +24,7 @@ const SMALL: Record<TrackId, number> = {
   mic: 20,
   system: 20,
   sound: 20,
+  voice: 20,
   music: 20,
   zoom: 20,
   caption: 20,
@@ -38,6 +40,7 @@ export const TRACK_NAMES: Record<TrackId, string> = {
   mic: "Microphone",
   system: "Computer sound",
   sound: "Sounds",
+  voice: "Voice",
   music: "Music",
   zoom: "Zoom",
   caption: "Captions",
@@ -75,16 +78,16 @@ export function rowsUsed(blocks: readonly Block[], id: TrackId): number {
 }
 
 const ORDER = [
-  ...(["film", "mic", "system", "sound", "music"] as const),
+  ...(["film", "mic", "system", "voice", "sound", "music"] as const),
   ...(["zoom", "caption", "layout", "camera", "effect"] as const),
 ];
-const WHEN_USED: ReadonlySet<TrackId> = new Set(["camera", "sound", "music"]);
+const WHEN_USED: ReadonlySet<TrackId> = new Set(["camera", "voice", "sound", "music"]);
 const moved = (b: Block) => b.kind === "layout" && b.label !== LAYOUT_NAMES.screen;
 
 // The tracks of sounds are only there when something lies on them, so what a plan offers counts too.
 export const withSounds = (blocks: readonly Block[], hints: readonly Block[]): Block[] => [
   ...blocks,
-  ...hints.filter((h) => h.track === "sound" || h.track === "music"),
+  ...hints.filter((h) => ["voice", "sound", "music"].includes(h.track)),
 ];
 
 export function tracksFor(blocks: readonly Block[], has: Has, also: TrackId | null = null): TrackId[] {

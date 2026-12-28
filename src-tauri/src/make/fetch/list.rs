@@ -31,6 +31,9 @@ pub const BIREFNET: &str = "pictures/BiRefNet-lite-F16.gguf";
 pub const TRELLIS: &str = "trellis";
 // The program looks for its weights by name in one folder.
 pub const SOLID: &str = "models";
+pub const AUDIO: &str = "audio";
+pub const PHONON: &str = "voices/phonon-31m-en-q8_0.gguf";
+pub const QWEN: &str = "voices/qwen3-tts-12hz-1.7b-customvoice-q8_0.gguf";
 
 pub static PICTURES: Pack = Pack {
     key: "pictures",
@@ -135,6 +138,77 @@ pub static MODELS: Pack = Pack {
     ],
 };
 
+macro_rules! phonon {
+    ($name:literal, $id:literal, $sha:literal) => {
+        File {
+            url: concat!(
+                "https://huggingface.co/gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/",
+                $id,
+                ".safetensors"
+            ),
+            to: concat!("voices/", $name, ".safetensors"),
+            bytes: 256_136,
+            sha256: $sha,
+        }
+    };
+}
+
+pub static VOICES: Pack = Pack {
+    key: "voices",
+    files: &[
+        File {
+            url: "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.9/audio-v0.9.9-bin-windows-x64-vulkan-portable.zip",
+            to: AUDIO,
+            bytes: 59_411_087,
+            sha256: "99e8a05111441e504b9c3df7a4f8c4a3d79abc3fd2c4ea14e50d09e11718295f",
+        },
+        File {
+            url: "https://huggingface.co/gradium/phonon-31m-en-audiocpp/resolve/55e1eabdb970e2bc5e8e5578f80798f0487ea5fa/phonon-31m-en-q8_0.gguf",
+            to: PHONON,
+            bytes: 85_204_768,
+            sha256: "0545ad0c500015477b4fbef004810d8d1ba6aca5ccc7cbcde1dc9c7ba9556b05",
+        },
+        phonon!(
+            "hugh",
+            "YyKcxPG7iIgS3jsK",
+            "3169d74b47a54d1eb15e4c243f56393abe9fe90c7e1c308ecf96ee67618b152a"
+        ),
+        phonon!(
+            "bryony",
+            "gfP44RlHwr2kEwk7",
+            "bcc207a73b7885e45b49ab633d3377a10158292e3a7cef9cd6764ad107f1cb9b"
+        ),
+        phonon!(
+            "everly",
+            "vjFyp2BcCyTlUmYb",
+            "958ea94da14f46dd48c7f64adac11ed2ad2aa45f7ccd165dfebab5272664402e"
+        ),
+        phonon!(
+            "harper",
+            "4SZHfMpw-p46Ywgs",
+            "6b3da6e2d796a20c51af892c482bd6509fb88267a221aff83c870843dee2a123"
+        ),
+        phonon!(
+            "preston",
+            "qIxlZ7Ei8KvWlyQH",
+            "6e04b84d3ae8751b22bca0a4f63936f9cb648f4f2182b2d0788071ea1c0b68a1"
+        ),
+    ],
+};
+
+// Speaks with the program of the pack above.
+pub static EXPRESSIVE: Pack = Pack {
+    key: "expressive",
+    files: &[File {
+        url: "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/b0cc520b36ebcf0434a97184224a670677379895/Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF/qwen3-tts-12hz-1.7b-customvoice-q8_0.gguf",
+        to: QWEN,
+        bytes: 2_817_055_200,
+        sha256: "c8ac3f94b6e73f137c0e7ecc9270bc8faec7a476ff799b87e48844d1d0987ac3",
+    }],
+};
+
+pub static ALL: [&Pack; 4] = [&PICTURES, &MODELS, &VOICES, &EXPRESSIVE];
+
 pub fn named(key: &str) -> Option<&'static Pack> {
-    [&PICTURES, &MODELS].into_iter().find(|p| p.key == key)
+    ALL.into_iter().find(|p| p.key == key)
 }

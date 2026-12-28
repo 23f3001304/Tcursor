@@ -2,7 +2,9 @@ use crate::edit::model::EditDoc;
 use crate::edit::ops::api::EditOp;
 use crate::edit::ops::ids::next_sound_id;
 use crate::edit::ops::region::{auto_layer, clamp_order, dur_bound};
+use crate::edit::ops::speech;
 use crate::edit::sound::{Music, SoundItem, MUSIC};
+use crate::edit::speech::{Speech, SPEECH};
 use crate::sound::{catalog, music::theory::Key};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -44,6 +46,9 @@ pub struct SoundChange {
     // Laid over the music that is there: `null` lets the style choose that part again.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub music: Option<Value>,
+    // Something that was said, or what is said instead now.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub speech: Option<Box<Speech>>,
 }
 
 fn number(v: f32, (lo, hi): (f32, f32)) -> Option<f32> {
@@ -96,10 +101,9 @@ fn fit_length(s: &mut SoundItem, was: (u32, u32), dur: u32) {
 
 fn change(s: &mut SoundItem, with: SoundChange, dur: u32) {
     let was = (s.start_ms, s.end_ms);
-    // INVARIANT: music never becomes an effect or the other way round. They lie on different tracks.
-    let kind = with
-        .kind
-        .filter(|k| !s.is_music() && catalog::effect(k).is_some());
+    // INVARIANT: only an effect can become another one. Music and speech lie on tracks of their own.
+    let effect = |k: &str| catalog::effect(k).is_some();
+    let kind = with.kind.filter(|k| effect(&s.kind) && effect(k));
     s.kind = kind.unwrap_or_else(|| s.kind.clone());
     if let Some(v) = with.start_ms {
         s.start_ms = v.min(dur);
@@ -135,15 +139,33 @@ fn change(s: &mut SoundItem, with: SoundChange, dur: u32) {
     }
 }
 
+fn without_place(with: SoundChange) -> SoundChange {
+    SoundChange {
+        kind: None,
+        start_ms: None,
+        end_ms: None,
+        ..with
+    }
+}
+
 fn taken(doc: &EditDoc, music: bool) -> Vec<(u32, u32, u32)> {
-    let same = doc
-        .sounds
-        .iter()
-        .filter(|s| s.is_music() == music && !s.whole);
+    let all = doc.sounds.iter().filter(|s| !s.whole && !s.is_speech());
+    let same = all.filter(|s| s.is_music() == music);
     same.map(|s| (s.start_ms, s.end_ms, s.layer)).collect()
 }
 
-fn add(doc: &mut EditDoc, kind: String, start_ms: u32, end_ms: u32, with: SoundChange) {
+fn add(doc: &mut EditDoc, kind: String, start_ms: u32, end_ms: u32, mut with: SoundChange) {
+    let dur = dur_bound(doc);
+    if kind == SPEECH {
+        let own = with.speech.take();
+        if let Some(mut s) = own.and_then(|own| speech::add(doc, start_ms, *own)) {
+            let place = (s.start_ms, s.end_ms);
+            change(&mut s, without_place(with), dur);
+            (s.start_ms, s.end_ms) = place;
+            doc.sounds.push(s);
+        }
+        return;
+    }
     let music = kind == MUSIC;
     let mut own = None;
     if music {
@@ -158,7 +180,6 @@ fn add(doc: &mut EditDoc, kind: String, start_ms: u32, end_ms: u32, with: SoundC
     } else if catalog::effect(&kind).is_none() {
         return;
     }
-    let dur = dur_bound(doc);
     let (start_ms, end_ms) = (start_ms.min(dur), end_ms.min(dur));
     if start_ms >= end_ms && with.whole != Some(true) {
         return;
@@ -166,13 +187,7 @@ fn add(doc: &mut EditDoc, kind: String, start_ms: u32, end_ms: u32, with: SoundC
     let mut s = SoundItem::new(next_sound_id(doc), kind, start_ms, end_ms);
     s.music = own;
     s.layer = auto_layer(&taken(doc, music), start_ms, end_ms);
-    let with = SoundChange {
-        kind: None,
-        start_ms: None,
-        end_ms: None,
-        ..with
-    };
-    change(&mut s, with, dur);
+    change(&mut s, without_place(with), dur);
     doc.sounds.push(s);
 }
 
@@ -184,12 +199,15 @@ pub fn apply_sound(doc: &mut EditDoc, op: EditOp) {
             end_ms,
             with,
         } => add(doc, kind, start_ms, end_ms, with),
-        EditOp::UpdateSound { id, with } => {
+        EditOp::UpdateSound { id, mut with } => {
+            speech::change(doc, &id, &mut with);
             let dur = dur_bound(doc);
             if let Some(s) = doc.sounds.iter_mut().find(|s| s.id == id) {
                 change(s, with, dur);
             }
         }
+        EditOp::SplitSpeech { id, at_ms } => speech::split(doc, &id, at_ms),
+        EditOp::CaptionSpeech => speech::caption(doc, None),
         EditOp::RemoveSound { id } => doc.sounds.retain(|s| s.id != id),
         EditOp::ClearSounds => doc.sounds.clear(),
         _ => {}

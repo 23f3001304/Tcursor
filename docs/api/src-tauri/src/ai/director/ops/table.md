@@ -40,7 +40,7 @@ The row of a block.
 
 The list.
 
-`scene` makes film without the recording; its rules are in `build/scenes.rs`, and the how-to page `scenes` tells the model how to use it.
+`scene` makes film without the recording; its rules are in `build/scenes.rs`, and the how-to page `scenes` tells the model how to use it. `captions` makes subtitles out of what the tool `speak` said.
 
 ## spec
 

@@ -1,6 +1,6 @@
-mod google;
+pub(super) mod google;
 mod openai;
-mod send;
+pub(super) mod send;
 mod tripo;
 
 pub use google::Google;
@@ -16,16 +16,23 @@ pub enum Which {
     Google,
     Openai,
     Tripo,
+    Elevenlabs,
 }
 
 impl Which {
-    pub const ALL: [Which; 3] = [Which::Google, Which::Openai, Which::Tripo];
+    pub const ALL: [Which; 4] = [
+        Which::Google,
+        Which::Openai,
+        Which::Tripo,
+        Which::Elevenlabs,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
             Which::Google => "Google",
             Which::Openai => "OpenAI",
             Which::Tripo => "Tripo",
+            Which::Elevenlabs => "ElevenLabs",
         }
     }
 
@@ -35,6 +42,7 @@ impl Which {
             Which::Google => "google-key",
             Which::Openai => "openai-key",
             Which::Tripo => "tripo-key",
+            Which::Elevenlabs => "elevenlabs-key",
         }
     }
 }

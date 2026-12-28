@@ -14,6 +14,7 @@ const MARKS: Record<TrackId, Mark> = {
   mic: "sound",
   system: "sound",
   sound: "sound",
+  voice: "voice",
   music: "music",
   zoom: "zoom",
   caption: "captions",

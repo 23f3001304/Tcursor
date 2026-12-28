@@ -62,6 +62,7 @@ pub struct SoundItem {
     pub whole: bool,
     pub layer: u32,
     pub music: Option<Box<Music>>,
+    pub speech: Option<Box<Speech>>,
 }
 ```
 
@@ -75,7 +76,8 @@ One block. Fields that were never changed are not written to `edit.json`.
 
 - `whole` - *only for music: from the first to the last picture, however long the film gets.*
 
-- `layer` - *the row. Effects and music have rows of their own.*
+- `layer` - *the row. Effects, music and what was said have rows of their own.*
+- `speech` - *what was said, for the kind `speech` (`edit/speech.md`).*
 
 ## SoundItem::new
 
@@ -92,3 +94,19 @@ pub fn is_music(&self) -> bool
 ```
 
 Whether it is music.
+
+## SoundItem::is_speech
+
+```rust
+pub fn is_speech(&self) -> bool
+```
+
+Whether it was said for the film.
+
+## SoundItem::moved
+
+```rust
+pub fn moved(&mut self, to: &impl Fn(u32) -> u32) -> bool
+```
+
+Puts its times, and those of its music, through `to`. False when nothing of it is left.

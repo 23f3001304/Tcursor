@@ -90,6 +90,30 @@ pub const SOLID: &str
 
 The folder of its weights.
 
+## AUDIO
+
+```rust
+pub const AUDIO: &str = "audio";
+```
+
+Where the program audio.cpp lies.
+
+## PHONON
+
+```rust
+pub const PHONON: &str = "voices/phonon-31m-en-q8_0.gguf";
+```
+
+The small English model.
+
+## QWEN
+
+```rust
+pub const QWEN: &str = "voices/qwen3-tts-12hz-1.7b-customvoice-q8_0.gguf";
+```
+
+The larger one, which speaks ten languages.
+
 ## PICTURES
 
 ```rust
@@ -105,6 +129,30 @@ pub static MODELS: Pack
 ```
 
 For 3D models, 4.2 GB.
+
+## VOICES
+
+```rust
+pub static VOICES: Pack;
+```
+
+The program, Phonon and five of its voices, 146 MB.
+
+## EXPRESSIVE
+
+```rust
+pub static EXPRESSIVE: Pack;
+```
+
+Qwen3-TTS, 2.8 GB. It speaks with the program of `VOICES`.
+
+## ALL
+
+```rust
+pub static ALL: [&Pack; 4] = [&PICTURES, &MODELS, &VOICES, &EXPRESSIVE];
+```
+
+All packs.
 
 ## named
 

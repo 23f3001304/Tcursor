@@ -56,7 +56,7 @@ it("fetches nothing before the button that names the size was pressed", async ()
   await click("Stop");
   expect(invoke).toHaveBeenLastCalledWith("make_fetch_stop");
   const half = { ...EMPTY.packs[0], left: "2.7 GB", begun: true };
-  await act(async () => fetched({ ...EMPTY, packs: [half, EMPTY.packs[1]] }));
+  await act(async () => fetched({ ...EMPTY, packs: [half, ...EMPTY.packs.slice(1)] }));
   expect(button("Fetch the other 2.7 GB")).toBeDefined();
   expect(button("Change")).toBeUndefined();
 });
@@ -86,7 +86,7 @@ it("asks for a key at a service and never shows it again", async () => {
     field.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await click("Save");
-  expect(invoke).toHaveBeenLastCalledWith("make_set_key", { of: "google", key: "test-key" });
+  expect(invoke).toHaveBeenCalledWith("make_set_key", { of: "google", key: "test-key" });
   expect(at.innerHTML).not.toContain("test-key");
   expect(at.textContent).toContain("Your key is saved in Windows");
 });
@@ -100,4 +100,25 @@ it("offers 3D models as an experiment that is off", async () => {
   );
   expect(invoke).toHaveBeenLastCalledWith("make_choose", { change: { models: "here" } });
   expect(button("Fetch 4.2 GB")).toBeDefined();
+});
+
+it("offers better voices, and the larger ones only beside the small ones", async () => {
+  const voice = (at_: number) =>
+    act(async () =>
+      at.querySelectorAll<HTMLButtonElement>('[aria-label="Whose voices speak"] button')[at_].click(),
+    );
+  await open(READY);
+  expect(at.textContent).toContain("sound read out");
+  await voice(1);
+  expect(invoke).toHaveBeenCalledWith("make_choose", { change: { voices: "here" } });
+  expect(invoke).toHaveBeenLastCalledWith("voice_list");
+  expect(button("Fetch 146 MB")).toBeDefined();
+  expect(button("Fetch 2.8 GB")).toBeUndefined();
+  await open({ ...status, packs: status.packs.map((p) => (p.key === "voices" ? { ...p, left: "" } : p)) });
+  await voice(1);
+  expect(button("Fetch 2.8 GB")).toBeDefined();
+  await voice(2);
+  expect(at.querySelector<HTMLInputElement>("input[type=password]")!.ariaLabel).toBe(
+    "Key from your ElevenLabs account",
+  );
 });

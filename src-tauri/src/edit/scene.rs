@@ -43,6 +43,7 @@ impl EditDoc {
             .retain_mut(|t| span(&mut t.start_ms, &mut t.end_ms));
         self.looks
             .retain_mut(|k| k.whole || span(&mut k.start_ms, &mut k.end_ms));
+        self.sounds.retain_mut(|s| s.moved(&to));
         for c in &mut self.captions {
             for w in &mut c.words {
                 span(&mut w.start_ms, &mut w.end_ms);

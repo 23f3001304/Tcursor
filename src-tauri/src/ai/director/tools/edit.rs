@@ -1,6 +1,6 @@
 use super::screen::say_shot;
 use super::{Reply, Tool};
-use crate::ai::director::check::check;
+use crate::ai::director::check::{check, voice};
 use crate::ai::director::draft::blocks::{blocks, line, name_of, Block, BlockKind};
 use crate::ai::director::draft::plan::Act;
 use crate::ai::director::draft::time::{say, say_span, to_ms};
@@ -172,9 +172,11 @@ fn one(w: &mut Workspace, op: &Value) -> Result<Vec<Act>, String> {
     let acts = w
         .edit(ops)
         .ok_or("nothing changed: the draft is already like that, or there is no room for it")?;
-    if w.clock().finished_ms() < SHORTEST_VIDEO_MS {
+    let short = w.clock().finished_ms() < SHORTEST_VIDEO_MS;
+    let short = short.then(|| "this would leave nothing of the video".into());
+    if let Some(why) = short.or_else(|| voice::waits(&was, &w.draft, op)) {
         w.draft = was;
-        return Err("this would leave nothing of the video".into());
+        return Err(why);
     }
     Ok(acts)
 }

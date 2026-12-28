@@ -5,7 +5,78 @@ The one bundle of editor state and actions that `Editor` hands down to the shell
 ## ShellProps
 
 ```ts
-export interface ShellProps { folder; doc; outDoc; map; sel; picks; edits; auto; line; lineUi; plan; ask; captions; ... }
+export interface ShellProps {
+  folder: string;
+  doc: EditDoc;
+  sel: string | null;
+  picks: Picks;
+  edits: Edits;
+  auto: Auto;
+  line: RefObject<Engine | null>;
+  lineUi: LineUi;
+  sound: Sound;
+  quiet: readonly Span[];
+  hints: readonly Block[];
+  focusWords: () => void;
+  ask: (text: string) => void;
+  plan: Plan;
+  openAi: () => void;
+  openMaking: () => void;
+  openVoices: () => void;
+  captions: Transcribe;
+  writeCaptions: () => void;
+  dur: number;
+  filmed: number;
+  timeMsRef: RefObject<number>;
+  playing: boolean;
+  muted: boolean;
+  volume: number;
+  setVolume: Dispatch<SetStateAction<number>>;
+  quality: number;
+  setQuality: (q: number) => void;
+  onMuteToggle: () => void;
+  running: boolean;
+  aimMode: boolean;
+  aimPoint: [number, number] | null;
+  setAimOn: Dispatch<SetStateAction<boolean>>;
+  moveMode: boolean;
+  onMoveMode: (want: boolean) => void;
+  arrangeSeg: LayoutSeg | null;
+  arrangeOn: boolean;
+  onArrange: () => void;
+  camDraftRef: RefObject<CamPose | null>;
+  srcUrl: string;
+  webcamSrc: string;
+  audioUrl: string;
+  film: FilmAudio;
+  bg: StageBg;
+  map: TimeMap;
+  outDoc: EditDoc;
+  track: CamSample[];
+  layout: PreviewLayout | null;
+  layoutPresets: LayoutPresets | null;
+  clicks: ClickSample[];
+  cursorSpr: CursorPackDto | null;
+  cursorKnd: CursorKindSample[];
+  cursorLyr: CursorLayerDto | null;
+  osCursor: boolean;
+  thumbs: string[];
+  hasWebcam: boolean;
+  aspectLocked: boolean;
+  onTime: (ms: number) => void;
+  onSeek: (ms: number) => void;
+  onPlayToggle: () => void;
+  onAspect: (a: Aspect) => void;
+  onDuration: (ms: number) => void;
+  aimAt: (x: number, y: number) => void;
+  applyOp: (op: EditOp) => Promise<EditDoc | null>;
+  saveDocSettings: (s: EditDoc["settings"]) => void;
+  reloadDoc: () => void;
+  retryMedia: () => void;
+  notice: Notice | null;
+  toast: ToastMsg | null;
+  dismissToast: () => void;
+}
 ```
 
 - `doc` is the project as saved, on the recording's clock. `outDoc` is the same after cuts, speed and clips (`map`), which is what the preview draws.

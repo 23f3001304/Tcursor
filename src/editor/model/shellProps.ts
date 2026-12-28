@@ -25,6 +25,7 @@ export interface ShellView {
   onDuration: (ms: number) => void;
   openAi: () => void;
   openMaking: () => void;
+  openVoices: () => void;
 }
 
 export function buildShellProps(a: {

@@ -13,10 +13,18 @@ The name of the shape of a movement.
 ## Num
 
 ```ts
-export type Num = number | string | [at: number, to: number, ease?: Ease][]
+export type Num = number | string | [at: When, to: number, ease?: Ease][];
 ```
 
 A number of a part: one that stands still, a formula, or keys (a time, the value there, and the shape of the way to it).
+
+## When
+
+```ts
+export type When = number | string;
+```
+
+Seconds after the drawing begins, or words of the narration with the seconds they came to. The interface only passes it on.
 
 ## Fill
 
@@ -37,7 +45,14 @@ What a part is.
 ## Move
 
 ```ts
-export interface Move { how: string; at?; secs?; ease?; far?; each? }
+export interface Move {
+  how: string;
+  at?: When;
+  secs?: number;
+  ease?: Ease;
+  far?: number;
+  each?: number;
+}
 ```
 
 How a part comes or goes.

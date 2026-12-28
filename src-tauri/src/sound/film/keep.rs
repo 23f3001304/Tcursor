@@ -3,6 +3,8 @@ use super::mix::{finish, lay, Ducking};
 use super::time::clock::FilmClock;
 use super::time::place::{placed, Placed};
 use crate::edit::sound::{Music, SoundItem};
+use crate::edit::speech::Speech as Said;
+use crate::make::voice::{keep::find, ready};
 use crate::process::proc::{generate_once, tmp_sibling};
 use crate::session::paths::ProjectPaths;
 use crate::sound::dsp::stereo::Stereo;
@@ -110,6 +112,15 @@ fn piece(folder: &Path, ask: &Ask, used: &mut Vec<String>) -> Result<Stereo, Str
     Ok(x)
 }
 
+// Something that was said, at both sides.
+fn said(folder: &Path, own: &Said) -> Result<Stereo, String> {
+    let gone = || "Something that is said in it is not there any more. Say it again.";
+    let path = find(folder, &own.file).ok_or_else(gone)?;
+    let x = ready::kept(&path)?;
+    let [from, to] = own.heard().map(|t| ready::samples(t).min(x.len()));
+    Ok(Stereo::from_mono(&x[from..to], 0.0))
+}
+
 fn drop_old(folder: &Path, kind: &str, used: &[String]) {
     let made = |p: &Path| p.metadata().and_then(|m| m.modified()).ok();
     let all = std::fs::read_dir(folder).into_iter().flatten().flatten();
@@ -142,6 +153,9 @@ impl FilmSound<'_> {
         if let Some(m) = p.item.music.as_deref() {
             return piece(folder, &ask(m, p, self.clock), used);
         }
+        if let Some(own) = p.item.speech.as_deref() {
+            return said(folder, own);
+        }
         let make = Make {
             secs: p.secs as f32,
             pitch: p.item.pitch,
@@ -153,10 +167,17 @@ impl FilmSound<'_> {
 
     fn mix(&self, folder: &Path, mic: &Path, used: &mut Vec<String>) -> Result<Stereo, String> {
         let secs = self.clock.secs();
+        let all = placed(self.sounds, self.clock);
         let speech = Speech::of(mic, self.mic_shift_ms, self.mic_volume, self.clock);
+        let speech = all
+            .iter()
+            .fold(speech, |to, p| match p.item.speech.as_deref() {
+                Some(own) => to.with(own, p),
+                None => to,
+            });
         let duck = Ducking::of(&speech, secs);
         let mut out = Stereo::silent((secs * SR as f64).round() as usize);
-        for p in placed(self.sounds, self.clock) {
+        for p in all {
             lay(&mut out, &p, &self.one(folder, &p, used)?, &duck);
         }
         finish(&mut out);

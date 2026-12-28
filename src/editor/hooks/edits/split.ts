@@ -4,7 +4,7 @@ import { LAYERED, type Block, type BlockKind } from "../../timeline/model/blocks
 import { newIds } from "./copies";
 
 export const SPLITS: ReadonlySet<BlockKind> = new Set([
-  ...(["zoom", "caption", "layout", "fx", "look", "text", "music", "speed"] as const),
+  ...(["zoom", "caption", "layout", "fx", "look", "text", "voice", "music", "speed"] as const),
 ]);
 
 const resize = (b: Block, s: number, e: number): EditOp | null =>
@@ -16,6 +16,7 @@ export async function splitThing(
   run: (op: EditOp | null) => Promise<EditDoc | null>,
 ): Promise<void> {
   if (b.kind === "caption") return void (await run({ op: "split_caption", id: b.id, at_ms: t }));
+  if (b.kind === "voice") return void (await run({ op: "split_speech", id: b.id, at_ms: t }));
   if (!SPLITS.has(b.kind)) return;
   const early = b.e - t > t - b.s;
   const keep = early ? { s: b.s, e: t } : { s: t, e: b.e };

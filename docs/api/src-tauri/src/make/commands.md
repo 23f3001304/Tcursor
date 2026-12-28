@@ -13,7 +13,16 @@ One pack as the settings show it, with sizes in words.
 ## Status
 
 ```rust
-pub struct Status
+pub struct Status {
+    pictures: Pictures,
+    models: Models,
+    voices: Voices,
+    folder: PathBuf,
+    keys: Vec<Which>,
+    packs: Vec<Line>,
+    no_picture: Option<String>,
+    no_model: Option<String>,
+}
 ```
 
 Everything the settings and the graphics page show. Of a key only whether there is one.

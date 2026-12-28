@@ -1,3 +1,5 @@
+use super::speech::Speech;
+use crate::sound::catalog;
 use crate::sound::music::plan::Part;
 use serde::{Deserialize, Serialize};
 
@@ -50,7 +52,7 @@ pub struct Music {
     pub hits: Vec<u32>,
 }
 
-// One sound of the film: an effect from the list, or music. `gain` is 1 for as loud as it was made.
+// One sound of the film: an effect from the list, music, or something that was said. `gain` is 1 for as loud as it was made.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct SoundItem {
     pub id: String,
@@ -80,6 +82,8 @@ pub struct SoundItem {
     pub layer: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub music: Option<Box<Music>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speech: Option<Box<Speech>>,
 }
 
 impl SoundItem {
@@ -99,11 +103,41 @@ impl SoundItem {
             whole: false,
             layer: 0,
             music: None,
+            speech: None,
         }
     }
 
     pub fn is_music(&self) -> bool {
         self.kind == MUSIC
+    }
+
+    pub fn is_speech(&self) -> bool {
+        self.speech.is_some()
+    }
+
+    // Goes along when the clock of the recording gets longer or shorter somewhere. `false` when its place is gone.
+    // INVARIANT: an effect goes with its strongest moment and keeps its length, as in the film.
+    pub fn moved(&mut self, to: &impl Fn(u32) -> u32) -> bool {
+        if let Some(m) = &mut self.music {
+            m.parts.iter_mut().for_each(|p| p.at_ms = to(p.at_ms));
+            m.hits.iter_mut().for_each(|h| *h = to(*h));
+        }
+        if self.whole {
+            return true;
+        }
+        let (from, until) = (to(self.start_ms), to(self.end_ms));
+        let there = from < until || self.start_ms == self.end_ms;
+        let struck = catalog::effect(&self.kind).filter(|e| !e.fills);
+        (self.start_ms, self.end_ms) = match struck {
+            Some(e) => {
+                let long = self.end_ms - self.start_ms;
+                let hit = (long as f32 * e.hit) as u32;
+                let start = to(self.start_ms + hit).saturating_sub(hit);
+                (start, start + long)
+            }
+            None => (from, until),
+        };
+        there
     }
 }
 

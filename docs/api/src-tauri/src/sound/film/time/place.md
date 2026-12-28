@@ -38,6 +38,14 @@ fn music<'a>(s: &'a SoundItem, clock: &FilmClock) -> Option<Placed<'a>>
 
 The stretch of a piece of music: from the first to the last moment of its block, or the whole film.
 
+## speech
+
+```rust
+fn speech<'a>(s: &'a SoundItem, own: &Speech, clock: &FilmClock) -> Vec<Placed<'a>>
+```
+
+Something that was said: where its block begins in the film, for its own length.
+
 ## placed
 
 ```rust

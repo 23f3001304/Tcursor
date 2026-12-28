@@ -5,13 +5,38 @@ The timeline's view of the edit document: every item as a block on a track and r
 ## TrackId
 
 ```ts
-export type TrackId = "film" | "mic" | "system" | "sound" | "music" | "zoom" | "caption" | "layout" | "camera" | "effect"
+export type TrackId =
+  | "film"
+  | "mic"
+  | "system"
+  | "sound"
+  | "voice"
+  | "music"
+  | "zoom"
+  | "caption"
+  | "layout"
+  | "camera"
+  | "effect";
 ```
 
 ## BlockKind
 
 ```ts
-export type BlockKind = "zoom" | "caption" | "layout" | "cam" | "fx" | "look" | "text" | "sound" | "music" | "cut" | "speed" | "clip" | "trim"
+export type BlockKind =
+  | "zoom"
+  | "caption"
+  | "layout"
+  | "cam"
+  | "fx"
+  | "look"
+  | "text"
+  | "sound"
+  | "voice"
+  | "music"
+  | "cut"
+  | "speed"
+  | "clip"
+  | "trim";
 ```
 
 ## Span
@@ -55,10 +80,10 @@ export const TRACK_OF: Record<BlockKind, TrackId>
 ## LAYERED
 
 ```ts
-export const LAYERED: ReadonlySet<BlockKind>
+export const LAYERED: ReadonlySet<BlockKind> = new Set(["zoom", "fx", "look", "text", "sound", "voice"]);
 ```
 
-Kinds whose row is saved in the document (`layer`): zoom, effects, text and sounds.
+Kinds whose row is saved in the document (`layer`): zoom, effects, text, sounds and what was said.
 
 ## NO_COPY
 
@@ -91,20 +116,6 @@ export function seenAt(b: Block, wanted: number, now: number): number | null
 ```
 
 Where to move the playhead so a clicked block is visible. It avoids the ramps, where the effect is still partial. `null` for cuts, trim ends, or when already inside.
-
-## overlaps
-
-```ts
-export function overlaps(a: Span, all: readonly Span[]): boolean
-```
-
-## restack
-
-```ts
-export function restack(blocks: readonly Block[]): Block[]
-```
-
-Packs layout rows again from 0. Layout rows are not saved, they follow from the times.
 
 ## blocksOf
 

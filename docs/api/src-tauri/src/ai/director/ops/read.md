@@ -93,3 +93,19 @@ Words.
 ## moments
 
 Several times in milliseconds.
+
+## some
+
+```rust
+fn some(v: &Value, most: usize, each: impl Fn(&Value) -> bool) -> bool
+```
+
+Whether a value is a list that is not empty, not too long, and fine in each of its items.
+
+## words
+
+```rust
+fn words(v: &Value, most: usize) -> bool
+```
+
+Whether a value is a text that is not empty and not too long.

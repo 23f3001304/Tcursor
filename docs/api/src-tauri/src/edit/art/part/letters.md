@@ -5,7 +5,16 @@ What only counts for the words of a part. All of it lies in the part itself when
 ## Star
 
 ```rust
-pub struct Star { pub font: String, pub weight: Option<u16>, pub stretch: Option<f32>, pub size: f32, pub fill: Option<Fill>, pub mark: String, pub at: f32, pub secs: f32 }
+pub struct Star {
+    pub font: String,
+    pub weight: Option<u16>,
+    pub stretch: Option<f32>,
+    pub size: f32,
+    pub fill: Option<Fill>,
+    pub mark: String,
+    pub at: When,
+    pub secs: f32,
+}
 ```
 
 What is different about words in *stars*. `mark` is the colour of a felt pen that runs over them: it sets off `at` seconds after the words did and takes `secs`. What is missing stays as in the rest.

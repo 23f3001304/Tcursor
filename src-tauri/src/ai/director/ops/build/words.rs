@@ -1,4 +1,4 @@
-use super::{edit, span, Args, Ops};
+use super::{edit, span, Args, Facts, Ops};
 use crate::edit::ops::api::EditOp;
 use serde_json::{json, Value};
 
@@ -30,6 +30,13 @@ pub fn caption(a: &Args) -> Ops {
         end_ms,
         text: a.text("text").unwrap_or_default(),
     }])
+}
+
+pub fn captions(f: &Facts) -> Ops {
+    match f.doc.sounds.iter().any(|s| s.is_speech()) {
+        true => Ok(vec![EditOp::CaptionSpeech]),
+        false => Err("nothing was said with speak yet".into()),
+    }
 }
 
 pub fn caption_change(a: &Args, id: &str) -> Result<EditOp, String> {

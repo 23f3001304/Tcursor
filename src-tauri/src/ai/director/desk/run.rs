@@ -8,6 +8,7 @@ use crate::ai::director::drive::{Driver, Job};
 use crate::ai::error::AiError;
 use crate::ai::plan::schema::AiAsk;
 use crate::edit::model::EditDoc;
+use crate::make::voice;
 use crate::ports::secrets::SecretPort;
 use crate::session::paths::ProjectPaths;
 use serde::Serialize;
@@ -65,6 +66,8 @@ pub struct Kept {
 pub fn keep(paths: &ProjectPaths, plan: &Plan, off: &[String]) -> Result<Kept, String> {
     let (doc, lost) = crate::edit::commands::change_saved(paths, |doc| replay(doc, plan, off))?;
     super::waiting::clear(paths);
+    let said = doc.sounds.iter().filter_map(|s| s.speech.as_deref());
+    voice::keep::bring(&paths.folder, said.map(|s| s.file.as_str()));
     Ok(Kept { doc, lost })
 }
 

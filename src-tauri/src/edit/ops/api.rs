@@ -185,6 +185,12 @@ pub enum EditOp {
         #[serde(flatten)]
         with: SoundChange,
     },
+    SplitSpeech {
+        id: String,
+        at_ms: u32,
+    },
+    // Captions from the words of all that was said for the film.
+    CaptionSpeech,
     RemoveSound {
         id: String,
     },
@@ -488,6 +494,8 @@ pub(crate) fn apply_one(doc: &mut EditDoc, op: EditOp) {
         | EditOp::AddMix { .. }) => crate::edit::ops::looks::apply_look(doc, op),
         op @ (EditOp::AddSound { .. }
         | EditOp::UpdateSound { .. }
+        | EditOp::SplitSpeech { .. }
+        | EditOp::CaptionSpeech
         | EditOp::RemoveSound { .. }
         | EditOp::ClearSounds) => crate::edit::ops::sounds::apply_sound(doc, op),
         EditOp::AddCameraMove {

@@ -49,6 +49,8 @@ pub struct Making {
     pub bench: Option<Bench>,
     pub watch: Watch,
     pub count: usize,
+    // Paragraphs that were spoken.
+    pub said: usize,
 }
 
 fn size(shape: Option<String>) -> [u32; 2] {

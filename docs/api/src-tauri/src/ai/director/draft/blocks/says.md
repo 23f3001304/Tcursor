@@ -34,6 +34,14 @@ How loud a sound is and whether it is muted, when that is not as usual.
 
 The key of an effect and the moment on which it is strongest.
 
+## speech_more
+
+```rust
+pub fn speech_more(s: &SoundItem) -> String
+```
+
+Who says it, and the words that are heard.
+
 ## music_more
 
 The music as the AI writes it, with its moments in seconds.

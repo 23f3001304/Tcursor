@@ -30,3 +30,11 @@ Making pictures and 3D models - fetched by the user from the settings, not part 
   TRELLIS.2 by Microsoft, MIT License. Source: https://github.com/microsoft/TRELLIS.2
   DINOv3 by Meta, a part of the weights for 3D models, DINOv3 License. It does not allow military use, among
   others. Source: https://ai.meta.com/resources/models-and-libraries/dinov3-license/
+
+Voices of this computer - fetched by the user from the settings, not part of TCursor
+  The program, the weights and the voices are fetched unchanged from where their authors publish them. The
+  addresses are in src-tauri/src/make/fetch/list.rs.
+  audio.cpp, Apache License 2.0. Source: https://github.com/0xShug0/audio.cpp
+  Phonon 31M and its voices by Gradium, Apache License 2.0.
+  Source: https://huggingface.co/gradium/phonon-31m-en-audiocpp and https://huggingface.co/gradium/phonon-voices
+  Qwen3-TTS by the Qwen team, Apache License 2.0. Source: https://huggingface.co/audio-cpp/audio.cpp-gguf

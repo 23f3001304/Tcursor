@@ -6,6 +6,7 @@ pub mod secrets;
 pub mod stdio;
 pub mod system;
 pub mod tie;
+pub mod voice;
 pub mod words;
 
 pub use audio::Win32SystemAudio;

@@ -5,7 +5,7 @@ Pictures from Google, Nano Banana 3, through the Interactions API. Nothing is st
 ## HOST
 
 ```rust
-const HOST: &str
+pub const HOST: &str = "https://generativelanguage.googleapis.com";
 ```
 
 The address.
@@ -21,7 +21,7 @@ The model.
 ## SINCE
 
 ```rust
-const SINCE: &str
+pub const SINCE: &str = "2026-05-20";
 ```
 
 The version of the API.
@@ -61,7 +61,7 @@ With the real address.
 ## bad
 
 ```rust
-fn bad(status: u16, body: &Value) -> Bad
+pub fn bad(status: u16, body: &Value) -> Bad
 ```
 
 Reads its errors.

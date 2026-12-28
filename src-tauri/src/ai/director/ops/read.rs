@@ -57,6 +57,11 @@ fn numbers(v: &Value, n: usize, lo: f64, hi: f64) -> bool {
         .is_some_and(|a| a.len() == n && a.iter().all(inside))
 }
 
+fn some(v: &Value, most: usize, each: impl Fn(&Value) -> bool) -> bool {
+    v.as_array()
+        .is_some_and(|a| !a.is_empty() && a.len() <= most && a.iter().all(each))
+}
+
 fn area(v: &Value) -> bool {
     let of = |i: usize| v[i].as_f64().unwrap_or(0.0);
     numbers(v, 4, 0.0, 1.0)
@@ -64,6 +69,11 @@ fn area(v: &Value) -> bool {
         && of(3) >= 0.01
         && of(0) + of(2) <= 1.001
         && of(1) + of(3) <= 1.001
+}
+
+fn words(v: &Value, most: usize) -> bool {
+    v.as_str()
+        .is_some_and(|s| !s.trim().is_empty() && s.chars().count() <= most)
 }
 
 fn tone(v: &Value) -> Option<[u8; 3]> {
@@ -75,12 +85,9 @@ const AREA: &str = "[x, y, width, height], each from 0 to 1, all inside the scre
 
 fn check(f: &Field, v: &Value, dur_ms: u32) -> Result<(), String> {
     let key = f.key;
-    let ok = |good: bool, what: String| {
-        if good {
-            Ok(())
-        } else {
-            Err(format!("\"{key}\" must be {what}"))
-        }
+    let ok = |good: bool, what: String| match good {
+        true => Ok(()),
+        false => Err(format!("\"{key}\" must be {what}")),
     };
     let strings = |v: &Value| v.as_array().is_some_and(|a| a.iter().all(Value::is_string));
     match f.kind {
@@ -99,11 +106,10 @@ fn check(f: &Field, v: &Value, dur_ms: u32) -> Result<(), String> {
             let good = v.as_str().is_some_and(|s| of.contains(&s));
             ok(good, format!("one of {}", of.join(", ")))
         }
-        Kind::Words(most) => {
-            let good = v
-                .as_str()
-                .is_some_and(|s| !s.trim().is_empty() && s.chars().count() <= most);
-            ok(good, format!("words, at most {most} letters"))
+        Kind::Words(most) => ok(words(v, most), format!("words, at most {most} letters")),
+        Kind::Texts(most, long) => {
+            let what = format!("a list of one to {most} texts, each at most {long} letters");
+            ok(some(v, most, |v| words(v, long)), what)
         }
         Kind::Spot => ok(
             numbers(v, 2, 0.0, 1.0),
@@ -114,16 +120,15 @@ fn check(f: &Field, v: &Value, dur_ms: u32) -> Result<(), String> {
             "[x, y], both from -0.5 to 0.5".into(),
         ),
         Kind::Area => ok(area(v), AREA.into()),
-        Kind::Areas(most) => {
-            let good = v
-                .as_array()
-                .is_some_and(|a| !a.is_empty() && a.len() <= most && a.iter().all(area));
-            ok(good, format!("one to {most} boxes, each {AREA}"))
-        }
+        Kind::Areas(most) => ok(
+            some(v, most, area),
+            format!("one to {most} boxes, each {AREA}"),
+        ),
         Kind::Moments(most) => {
-            let list = v.as_array().filter(|a| !a.is_empty() && a.len() <= most);
-            ok(list.is_some(), format!("one to {most} times in seconds"))?;
-            list.into_iter()
+            let good = some(v, most, |_| true);
+            ok(good, format!("one to {most} times in seconds"))?;
+            v.as_array()
+                .into_iter()
                 .flatten()
                 .try_for_each(|t| at(t, key, dur_ms))
         }
@@ -141,12 +146,7 @@ fn check(f: &Field, v: &Value, dur_ms: u32) -> Result<(), String> {
             let why = all.err().map(|e| format!(" ({e})")).unwrap_or_default();
             ok(good, format!("a list of one to {most} steps{why}"))
         }
-        Kind::Ops(most) => {
-            let good = v
-                .as_array()
-                .is_some_and(|a| !a.is_empty() && a.len() <= most);
-            ok(good, format!("a list of one to {most} ops"))
-        }
+        Kind::Ops(most) => ok(some(v, most, |_| true), format!("one to {most} ops")),
     }
 }
 

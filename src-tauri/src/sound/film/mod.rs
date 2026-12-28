@@ -1,6 +1,6 @@
 pub mod commands;
 mod keep;
-mod mix;
+pub(crate) mod mix;
 mod time;
 
 pub use keep::{film_sound, FilmSound};

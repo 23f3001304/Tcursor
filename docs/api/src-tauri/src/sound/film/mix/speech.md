@@ -32,7 +32,7 @@ Reads a WAV file as one channel.
 ## levels
 
 ```rust
-fn levels(x: &[f32], rate: u32) -> Vec<f32>
+pub(crate) fn levels(x: &[f32], rate: u32) -> Vec<f32>
 ```
 
 How loud each hundredth of a second is, without the rumble of a table.
@@ -60,3 +60,19 @@ pub fn curve(&self, secs: f64) -> Vec<f32>
 ```
 
 How far the music is out of the way, a hundred times a second. It goes down before the first word, stays down between two sentences, and comes back slowly.
+
+## Speech::with
+
+```rust
+pub fn with(self, own: &Said, p: &Placed) -> Speech
+```
+
+The same with what was said for the film.
+
+## joined
+
+```rust
+fn joined(mut spans: Vec<(f64, f64)>) -> Vec<(f64, f64)>
+```
+
+Stretches that touch or overlap made into one.

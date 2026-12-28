@@ -32,7 +32,7 @@ The last moment that can be named: the end of the recording, or of the last scen
 pub fn moved(&mut self, to: impl Fn(u32) -> u32)
 ```
 
-Puts everything that has a time through `to`: clips, zooms, cuts, speeds, layouts, marks, texts, effects, captions with their words, and camera moves. What has no length afterwards is gone; what had none before stays.
+Puts everything that has a time through `to`: clips, zooms, cuts, speeds, layouts, marks, texts, effects, captions with their words, sounds with the parts and hits of their music, and camera moves. What has no length afterwards is gone; what had none before stays.
 
 ## Edge
 

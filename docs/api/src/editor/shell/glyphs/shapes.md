@@ -5,7 +5,27 @@ The drawings and colours of the glyphs.
 ## Mark
 
 ```ts
-export type Mark = "background" | "cursor" | "camera" | "captions" | "effects" | "sound" | "zoom" | "recording" | ...
+export type Mark =
+  | "background"
+  | "cursor"
+  | "camera"
+  | "captions"
+  | "effects"
+  | "sound"
+  | "voice"
+  | "music"
+  | "zoom"
+  | "recording"
+  | "layout"
+  | "text"
+  | "blur"
+  | "pixelate"
+  | "highlight"
+  | "spotlight"
+  | "cut"
+  | "speed"
+  | "graphics"
+  | LookGroup;
 ```
 
 The name of a glyph. The groups of effects (`LookGroup`) are marks too.

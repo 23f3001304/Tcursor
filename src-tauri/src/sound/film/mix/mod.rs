@@ -79,7 +79,12 @@ pub fn lay(over: &mut Stereo, p: &Placed, x: &Stereo, duck: &Ducking) {
         len: x.len(),
     };
     let music = p.item.is_music();
-    let deep = duck.deep_db * if music { 1.0 } else { EFFECTS_PART };
+    let deep = duck.deep_db
+        * match music {
+            true => 1.0,
+            false if p.item.is_speech() => 0.0,
+            false => EFFECTS_PART,
+        };
     let mut clear = [Filter::new(CLEAR), Filter::new(CLEAR)];
     let first = (-from).max(0) as usize;
     let last = (over.len() as i64 - from).clamp(0, x.len() as i64) as usize;

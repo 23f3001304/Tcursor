@@ -53,7 +53,14 @@ The kinds of `Mark`: a felt pen that runs over words, a line under them, a frame
 ## Mark
 
 ```rust
-pub struct Mark { pub kind: Marks, pub on: Vec<[f32; 4]>, pub tone: String, pub at: f32, pub secs: f32, pub names: Vec<String> }
+pub struct Mark {
+    pub kind: Marks,
+    pub on: Vec<[f32; 4]>,
+    pub tone: String,
+    pub at: When,
+    pub secs: f32,
+    pub names: Vec<String>,
+}
 ```
 
 Places of a picture. `on` are their boxes (left, top, width, height in shares of the picture) in reading order. They begin `at` seconds after the start of the drawing and are all there `secs` later.

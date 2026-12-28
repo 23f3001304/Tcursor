@@ -13,8 +13,6 @@ import { LookInspector } from "../../inspectors/look/LookInspector";
 import { MadeInspector } from "../../inspectors/made/MadeInspector";
 import { MaskInspector } from "../../inspectors/mask/MaskInspector";
 import { coverWith, type CoverKind } from "../../inspectors/mask/maskModel";
-import { MusicInspector } from "../../inspectors/sound/MusicInspector";
-import { SoundInspector } from "../../inspectors/sound/SoundInspector";
 import { SpotlightInspector } from "../../inspectors/spotlight/SpotlightInspector";
 import { TextInspector } from "../../inspectors/text/TextInspector";
 import { ClipInspector } from "../../inspectors/time/ClipInspector";
@@ -31,6 +29,7 @@ import { neighbours, room } from "../../timeline/model/place";
 import type { ShellProps } from "../shellProps";
 import { fanOut } from "./fanOut";
 import { PickList } from "./PickList";
+import { SoundPages } from "./SoundPages";
 import "../../inspectors/items.css";
 
 // Some older styles take their colour from the settings, which a free text does not know.
@@ -136,25 +135,9 @@ export function ItemPage({ p, picked }: { p: ShellProps; picked: Picked }) {
       );
     }
     case "sound":
-      return (
-        <SoundInspector
-          {...base}
-          key={first.sound.id}
-          sound={first.sound}
-          volume={p.volume / 100}
-          playing={p.playing}
-          onRemove={() => void p.edits.remove()}
-        />
-      );
+    case "voice":
     case "music":
-      return (
-        <MusicInspector
-          {...base}
-          sound={first.sound}
-          now={() => p.timeMsRef.current}
-          onRemove={() => void p.edits.remove()}
-        />
-      );
+      return <SoundPages {...base} key={first.sound.id} p={p} hit={first} />;
     case "layout":
       return (
         <LayoutInspector

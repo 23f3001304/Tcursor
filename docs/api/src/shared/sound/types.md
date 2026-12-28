@@ -51,10 +51,11 @@ export interface SoundItem {
   whole?: boolean;
   layer: number;
   music?: Music;
+  speech?: Speech;
 }
 ```
 
-One sound, an effect from the list or music. `gain` is 1 as it was made and at most 4, `strength` 0.6, `pitch` in half tones, and another `take` is the same sound made a little differently. `whole` keeps music on for all of the film.
+One sound, an effect from the list or music. `gain` is 1 as it was made and at most 4, `strength` 0.6, `pitch` in half tones, and another `take` is the same sound made a little differently. `whole` keeps music on for all of the film. `speech` is what was said.
 
 ## MusicChange
 
@@ -81,7 +82,44 @@ export interface SoundChange {
   whole?: boolean;
   layer?: number;
   music?: MusicChange;
+  speech?: Speech;
 }
 ```
 
 What `add_sound` and `update_sound` take.
+
+## SPEECH
+
+```ts
+export const SPEECH = "speech";
+```
+
+The `kind` of something that was said.
+
+## Say
+
+```ts
+export interface Say {
+  say: string;
+  voice?: string;
+  how?: string;
+  pace?: number;
+  language?: string;
+}
+```
+
+A request: the text and, where it is not as usual, the voice, how it is said, the pace and the language.
+
+## Speech
+
+```ts
+export interface Speech extends Say {
+  file: string;
+  ms: number;
+  part?: [from: number, to: number];
+  words: CaptionWord[];
+  guessed?: boolean;
+}
+```
+
+What was said, with the file and the time of every word in it.

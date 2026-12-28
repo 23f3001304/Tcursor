@@ -102,6 +102,8 @@ export type EditOp =
   | ({ op: "add_sound"; kind: string; start_ms: number; end_ms: number } & SoundChange)
   | ({ op: "update_sound"; id: string } & SoundChange)
   | { op: "remove_sound"; id: string }
+  | { op: "split_speech"; id: string; at_ms: number }
+  | { op: "caption_speech" }
   | { op: "clear_sounds" }
   | { op: "add_mix"; mix: string; start_ms: number; end_ms: number }
   | {

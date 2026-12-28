@@ -9,6 +9,7 @@ pub mod shape;
 pub mod svg;
 mod tone;
 pub mod view;
+pub mod when;
 
 pub use patch::patched;
 pub use tone::Tone;

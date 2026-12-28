@@ -100,6 +100,33 @@ fn every_sound_in_the_guide_can_be_made_and_every_one_is_named() {
 }
 
 #[test]
+fn every_narration_in_the_guide_can_be_said_and_its_picture_waits_for_the_words() {
+    use crate::ai::director::{fixture::workspace, tools};
+    use crate::make::fake::Place;
+    let (mut w, _) = workspace();
+    let place = Place::new("how-voice");
+    w.making.bench = Some(place.0.clone());
+    let all = examples("voice");
+    let (said, drawn): (Vec<_>, Vec<_>) = all.iter().partition(|v| v.get("why").is_some());
+    assert_eq!((said.len(), drawn.len()), (3, 2));
+    for v in said {
+        let r = tools::run(tools::tool("speak").unwrap(), &mut w, v);
+        assert!(!r.error, "{v}: {}", r.text);
+    }
+    // The picture belongs to the first example, as it was said.
+    let (mut w, _) = workspace();
+    w.making.bench = Some(place.0.clone());
+    tools::run(tools::tool("speak").unwrap(), &mut w, &all[0]);
+    let scene = w.draft.clips.last().unwrap().clone();
+    let secs = |ms: u32| ms as f64 / 1000.0;
+    let (from, to) = (secs(scene.src_in_ms), secs(scene.src_out_ms));
+    let op = serde_json::json!({"do": "graphic", "from": from, "to": to, "art": drawn[0]});
+    let given = serde_json::json!({"why": "Drawing", "ops": [op]});
+    let r = tools::run(tools::tool("apply").unwrap(), &mut w, &given);
+    assert!(!r.error, "{}", r.text);
+}
+
+#[test]
 fn every_part_can_be_paid_for_and_keeps_the_house_rules() {
     for about in TOPICS {
         let text = part(about).unwrap();

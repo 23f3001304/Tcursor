@@ -1,7 +1,10 @@
+use crate::edit::speech::Speech as Said;
+use crate::make::voice::ready::LOUD;
 use crate::sound::dsp::curve::smooth;
 use crate::sound::dsp::filter::{db, Filter};
 use crate::sound::dsp::level::loud::loudness;
 use crate::sound::dsp::stereo::Stereo;
+use crate::sound::film::time::place::Placed;
 use crate::sound::film::FilmClock;
 use std::path::Path;
 
@@ -46,7 +49,7 @@ fn read(wav: &Path) -> Option<(Vec<f32>, u32)> {
 }
 
 // How loud each hundredth of a second is, in dB, without the rumble of a table.
-fn levels(x: &[f32], rate: u32) -> Vec<f32> {
+pub(crate) fn levels(x: &[f32], rate: u32) -> Vec<f32> {
     let slice = (rate as usize / PER_SEC).max(1);
     // The filter counts in samples of 48 kHz.
     let mut cut = Filter::high(130.0 * crate::sound::SR / rate as f32);
@@ -91,7 +94,36 @@ fn words(level: &[f32]) -> Vec<(usize, usize)> {
     out
 }
 
+// What is said with short gaps between is one stretch.
+fn joined(mut spans: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
+    spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut out: Vec<(f64, f64)> = Vec::new();
+    for (a, b) in spans {
+        match out.last_mut() {
+            Some(last) if a - last.1 < BREATH => last.1 = last.1.max(b),
+            _ => out.push((a, b)),
+        }
+    }
+    out
+}
+
 impl Speech {
+    // Together with something that was said for the film. INVARIANT: the softer of the two says how far the music
+    // goes down, so that both are understood.
+    pub fn with(self, own: &Said, p: &Placed) -> Speech {
+        let on = |ms: u32| p.at + ms as f64 / 1000.0;
+        let words = own.said().map(|w| (on(w.start_ms), on(w.end_ms)));
+        let loud = LOUD + db(p.item.gain);
+        Speech {
+            loud: if self.spans.is_empty() {
+                loud
+            } else {
+                self.loud.min(loud)
+            },
+            spans: joined(self.spans.into_iter().chain(words).collect()),
+        }
+    }
+
     // `shift_ms` is how much later than the recording the microphone began.
     pub fn of(wav: &Path, shift_ms: i64, volume: f32, clock: &FilmClock) -> Speech {
         let Some((x, rate)) = read(wav).filter(|_| volume > 0.01) else {
@@ -105,25 +137,17 @@ impl Speech {
             .copied()
             .collect();
         let on = |i: usize| (i as i64 * 1000 / PER_SEC as i64 + shift_ms).max(0) as u32;
-        let mut spans: Vec<(f64, f64)> = said
+        let spans: Vec<(f64, f64)> = said
             .iter()
             .flat_map(|(a, b)| clock.spans(on(*a), on(*b)))
             .collect();
-        spans.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let mut joined: Vec<(f64, f64)> = Vec::new();
-        for (a, b) in spans {
-            match joined.last_mut() {
-                Some(last) if a - last.1 < BREATH => last.1 = last.1.max(b),
-                _ => joined.push((a, b)),
-            }
-        }
         // Both ears hear the one microphone.
         let both = Stereo {
             l: heard.clone(),
             r: heard,
         };
         Speech {
-            spans: joined,
+            spans: joined(spans),
             loud: loudness(&both) + db(volume),
         }
     }

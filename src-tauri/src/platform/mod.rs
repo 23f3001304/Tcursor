@@ -72,6 +72,18 @@ pub fn free_bytes(folder: &std::path::Path) -> Option<u64> {
     }
 }
 
+// The voices this computer has by itself.
+pub fn voice() -> Box<dyn crate::ports::voice::VoicePort> {
+    #[cfg(windows)]
+    {
+        Box::new(windows::voice::Win32Voice)
+    }
+    #[cfg(not(windows))]
+    {
+        unimplemented!("no platform adapter for this target yet")
+    }
+}
+
 // What is written in a picture. Where nothing can read it there are no words, which is never an error.
 pub fn read_words(px: &[u8], w: u32, h: u32) -> Vec<Vec<crate::ports::words::Word>> {
     #[cfg(windows)]

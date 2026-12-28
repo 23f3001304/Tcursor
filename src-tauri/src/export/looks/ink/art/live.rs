@@ -34,7 +34,13 @@ pub struct Live<'a> {
 }
 
 fn led(keys: &[Key], t: f32, len: f32) -> f32 {
-    let at = |k: &Key| if k.at < 0.0 { len + k.at } else { k.at };
+    let at = |k: &Key| {
+        if k.at.secs < 0.0 {
+            len + k.at.secs
+        } else {
+            k.at.secs
+        }
+    };
     let Some(first) = keys.first() else {
         return 0.0;
     };
@@ -173,13 +179,13 @@ fn usual(how: How) -> Ease {
 
 // How far a part is in, with and without its ease. `late` is how much later than its neighbours it sets off.
 pub fn coming(m: &Move, t: f32, late: f32) -> (f32, f32) {
-    let q = ((t - m.at - late) / m.secs.max(1e-3)).clamp(0.0, 1.0);
+    let q = ((t - m.at.secs - late) / m.secs.max(1e-3)).clamp(0.0, 1.0);
     (ease(m.ease.unwrap_or(usual(m.how)), q), q)
 }
 
 // The same for leaving: 1 while it is all there, 0 when it is gone.
 pub fn leaving(m: &Move, left: f32, late: f32) -> f32 {
-    let q = ((left - m.at - late) / m.secs.max(1e-3)).clamp(0.0, 1.0);
+    let q = ((left - m.at.secs - late) / m.secs.max(1e-3)).clamp(0.0, 1.0);
     let way = match m.ease.unwrap_or(usual(m.how)) {
         // What came with a swing leaves without one.
         Ease::Over | Ease::Spring | Ease::Bounce => Ease::Out,

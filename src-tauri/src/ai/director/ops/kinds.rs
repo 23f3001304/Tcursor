@@ -10,6 +10,8 @@ pub enum Kind {
     Flag,
     Pick(&'static [&'static str]),
     Words(usize),
+    // So many texts of so many letters.
+    Texts(usize, usize),
     Spot,
     Shift,
     Area,
@@ -76,6 +78,7 @@ impl Kind {
             Kind::Flag => json!({"type": "boolean"}),
             Kind::Pick(of) => json!({"type": "string", "enum": of}),
             Kind::Words(most) => json!({"type": "string", "maxLength": most}),
+            Kind::Texts(most, long) => list(json!({"type": "string", "maxLength": long}), 1, most),
             Kind::Spot => list(part, 2, 2),
             Kind::Shift => list(
                 json!({"type": "number", "minimum": -0.5, "maximum": 0.5}),

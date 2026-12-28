@@ -2,8 +2,10 @@ use super::*;
 use crate::ai::director::desk::waiting;
 use crate::ai::director::fixture::workspace;
 use crate::ai::director::tools::TOOLS;
+use crate::make::setup::Bench;
 use serde_json::{json, Value};
 use std::io::Cursor;
+use std::path::Path;
 
 struct OneTake {
     folder: String,
@@ -238,7 +240,15 @@ impl Shelf for OneFolder {
         }]
     }
     fn open(&self, folder: &str) -> Result<Workspace, AiError> {
-        Recents.open(folder)
+        let mut own = Recents.open(folder)?;
+        // What is said and made lies in the project, not among the things of the user.
+        let bench = Bench {
+            own: Path::new(folder).join("own"),
+            ..Bench::of_user()
+        };
+        crate::make::voice::keep::also(bench.voices());
+        own.making.bench = Some(bench);
+        Ok(own)
     }
 }
 

@@ -14,6 +14,7 @@ mod pace;
 mod plain;
 mod rhythm;
 mod scenes;
+pub mod voice;
 mod zooms;
 
 // Lines of one kind that are said out before the rest is only counted.
@@ -55,6 +56,10 @@ pub fn check(w: &mut Workspace) -> Vec<String> {
         zooms::restless(&w.draft.zooms, &clock),
         zooms::long(&w.draft.zooms, &clock),
         pace::dead(&moments, &all, &clock),
+        voice::cut_off(&w.draft, &clock),
+        voice::two_at_once(&w.draft, &clock),
+        voice::unseen(&w.draft, &clock),
+        voice::unsaid(&w.draft),
         heard::silent(&w.draft, &clock),
         heard::rattling(&w.draft, &clock),
     ]

@@ -54,11 +54,11 @@ describe("the sound that was recorded", () => {
     expect(show(false, true)).not.toContain("Microphone");
   });
 
-  it("is not there at all without a recorded sound, and music comes first", () => {
+  it("is not there at all without a recorded sound, and what is to be said comes first", () => {
     const text = show(false, false);
     expect(text).not.toContain("Recorded");
     expect(text).not.toContain("Voice timing");
-    expect(at.querySelector("h3, h4")?.textContent).toContain("Music");
+    expect(at.querySelector("h3, h4")?.textContent).toContain("Say this");
   });
 
   it("shows the voice timing without a click, because the page has the room", () => {

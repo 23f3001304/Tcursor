@@ -1,4 +1,5 @@
-import { LAYERED, restack, type Block, type Span } from "./blocks";
+import { LAYERED, type Block, type Span } from "./blocks";
+import { restack } from "./rows";
 
 export const MIN_LEN = 300;
 

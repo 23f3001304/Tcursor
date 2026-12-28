@@ -1,3 +1,4 @@
+use super::when::When;
 use crate::edit::words::motion::Ease;
 use crate::export::looks::core::formula::Formula;
 use serde::{Deserialize, Serialize};
@@ -20,18 +21,18 @@ pub const ALONG: &[&str; 15] = &[
 pub const MAX_KEYS: usize = 24;
 pub const FAR: f32 = 100_000.0;
 
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(untagged)]
 enum Raw {
-    Eased(f32, f32, Ease),
-    Plain(f32, f32),
+    Eased(When, f32, Ease),
+    Plain(When, f32),
 }
 
 // A value at a time. The way to it takes the shape of `ease`. A time below zero counts from the end.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(from = "Raw", into = "Raw")]
 pub struct Key {
-    pub at: f32,
+    pub at: When,
     pub to: f32,
     pub ease: Ease,
 }
@@ -83,7 +84,10 @@ impl Num {
             Num::Keys(k) if k.len() > MAX_KEYS => {
                 Err(format!("it has more than {MAX_KEYS} values"))
             }
-            Num::Keys(k) if k.iter().any(|k| !k.at.is_finite() || !k.to.is_finite()) => {
+            Num::Keys(k)
+                if k.iter()
+                    .any(|k| !k.at.secs.is_finite() || !k.to.is_finite()) =>
+            {
                 Err("it is not a number".into())
             }
             Num::Keys(_) => Ok(()),

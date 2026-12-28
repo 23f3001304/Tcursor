@@ -11,13 +11,15 @@ import { Find } from "../effects/pages/Find";
 import { Shelf } from "../effects/shelves/Shelf";
 import { useShelves } from "../effects/shelves/useShelves";
 import { Recorded } from "./Recorded";
+import { SayBox } from "./say/SayBox";
 import { SoundCards } from "./SoundCards";
 import { useTrial } from "./useTrial";
 import { WaveArt } from "./WaveArt";
 
-type SoundShelf = "recorded" | "music" | SoundGroup;
+type SoundShelf = "recorded" | "say" | "music" | SoundGroup;
 const PLACES: { value: SoundShelf; label: string }[] = [
   { value: "recorded", label: "Recorded" },
+  { value: "say", label: "Say this" },
   { value: "music", label: "Music" },
   ...SOUND_GROUPS.map((g) => ({ value: g.key, label: g.name })),
 ];
@@ -62,6 +64,9 @@ export function SoundPanel({ p }: { p: ShellProps }) {
               <Recorded settings={p.doc.settings} mic={mic} system={system} onChange={p.saveDocSettings} />
             </Shelf>
           )}
+          <Shelf of="say" name="Say this">
+            <SayBox p={p} trials={trials} />
+          </Shelf>
           <Shelf of="music" name="Music" count={MUSIC_THINGS.length}>
             <p>Click to listen, then add it or drag it onto the timeline. It is written to fit your video.</p>
             {cards("Music", MUSIC_THINGS)}

@@ -2,13 +2,25 @@ import { layoutName } from "../../model/layoutNames";
 import type { EditDoc } from "../../../shared/edit";
 import { resolveTrim } from "../../../shared/edit";
 import { isScene } from "../../../shared/math/scenes";
-import { isMusic, soundName } from "../../../shared/sound/catalog";
+import { soundKind, soundName } from "../../../shared/sound/catalog";
+import { heardText } from "../../../shared/sound/speech";
 import { selectedClip, wordFor } from "../../model/selected";
 import type { Mark } from "../../shell/glyphs/Glyph";
 import { lookBlock } from "./lookBlock";
+import { packRows } from "./rows";
 
 export type TrackId =
-  "film" | "mic" | "system" | "sound" | "music" | "zoom" | "caption" | "layout" | "camera" | "effect";
+  | "film"
+  | "mic"
+  | "system"
+  | "sound"
+  | "voice"
+  | "music"
+  | "zoom"
+  | "caption"
+  | "layout"
+  | "camera"
+  | "effect";
 export type BlockKind =
   | "zoom"
   | "caption"
@@ -18,6 +30,7 @@ export type BlockKind =
   | "look"
   | "text"
   | "sound"
+  | "voice"
   | "music"
   | "cut"
   | "speed"
@@ -57,6 +70,7 @@ export const TRACK_OF: Record<BlockKind, TrackId> = {
   look: "effect",
   text: "effect",
   sound: "sound",
+  voice: "voice",
   music: "music",
   cut: "film",
   speed: "film",
@@ -64,7 +78,7 @@ export const TRACK_OF: Record<BlockKind, TrackId> = {
   trim: "film",
 };
 
-export const LAYERED: ReadonlySet<BlockKind> = new Set(["zoom", "fx", "look", "text", "sound"]);
+export const LAYERED: ReadonlySet<BlockKind> = new Set(["zoom", "fx", "look", "text", "sound", "voice"]);
 
 export const NO_COPY: ReadonlySet<string> = new Set(["speed", "caption", "clip", "cut", "trim", "music"]);
 
@@ -77,28 +91,6 @@ export function seenAt(b: Block, wanted: number, now: number): number | null {
   if (b.kind === "cut" || b.kind === "trim" || (now >= b.s && now <= b.e)) return null;
   const [from, to] = [b.s + b.rampIn, b.e - b.rampOut];
   return Math.round(from < to ? Math.max(from, Math.min(to, wanted)) : (b.s + b.e) / 2);
-}
-
-export function overlaps(a: Span, all: readonly Span[]): boolean {
-  return all.some((o) => a.s < o.e && a.e > o.s);
-}
-
-function packRows(blocks: Block[]): Block[] {
-  const rows: Span[][] = [];
-  return [...blocks]
-    .sort((a, b) => a.s - b.s || b.e - a.e)
-    .map((b) => {
-      let row = b.row;
-      while (overlaps(b, (rows[row] ??= []))) row++;
-      rows[row].push(b);
-      return row === b.row ? b : { ...b, row };
-    });
-}
-
-export function restack(blocks: readonly Block[]): Block[] {
-  const rows = packRows(blocks.filter((b) => b.kind === "layout").map((b) => ({ ...b, row: 0 })));
-  const by = new Map(rows.map((b) => [b.id, b]));
-  return blocks.map((b) => by.get(b.id) ?? b);
 }
 
 export function blocksOf(doc: EditDoc, dur: number): Block[] {
@@ -158,9 +150,9 @@ export function blocksOf(doc: EditDoc, dur: number): Block[] {
     ? [Math.min(...film.map((b) => b.s)), Math.max(...film.map((b) => b.e))]
     : [trim.inMs, trim.outMs];
   const sounds = (doc.sounds ?? []).map((s) =>
-    make(isMusic(s) ? "music" : "sound", s.id, s.whole ? first : s.start_ms, s.whole ? last : s.end_ms, {
+    make(soundKind(s), s.id, s.whole ? first : s.start_ms, s.whole ? last : s.end_ms, {
       row: s.layer,
-      label: soundName(s),
+      label: s.speech ? heardText(s.speech) : soundName(s),
       muted: s.muted,
       loud: s.gain ?? 1,
     }),
@@ -169,8 +161,9 @@ export function blocksOf(doc: EditDoc, dur: number): Block[] {
     ...film,
     ...doc.speed.map((v) => make("speed", v.id, v.start_ms, v.end_ms, { label: `${v.factor}×` })),
     ...doc.cuts.map((c) => make("cut", c.id, c.start_ms, c.end_ms)),
-    ...packRows(sounds.filter((b) => b.kind === "sound")),
-    ...packRows(sounds.filter((b) => b.kind === "music")),
+    ...(["sound", "voice", "music"] as const).flatMap((kind) =>
+      packRows(sounds.filter((b) => b.kind === kind)),
+    ),
     ...packRows(zooms),
     ...packRows(
       (doc.captions ?? []).map((c) => make("caption", c.id, c.start_ms, c.end_ms, { label: c.text })),

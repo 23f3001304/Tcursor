@@ -21,7 +21,7 @@ Where 3D models can be made.
 ## ABOUT
 
 ```tsx
-const ABOUT: Record<MakeService, { name: string; say: string }>
+const ABOUT
 ```
 
 What the user should know about each service before giving it a key.
@@ -29,7 +29,7 @@ What the user should know about each service before giving it a key.
 ## MakingSettings
 
 ```tsx
-export function MakingSettings({ first }: { first?: boolean })
+export function MakingSettings({ open }: { open?: SettingsAt })
 ```
 
-The part. `first` brings it into sight.
+The part. `open` says what the settings were opened for, and brings it into sight.

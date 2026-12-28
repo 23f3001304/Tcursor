@@ -76,6 +76,7 @@ fn draw_the_listed_moments() {
 #[ignore]
 fn export_the_given_project() {
     let folder = PathBuf::from(std::env::var("TCURSOR_SHEET").expect("set TCURSOR_SHEET"));
+    crate::make::voice::keep::also(folder.join("own").join("voices"));
     let paths = ProjectPaths { folder };
     if let Some(plan) = crate::ai::director::desk::waiting::get(&paths) {
         let mut doc = crate::edit::seed::load_or_seed(&paths);

@@ -7,7 +7,7 @@ use crate::ports::secrets::SecretPort;
 use crate::shelf::add::{made, New};
 use crate::shelf::{self, Asset, Image};
 use std::fs::{File, TryLockError};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
 const ONE: &str = "Something is being made already. Wait until it is done, or stop it.";
@@ -23,7 +23,7 @@ const PICTURE_PART: f32 = 0.2;
 
 // INVARIANT: one at a time on this computer. The window and the program that an AI talks to are two
 // programs, so the lock is a file, and the system opens it again when its program ends.
-fn alone(b: &Bench) -> Result<File, String> {
+pub(super) fn alone(b: &Bench) -> Result<File, String> {
     let kept = |e: std::io::Error| format!("The folder of TCursor cannot be written: {e}");
     std::fs::create_dir_all(&b.own).map_err(kept)?;
     let lock = File::create(b.own.join("making.lock")).map_err(kept)?;
@@ -39,10 +39,10 @@ pub fn busy(b: &Bench) -> bool {
 }
 
 // A folder for the files in between, gone afterwards.
-struct Room(PathBuf);
+pub struct Room(PathBuf);
 
 impl Room {
-    fn new() -> Result<Self, String> {
+    pub fn new() -> Result<Self, String> {
         static NTH: AtomicU32 = AtomicU32::new(0);
         let nth = NTH.fetch_add(1, Ordering::Relaxed);
         let name = format!("tcursor-making-{}-{nth}", std::process::id());
@@ -51,6 +51,10 @@ impl Room {
         let made = std::fs::create_dir_all(&dir);
         made.map_err(|e| format!("There is no place for the files in between: {e}"))?;
         Ok(Self(dir))
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.0
     }
 }
 

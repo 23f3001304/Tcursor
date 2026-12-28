@@ -4,6 +4,7 @@ use crate::ai::director::ops::kinds::{may, must, Field, Kind};
 use crate::ai::director::ops::read::or_near;
 use crate::edit::ops::api::EditOp;
 use crate::edit::sound::{SoundItem, MUSIC};
+use crate::edit::speech::SPEECH;
 use crate::sound::catalog::{self, catalog, Entry};
 use crate::sound::music::theory::Key;
 use serde_json::{json, Map, Value};
@@ -26,9 +27,15 @@ pub const FIELDS: [Field; 13] = [
 
 const PACE: (f64, f64) = (50.0, 200.0);
 const MUSIC_ONLY: [&str; 2] = ["whole", "music"];
+const SOUND_ONLY: [&str; 8] = [
+    "at", "secs", "pitch", "strength", "kind", "take", "whole", "music",
+];
 const EFFECT_ONLY: [&str; 5] = ["at", "secs", "pitch", "strength", "kind"];
 
 fn effect(key: &str) -> Result<&'static Entry, String> {
+    if key == SPEECH {
+        return Err("The tool speak says something".into());
+    }
     catalog::effect(key).ok_or_else(|| {
         let all = catalog().effects.iter().map(|e| e.key.as_str());
         let near = or_near(key, all.chain([MUSIC]));
@@ -234,6 +241,18 @@ pub fn change(a: &Args, id: &str, f: &Facts) -> Result<EditOp, String> {
             more["music"] = music(&with, f.dur_ms)?;
         }
         return sent("update_sound", [own, more]);
+    }
+    if let Some(own) = &old.speech {
+        unfit(
+            a,
+            &SOUND_ONLY,
+            "something that was said. speak says it again, with its id",
+        )?;
+        // It begins elsewhere and keeps its length. Only a new end by itself leaves words away.
+        let start = a.ms("from");
+        let end = a.ms("to").or(start.map(|t| t + own.long_ms()));
+        let own = json!({"id": id, "start_ms": start, "end_ms": end});
+        return sent("update_sound", [own, common(a)]);
     }
     unfit(a, &MUSIC_ONLY, "an effect")?;
     let e = effect(&a.text("kind").unwrap_or(old.kind.clone()))?;

@@ -80,6 +80,7 @@ fn plural(kind: BlockKind, n: usize) -> String {
         BlockKind::Camera => ("webcam move", "webcam moves"),
         BlockKind::Speed => ("speed change", "speed changes"),
         BlockKind::Music => return "music".into(),
+        BlockKind::Voice => ("paragraph spoken", "paragraphs spoken"),
         k => k.words(),
     };
     format!("{n} {}", if n == 1 { one } else { many })

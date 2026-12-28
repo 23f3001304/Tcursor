@@ -1,9 +1,10 @@
 mod gather;
 mod level;
 
+use super::super::place::by;
 use super::super::scene::Focus;
-use super::halo::grain;
-use super::tile::Slice;
+use super::halo::{grain, CELL};
+use super::tile::{Slice, SIZE};
 use super::view::View;
 use super::{layer, Id, Layer, Set};
 pub use gather::gathered;
@@ -69,26 +70,29 @@ fn shown(c: Tone) -> [f32; 4] {
     [one(c[0]), one(c[1]), one(c[2]), a]
 }
 
-// The same layer half as large, with how soft it is at each place.
+// The same layer half as large, with how soft it is at each place. The floor has no edge of its own and is as soft as
+// what stands around that place: the wall is far away, and what lies before it would get lost in it.
 fn small(l: &Layer, all: &[f32], lens: &Lens, [w, h]: [usize; 2]) -> Level {
     let size = [w.div_ceil(2), h.div_ceil(2)];
     let one = |i: usize| {
         let (x, y) = (i % size[0] * 2, i / size[0] * 2);
-        let (mut tone, mut soft) = ([0.0f32; 5], 0.0);
+        let (mut tone, mut soft, mut seen) = ([0.0f32; 5], 0.0, 0.0);
         for i in 0..4 {
             let at = (y + i / 2).min(h - 1) * w + (x + i % 2).min(w - 1);
             let c = light(&l.pixels[at * 4..][..4]);
             (0..4).for_each(|k| tone[k] += c[k] * 0.25);
             tone[4] += all[at] * 0.25;
-            soft += lens.wide(l.fills[at].deep) * c[3] * 0.125;
+            if l.fills[at].spots > 0 {
+                soft += lens.wide(l.fills[at].deep) * c[3] * 0.125;
+                seen += c[3] * 0.25;
+            }
         }
-        let a = tone[3];
-        (tone, if a > 0.0 { soft / a } else { 0.0 })
+        (tone, (if seen > 0.0 { soft / seen } else { 0.0 }, seen))
     };
     let places = 0..size[0] * size[1];
-    let (tones, soft) = places.into_par_iter().map(one).unzip();
+    let (tones, (soft, seen)): (_, (_, Vec<f32>)) = places.into_par_iter().map(one).unzip();
     let mut level = Level { size, tones, soft };
-    level.filled();
+    level.filled(seen);
     level
 }
 
@@ -140,7 +144,7 @@ fn over(
             let i = y * w + x;
             let own = &l.pixels[i * 4..][..4];
             let (c, around) = wide.tone(x as f32 / 2.0 - 0.25, y as f32 / 2.0 - 0.25);
-            let soft = match own[3] {
+            let soft = match l.fills[i].spots {
                 0 => around * 2.0,
                 _ => lens.wide(l.fills[i].deep),
             };
@@ -164,14 +168,33 @@ fn over(
     goals
 }
 
+// What shines in a layer lights up the air only as far as nothing nearer hides it.
+fn hide(l: &mut Layer, nearer: &[&Layer], [w, h]: [usize; 2]) {
+    let (wide, n) = (w.div_ceil(SIZE), SIZE / CELL);
+    for (i, cells) in &mut l.shine {
+        for (k, light) in cells.iter_mut().enumerate() {
+            let [x, y] = [*i % wide * n + k % n, *i / wide * n + k / n].map(|v| v * CELL);
+            let rows = y..(y + CELL).min(h);
+            let places = rows.flat_map(|y| (x..(x + CELL).min(w)).map(move |x| y * w + x));
+            let open = |p: usize| {
+                let all = nearer
+                    .iter()
+                    .map(|o| 1.0 - o.pixels[p * 4 + 3] as f32 / 255.0);
+                all.product::<f32>()
+            };
+            *light = by(*light, places.map(open).sum::<f32>() / (CELL * CELL) as f32);
+        }
+    }
+}
+
 // The scene with everything soft that lies nearer or further than what the eye looks at. What is far away, sharp
 // and near are drawn one by one, each without what stands before it, so that nothing of one gets into another.
 pub fn picture(set: &Set, lists: &[Vec<Id>], f: &Focus) -> Layer {
     let lens = Lens::of(f, &set.view);
     let (from, to) = (lens.sharp - lens.deep, lens.sharp + lens.deep);
     let whole = Slice::default();
-    let far = layer(set, lists, Slice { to: from, ..whole });
-    let mid = layer(set, lists, Slice { from, to });
+    let mut far = layer(set, lists, Slice { to: from, ..whole });
+    let mut mid = layer(set, lists, Slice { from, to });
     let near = layer(set, lists, Slice { from: to, ..whole });
     let mut out = vec![0; far.pixels.len()];
     let all = solid(&[&far, &mid]);
@@ -189,6 +212,8 @@ pub fn picture(set: &Set, lists: &[Vec<Id>], f: &Focus) -> Layer {
         let goals = over(&mut out, &near, &all, &lens, set.size, false);
         raise(&mut out, &goals);
     }
+    hide(&mut far, &[&mid, &near], set.size);
+    hide(&mut mid, &[&near], set.size);
     let shines = [far.shine, mid.shine, near.shine].into_iter().flatten();
     Layer {
         pixels: out,

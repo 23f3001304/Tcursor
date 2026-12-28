@@ -58,9 +58,9 @@ impl Level {
         Level { size, tones, soft }
     }
 
-    // Where nothing is seen a layer is as soft as what lies around that place.
-    pub fn filled(&mut self) {
-        let seen: Vec<f32> = self.tones.iter().map(|t| t[3]).collect();
+    // `seen` is how much of each place shows something whose softness is known. Elsewhere a layer is as soft as what
+    // lies around that place.
+    pub fn filled(&mut self, seen: Vec<f32>) {
         let sums: Vec<f32> = self.soft.iter().zip(&seen).map(|(s, k)| s * k).collect();
         let (soft, _) = known(sums, seen, self.size);
         self.soft = soft;

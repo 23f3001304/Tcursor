@@ -1,7 +1,7 @@
 use super::super::super::draw::{part, Window};
 use super::super::super::shapes::{ball, cube};
 use super::super::super::tests::{hex, pixel, scene, skin, thing};
-use super::super::super::{Cove, Eye, Grain, Ground, Scene, Skin, Thing};
+use super::super::super::{Cove, Eye, Focus, Grain, Ground, Scene, Skin, Thing};
 
 const SIDE: usize = 240;
 
@@ -138,4 +138,43 @@ fn a_grain_goes_with_its_body() {
         "{here:?}"
     );
     assert!(far(&here, &there) < 16, "{here:?} and {there:?}");
+}
+
+#[test]
+fn the_wall_takes_nothing_from_the_soft_edge_before_it() {
+    let table = thing(
+        cube([0.6, 0.03, 0.6], 0.01),
+        [0.0, 0.3, 0.0],
+        skin(0xffffff, 0.6),
+    );
+    let mut s = studio(vec![table], 0.0);
+    s.ground = Some(Ground {
+        cove: Some(Cove {
+            tone: hex(0x0f2a22),
+            mirror: 0.0,
+        }),
+        ..Ground::default()
+    });
+    let [x, y] = s.eye.spot([0.0, 0.315, -0.3], 1080, 1080).unwrap();
+    let near = Window {
+        from: [x, y].map(|v| v as i32 - SIDE as i32 / 2),
+        of: [1080, 1080],
+        fades: false,
+    };
+    let plain = part(&s, SIDE, SIDE, near);
+    s.focus = Some(Focus {
+        at: [0.0, 0.3, 0.0],
+        deep: 0.15,
+        much: 1.0,
+    });
+    let soft = part(&s, SIDE, SIDE, near);
+    for x in (0..SIDE).step_by(24) {
+        let edge = (0..SIDE).find(|y| bright(&plain, x, *y) > 300).unwrap();
+        // The edge itself spreads over ten pixels.
+        for up in 13..40 {
+            let y = edge - up;
+            let off = (bright(&soft, x, y) - bright(&plain, x, y)).abs();
+            assert!(off <= 9, "{off} at {up} over the edge");
+        }
+    }
 }

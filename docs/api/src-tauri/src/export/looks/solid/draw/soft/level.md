@@ -41,7 +41,7 @@ Half as large, each place the middle of four.
 ## Level::filled
 
 ```rust
-pub fn filled(&mut self)
+pub fn filled(&mut self, seen: Vec<f32>)
 ```
 
-Where nothing is seen a layer gets as soft as what lies around.
+`seen` is how much of each place shows something whose softness is known. Elsewhere the layer gets as soft as what lies around.

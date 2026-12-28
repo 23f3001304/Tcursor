@@ -86,6 +86,7 @@ The size is at most 8192 pixels a side. The bytes are the same on every run and 
 - `a_spot_of_the_scene_is_found_on_the_picture`
 - `a_scene_without_any_sense_still_gives_a_picture`
 - `nothing_jumps_while_a_scene_turns_slowly`
+- `light_does_not_go_through_what_is_out_of_focus_before_it`
 
 With a `focus` the scene is drawn in three slices (`soft/mod.md`).
 

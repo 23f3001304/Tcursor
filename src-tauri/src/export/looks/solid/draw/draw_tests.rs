@@ -217,3 +217,33 @@ fn a_body_that_is_sharp_and_soft_at_once_has_no_dark_patch() {
         assert!(dip < 50, "{dip} with {turn} {go} {sharp}");
     }
 }
+
+#[test]
+fn light_does_not_go_through_what_is_out_of_focus_before_it() {
+    let wall = thing(
+        cube([0.7, 0.7, 0.05], 0.0),
+        [0.0, 0.0, 0.5],
+        skin(0x101010, 0.9),
+    );
+    let lit = Skin {
+        glow: 2.0,
+        ..skin(0xff4020, 0.9)
+    };
+    let lamp = thing(cube([0.4, 0.4, 0.05], 0.0), [0.0; 3], lit);
+    let drawn = |things| {
+        let mut s = scene(things);
+        s.focus = Some(Focus {
+            at: [0.0; 3],
+            deep: 0.1,
+            much: 1.0,
+        });
+        pixel(&picture(&s, 160, 160), 160, 80, 80)
+    };
+    let (dark, before) = (drawn(vec![wall.clone()]), drawn(vec![wall, lamp.clone()]));
+    let free = drawn(vec![lamp]);
+    assert!(free[0] > 200, "{free:?}");
+    assert!(
+        (0..3).all(|i| dark[i].abs_diff(before[i]) <= 2),
+        "{dark:?} {before:?}"
+    );
+}

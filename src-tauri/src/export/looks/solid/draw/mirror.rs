@@ -75,7 +75,7 @@ impl Mirror {
         };
         let (tones, soft) = (0..size[0] * size[1]).into_par_iter().map(one).unzip();
         let mut level = Level { size, tones, soft };
-        level.filled();
+        level.filled(level.tones.iter().map(|t| t[3]).collect());
         Some(Mirror {
             level: gathered(level, true),
             much,

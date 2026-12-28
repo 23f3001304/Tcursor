@@ -58,6 +58,14 @@ pub struct Ready { eyes: bool, open: bool }
 
 What is there: the model, an open browser window.
 
+## window
+
+```rust
+fn window(at: &str) -> bool
+```
+
+Whether a place is an open window and not an address.
+
 ## demo_ready
 
 ```rust

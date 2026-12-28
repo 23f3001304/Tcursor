@@ -1,6 +1,7 @@
 use super::play::Player;
 use super::stage::Stage;
 use super::watch::Watch;
+use crate::shoot::desktop::YOURS;
 use crate::shoot::eyes::{Ask, Eyes, Next};
 use crate::shoot::page::thing::{Sort, Thing};
 use crate::shoot::steps::{Act, Step};
@@ -79,7 +80,7 @@ pub fn plan(
                 done.push(step.say());
                 steps.push(step);
             }
-            Err(e) if e.why == super::STOPPED => return Err(e.why),
+            Err(e) if [super::STOPPED, YOURS].contains(&e.why.as_str()) => return Err(e.why),
             Err(e) => {
                 wrong += 1;
                 done.push(format!("{} did not work: {}", step.say(), e.why));

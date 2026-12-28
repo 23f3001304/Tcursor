@@ -1,14 +1,17 @@
 use super::browser::Browser;
+use super::desktop;
 use super::eyes::pack;
 use super::job;
 use super::run::{Now, Stop, Watch};
-use super::steps::{Shot, Site, Step};
+use super::steps::{Shot, Site, Step, WINDOW};
+use crate::platform::Platform;
+use crate::session::record::emit::TakeHooks;
 use crate::session::record::recorder::Recorder;
 use serde::Serialize;
 use serde_json::json;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 const RECORDING: &str = "A recording is running. Stop it first.";
 
@@ -56,6 +59,10 @@ pub fn demo_ready() -> Ready {
     }
 }
 
+fn window(at: &str) -> bool {
+    at.starts_with(WINDOW)
+}
+
 #[tauri::command]
 pub async fn demo_plan(
     app: AppHandle,
@@ -63,8 +70,15 @@ pub async fn demo_plan(
     show: String,
     tall: bool,
 ) -> Result<Vec<Step>, Stop> {
+    let platform = app.state::<Arc<Platform>>().inner().clone();
     let watch = begin(app);
-    aside(move || Ok(job::propose(&at, &show, tall, &watch)?)).await
+    aside(move || {
+        Ok(match window(&at) {
+            true => desktop::propose(&at, &show, &platform, &watch)?,
+            false => job::propose(&at, &show, tall, &watch)?,
+        })
+    })
+    .await
 }
 
 // Gives the folder of the new recording.
@@ -78,9 +92,15 @@ pub async fn demo_film(
         return Err(RECORDING.to_string().into());
     }
     shot.check()?;
-    let watch = begin(app);
+    let watch = begin(app.clone());
     aside(move || {
-        let (folder, _) = job::film(&shot, held(&OPEN).take(), &watch)?;
+        let folder = if window(&shot.at) {
+            let (platform, recorder) = (app.state::<Arc<Platform>>(), app.state::<Recorder>());
+            let hooks = TakeHooks::from_app(&app);
+            desktop::film(&shot, &job::new_name(), &platform, &recorder, hooks, &watch)?
+        } else {
+            job::film(&shot, held(&OPEN).take(), &watch)?.0
+        };
         Ok(folder.to_string_lossy().into_owned())
     })
     .await

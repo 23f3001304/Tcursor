@@ -100,7 +100,7 @@ Key items: `Asset` / `Kind`, `add::add` / `add::keep`, `asset` / `drawing` / `im
 
 ## shoot
 
-TCursor records a demo by itself: a list of steps is played in a browser of its own, with a pointer that moves like a calm person's, and becomes an ordinary recording. See `shoot/mod.md`.
+TCursor records a demo by itself: a list of steps is played in a browser of its own or in an open window, with a pointer that moves like a calm person's, and becomes an ordinary recording. See `shoot/mod.md`.
 
 ## bridge
 

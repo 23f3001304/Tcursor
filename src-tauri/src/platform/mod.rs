@@ -7,9 +7,11 @@ pub mod windows;
 pub use windows::tie::Tie;
 
 use crate::ports::audio::SystemAudioPort;
-use crate::ports::capture::CapturePort;
+use crate::ports::capture::{CapturePort, TargetId};
 use crate::ports::input::InputPort;
 use crate::ports::system::SystemPort;
+use crate::ports::window::{HandPort, WindowPort};
+use std::sync::Arc;
 
 pub struct Platform {
     pub capture: Box<dyn CapturePort>,
@@ -68,5 +70,21 @@ pub fn read_words(px: &[u8], w: u32, h: u32) -> Vec<Vec<crate::ports::words::Wor
     {
         let _ = (px, w, h);
         Vec::new()
+    }
+}
+
+// Eyes and a hand for one open window.
+pub fn open_window(
+    target: TargetId,
+    platform: &Arc<Platform>,
+) -> Result<(Box<dyn WindowPort>, Box<dyn HandPort>), String> {
+    #[cfg(windows)]
+    {
+        windows::desk::open(target, platform)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (target, platform);
+        Err("TCursor cannot work in windows on this system yet.".into())
     }
 }

@@ -24,6 +24,10 @@ System-audio loopback, the narrowest of the ports: cpal already covers all three
 
 A store for secrets such as a key, and a type for them that cannot be printed by accident. Key items: `Secret`, `SecretPort`. See `ports/secrets.md`.
 
+## window
+
+One open window of any program, for a demo that TCursor plays itself. Key items: `WindowPort`, which only reads, and `HandPort`, the real pointer and keys. See `window.md`.
+
 ## words
 
 Reading the words in a picture. See `words.md`.

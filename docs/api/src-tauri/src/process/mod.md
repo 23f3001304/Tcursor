@@ -15,3 +15,15 @@ Discovers the bundled ffmpeg/ffprobe binaries at startup and exposes a `Command`
 ## replace
 
 `replace`: writes a file beside the old one, forces it to the disk and swaps them. See `replace.md`.
+
+## fetch
+
+`fetch`: a large file from the network, resumed and checked. See `fetch.md`.
+
+## sha256
+
+SHA-256 without a dependency. See `sha256.md`.
+
+## fake_http
+
+`#[cfg(test)]`. A small server for tests. See `fake_http.md`.

@@ -13,10 +13,10 @@ A number for the names of the beats, by which read formulas are found again.
 ## OnWay
 
 ```rust
-pub struct OnWay { pub round: f32, pub lit: f32 }
+pub struct OnWay { pub round: f32, pub lit: f32, pub shade: f32 }
 ```
 
-A part on its way from another one: how round its corners are by now, and how much of its shadow and glow there is.
+A part on its way from another one: how round its corners are by now, how much of its glow there is, and how dark its shadow is.
 
 ## Live
 
@@ -44,7 +44,7 @@ How round the corners of a part are, on its way too.
 pub fn lit(&self) -> f32
 ```
 
-How much of the shadow and glow of a part there is: all of it, but for one on its way.
+How much of a glow there is. All of it, unless the part is on its way.
 
 ## Live::at
 
@@ -145,3 +145,11 @@ pub fn tone(&self, said: &str) -> Option<Tone>
 ## Live::ink
 
 The red, green and blue of a colour, grey when it is unknown.
+
+## Live::shade
+
+```rust
+pub fn shade(&self, p: &Part) -> f32
+```
+
+How dark the shadow of a part is. On its way from another one it goes from the shadow of that one to its own.

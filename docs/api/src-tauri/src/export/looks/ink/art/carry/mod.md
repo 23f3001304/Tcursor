@@ -56,7 +56,7 @@ Whether that part of the old drawing can take any size.
 pub fn trip(&self, p: &'a Part, l: &Live, moved: &Moved) -> Option<Trip<'a>>
 ```
 
-The way that a copy of a part is on now, or `None` when it stands in its place or there is nothing to go on from. With fewer old copies than new ones several set off from the same place; what is left over of the old ones goes to the first new ones.
+The way that a copy of a part is on now. An object that is cut out of the window comes from the very place it has in there, and goes back to it.
 
 ## Ties::old
 
@@ -162,10 +162,18 @@ pub fn stretches(p: &Part) -> bool
 
 Whether a part can take any size: boxes, whole ovals, pictures, charts, graphics and stages. Letters, signs, outlines, groups and single bodies only grow and shrink as a whole.
 
-## change
+## Ties::old_part
 
 ```rust
-pub fn change(both: bool, far: f32) -> [f32; 2]
+fn old_part(&self, id: &str) -> Option<&'a Part>
 ```
 
-How much of the new part and of the old one is there on the way. When `both` can stretch, the new one is there at once and the old one fades on top of it, so nothing shines through; of anything else one goes while the other one comes.
+The part of the old drawing with this name.
+
+## Ties::alike
+
+```rust
+pub fn alike(&self, p: &Part, id: &str) -> bool
+```
+
+Whether the new part hides the old one where both are, so that the old one can fade on top of it. Of what is cut out that is only so for the same object at the same moment; one object melts into another.

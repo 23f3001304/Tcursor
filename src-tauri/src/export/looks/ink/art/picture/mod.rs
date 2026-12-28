@@ -244,15 +244,15 @@ pub fn picture(pen: &mut Pen, p: &Part, l: &Live, at: Frame, t: f32) {
         true => 0.0,
         false => l.or(&p.thick, RIM),
     };
+    let shade = l.shade(p);
     if on.cut {
         let by = (w.min(h) * 0.16).clamp(12.0, 60.0);
         let round = on.round.max(l.or(&p.shown.tube, 0.0) * w.min(h) * 0.085);
-        if p.shade > 0.0 {
-            let much = 0.36 * p.shade * l.lit();
-            pen.shade([x, y, x + w, y + h], round, by, by * 0.5, much);
+        if shade > 0.0 {
+            pen.shade([x, y, x + w, y + h], round, by, by * 0.5, 0.36 * shade);
         }
-    } else if p.shade > 0.0 {
-        from.shade(pen, on.all, [w.max(h), p.shade * l.lit(), rim]);
+    } else if shade > 0.0 {
+        from.shade(pen, on.all, [w.max(h), shade, rim]);
     }
     if rim > 0.0 {
         from.rim(pen, on.all, rim, l.ink(&p.line));

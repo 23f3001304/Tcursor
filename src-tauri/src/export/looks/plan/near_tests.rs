@@ -44,3 +44,15 @@ fn what_the_old_drawing_shows_of_the_recording_is_there_for_the_new_one_too() {
     assert_eq!((shows, moments), (vec![Film::Moment(3500)], vec![3500]));
     assert_eq!(films(&looks[1], None), Default::default());
 }
+
+#[test]
+fn an_object_that_goes_over_is_cut_out_for_both() {
+    let cut = json!({"parts": [{"id": "me", "kind": "picture", "asset": "@cam", "only": "o3"}]});
+    let looks = [
+        block("a", (0, 2000), cut),
+        block("b", (2000, 5000), moon("me")),
+    ];
+    let me = [(Film::Cam, "o3".to_string())];
+    assert_eq!(cuts(&looks[1], before(&looks, &looks[1])), me);
+    assert!(cuts(&looks[1], None).is_empty());
+}

@@ -1,8 +1,10 @@
 use crate::edit::art::{patched, Art, GRAPHIC};
 use crate::edit::look::Look;
+use crate::edit::object::Object;
 use crate::export::gpu::stage::{nowhere, panel};
 use crate::export::looks::ink::pen::Quad;
 use crate::export::looks::plan::given::Given;
+use crate::export::looks::plan::only::Known;
 use crate::export::looks::plan::plan;
 use crate::export::scene::Scene;
 use crate::export::types::RectF;
@@ -22,6 +24,17 @@ fn films([a, b]: [Value; 2]) -> Vec<Look> {
     vec![of(("a", a, MS[0], MS[1])), of(("b", b, MS[1], MS[2]))]
 }
 
+// An object in the right half of the window, a quarter as wide and half as high.
+fn known(id: &str) -> Known {
+    Known {
+        object: Object {
+            id: id.into(),
+            ..Object::default()
+        },
+        around: [0.5, 0.25, 0.25, 0.5],
+    }
+}
+
 fn drawn(looks: &[Look], ms: u32) -> Vec<Quad> {
     let s = Scene {
         screen: panel(192.0, 108.0, 1536.0, 864.0, 1.0),
@@ -33,7 +46,8 @@ fn drawn(looks: &[Look], ms: u32) -> Vec<Quad> {
             h: 720.0,
         },
     };
-    let given = Given::new(&s, (1920, 1080), (1280, 720));
+    let mut given = Given::new(&s, (1920, 1080), (1280, 720));
+    given.known = ["o1", "o2"].map(known).into();
     let p = plan(&given.at(ms), looks, false).unwrap();
     let inks = p.steps.into_iter().filter_map(|s| s.ink);
     inks.flat_map(|i| i.quads).collect()
@@ -45,10 +59,14 @@ fn on(q: &Quad) -> [f32; 4] {
     [a * x0 + e, d * y0 + f, a * (x1 - x0), d * (y1 - y0)]
 }
 
+fn there(q: &Quad) -> f32 {
+    (q.0[6][0] / 4096.0).floor() / 4095.0
+}
+
 // Those that are there for more than a trace.
 fn seen(looks: &[Look], ms: u32) -> Vec<Quad> {
     let mut all = drawn(looks, ms);
-    all.retain(|q| (q.0[6][0] / 4096.0).floor() / 4095.0 > 0.02);
+    all.retain(|q| there(q) > 0.02);
     all
 }
 
@@ -180,6 +198,60 @@ fn a_card_grows_out_of_the_recorded_window_and_goes_back_into_it() {
         on(&drawn(&looks, 4500)[0]),
         [100.0, 100.0, 200.0, 100.0]
     ));
+}
+
+#[test]
+fn a_shadow_never_lies_on_the_part_it_belongs_to() {
+    let own = |come: Value| {
+        let mut more = json!({"shade": 0.8});
+        if !come.is_null() {
+            more["come"] = come;
+        }
+        sheet(json!([card([100, 100, 400, 200], more)]))
+    };
+    let looks = films([own(Value::Null), own(json!({"how": "carry", "secs": 1}))]);
+    let soft = |q: &Quad| q.0[4][3] > 0.0;
+    let last = drawn(&looks, MS[1] - 10);
+    assert!(last.len() == 2 && soft(&last[0]) && !soft(&last[1]));
+    for ms in (MS[1]..MS[1] + 1000).step_by(50) {
+        let now = drawn(&looks, ms);
+        assert!(soft(&now[0]) && !now[1..].iter().any(soft), "{ms}");
+        assert!((there(&now[0]) - there(&last[0])).abs() < 0.01, "{ms}");
+    }
+}
+
+fn cut_out(only: &str, come: Value) -> Value {
+    let own = json!({"kind": "picture", "asset": "@screen", "only": only});
+    let mut p = card([600, 200, 300, 600], own);
+    if !come.is_null() {
+        p["come"] = come;
+    }
+    sheet(json!([p]))
+}
+
+#[test]
+fn an_object_that_is_cut_out_of_the_window_comes_from_its_place_in_there() {
+    let way = json!({"how": "carry", "part": "@screen", "secs": 0.8});
+    let looks = films([sheet(json!([])), cut_out("o1", way)]);
+    // It is a picture of the whole window with nothing else on it, so that lies exactly on the window.
+    let first = &drawn(&looks, MS[1])[0];
+    assert!(close(on(first), [192.0, 108.0, 1536.0, 864.0]));
+    assert_eq!(there(first), 1.0);
+}
+
+#[test]
+fn an_object_goes_on_as_itself_and_melts_into_another_one() {
+    let carry = || json!({"how": "carry", "secs": 1});
+    let own = films([cut_out("o1", Value::Null), cut_out("o1", carry())]);
+    let first = seen(&own, MS[1]);
+    assert!(first.iter().all(|q| there(q) == 1.0) && first.len() == 2);
+    let other = films([cut_out("o1", Value::Null), cut_out("o2", carry())]);
+    assert_eq!(seen(&other, MS[1]).len(), 1, "the new one is not there yet");
+    let ways = (MS[1]..MS[1] + 1000).step_by(20).map(|ms| seen(&other, ms));
+    let ways: Vec<Vec<f32>> = ways.map(|q| q.iter().map(there).collect()).collect();
+    assert!(ways.iter().any(|w| w.len() == 2) && ways.iter().all(|w| w.iter().sum::<f32>() > 0.5));
+    let done = seen(&other, MS[1] + 1100);
+    assert!(done.len() == 1 && there(&done[0]) == 1.0);
 }
 
 #[test]

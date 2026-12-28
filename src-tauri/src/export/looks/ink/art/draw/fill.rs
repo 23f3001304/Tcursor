@@ -55,14 +55,15 @@ pub fn soft_under(
     [_, _, w, h]: Frame,
 ) {
     let side = w.min(h);
-    if p.shade > 0.0 {
+    let shade = l.shade(p);
+    if shade > 0.0 {
         let by = (side * 0.16).clamp(10.0, 60.0);
         pen.apart(|pen| {
             pen.shift(0.0, by * 0.45);
             pen.shape(
                 lines,
                 Edge::soft(by),
-                Paint::from(NIGHT).thin(0.42 * p.shade * l.lit() * pen.darkness()),
+                Paint::from(NIGHT).thin(0.42 * shade * pen.darkness()),
             );
         });
     }
@@ -84,9 +85,10 @@ pub fn soft_under(
 pub fn boxed(pen: &mut Pen, p: &Part, l: &Live, at: Frame, round: f32, fill: Option<Paint>) {
     let [x, y, w, h] = at;
     let on = [x, y, x + w, y + h];
-    if p.shade > 0.0 {
+    let shade = l.shade(p);
+    if shade > 0.0 {
         let by = (w.min(h) * 0.16).clamp(12.0, 46.0);
-        pen.shade(on, round, by, by * 0.5, 0.36 * p.shade * l.lit());
+        pen.shade(on, round, by, by * 0.5, 0.36 * shade);
     }
     if let Some(c) = fill.filter(|_| p.glow > 0.0) {
         let by = (w.min(h) * 0.3).clamp(14.0, 90.0);

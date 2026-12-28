@@ -93,15 +93,17 @@ fn from_film(i: I, at_: vec2f, dx: vec2f, dy: vec2f) -> vec4f {
   if (nth == 0 && u.shade.z > 0.5) { return c; } return vec4f(c.rgb, 1.0);
 }
 // The shape of an object that is cut out, larger by `edge.y` and as soft as `edge.w`, in one colour. Fine hair gets
-// one smooth line around all of it: its shape is blurred, and how blurred it is says how far away it is.
+// one smooth line around all of it: its shape is blurred, and how blurred it is says how far away it is. Single hairs
+// get none, or the line would be full of dots.
 fn behind_it(i: I, dx: vec2f, dy: vec2f) -> vec4f {
   let r = i.edge.y; let soft = i.edge.w; var a = 0.0;
   if (soft > 0.0) {
     let wide = soft * 0.4; let gx = dx + normalize(dx + 1e-9) * wide; let gy = dy + normalize(dy + 1e-9) * wide;
     for (var n = 0; n < 40; n++) { let f = (f32(n) + 0.5) / 40.0; let t = f32(n) * 2.3999632; a += from_film(i, i.p + vec2f(cos(t), sin(t)) * (r + soft * sqrt(-2.0 * log(1.0 - f * 0.98))), gx, gy).a / 40.0; }
   } else {
-    let gx = dx * 0.8; let gy = dy * 0.8; a = smoothstep(0.6, 0.95, from_film(i, i.p, gx, gy).a);
-    for (var n = 0; n < 48; n++) { let t = f32(n) * 0.2617994; let far = select(r, r * 0.55, n >= 24); a = max(a, smoothstep(0.6, 0.95, from_film(i, i.p + vec2f(cos(t), sin(t)) * far, gx, gy).a)); }
+    let fine = r * 0.35; let gx = dx * 0.8 + normalize(dx + 1e-9) * fine; let gy = dy * 0.8 + normalize(dy + 1e-9) * fine; let out = r + fine * 0.3;
+    a = smoothstep(0.6, 0.95, from_film(i, i.p, gx, gy).a);
+    for (var n = 0; n < 48; n++) { let t = f32(n) * 0.2617994; let far = select(out, out * 0.55, n >= 24); a = max(a, smoothstep(0.6, 0.95, from_film(i, i.p + vec2f(cos(t), sin(t)) * far, gx, gy).a)); }
     let s = r * 0.9; let wx = dx + normalize(dx + 1e-9) * s * 0.6; let wy = dy + normalize(dy + 1e-9) * s * 0.6; var b = 0.0; var all = 0.0;
     for (var n = 0; n < 48; n++) { let t = f32(n) * 2.3999632; let f = 2.3 * sqrt((f32(n) + 0.5) / 48.0); let w = exp(-f * f * 0.5); all += w; b += w * from_film(i, i.p + vec2f(cos(t), sin(t)) * f * s, wx, wy).a; }
     b = clamp(b / all, 1e-4, 0.9999); a = max(a, clamp(0.5 - (-log(b / (1.0 - b)) / 1.7 * s - r) / length(dx), 0.0, 1.0));

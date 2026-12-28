@@ -5,10 +5,10 @@ How one place on the page turns into another one. A place is kept as a box in th
 ## Spot
 
 ```rust
-pub struct Spot { pub on: Turn, pub frame: Frame, pub round: f32, pub alpha: f32, pub tall: f32 }
+pub struct Spot { pub on: Turn, pub frame: Frame, pub round: f32, pub alpha: f32, pub tall: f32, pub shade: f32 }
 ```
 
-Where a part is: its box, how its units lie on the page, how round its corners are, how much of it is seen, and how high a line of its letters is, 0 without letters.
+Where a part is on the page: its box in its own units, how these lie on the page, the round of its corners, how much of it is seen, how high a line of its letters is, and how dark its shadow is.
 
 ## Flat
 
@@ -105,3 +105,19 @@ pub fn on_way(own: &Spot, (a, b): (&Spot, &Spot), k: f32, stretches: bool) -> Sp
 ```
 
 Where something that stands at `own` is drawn a part `k` of the way from `a` to `b`, one of which it is itself. At its own end it is drawn exactly as without a journey. What stretches takes the size and the corners between the two; everything else keeps its proportions and grows evenly, by its letters when both have some.
+
+## Spot::part
+
+```rust
+pub fn part(self, [x, y, w, h]: [f32; 4]) -> Spot
+```
+
+A part of it, said in shares of its box: where an object is in the window.
+
+## change
+
+```rust
+pub fn change(both: bool, far: f32) -> [f32; 2]
+```
+
+How much of the new part and of the old one is there on the way. When `both` can stretch, the new one is there at once and the old one fades on top of it, so nothing shines through; of anything else one goes while the other one comes.

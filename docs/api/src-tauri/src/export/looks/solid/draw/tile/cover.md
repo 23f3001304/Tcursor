@@ -51,8 +51,9 @@ A see-through face over a pixel.
 
 ```rust
 pub struct Cover {
-    pub ids: Vec<[u32; SPOTS]>,
-    near: Vec<[f32; SPOTS]>,
+    one: Vec<u32>,
+    ends: Vec<[f32; 2]>,
+    spots: Vec<Spots>,
     layers: Vec<Layer>,
 }
 ```
@@ -70,10 +71,25 @@ Empties it for the next tile. Its memory is used again.
 ## Cover::lay
 
 ```rust
-pub fn lay(&mut self, f: &Face, id: u32, from: [usize; 2], clear: bool)
+pub fn lay<'a>(
+    &mut self,
+    f: &Face,
+    id: u32,
+    from: [usize; 2],
+    face: impl Fn(u32) -> &'a Face,
+    first: impl Fn(u32, u32) -> bool,
+)
 ```
 
-Lays one face over the tile that starts at pixel `from`. A `clear` one hides nothing and becomes a layer. Round faces are a little nearer in their middle than the flat triangle, so that two round bodies meet in a smooth line.
+Lays a solid face over the tile that starts at pixel `from`. Of two at one depth the `first` one is seen, and `face` gives the ones that lie here already. A pixel that one face covers as a whole is kept as one number, and what lies behind it is left out early. Round faces are a little nearer in their middle than the flat triangle, so that two round bodies meet in a smooth line.
+
+## Cover::over
+
+```rust
+pub fn over<'a>(&mut self, f: &Face, id: u32, from: [usize; 2], face: impl Fn(u32) -> &'a Face)
+```
+
+Lays a see-through face, which hides nothing. To be called only after every solid one.
 
 ## Cover::order
 
@@ -81,7 +97,31 @@ Lays one face over the tile that starts at pixel `from`. A `clear` one hides not
 pub fn order(&mut self)
 ```
 
-To be called once after every face of the tile is laid, before `through`. Layers behind something solid that was laid later are taken out here, and the rest goes from far to near.
+To be called once after every face of the tile is laid, before `through`. The layers go from far to near.
+
+## Cover::one
+
+```rust
+pub fn one(&self, pixel: usize) -> Option<u32>
+```
+
+The one face over a whole pixel, NONE when nothing is there. No answer when there are several.
+
+## Cover::ids
+
+```rust
+pub fn ids(&self, pixel: usize) -> [u32; SPOTS]
+```
+
+The face at each spot of a pixel.
+
+## Cover::seen_through
+
+```rust
+pub fn seen_through(&self) -> bool
+```
+
+Whether any see-through face lies on the tile.
 
 ## Cover::through
 

@@ -1,4 +1,4 @@
-# src-tauri/src/export/looks/solid/draw/view.rs
+# src-tauri/src/export/looks/solid/draw/view/mod.rs
 
 From the scene to the picture: where every corner of every face is seen, and which faces can be seen at all.
 
@@ -75,29 +75,13 @@ pub struct Corner {
 
 A corner of a body before the eye.
 
-## Face
-
-```rust
-pub struct Face {
-    pub corners: [u32; 3],
-    pub sides: [[f32; 3]; 3],
-    pub deep: [f32; 3],
-    pub depths: [f32; 2],
-    pub room: [f32; 4],
-    pub round: [f32; 3],
-    pub bend: f32,
-    pub way: P3,
-}
-```
-
-A face on the picture. `sides` are 0 on each side of it and larger inside: x, y and a constant. `deep` is its depth in the same way.
-
 ## Seen
 
 ```rust
 pub struct Seen {
     pub corners: Vec<Corner>,
     pub faces: Vec<Face>,
+    pub nearest: f32,
 }
 ```
 

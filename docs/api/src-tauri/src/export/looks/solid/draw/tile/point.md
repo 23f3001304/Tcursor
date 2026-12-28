@@ -49,6 +49,22 @@ pub fn beside(&self, o: &Point) -> bool
 
 On the same surface, close enough to share its light.
 
+## Point::alike
+
+```rust
+pub fn alike(&self, o: &Point) -> bool
+```
+
+On the same surface and also looking nearly the same way.
+
+## Point::near
+
+```rust
+pub fn near(&self, set: &Set, id: Id) -> bool
+```
+
+Whether a face goes on where this point lies.
+
 ## Point::stuff
 
 ```rust

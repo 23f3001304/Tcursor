@@ -3,7 +3,7 @@ use super::super::super::light::surface::colour;
 use super::super::super::light::tone::within;
 use super::super::super::place::{add, by, dot, sub, unit, P3};
 use super::super::halo::border;
-use super::super::Set;
+use super::super::{Id, Set};
 use super::cover::NONE;
 use super::point::Point;
 use super::SIZE;
@@ -15,12 +15,22 @@ const FLOOR: u32 = NONE - 1;
 
 type Knot = Option<(Point, Sight)>;
 
+const KEPT: usize = 3;
+
+// Sights that differ by less go evenly from one to the other.
+const ALIKE: f32 = 0.03;
+// Where a colour changes by more over one step, each pixel gets its own.
+const STEEP: f32 = 0.12;
+
 // How much of the lamps the points of a tile see.
 #[derive(Default)]
 pub struct Light {
+    points: Vec<Option<Point>>,
     knots: Vec<Knot>,
+    // The colours at the knots, as far as they were asked for.
+    tones: Vec<Option<[f32; 4]>>,
     // What was worked out last in each square of two by two pixels.
-    near: Vec<Knot>,
+    near: Vec<[Knot; KEPT]>,
     // How dark the floor is at each knot.
     dark: Vec<Option<f32>>,
 }
@@ -38,20 +48,93 @@ fn around([x, y]: [usize; 2]) -> [(usize, f32); 4] {
 }
 
 impl Light {
-    // `at` gives the point in the middle of a pixel, None where more than one thing is seen.
-    pub fn begin(&mut self, studio: &Studio, at: impl Fn(usize, usize) -> Option<Point>) {
+    // `at` gives the point in the middle of a pixel, None where more than one thing is seen. Every
+    // `first`th knot is worked out, and what lies between knots that see the same is not looked at.
+    pub fn begin(
+        &mut self,
+        studio: &Studio,
+        first: usize,
+        at: impl Fn(usize, usize) -> Option<Point>,
+    ) {
         self.near.clear();
-        self.near.resize_with(SIZE * SIZE / 4, || None);
-        self.dark.clear();
+        self.near.resize(SIZE * SIZE / 4, [None; KEPT]);
+        self.tones.clear();
+        self.tones.resize(KNOTS * KNOTS, None);
+        let all = 0..KNOTS * KNOTS;
+        self.points.clear();
+        self.points
+            .extend(all.clone().map(|i| at(i % KNOTS * STEP, i / KNOTS * STEP)));
         self.knots.clear();
-        for i in 0..KNOTS * KNOTS {
-            let p = at(i % KNOTS * STEP, i / KNOTS * STEP);
-            let lit = p.map(|p| (p, studio.sight(p.at, p.normal)));
-            let floor = lit.as_ref().filter(|(p, _)| p.thing == FLOOR);
-            self.dark
-                .push(floor.map(|(p, s)| missing(studio, s, p.normal)));
-            self.knots.push(lit);
+        self.knots.resize(KNOTS * KNOTS, None);
+        let mut step = first;
+        while step > 0 {
+            let on = |i: &usize, step: usize| i % KNOTS % step == 0 && i / KNOTS % step == 0;
+            let known = |i: &usize| step < first && on(i, step * 2);
+            for i in all.clone().filter(|i| on(i, step) && !known(i)) {
+                self.knots[i] = self.points[i].map(|p| {
+                    let near = self.between(i, step, &p).filter(|_| step < first);
+                    (p, near.unwrap_or_else(|| studio.sight(p.at, p.normal)))
+                });
+            }
+            step /= 2;
         }
+        self.dark.clear();
+        self.dark.extend(self.knots.iter().map(|k| {
+            let (p, s) = k.as_ref().filter(|(p, _)| p.thing == FLOOR)?;
+            Some(missing(studio, s, p.normal))
+        }));
+    }
+
+    // What the knots on both sides of this one see, when all of them see nearly the same.
+    fn between(&self, i: usize, step: usize, p: &Point) -> Option<Sight> {
+        let wide = step * 2;
+        let (x, y) = (i % KNOTS % wide, i / KNOTS % wide * KNOTS);
+        let four = [i - x - y, i + x - y, i - x + y, i + x + y];
+        let knot = |i: usize| self.knots[i].as_ref().filter(|k| k.0.beside(p));
+        let (mut lo, mut hi, mut sum) = (knot(four[0])?.1, knot(four[0])?.1, [0.0; LAMPS + WAYS]);
+        for i in four {
+            for (k, v) in knot(i)?.1.iter().enumerate() {
+                (lo[k], hi[k], sum[k]) = (lo[k].min(*v), hi[k].max(*v), sum[k] + v * 0.25);
+            }
+        }
+        let most = ALIKE / step as f32;
+        (0..sum.len()).all(|k| hi[k] - lo[k] < most).then_some(sum)
+    }
+
+    // The colours at the corners of a square of STEP pixels, when it shows one smooth piece of a thing.
+    // `faces` are those that are seen in it.
+    pub fn four(&mut self, set: &Set, [x, y]: [usize; 2], faces: &[Id]) -> Option<[[f32; 4]; 4]> {
+        let k = y * KNOTS + x;
+        let four = [k, k + 1, k + KNOTS, k + KNOTS + 1];
+        let thing = faces.first()?[0];
+        let first = self.knots[k].as_ref()?.0.normal;
+        let least = set.stuff[thing as usize].even();
+        for k in four {
+            let p = &self.knots[k].as_ref()?.0;
+            if p.thing != thing
+                || dot(p.normal, first) < least
+                || !faces.iter().all(|f| p.near(set, *f))
+            {
+                return None;
+            }
+        }
+        let mut out = [[0.0; 4]; 4];
+        for (o, k) in out.iter_mut().zip(four) {
+            *o = match self.tones[k] {
+                Some(c) => c,
+                None => {
+                    let (p, s) = self.knots[k].as_ref()?;
+                    let to_eye = set.view.to_eye(p.at);
+                    let c = colour(&set.studio, &p.stuff(set), p.normal, to_eye, p.bend, s);
+                    *self.tones[k].insert(c)
+                }
+            };
+        }
+        let far = |c: usize| {
+            let v = out.map(|o| o[c]);
+            v[0].max(v[1]).max(v[2]).max(v[3]) - v[0].min(v[1]).min(v[2]).min(v[3])
+        };
+        (0..3).all(|c| far(c) < STEEP).then_some(out)
     }
 
     fn sight(&mut self, studio: &Studio, p: &Point, at: [usize; 2]) -> Sight {
@@ -67,11 +150,12 @@ impl Light {
             return out.map(|v| v / all);
         }
         let near = &mut self.near[at[1] / 2 * (SIZE / 2) + at[0] / 2];
-        if let Some((_, s)) = near.as_ref().filter(|q| q.0.beside(p)) {
+        if let Some((_, s)) = near.iter().flatten().find(|q| q.0.alike(p)) {
             return *s;
         }
         let s = studio.sight(p.at, p.normal);
-        *near = Some((*p, s));
+        near.rotate_right(1);
+        near[0] = Some((*p, s));
         s
     }
 
@@ -94,9 +178,24 @@ impl Light {
                 missing(&set.studio, &set.studio.sight(p.at, p.normal), p.normal)
             }),
         };
-        let fade = border([m[0] as usize, m[1] as usize], set.size);
-        let a = within(dark, 1.0) * f.alpha * fade;
-        [f.tone[0] * a, f.tone[1] * a, f.tone[2] * a, a]
+        f.dark(set, dark, m)
+    }
+
+    // The shadow at the corners of a square of STEP pixels that shows nothing but the floor. `m` is the
+    // middle of its first pixel.
+    pub fn floor(
+        &self,
+        set: &Set,
+        f: &Floor,
+        [x, y]: [usize; 2],
+        m: [f32; 2],
+    ) -> Option<[[f32; 4]; 4]> {
+        let k = y * KNOTS + x;
+        let [a, b, c, d] = [k, k + 1, k + KNOTS, k + KNOTS + 1].map(|k| self.dark[k]);
+        let four = [a?, b?, c?, d?];
+        let step = STEP as f32;
+        let at = |i: usize| [m[0] + (i % 2) as f32 * step, m[1] + (i / 2) as f32 * step];
+        Some([0, 1, 2, 3].map(|i| f.dark(set, four[i], at(i))))
     }
 }
 
@@ -120,6 +219,13 @@ impl Floor {
             tone: g.tone.map(|v| within(v, 1.0)),
             alpha: within(g.alpha, 1.0),
         })
+    }
+
+    // The colour of a shadow that is so dark, in a pixel around `m`.
+    fn dark(&self, set: &Set, dark: f32, m: [f32; 2]) -> [f32; 4] {
+        let fade = border([m[0] as usize, m[1] as usize], set.size);
+        let a = within(dark, 1.0) * self.alpha * fade;
+        [self.tone[0] * a, self.tone[1] * a, self.tone[2] * a, a]
     }
 
     pub fn point(&self, set: &Set, m: [f32; 2]) -> Option<Point> {

@@ -1,6 +1,11 @@
-use super::super::place::{add, by, cross, dot, lean, sub, unit, Place, P3};
+mod face;
+
+use super::super::place::{add, by, lean, sub, unit, Place, P3};
 use super::super::scene::{Eye, Scene};
+use face::{cut, face};
 use rayon::prelude::*;
+
+pub use face::Face;
 
 // How far away the eye is for the strongest perspective, in short sides of the picture.
 const CLOSEST: f32 = 1.2;
@@ -106,113 +111,13 @@ pub struct Corner {
     pub spot: Spot,
 }
 
-// A face on the picture. `sides` are 0 on each side of it and larger inside: x, y and a constant.
-// `deep` is its depth in the same way.
-#[derive(Clone, Copy, Debug)]
-pub struct Face {
-    pub corners: [u32; 3],
-    pub sides: [[f32; 3]; 3],
-    pub deep: [f32; 3],
-    pub depths: [f32; 2],
-    pub room: [f32; 4],
-    // How much nearer the round surface is than the flat face, for each two of its sides
-    // multiplied.
-    pub round: [f32; 3],
-    // How much its normals turn from one pixel to the next, squared.
-    pub bend: f32,
-    // The way it really looks, towards the eye.
-    pub way: P3,
-}
-
 // One thing as it is seen: all its corners, and the faces that can be on the picture.
 #[derive(Default)]
 pub struct Seen {
     pub corners: Vec<Corner>,
     pub faces: Vec<Face>,
-}
-
-// INVARIANT: a side is worked out from the same end by both faces that share it, so the two results
-// are the same number with the other sign and no point falls between them.
-fn side(a: Spot, b: Spot) -> [f32; 3] {
-    let swap = (b.x, b.y) < (a.x, a.y);
-    let (p, q) = if swap { (b, a) } else { (a, b) };
-    let (x, y) = (p.y - q.y, q.x - p.x);
-    let one = [x, y, -(x * p.x + y * p.y)];
-    if swap {
-        one.map(|v| -v)
-    } else {
-        one
-    }
-}
-
-// `front` is the sign of the outside, 0 to see both sides.
-fn face(corners: [u32; 3], c: [&Corner; 3], front: f32) -> Option<Face> {
-    let s = c.map(|c| c.spot);
-    let area = (s[1].x - s[0].x) * (s[2].y - s[0].y) - (s[1].y - s[0].y) * (s[2].x - s[0].x);
-    if !area.is_finite() || area.abs() < 1e-7 || area * front > 0.0 {
-        return None;
-    }
-    let flip = if area < 0.0 { -1.0 } else { 1.0 };
-    let sides = [(1, 2), (2, 0), (0, 1)].map(|(a, b)| side(s[a], s[b]).map(|v| v * flip));
-    let deep = [0, 1, 2].map(|k| (0..3).map(|i| sides[i][k] * s[i].deep).sum::<f32>() / area.abs());
-    let ends = |f: fn(&Spot) -> f32| {
-        let all = s.map(|s| f(&s));
-        (
-            all.iter().copied().fold(f32::MAX, f32::min),
-            all.iter().copied().fold(f32::MIN, f32::max),
-        )
-    };
-    let ((x0, x1), (y0, y1), (d0, d1)) = (ends(|s| s.x), ends(|s| s.y), ends(|s| s.deep));
-    let bend = [(0, 1), (1, 2), (2, 0)].map(|(a, b)| {
-        let n = sub(c[a].normal, c[b].normal);
-        let far = (s[a].x - s[b].x).powi(2) + (s[a].y - s[b].y).powi(2);
-        (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) / far.max(1.0)
-    });
-    let way = unit(cross(sub(c[1].at, c[0].at), sub(c[2].at, c[0].at)));
-    let rise = |a: &Corner, b: &Corner| {
-        let n = a.normal;
-        -dot(sub(b.at, a.at), n) / n[2].abs().max(0.3) * 0.5 * a.spot.one * a.spot.one
-    };
-    let round = [(1, 2), (2, 0), (0, 1)]
-        .map(|(a, b)| (rise(c[a], c[b]) + rise(c[b], c[a])) / (area * area));
-    Some(Face {
-        corners,
-        sides,
-        deep,
-        depths: [d0, d1],
-        room: [x0, y0, x1, y1],
-        round,
-        bend: bend.into_iter().fold(0.0, f32::max),
-        way: if area < 0.0 { way } else { by(way, -1.0) },
-    })
-}
-
-fn between(a: &Corner, b: &Corner, t: f32, v: &View) -> Corner {
-    let mix = |a: f32, b: f32| a + (b - a) * t;
-    let at = [0, 1, 2].map(|i| mix(a.at[i], b.at[i]));
-    Corner {
-        at,
-        normal: [0, 1, 2].map(|i| mix(a.normal[i], b.normal[i])),
-        uv: [0, 1].map(|i| mix(a.uv[i], b.uv[i])),
-        spot: v.seen(at),
-    }
-}
-
-// What is left of a face in front of the eye, as new corners in order.
-fn cut(c: [&Corner; 3], v: &View) -> Vec<Corner> {
-    let front = |c: &Corner| 1.0 - c.at[2] * v.near - NEAREST;
-    let mut out = Vec::with_capacity(4);
-    for i in 0..3 {
-        let (a, b) = (c[i], c[(i + 1) % 3]);
-        let (fa, fb) = (front(a), front(b));
-        if fa > 0.0 {
-            out.push(*a);
-        }
-        if (fa > 0.0) != (fb > 0.0) {
-            out.push(between(a, b, fa / (fa - fb), v));
-        }
-    }
-    out
+    // The depth of its nearest corner.
+    pub nearest: f32,
 }
 
 fn one(scene: &Scene, i: usize, v: &View) -> Seen {
@@ -268,7 +173,12 @@ fn one(scene: &Scene, i: usize, v: &View) -> Seen {
     }
     let [w, h] = v.half.map(|v| v * 2.0);
     faces.retain(|f| f.room[2] > 0.0 && f.room[3] > 0.0 && f.room[0] < w && f.room[1] < h);
-    Seen { corners, faces }
+    let nearest = faces.iter().fold(f32::MIN, |d, f| d.max(f.depths[1]));
+    Seen {
+        corners,
+        faces,
+        nearest,
+    }
 }
 
 pub fn seen(scene: &Scene, v: &View) -> Vec<Seen> {

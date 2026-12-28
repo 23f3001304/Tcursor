@@ -96,6 +96,19 @@ impl Point {
         self.thing == o.thing && dot(self.normal, o.normal) > 0.6 && flat < 0.01
     }
 
+    // Also looking nearly the same way.
+    pub fn alike(&self, o: &Point) -> bool {
+        self.beside(o) && dot(self.normal, o.normal) > ALIKE
+    }
+
+    // Whether a face goes on where this point lies.
+    pub fn near(&self, set: &Set, id: Id) -> bool {
+        let seen = &set.seen[id[0] as usize];
+        let f = &seen.faces[id[1] as usize];
+        let on = seen.corners[f.corners[0] as usize].at;
+        dot(self.normal, f.way) > 0.97 && dot(sub(self.at, on), f.way).abs() < 0.01
+    }
+
     pub fn stuff(&self, set: &Set) -> Stuff {
         let mut s = set.stuff[self.thing as usize];
         let skin = &set.scene.things[self.thing as usize].skin;

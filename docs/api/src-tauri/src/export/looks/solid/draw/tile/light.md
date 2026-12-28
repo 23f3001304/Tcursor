@@ -22,8 +22,10 @@ How many such pixels a tile has in a row, with the first one of the next tile.
 
 ```rust
 pub struct Light {
+    points: Vec<Option<Point>>,
     knots: Vec<Knot>,
-    near: Vec<Knot>,
+    tones: Vec<Option<[f32; 4]>>,
+    near: Vec<[Knot; KEPT]>,
     dark: Vec<Option<f32>>,
 }
 ```
@@ -33,10 +35,18 @@ How much of the lamps the points of a tile see.
 ## Light::begin
 
 ```rust
-pub fn begin(&mut self, studio: &Studio, at: impl Fn(usize, usize) -> Option<Point>)
+pub fn begin(&mut self, studio: &Studio, first: usize, at: impl Fn(usize, usize) -> Option<Point>)
 ```
 
-`at` gives the point in the middle of a pixel, None where more than one thing is seen.
+`at` gives the point in the middle of a pixel, None where more than one thing is seen. Every `first`th knot is worked out, and what lies between knots that see the same gets its light from them.
+
+## Light::four
+
+```rust
+pub fn four(&mut self, set: &Set, [x, y]: [usize; 2], faces: &[Id]) -> Option<[[f32; 4]; 4]>
+```
+
+The colours at the corners of a square of STEP pixels, when it shows one smooth piece of a thing. Between them the colour goes evenly, so its pixels need not be lit one by one.
 
 ## Light::colour
 
@@ -53,6 +63,14 @@ pub fn shadow(&self, set: &Set, f: &Floor, at: [usize; 2], m: [f32; 2]) -> [f32;
 ```
 
 The shadow on the floor at a pixel around `m`. It is darkest right where something stands on it, so there it is worked out for each pixel.
+
+## Light::floor
+
+```rust
+pub fn floor(&self, set: &Set, f: &Floor, [x, y]: [usize; 2], m: [f32; 2]) -> Option<[[f32; 4]; 4]>
+```
+
+The shadow at the corners of a square of STEP pixels that shows nothing but the floor.
 
 ## Floor
 

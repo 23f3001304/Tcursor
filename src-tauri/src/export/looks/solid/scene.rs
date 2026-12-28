@@ -68,7 +68,7 @@ impl Default for Skin {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Thing {
     pub mesh: Arc<Mesh>,
     pub place: Place,

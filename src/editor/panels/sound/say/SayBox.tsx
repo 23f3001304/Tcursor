@@ -14,11 +14,12 @@ export function SayBox({ p, trials }: { p: ShellProps; trials: Trials }) {
   const { who, error: silent } = useSpeakers();
   const { next, now, error } = useSaying();
   const wrong = error || silent;
-  const known = who?.voices.some((v) => v.name === next.voice);
+  const own = who?.voices.find((v) => v.name === next.voice);
+  const voice = own ?? who?.voices.find((v) => v.name === who.usual);
   const many = paragraphs(next.say).length;
   const say = async () => {
     trials.stop();
-    const of = { ...next, voice: known ? next.voice : undefined, how: who?.told ? next.how : undefined };
+    const of = { ...next, voice: own?.name, how: voice?.told ? next.how : undefined };
     const said = await sayAll(p.folder, of);
     const op = said.length > 0 && speechOp(said, p.timeMsRef.current, p.edits.blocks(), p.map);
     if (!op) return;
@@ -42,11 +43,11 @@ export function SayBox({ p, trials }: { p: ShellProps; trials: Trials }) {
         <>
           <VoiceList
             voices={who.voices}
-            value={known ? next.voice! : who.usual}
+            value={voice?.name ?? ""}
             onChange={(voice) => write({ voice })}
             trials={trials}
           />
-          <HowFields of={next} told={who.told} onChange={write} />
+          <HowFields of={next} told={!!voice?.told} onChange={write} />
         </>
       )}
       {now ? (
@@ -69,7 +70,7 @@ export function SayBox({ p, trials }: { p: ShellProps; trials: Trials }) {
       {(!who || who.by === WINDOWS) && (
         <>
           <p>These are the voices of Windows. There are better ones, which sound like somebody telling it.</p>
-          <Btn kind="soft" onClick={p.openMaking}>
+          <Btn kind="soft" onClick={p.openVoices}>
             See the other voices
           </Btn>
         </>

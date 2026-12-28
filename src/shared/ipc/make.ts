@@ -15,11 +15,11 @@ export interface MakeAsk {
   seed?: number;
 }
 
-export type MakeService = "google" | "openai" | "tripo";
+export type MakeService = "google" | "openai" | "tripo" | "elevenlabs";
 
 // What can be fetched for this computer.
 export interface MakePack {
-  key: "pictures" | "models";
+  key: "pictures" | "models" | "voices" | "expressive";
   size: string;
   // How much is still missing, or nothing when all of it is there.
   left: string;
@@ -30,6 +30,7 @@ export interface MakePack {
 export interface MakeStatus {
   pictures: "here" | "google" | "openai";
   models: "off" | "here" | "tripo";
+  voices: "windows" | "here" | "elevenlabs" | "google";
   folder: string;
   // The services there is a key for.
   keys: MakeService[];
@@ -45,7 +46,7 @@ export interface MakeNow {
   part: number;
 }
 
-export type MakeChange = Partial<Pick<MakeStatus, "pictures" | "models" | "folder">>;
+export type MakeChange = Partial<Pick<MakeStatus, "pictures" | "models" | "voices" | "folder">>;
 
 export const makeStatus = () => invoke<MakeStatus>("make_status");
 export const makeChoose = (change: MakeChange) => invoke<MakeStatus>("make_choose", { change });

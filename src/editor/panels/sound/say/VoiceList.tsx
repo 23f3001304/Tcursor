@@ -3,8 +3,11 @@ import type { Voice } from "../../../../shared/ipc/voice";
 import type { Trials } from "../useTrial";
 
 const tongues = new Intl.DisplayNames(["en"], { type: "language" });
-const about = (v: Voice): string =>
-  [v.about, v.language && tongues.of(v.language)].filter(Boolean).join(", ");
+function about(v: Voice): string {
+  const [tongue, land] = v.language.split("-");
+  const speaks = tongue && [tongues.of(tongue), land].filter(Boolean).join(" ");
+  return [v.about, speaks].filter(Boolean).join(", ");
+}
 
 // Everybody who can speak. The play button says a short sentence with that voice.
 export function VoiceList({

@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { open } from "@tauri-apps/plugin-dialog";
-import type { MakeChange, MakeService, MakeStatus } from "../../../../shared/ipc/make";
+import { useEffect, useRef, useState } from "react";
+import { open as ask } from "@tauri-apps/plugin-dialog";
+import type { MakeChange, MakeStatus } from "../../../../shared/ipc/make";
 import { Btn, Segmented } from "../../../controls/Controls";
-import { chooseMaking, setMakingKey, useMakeStatus } from "../../../hooks/make/setup";
-import { KeyField } from "../ai/KeyField";
+import type { SettingsAt } from "../../../hooks/input/useEditorModals";
+import { chooseMaking, useMakeStatus } from "../../../hooks/make/setup";
 import { PackRow } from "./PackRow";
+import { ServiceKey } from "./ServiceKey";
+import { VoiceFields } from "./VoiceFields";
 import "../../../director/way/ai.css";
 
 const PICTURES: { value: MakeStatus["pictures"]; label: string }[] = [
@@ -17,56 +19,40 @@ const MODELS: { value: MakeStatus["models"]; label: string }[] = [
   { value: "here", label: "This computer" },
   { value: "tripo", label: "Tripo" },
 ];
-const ABOUT: Record<MakeService, { name: string; say: string }> = {
-  google: {
-    name: "Google",
-    say: "Make a key at aistudio.google.com and paste it here. Google charges your account a few cents for each picture, and gets your words and the pictures it should look like.",
-  },
-  openai: {
-    name: "OpenAI",
-    say: "Make a key at platform.openai.com and paste it here. OpenAI charges your account a few cents for each picture, and gets your words and the pictures it should look like.",
-  },
-  tripo: {
-    name: "Tripo",
-    say: "Make a key at platform.tripo3d.ai and paste it here. Tripo charges your account about 40 cents for each model, and gets the picture it is made from.",
-  },
+const ABOUT = {
+  google:
+    "Make a key at aistudio.google.com and paste it here. Google charges your account a few cents for each picture, and gets your words and the pictures it should look like.",
+  openai:
+    "Make a key at platform.openai.com and paste it here. OpenAI charges your account a few cents for each picture, and gets your words and the pictures it should look like.",
+  tripo:
+    "Make a key at platform.tripo3d.ai and paste it here. Tripo charges your account about 40 cents for each model, and gets the picture it is made from.",
 };
 
-export function MakingSettings({ first }: { first?: boolean }) {
+export function MakingSettings({ open }: { open?: SettingsAt }) {
   const status = useMakeStatus();
   const [error, setError] = useState("");
   const at = useRef<HTMLElement>(null);
   const ready = !!status;
   useEffect(() => {
-    if (first && ready) at.current?.scrollIntoView?.({ block: "start" });
-  }, [first, ready]);
+    if (open === "making" && ready) at.current?.scrollIntoView?.({ block: "start" });
+  }, [open, ready]);
   if (!status) return null;
 
-  const { pictures, models, packs, keys, folder } = status;
+  const { pictures, models, voices, packs, keys, folder } = status;
   const tried = (work: Promise<unknown>) => {
     setError("");
     work.catch((e) => setError(String(e)));
   };
   const choose = (change: MakeChange) => tried(chooseMaking(change));
   const pick = async () => {
-    const to = await open({ directory: true, title: "Choose where to keep it" }).catch(() => null);
+    const to = await ask({ directory: true, title: "Choose where to keep it" }).catch(() => null);
     if (typeof to === "string") choose({ folder: to });
   };
-  const service = (of: MakeService): ReactNode => (
-    <>
-      <p>{ABOUT[of].say}</p>
-      <KeyField
-        key={of}
-        stored={keys.includes(of)}
-        label={`Key from your ${ABOUT[of].name} account`}
-        keep={(key) => setMakingKey(of, key)}
-      />
-    </>
-  );
+  const service = (of: keyof typeof ABOUT) => <ServiceKey of={of} say={ABOUT[of]} keys={keys} />;
   const pack = (key: "pictures" | "models") => (
     <PackRow pack={packs.find((p) => p.key === key)!} tried={tried} />
   );
-  const here = pictures === "here" || models === "here";
+  const here = [pictures, models, voices].includes("here");
   return (
     <section className="e-group e-ai" ref={at}>
       <h3>Making pictures</h3>
@@ -105,6 +91,7 @@ export function MakingSettings({ first }: { first?: boolean }) {
         </>
       )}
       {models === "tripo" && service("tripo")}
+      <VoiceFields status={status} first={open === "voices"} choose={choose} tried={tried} />
       {here && (
         <div className="e-ai-row">
           <span className="e-ai-path" title={folder}>

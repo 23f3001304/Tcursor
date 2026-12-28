@@ -102,7 +102,7 @@ function Again({ speech, folder, keep }: { speech: Speech; folder: string; keep:
         onChange={(voice) => edit({ voice })}
         ariaLabel="Voice"
       />
-      <HowFields of={of} told={!!who?.told} onChange={edit} />
+      <HowFields of={of} told={!!who?.voices.find((v) => v.name === of.voice)?.told} onChange={edit} />
       {now ? (
         <>
           <Doing label={now.line} pct={now.part * 100} />

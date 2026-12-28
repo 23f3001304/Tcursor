@@ -43,7 +43,7 @@ beforeEach(() => {
   at = document.body.appendChild(document.createElement("div"));
   root = createRoot(at);
   applyOp.mockClear();
-  voiceList.mockReset().mockResolvedValue({ by: "Windows", voices: [], usual: "Ada", told: false });
+  voiceList.mockReset().mockResolvedValue({ by: "Windows", voices: [], usual: "Ada" });
   voiceSay.mockReset().mockImplementation(async (_: string, of: Say) => said(of.say));
 });
 afterEach(() => {

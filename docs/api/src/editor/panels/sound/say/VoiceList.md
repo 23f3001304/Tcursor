@@ -5,8 +5,7 @@ Everybody who can speak.
 ## about
 
 ```tsx
-const about = (v: Voice): string =>
-  [v.about, v.language && tongues.of(v.language)].filter(Boolean).join(", ");
+function about(v: Voice): string
 ```
 
 What a voice is like, with its language in words.

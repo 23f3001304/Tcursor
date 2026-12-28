@@ -42,6 +42,7 @@ export interface ShellProps {
   plan: Plan;
   openAi: () => void;
   openMaking: () => void;
+  openVoices: () => void;
   captions: Transcribe;
   writeCaptions: () => void;
   dur: number;

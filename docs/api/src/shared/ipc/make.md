@@ -21,7 +21,7 @@ A request.
 ## MakeService
 
 ```ts
-export type MakeService = "google" | "openai" | "tripo";
+export type MakeService = "google" | "openai" | "tripo" | "elevenlabs";
 ```
 
 The services.
@@ -29,7 +29,13 @@ The services.
 ## MakePack
 
 ```ts
-export interface MakePack
+export interface MakePack {
+  key: "pictures" | "models" | "voices" | "expressive";
+  size: string;
+  left: string;
+  begun: boolean;
+  busy: boolean;
+}
 ```
 
 What can be fetched, with sizes in words.
@@ -37,7 +43,16 @@ What can be fetched, with sizes in words.
 ## MakeStatus
 
 ```ts
-export interface MakeStatus
+export interface MakeStatus {
+  pictures: "here" | "google" | "openai";
+  models: "off" | "here" | "tripo";
+  voices: "windows" | "here" | "elevenlabs" | "google";
+  folder: string;
+  keys: MakeService[];
+  packs: MakePack[];
+  no_picture: string | null;
+  no_model: string | null;
+}
 ```
 
 How making is set up.
@@ -53,7 +68,7 @@ How far something is.
 ## MakeChange
 
 ```ts
-export type MakeChange = Partial<Pick<MakeStatus, "pictures" | "models" | "folder">>;
+export type MakeChange = Partial<Pick<MakeStatus, "pictures" | "models" | "voices" | "folder">>;
 ```
 
 What can be changed.

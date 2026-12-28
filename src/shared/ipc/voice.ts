@@ -9,6 +9,8 @@ export interface Voice {
   about: string;
   // Empty when it speaks every language.
   language: string;
+  // Whether it understands in words how something is to be said.
+  told: boolean;
 }
 
 export interface Speakers {
@@ -16,8 +18,6 @@ export interface Speakers {
   by: string;
   voices: Voice[];
   usual: string;
-  // Whether it understands in words how something is to be said.
-  told: boolean;
 }
 
 export const voiceList = () => invoke<Speakers>("voice_list");

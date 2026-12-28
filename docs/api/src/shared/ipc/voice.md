@@ -9,6 +9,7 @@ export interface Voice {
   name: string;
   about: string;
   language: string;
+  told: boolean;
 }
 ```
 
@@ -21,7 +22,6 @@ export interface Speakers {
   by: string;
   voices: Voice[];
   usual: string;
-  told: boolean;
 }
 ```
 

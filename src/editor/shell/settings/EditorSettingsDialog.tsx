@@ -117,7 +117,7 @@ export function EditorSettingsDialog({
       <div className="e-dlg-body e-scroll">
         <ProjectSettings {...rest} />
         <AiSettings first={at === "ai"} />
-        <MakingSettings first={at === "making"} />
+        <MakingSettings open={at} />
       </div>
     </Sheet>
   );

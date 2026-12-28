@@ -5,7 +5,7 @@ Which of the editor's two sheets is open, shortcuts or settings, and the one fla
 ## SettingsAt
 
 ```ts
-export type SettingsAt = "" | "all" | "ai" | "making"
+export type SettingsAt = "" | "all" | "ai" | "making" | "voices";
 ```
 
 Where the settings open, if they are open.
@@ -16,7 +16,7 @@ Where the settings open, if they are open.
 export function useEditorModals(blocked: boolean): {
   dialog: { showShortcuts, onCloseShortcuts, settingsAt, onCloseSettings };
   shortcutsOpen: boolean; modalOpen: boolean;
-  openSettings: () => void; openAi: () => void; openMaking: () => void; toggleShortcuts: () => void;
+  openSettings: () => void; openAi: () => void; openMaking: () => void; openVoices: () => void; toggleShortcuts: () => void;
 }
 ```
 

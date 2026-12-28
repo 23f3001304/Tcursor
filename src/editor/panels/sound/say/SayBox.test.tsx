@@ -20,14 +20,14 @@ vi.mock("../../../../shared/ipc/voice", () => ({
 const WHO = {
   by: "Windows",
   voices: [
-    { name: "Ada", about: "Woman", language: "en-US" },
-    { name: "Otto", about: "Man", language: "de-DE" },
+    { name: "Ada", about: "Woman", language: "en-US", told: false },
+    { name: "Otto", about: "Man", language: "de-DE", told: false },
   ],
   usual: "Ada",
   told: false,
 };
 const trials = { now: null, press: vi.fn(), stop: vi.fn() };
-const openMaking = vi.fn();
+const openVoices = vi.fn();
 let root: Root, at: HTMLDivElement;
 let ops: EditOp[];
 
@@ -40,7 +40,7 @@ async function show(room = true) {
     return room ? (doc = { ...doc, sounds: made }) : doc;
   };
   const edits = editsFor(doc, { apply, doc: () => doc });
-  const p = shellProps({ doc, edits, openMaking, timeMsRef: { current: 1000 } });
+  const p = shellProps({ doc, edits, openVoices, timeMsRef: { current: 1000 } });
   await act(async () => root.render(<SayBox p={p} trials={trials} />));
 }
 const button = (name: string) =>
@@ -56,7 +56,7 @@ beforeEach(() => {
   write({ say: "", voice: undefined, how: undefined, pace: undefined });
   voiceList.mockReset().mockResolvedValue(WHO);
   voiceSay.mockReset().mockImplementation(async (_: string, of: Say) => said(of.say));
-  [trials.press, trials.stop, openMaking].forEach((f) => f.mockClear());
+  [trials.press, trials.stop, openVoices].forEach((f) => f.mockClear());
 });
 afterEach(() => {
   act(() => root.unmount());
@@ -67,8 +67,8 @@ it("shows who can speak, the usual one picked, and lets you listen first", async
   await show();
   const rows = [...at.querySelectorAll('[role="radio"]')];
   expect(rows.map((r) => [r.textContent, r.getAttribute("aria-checked")])).toEqual([
-    ["AdaWoman, American English", "true"],
-    ["OttoMan, German (Germany)", "false"],
+    ["AdaWoman, English US", "true"],
+    ["OttoMan, German DE", "false"],
   ]);
   await press("Listen to Otto");
   expect(trials.press).toHaveBeenCalledWith("voice-Otto", { voice: "Otto" });
@@ -115,8 +115,12 @@ it("tells that better voices than those of Windows exist, and asks how only wher
   await show();
   expect(at.querySelector('[aria-label="How it is said"]')).toBeNull();
   await press("See the other voices");
-  expect(openMaking).toHaveBeenCalled();
-  voiceList.mockResolvedValue({ ...WHO, by: "ElevenLabs", told: true });
+  expect(openVoices).toHaveBeenCalled();
+  voiceList.mockResolvedValue({
+    ...WHO,
+    by: "ElevenLabs",
+    voices: WHO.voices.map((v) => ({ ...v, told: true })),
+  });
   act(() => root.unmount());
   root = createRoot(at);
   await show();

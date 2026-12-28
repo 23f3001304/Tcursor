@@ -26,10 +26,6 @@ Fetching a model file resumably, and refusing to install one whose digest is wro
 
 The model table, the paths its files live at, and `resolve_model` - the one place that decides which model a `CaptionStyle` actually means. See `asr/models.md`.
 
-## sha256
-
-A hand-rolled FIPS 180-4 SHA-256, so checking a 465 MiB download costs no dependency. See `asr/sha256.md`.
-
 ## whisper
 
 The whisper.cpp run, and the only file that knows `whisper-rs` exists. Returns RAW tokens, which is the seam that keeps everything else testable. See `asr/whisper.md`.

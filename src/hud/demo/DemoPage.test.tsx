@@ -76,6 +76,7 @@ describe("DemoPage", () => {
       show: "How a plan begins",
       tall: false,
       steps: [{ do: "click", on: "Start a plan" }],
+      sends: false,
     });
     expect(base.onDone).toHaveBeenCalledWith("C:/takes/rec-1");
   });
@@ -123,6 +124,19 @@ describe("DemoPage", () => {
     await act(async () => fail({ step: 1, why: "Stopped.", person: false }));
     expect(host.querySelector('[role="alert"]')).toBeNull();
     expect(named("Record")).toBeTruthy();
+  });
+
+  it("what it types is only sent after a yes, which counts for that film", async () => {
+    await write("Address", "lumo.test");
+    await click("Add a step");
+    await write("Name on the page", "Ask Lumo");
+    demo.demoFilm.mockRejectedValueOnce({ step: 1, why: "This sends.", person: false, ask: true });
+    await click("Record");
+    demo.demoFilm.mockResolvedValue("C:/takes/rec-2");
+    await click("Allow it for this film");
+    expect(demo.demoFilm.mock.lastCall![0]).toMatchObject({ sends: true });
+    await click("Record");
+    expect(demo.demoFilm.mock.lastCall![0]).toMatchObject({ sends: false });
   });
 
   it("an open window is picked from a list, and the mouse is spoken of", async () => {

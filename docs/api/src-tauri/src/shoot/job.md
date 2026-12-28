@@ -37,7 +37,7 @@ The steps TCursor would take, found by the model, or a calm walk down the page w
 ## look
 
 ```rust
-pub fn look(at: &str, tall: bool, after: &[Step], watch: &Watch) -> Result<String, Stop>
+pub fn look(shot: &Shot, after: &[Step], watch: &Watch) -> Result<String, Stop>
 ```
 
-The page in words and boxes, after some steps if there are any.
+The page of `shot` in words and boxes, after some steps if there are any.

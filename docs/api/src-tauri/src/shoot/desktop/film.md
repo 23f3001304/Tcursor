@@ -29,7 +29,7 @@ Records the window while the steps are played. There is no rehearsal, because no
 ## play
 
 ```rust
-fn play(mut stage: Window, eyes: &mut dyn Eyes, steps: &[Step], watch: &Watch) -> Result<(), Stop>
+fn play(mut stage: Window, eyes: &mut dyn Eyes, shot: &Shot, watch: &Watch) -> Result<(), Stop>
 ```
 
 Plays the steps and gives the window free.

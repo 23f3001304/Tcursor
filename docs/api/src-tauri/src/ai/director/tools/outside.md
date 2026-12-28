@@ -42,6 +42,14 @@ const TALL: Field = may("tall", Kind::Flag, "Upright, as on a phone.");
 
 The field for an upright film.
 
+## SENDS
+
+```rust
+const SENDS: Field;
+```
+
+The field that says the steps send what they type. The user is then shown the very words.
+
 ## LOOK_AT_PAGE
 
 ```rust
@@ -66,13 +74,21 @@ pub const RUN_IN: Tool;
 
 The tool. Runs a script and gives the names on the shelf.
 
+## wanted
+
+```rust
+fn wanted(shot: &Shot, host: String) -> What
+```
+
+What the user is asked for: the site, or the very words when the steps send them. INVARIANT: other words are asked for again.
+
 ## wants_site
 
 ```rust
 fn wants_site(shot: &Shot, watch: &Watch) -> Result<(), String>
 ```
 
-Checks the list and asks the user for the site.
+Checks the list and asks the user: for the site, or for the words that would be sent there.
 
 ## stopped
 

@@ -1,6 +1,7 @@
 use super::super::{run, tool, ALONE};
 use super::*;
 use crate::ai::director::fixture::workspace;
+use crate::shoot::steps::Act;
 use serde_json::json;
 
 #[test]
@@ -51,8 +52,36 @@ fn what_only_the_user_can_do_is_handed_to_them() {
         step: 2,
         why: "This signs in.".into(),
         person: true,
+        ask: false,
     });
     assert!(said.starts_with("Step 2: This signs in.") && said.contains("Tell the user"));
+}
+
+#[test]
+fn words_that_are_sent_are_asked_for_one_by_one() {
+    let ask = |words: &str, sends| {
+        let shot = Shot {
+            sends,
+            steps: vec![Step::new(Act::Type, "Message", words)],
+            ..Shot::default()
+        };
+        wanted(&shot, "lumo.test".into())
+    };
+    let site = What::Site {
+        host: "lumo.test".into(),
+    };
+    assert_eq!(ask("Help me run", false), site);
+    assert!(
+        matches!(ask("Help me run", true), What::Words { words, .. } if words == "Help me run")
+    );
+    assert_ne!(ask("Help me run", true), ask("Something else", true));
+    let said = stopped(Stop {
+        step: 3,
+        why: "This sends.".into(),
+        person: false,
+        ask: true,
+    });
+    assert!(said.contains("\"sends\": true"), "{said}");
 }
 
 #[test]

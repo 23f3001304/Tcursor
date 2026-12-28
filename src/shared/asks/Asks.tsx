@@ -13,6 +13,11 @@ function words(a: Ask) {
       title: `May the AI record on ${a.host}?`,
       say: "TCursor opens it in a browser of its own, without your sign-ins, and does these steps.",
     };
+  if (a.kind === "words")
+    return {
+      title: `May the AI send this to ${a.host}?`,
+      say: `“${a.words}” is sent twice, once to rehearse and once for the film. Your yes counts for these words only.`,
+    };
   const program = PROGRAMS[a.program] ?? a.program;
   return {
     title: `May the AI use ${program}?`,

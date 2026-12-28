@@ -28,7 +28,7 @@ A piece of a pie in this box, from the top on clockwise, pressed as flat as the 
 pub fn outline(p: &Part, l: &Live, places: &Places, fine: f32) -> Vec<Vec<P2>>
 ```
 
-The lines of a path, line, oval, box or link. A path with `into` and `morph` is mixed with the second outline. With `w` or `h` a path is stretched to that size. Other kinds give nothing.
+The lines of a path, line, oval, box or link. A path with `into` and `morph` is mixed with the second outline. With `w` or `h` a path is stretched to that size. `fine` is how far a straight piece may lie from its curve on the sheet, so a small drawing that is made large is cut into more of them. Other kinds give nothing.
 
 ## riding
 

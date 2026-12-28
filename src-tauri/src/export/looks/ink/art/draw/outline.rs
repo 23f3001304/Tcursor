@@ -58,15 +58,6 @@ pub fn outline(p: &Part, l: &Live, places: &Places, fine: f32) -> Vec<Vec<P2>> {
             let Some(o) = path(&p.d) else {
                 return Vec::new();
             };
-            let mut lines = o.flat(fine);
-            if let Some(into) = path(&p.into).filter(|_| p.morph.is_some()) {
-                let much = l.or(&p.morph, 0.0).clamp(0.0, 1.0);
-                lines = match much {
-                    m if m <= 0.0 => lines,
-                    m if m >= 1.0 => into.flat(fine),
-                    m => mixed(&lines, &into.flat(fine), m),
-                };
-            }
             let b = o.bounds().unwrap_or_default();
             let k = [
                 if p.w.is_some() {
@@ -80,6 +71,17 @@ pub fn outline(p: &Part, l: &Live, places: &Places, fine: f32) -> Vec<Vec<P2>> {
                     1.0
                 },
             ];
+            // A small drawing that is made large is cut as finely as it is seen.
+            let fine = fine / k[0].max(k[1]).max(1e-3);
+            let mut lines = o.flat(fine);
+            if let Some(into) = path(&p.into).filter(|_| p.morph.is_some()) {
+                let much = l.or(&p.morph, 0.0).clamp(0.0, 1.0);
+                lines = match much {
+                    m if m <= 0.0 => lines,
+                    m if m >= 1.0 => into.flat(fine),
+                    m => mixed(&lines, &into.flat(fine), m),
+                };
+            }
             let on = |q: P2| [x + (q[0] - b[0]) * k[0], y + (q[1] - b[1]) * k[1]];
             lines
                 .into_iter()
@@ -123,3 +125,7 @@ pub fn riding(p: &Part, l: &Live, places: &Places) -> Option<P2> {
     let at = point(lines.first()?, l.or(&p.way, 0.0));
     Some([at[0] + from[0] - own[0], at[1] + from[1] - own[1]])
 }
+
+#[cfg(test)]
+#[path = "outline_tests.rs"]
+mod tests;

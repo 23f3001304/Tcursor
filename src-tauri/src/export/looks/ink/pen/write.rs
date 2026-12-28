@@ -23,19 +23,15 @@ impl Shade {
     // The shadow that keeps words of this colour readable on any picture: dark behind light words, and a
     // light glow behind dark ones.
     pub fn of(c: Rgb, k: f32) -> Shade {
-        if light(c) > 0.34 {
-            return Shade {
-                by: 15.0,
-                down: 8.0,
-                alpha: 0.62 * k,
-                tone: NIGHT,
-            };
-        }
+        let (by, down, alpha, tone) = match light(c) > 0.34 {
+            true => (15.0, 8.0, 0.62 * k, NIGHT),
+            false => (13.0, 0.0, 0.85 * k, PAPER),
+        };
         Shade {
-            by: 13.0,
-            down: 0.0,
-            alpha: 0.85 * k,
-            tone: PAPER,
+            by,
+            down,
+            alpha,
+            tone,
         }
     }
 }

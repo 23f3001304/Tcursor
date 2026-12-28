@@ -22,7 +22,9 @@ When two things have the same name, say where it stands: "Buy in Studio", "the f
 
 It is rehearsed once without filming. If a step does not work you are told which one and what is there instead: change that step, not the whole list. After two failures look again with look_at_page and "after": the steps up to there.
 
-What it never does: sign in, type passwords, codes, card or bank numbers, buy, book, send, publish, delete, accept terms, leave the site, or answer "are you a human". Do not look for a way around. Plan the demo so that it ends before such a button: a filled form with the pointer resting on "Send" shows it as well. If only the user can do a part, say so in finish.
+What it never does: sign in, type passwords, codes, card or bank numbers, buy, book, publish, delete, accept terms, leave the site, or answer "are you a human". Do not look for a way around. Plan the demo so that it ends before such a button: a filled form with the pointer resting on "Publish" shows it as well. If only the user can do a part, say so in finish.
+
+A demo of an assistant or a chat has to send its question. Say "sends": true with the call: the user sees the exact words and says yes or no. They go out twice, once to rehearse and once for the film, so the answer in the film is another one than in the rehearsal: let "sees" name something that every answer has, or wait by "secs". Never send words to a person.
 
 ## What makes a good demo
 

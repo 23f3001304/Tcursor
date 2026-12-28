@@ -1,5 +1,5 @@
-// What the person allowed an AI to do on this computer: to film on a website, and to run its scripts in another
-// program for one project. The AI may live in another process, so questions and answers are files.
+// What the person allowed an AI to do on this computer: to film on a website, to send certain words there, and to
+// run its scripts in another program for one project. The AI may live in another process, so questions and answers are files.
 pub mod commands;
 
 use crate::process::replace::replace;
@@ -13,6 +13,8 @@ use std::time::{Duration, Instant};
 pub enum What {
     // The host of a website.
     Site { host: String },
+    // Words that a demo sends to a website, and no others.
+    Words { host: String, words: String },
     // Scripts in a program, for one project.
     Scripts { program: String, project: String },
 }

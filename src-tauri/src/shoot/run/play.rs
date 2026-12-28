@@ -5,7 +5,8 @@ use crate::shoot::eyes::Eyes;
 use crate::shoot::film::{Mark, Taken};
 use crate::shoot::hand;
 use crate::shoot::page::thing::{Sort, Thing};
-use crate::shoot::steps::{never, Step};
+use crate::shoot::steps::never::{self, May};
+use crate::shoot::steps::Step;
 use serde::Serialize;
 
 const PER_SEC: f32 = 60.0;
@@ -23,6 +24,8 @@ pub struct Stop {
     pub why: String,
     // The person can do this part, and the demo can go on afterwards.
     pub person: bool,
+    // The person can allow this part.
+    pub ask: bool,
 }
 
 impl From<String> for Stop {
@@ -30,6 +33,7 @@ impl From<String> for Stop {
         Self {
             step: 0,
             person: never::theirs(&why),
+            ask: never::allowable(&why),
             why,
         }
     }
@@ -57,6 +61,7 @@ pub struct Player<'a> {
     pub(super) frames: u64,
     // Rests are this much longer than usual.
     pub calm: f32,
+    pub may: May,
     // How much of the time so far was rest, in seconds.
     pub rested: f32,
     pub(super) known: Option<Vec<Kept>>,
@@ -83,6 +88,7 @@ impl<'a> Player<'a> {
             at,
             frames: 0,
             calm: 1.0,
+            may: May::default(),
             rested: 0.0,
             known,
             kept: Vec::new(),

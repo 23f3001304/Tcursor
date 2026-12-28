@@ -1,6 +1,9 @@
 use super::*;
 use crate::shoot::page::thing::Field;
 
+const NO: May = May { send: false };
+const YES: May = May { send: true };
+
 fn button(name: &str) -> Thing {
     Thing {
         name: name.into(),
@@ -108,12 +111,12 @@ fn it_never_presses_what_only_the_person_may_do() {
         ("Accept all", "agrees"),
         ("Verify you are human", "human"),
     ] {
-        let e = pressing(&button(name)).expect_err(name);
+        let e = pressing(&button(name), NO).expect_err(name);
         assert!(e.contains(says), "{name}: {e}");
     }
     let mut terms = button("I have read the terms and conditions");
     terms.sort = Sort::Check;
-    assert!(pressing(&terms).unwrap_err().contains("agrees"));
+    assert!(pressing(&terms, NO).unwrap_err().contains("agrees"));
 }
 
 #[test]
@@ -133,7 +136,7 @@ fn ordinary_buttons_are_pressed() {
         "See all payments",
         "Signal strength",
     ] {
-        pressing(&button(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
+        pressing(&button(name), NO).unwrap_or_else(|e| panic!("{name}: {e}"));
     }
 }
 
@@ -145,14 +148,14 @@ fn what_a_step_calls_it_changes_nothing() {
         secret: true,
         ..Form::default()
     });
-    assert!(pressing(&t).is_err(), "the form asks for a password");
+    assert!(pressing(&t, NO).is_err(), "the form asks for a password");
     t.form = Some(Form {
         mail: true,
         ..Form::default()
     });
-    assert!(pressing(&t).unwrap_err().contains("sends"));
+    assert!(pressing(&t, NO).unwrap_err().contains("sends"));
     t.sends = false;
-    pressing(&t).unwrap();
+    pressing(&t, NO).unwrap();
 }
 
 #[test]
@@ -165,31 +168,66 @@ fn links_that_leave_the_browser_are_not_followed() {
     ] {
         let mut t = button("Contact");
         t.leads = to.into();
-        assert!(pressing(&t).is_err(), "{to}");
+        assert!(pressing(&t, NO).is_err(), "{to}");
     }
     let mut t = button("More");
     t.leads = "https://rowan.test/more".into();
-    pressing(&t).unwrap();
+    pressing(&t, NO).unwrap();
 }
 
 #[test]
 fn enter_counts_as_the_button_of_its_form() {
     let mut f = field("Message", "textarea", "");
-    enter(&f).unwrap();
+    enter(&f, NO).unwrap();
     f.form = Some(Form {
         button: "Send message".into(),
         ..Form::default()
     });
-    assert!(enter(&f).unwrap_err().contains("sends"));
+    assert!(enter(&f, NO).unwrap_err().contains("sends"));
     f.form = Some(Form {
         button: "Search".into(),
         ..Form::default()
     });
-    enter(&f).unwrap();
+    enter(&f, NO).unwrap();
     assert!(
-        enter(&button("Pay now")).is_err(),
+        enter(&button("Pay now"), NO).is_err(),
         "a button that has the keys"
     );
+}
+
+#[test]
+fn a_yes_opens_only_the_way_for_its_own_words() {
+    for name in ["Send", "Send message", "Send prompt", "Submit", "Absenden"] {
+        let no = pressing(&button(name), NO).unwrap_err();
+        assert!(allowable(&no), "{name}: {no}");
+        pressing(&button(name), YES).unwrap_or_else(|e| panic!("{name}: {e}"));
+    }
+    for name in [
+        "Publish",
+        "Post",
+        "Reply",
+        "Send money",
+        "Send invite",
+        "Submit review",
+        "Buy now",
+        "Delete",
+        "I agree",
+        "Sign in",
+    ] {
+        let e = pressing(&button(name), YES).expect_err(name);
+        assert!(!allowable(&e), "{name}: {e}");
+    }
+    let mut f = field("Message", "textarea", "");
+    let form = |mail| Form {
+        mail,
+        button: "Send message".into(),
+        ..Form::default()
+    };
+    f.form = Some(form(false));
+    assert!(allowable(&enter(&f, NO).unwrap_err()));
+    enter(&f, YES).unwrap();
+    f.form = Some(form(true));
+    assert!(enter(&f, YES).is_err(), "a contact form stays closed");
 }
 
 #[test]

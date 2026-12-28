@@ -18,6 +18,8 @@ export interface Shot {
   show: string;
   tall: boolean;
   steps: DemoStep[];
+  // The person allowed that what the steps type is sent off.
+  sends?: boolean;
 }
 
 export interface DemoStop {
@@ -26,6 +28,8 @@ export interface DemoStop {
   why: string;
   // Something only the person can do.
   person: boolean;
+  // Something the person can allow.
+  ask: boolean;
 }
 
 export interface DemoNow {
@@ -36,7 +40,7 @@ export interface DemoNow {
 const toStop = (e: unknown): DemoStop =>
   typeof e === "object" && e !== null && "why" in e
     ? (e as DemoStop)
-    : { step: 0, why: String(e), person: false };
+    : { step: 0, why: String(e), person: false, ask: false };
 
 const call = <T>(name: string, args?: Record<string, unknown>) =>
   invoke<T>(name, args).catch((e: unknown) => {
@@ -54,7 +58,9 @@ export const onDemoNow = (heard: (now: DemoNow) => void) =>
   listen<DemoNow>("demo-now", (e) => heard(e.payload));
 
 export type Ask = { id: string; text: string } & (
-  { kind: "site"; host: string } | { kind: "scripts"; program: string; project: string }
+  | { kind: "site"; host: string }
+  | { kind: "words"; host: string; words: string }
+  | { kind: "scripts"; program: string; project: string }
 );
 
 export const asksWaiting = () => invoke<Ask[]>("asks_waiting");

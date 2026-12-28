@@ -59,7 +59,7 @@ pub fn bodies(
     let round = p.round.as_ref().map(|r| l.num(r) * k);
     let one = |m: Arc<Mesh>| vec![(m, Place::STILL)];
     let draw = l.or(&p.draw, 1.0) * drawn;
-    let fine = (w.max(h) / k * 0.002).clamp(0.05, 2.0);
+    let fine = (w.max(h) / k * 0.0003).clamp(0.02, 0.3);
     let edges = || outline(p, l, places, fine);
     let part = l.or(&p.part, 1.0).clamp(0.0, 1.0);
     match p.kind {

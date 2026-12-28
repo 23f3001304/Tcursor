@@ -1,6 +1,7 @@
 pub mod never;
 mod site;
 
+use never::May;
 pub use site::Site;
 
 use serde::{Deserialize, Serialize};
@@ -83,6 +84,9 @@ pub struct Shot {
     // Upright, as on a phone.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub tall: bool,
+    // The person allowed that what the demo types is sent off.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub sends: bool,
     // About how long it should be. Without it, as long as the steps need.
     #[serde(skip_serializing_if = "none")]
     pub secs: f32,
@@ -155,6 +159,16 @@ impl Step {
 }
 
 impl Shot {
+    pub fn may(&self) -> May {
+        May { send: self.sends }
+    }
+
+    // Everything the demo types.
+    pub fn typed(&self) -> Vec<&str> {
+        let types = self.steps.iter().filter(|s| s.act == Act::Type);
+        types.map(|s| s.text.as_str()).collect()
+    }
+
     // The title of the window it plays in, when it is not a website.
     pub fn window(&self) -> Option<&str> {
         self.at.strip_prefix(WINDOW).map(str::trim)

@@ -53,10 +53,10 @@ Whether nothing is dragged, so that it is not written.
 ## Shot
 
 ```rust
-pub struct Shot { pub at: String, pub show: String, pub tall: bool, pub secs: f32, pub steps: Vec<Step> }
+pub struct Shot { pub at: String, pub show: String, pub tall: bool, pub sends: bool, pub secs: f32, pub steps: Vec<Step> }
 ```
 
-A whole demo: where, what to show in the person's words, wide or upright, about how long, and the steps.
+A whole demo: where, what to show in the person's words, wide or upright, whether the person allowed that what it types is sent, about how long, and the steps.
 
 ## WINDOW
 
@@ -129,6 +129,22 @@ pub fn window(&self) -> Option<&str>
 ```
 
 The title of the window it plays in, or `None` for a website.
+
+## Shot::may
+
+```rust
+pub fn may(&self) -> May
+```
+
+What the person allowed for it.
+
+## Shot::typed
+
+```rust
+pub fn typed(&self) -> Vec<&str>
+```
+
+Everything the demo types, so that the person can see what would be sent.
 
 ## Shot::check
 

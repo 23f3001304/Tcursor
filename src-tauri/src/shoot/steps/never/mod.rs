@@ -14,10 +14,25 @@ const NUMBER: &str = "This looks like the number of a card, an account or a pers
 const SIGN: &str = "This signs in or makes an account. Do that yourself in TCursor's browser window. The demo goes on afterwards.";
 const PAY: &str = "This buys, books or pays for something. TCursor never does that.";
 const SEND: &str = "This sends or publishes something. TCursor never does that.";
+const ASK: &str = "This sends what the demo typed, once to rehearse and once for the film. TCursor only does that when you allow it.";
 const GONE: &str = "This deletes something. TCursor never does that.";
 const TERMS: &str = "This agrees to terms in your name. Only you can do that.";
 const OUT: &str = "This opens another program or a file. A demo stays on its page.";
 pub const HUMAN: &str = "The site asks whether you are a human. TCursor does not answer that. Open the site in TCursor's browser window and answer it yourself, or film another page.";
+
+// What the person allowed for this one demo, after they saw its words.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct May {
+    // To send what the demo typed, such as a question to an assistant. INVARIANT: this opens nothing else: no
+    // publishing, no answers to people, no form that asks for an address.
+    pub send: bool,
+}
+
+impl May {
+    fn holds(self, why: &str) -> bool {
+        self.send && why == ASK
+    }
+}
 
 // Letters on a page that only asks one thing.
 const SHORT: usize = 1500;
@@ -58,6 +73,7 @@ fn deed(name: &str) -> Option<&'static str> {
     let whole = [
         ("sign in", SIGN),
         ("pay", PAY),
+        ("ask", ASK),
         ("send", SEND),
         ("delete", GONE),
         ("agree", TERMS),
@@ -81,7 +97,7 @@ fn deed(name: &str) -> Option<&'static str> {
 }
 
 // Whether this may be pressed.
-pub fn pressing(t: &Thing) -> Result<(), String> {
+pub fn pressing(t: &Thing, may: May) -> Result<(), String> {
     let name = plain(&t.name);
     if t.sort == Sort::Check && any(&name, "terms") {
         return Err(TERMS.into());
@@ -100,7 +116,7 @@ pub fn pressing(t: &Thing) -> Result<(), String> {
     if matches!(t.sort, Sort::Words | Sort::Heading | Sort::Field) {
         return Ok(());
     }
-    if let Some(e) = deed(&name) {
+    if let Some(e) = deed(&name).filter(|e| !may.holds(e)) {
         return Err(e.into());
     }
     match (&t.form, t.sends) {
@@ -109,25 +125,32 @@ pub fn pressing(t: &Thing) -> Result<(), String> {
     }
 }
 
-// On a drawing nothing says what a place does, so there the words of the step count.
+// On a drawing nothing says what a place does, so there the words of the step count. Nor does anything say who gets
+// what is sent there, so nobody can allow it.
 pub fn drawn(t: &Thing, what: &str) -> Result<(), String> {
     match (t.sort, deed(what)) {
+        (Sort::Picture | Sort::Part, Some(ASK)) => Err(SEND.into()),
         (Sort::Picture | Sort::Part, Some(e)) => Err(e.into()),
         _ => Ok(()),
     }
 }
 
 // Whether Enter may be pressed while this has the keys. In a form that presses its button.
-pub fn enter(t: &Thing) -> Result<(), String> {
+pub fn enter(t: &Thing, may: May) -> Result<(), String> {
     typing(t)?;
     if t.usable() && t.field.is_none() {
-        return pressing(t);
+        return pressing(t, may);
     }
     let Some(f) = &t.form else { return Ok(()) };
-    if let Some(e) = deed(&plain(&f.button)) {
+    if let Some(e) = deed(&plain(&f.button)).filter(|e| !may.holds(e)) {
         return Err(e.into());
     }
     form(f)
+}
+
+// Whether the person can open this by allowing it.
+pub fn allowable(why: &str) -> bool {
+    why == ASK
 }
 
 // Whether the person can do it themselves and the demo can go on afterwards.

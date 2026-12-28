@@ -1,6 +1,6 @@
 # src-tauri/src/shoot/steps/never/mod.rs
 
-What TCursor never does in somebody's name: type passwords and numbers of cards, sign in, buy, send, delete, agree. The rules look at the thing itself (its name, its kind, its form, where it leads), never at what a step calls it. The words are kept in several languages.
+What TCursor does not do in somebody's name: type passwords and numbers of cards, sign in, buy, publish, delete, agree. What the demo typed itself is sent only when the person allowed it. The rules look at the thing itself (its name, its kind, its form, where it leads), never at what a step calls it. The words are kept in several languages.
 
 ## SECRET
 
@@ -41,6 +41,30 @@ const SEND: &str = "This sends or publishes something. TCursor never does that."
 ```
 
 Said about sending and publishing.
+
+## ASK
+
+```rust
+const ASK: &str;
+```
+
+Said about sending what the demo typed, which the person can allow.
+
+## May
+
+```rust
+pub struct May { pub send: bool }
+```
+
+What the person allowed for one demo. INVARIANT: `send` opens only buttons that send words, such as "Send message": no publishing, no answers to people, no form that asks for an address.
+
+## May::holds
+
+```rust
+fn holds(self, why: &str) -> bool
+```
+
+Whether this refusal is lifted.
 
 ## GONE
 
@@ -120,12 +144,12 @@ What a button with this name would do that TCursor never does.
 pub fn drawn(t: &Thing, what: &str) -> Result<(), String>
 ```
 
-The same for a place on a drawing, such as a window that tells nothing about its parts. There the words of the step decide.
+The same for a place on a drawing, such as a window that tells nothing about its parts. There the words of the step decide. Nothing shows there who gets what is sent, so sending is never allowed on a drawing, whatever the person said.
 
 ## pressing
 
 ```rust
-pub fn pressing(t: &Thing) -> Result<(), String>
+pub fn pressing(t: &Thing, may: May) -> Result<(), String>
 ```
 
 Whether this may be pressed.
@@ -133,7 +157,7 @@ Whether this may be pressed.
 ## enter
 
 ```rust
-pub fn enter(t: &Thing) -> Result<(), String>
+pub fn enter(t: &Thing, may: May) -> Result<(), String>
 ```
 
 Whether Enter may be pressed while this has the keys, since that presses the button of its form.
@@ -145,6 +169,14 @@ pub fn theirs(why: &str) -> bool
 ```
 
 Whether the person can do this part, after which the demo can go on.
+
+## allowable
+
+```rust
+pub fn allowable(why: &str) -> bool
+```
+
+Whether the person can lift this refusal by allowing it.
 
 ## human
 

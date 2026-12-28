@@ -24,7 +24,7 @@ The most letters of a name.
 fn line(t: &Thing, [w, h]: [f32; 2]) -> String
 ```
 
-One thing: what it is, its name, its box in parts of the picture, what a field holds. A password never shows what it holds.
+One thing: what it is, its name, its box in parts of the picture, what a field holds. A password never shows what it holds. It also says what only the user can do or has to allow.
 
 ## tell
 

@@ -38,7 +38,7 @@ impl Player<'_> {
             Act::Press => {
                 if s.text == "Enter" {
                     let has = self.stage.focus()?;
-                    has.map_or(Ok(()), |t| never::enter(&t))?;
+                    has.map_or(Ok(()), |t| never::enter(&t, self.may))?;
                 }
                 self.stage.key(&s.text)?;
                 self.taken.typing.push(self.ms());
@@ -99,7 +99,7 @@ impl Player<'_> {
     fn press(&mut self) -> Result<u32, String> {
         let at = self.at;
         if let Some(t) = self.stage.under(at)? {
-            never::pressing(&t)?;
+            never::pressing(&t, self.may)?;
         }
         let ms = self.ms();
         self.touch(at, Touch::Down)?;
@@ -131,7 +131,7 @@ impl Player<'_> {
 
     fn click(&mut self, nth: usize, s: &Step, other: bool) -> Result<Option<Done>, String> {
         let f = self.find(nth, &s.on, Want::Press, other)?;
-        never::pressing(&f.thing)?;
+        never::pressing(&f.thing, self.may)?;
         self.keep(nth, &f)?;
         let f = self.bring(f, false)?;
         self.go(&f, &s.on)?;
@@ -193,7 +193,7 @@ impl Player<'_> {
 
     fn drag(&mut self, nth: usize, s: &Step) -> Result<Done, String> {
         let f = self.find(nth, &s.on, Want::See, false)?;
-        never::pressing(&f.thing)?;
+        never::pressing(&f.thing, self.may)?;
         self.keep(nth, &f)?;
         let f = self.bring(f, false)?;
         self.go(&f, &s.on)?;
@@ -205,10 +205,10 @@ impl Player<'_> {
         ];
         // Letting go over something is a deed as well.
         if let Some(t) = self.stage.under(to)?.filter(|t| t.id != f.thing.id) {
-            never::pressing(&t)?;
+            never::pressing(&t, self.may)?;
         }
         if let Some(t) = self.stage.under(from)? {
-            never::pressing(&t)?;
+            never::pressing(&t, self.may)?;
         }
         let ms = self.ms();
         self.touch(from, Touch::Down)?;

@@ -70,6 +70,8 @@ export function useDemo(onDone: (folder: string) => Promise<void>) {
   };
 
   const { at, show, tall, steps } = wish;
+  const film = (sends: boolean) =>
+    run("film", async () => onDone(await demoFilm({ at: at.trim(), show, tall, steps, sends })));
   return {
     wish,
     change,
@@ -78,7 +80,9 @@ export function useDemo(onDone: (folder: string) => Promise<void>) {
     stop,
     ready,
     plan: () => run("plan", async () => change({ steps: await demoPlan(at.trim(), show, tall) })),
-    film: () => run("film", async () => onDone(await demoFilm({ at: at.trim(), show, tall, steps }))),
+    film: () => film(false),
+    // Sends what the steps type. Counts for this one film.
+    allow: () => film(true),
     halt: () => void demoStop(),
     open: () => run("plan", () => demoOpen(at.trim())),
     close: () => void demoClose().then(look),

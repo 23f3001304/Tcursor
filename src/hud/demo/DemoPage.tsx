@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { motion } from "motion/react";
-import { IconPlus, IconRoute, IconWorld } from "@tabler/icons-react";
+import { IconPlus, IconRoute, IconSend, IconWorld } from "@tabler/icons-react";
 import { Btn, Item, Picker, Rise, Segmented } from "../../editor/controls/Controls";
 import { QUICK } from "../../editor/controls/springs";
 import { parseTarget, type DisplayInfo } from "../devices/selectDevices";
@@ -34,7 +34,7 @@ export function DemoPage({
   onDone: (folder: string) => Promise<void>;
 }) {
   useEffect(findTargets, [findTargets]);
-  const { wish, change, doing, now, stop, ready, plan, film, halt, open, close } = useDemo(onDone);
+  const { wish, change, doing, now, stop, ready, plan, film, allow, halt, open, close } = useDemo(onDone);
   const { steps } = wish;
   const windows = targets
     .map((t, i) => ({ value: t.id, label: parseTarget(t, i).name, kind: t.kind }))
@@ -137,6 +137,11 @@ export function DemoPage({
         {stop?.person && !wish.window && !ready.open && (
           <Btn kind="soft" icon={<IconWorld {...LINE} />} onClick={open}>
             Open the page and do it yourself
+          </Btn>
+        )}
+        {stop?.ask && (
+          <Btn kind="soft" icon={<IconSend {...LINE} />} onClick={allow}>
+            Allow it for this film
           </Btn>
         )}
         {ready.open && !doing && (

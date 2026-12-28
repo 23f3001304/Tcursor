@@ -2,6 +2,7 @@ use super::draft::time::CLOCK;
 use super::draft::workspace::Workspace;
 use super::ops::kinds::{object, Field};
 use super::ops::read::{fields, Args};
+use crate::shoot::run::Watch;
 use serde_json::Value;
 
 mod assets;
@@ -10,6 +11,7 @@ mod edit;
 mod facts;
 mod how;
 mod looks;
+pub mod outside;
 pub mod screen;
 mod seeing;
 
@@ -49,7 +51,7 @@ pub struct Tool {
     run: Run,
 }
 
-pub static TOOLS: [Tool; 12] = [
+pub static TOOLS: [Tool; 15] = [
     facts::LOOK_AT_RECORDING,
     screen::LOOK_AT_SCREEN,
     seeing::SEE,
@@ -57,6 +59,9 @@ pub static TOOLS: [Tool; 12] = [
     looks::LIST_LOOKS,
     drawings::FIND_ICONS,
     assets::LIST_ASSETS,
+    outside::LOOK_AT_PAGE,
+    outside::SHOOT,
+    outside::RUN_IN,
     how::HOW_TO,
     edit::READ_EDIT,
     edit::APPLY,
@@ -83,6 +88,19 @@ impl Tool {
             why.to_string()
         }
     }
+}
+
+// The ones that need no recording.
+pub const ALONE: [&str; 2] = ["look_at_page", "shoot"];
+
+pub fn run_alone(t: &Tool, given: &Value) -> Reply {
+    let run = match t.name {
+        "shoot" => outside::shoot,
+        _ => outside::look,
+    };
+    fields(given, t.name, t.fields, false, 0)
+        .and_then(|a| run(&Watch::default(), &a))
+        .unwrap_or_else(Reply::error)
 }
 
 pub fn tool(name: &str) -> Option<&'static Tool> {

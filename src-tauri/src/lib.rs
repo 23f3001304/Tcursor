@@ -5,6 +5,7 @@ pub mod audio;
 pub mod bridge;
 pub mod capture;
 pub mod commands;
+pub mod consent;
 pub mod domain;
 pub mod edit;
 pub mod encode;
@@ -98,6 +99,8 @@ pub fn run() {
             shoot::commands::demo_stop,
             shoot::commands::demo_open,
             shoot::commands::demo_close,
+            consent::commands::asks_waiting,
+            consent::commands::asks_answer,
             asr::commands::whisper_models,
             asr::commands::download_whisper_model,
             asr::commands::transcribe_project,

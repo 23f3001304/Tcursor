@@ -4,9 +4,9 @@ What the director looks up only when it writes its own text, effect or graphic, 
 
 ## TOPICS
 
-The ten topics: `text`, `movement`, `marks`, `texture`, `effects`, `graphics`, `charts`, `drawing`, `space`, `formulas`.
+The topics: `text`, `movement`, `marks`, `texture`, `effects`, `graphics`, `charts`, `drawing`, `space`, `scenes`, `formulas`, `demos`.
 
-`scenes` holds film without the recording, the camera over a sheet (`view`) and the recording inside a graphic (`@screen`, `@cam`, `@12.5`).
+`scenes` holds film without the recording, the camera over a sheet (`view`) and the recording inside a graphic (`@screen`, `@cam`, `@12.5`). `demos` holds how a website is filmed and how Blender and After Effects are worked.
 
 ## part
 

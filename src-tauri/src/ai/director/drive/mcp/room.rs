@@ -2,7 +2,7 @@ use crate::ai::director::desk::waiting;
 use crate::ai::director::draft::time::say;
 use crate::ai::director::draft::workspace::Workspace;
 use crate::ai::director::prompt;
-use crate::ai::director::tools::{run, tool, Reply, Tool, TOOLS};
+use crate::ai::director::tools::{run, run_alone, tool, Reply, Tool, ALONE, TOOLS};
 use crate::ai::error::AiError;
 use crate::session::paths::ProjectPaths;
 use serde_json::{json, Value};
@@ -42,6 +42,9 @@ const OPEN: &str = "open_recording";
 
 fn listed(t: &Tool) -> Value {
     let mut schema = t.schema();
+    if ALONE.contains(&t.name) {
+        return json!({"name": t.name, "title": t.title, "description": t.say(), "inputSchema": schema});
+    }
     schema["properties"]["draft"] =
         json!({"type": "string", "description": "The draft that open_recording gave you."});
     if let Some(needed) = schema["required"].as_array_mut() {
@@ -148,6 +151,9 @@ impl Room {
             _ => {}
         }
         let t = tool(name)?;
+        if ALONE.contains(&name) {
+            return Some(run_alone(t, given));
+        }
         let handle = given["draft"].as_str().unwrap_or_default();
         let Some(i) = self.drafts.iter().position(|d| d.handle == handle) else {
             return Some(Reply::error(

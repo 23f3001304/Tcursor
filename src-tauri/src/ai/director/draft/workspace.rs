@@ -4,6 +4,7 @@ use super::sight::Sight;
 use super::time::Clock;
 use crate::ai::context::take::Take;
 use crate::ai::director::eyes::Eyes;
+use crate::ai::director::tools::outside::Outside;
 use crate::ai::error::AiError;
 use crate::edit::model::EditDoc;
 use crate::edit::ops::api::EditOp;
@@ -15,6 +16,7 @@ pub const MOST_PICTURES: usize = 24;
 // One recording on the AI's table: the facts about it, a draft of its edit, and the steps so far.
 // INVARIANT: nothing here writes the project. Only the user's Keep does (`desk::keep`).
 pub struct Workspace {
+    pub outside: Outside,
     pub take: Take,
     pub has_webcam: bool,
     pub draft: EditDoc,
@@ -30,11 +32,14 @@ impl Workspace {
         let take = Take::load(paths)?;
         let eyes = crate::ai::director::eyes::live::LiveEyes::new(paths);
         let has_webcam = paths.webcam().exists();
-        Ok(Self::with(take, has_webcam, Box::new(eyes)))
+        let mut own = Self::with(take, has_webcam, Box::new(eyes));
+        own.outside.project = Some(paths.folder.clone());
+        Ok(own)
     }
 
     pub fn with(take: Take, has_webcam: bool, eyes: Box<dyn Eyes>) -> Self {
         Self {
+            outside: Outside::default(),
             draft: take.doc.clone(),
             take,
             has_webcam,

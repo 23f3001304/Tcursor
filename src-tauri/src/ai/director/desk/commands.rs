@@ -10,6 +10,7 @@ use crate::ai::plan::schema::AiAsk;
 use crate::platform::secrets;
 use crate::ports::secrets::Secret;
 use crate::session::paths::ProjectPaths;
+use crate::shoot::run::Watch;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -135,15 +136,18 @@ pub async fn director_run(
     let work = aside(move || {
         let p = paths(folder.clone());
         let driver = run::driver(&Choice::load_from(&choice::path()), secrets().as_ref(), &p)?;
-        let tell = |line: &str| {
+        let tell = move |line: &str| {
             let now = Now {
                 folder: folder.clone(),
                 line: line.to_string(),
             };
             let _ = app.emit("director-now", now);
         };
+        let at_work = tell.clone();
+        let watch = Watch::new(move |now| at_work(&now.line), stop.clone());
         tell("Reading what happens in the recording");
         let mut ws = Workspace::open(&p)?;
+        ws.outside.watch = watch;
         run::direct(driver.as_ref(), &mut ws, &ask, &tell, &stop)
     });
     work.await.map_err(|_| AiError::crashed())?

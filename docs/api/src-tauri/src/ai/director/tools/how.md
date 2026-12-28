@@ -4,7 +4,7 @@ The tool `how_to`.
 
 ## HOW_TO
 
-Takes `about`, one of the six topics of `prompt/how` (text, movement, marks, texture, effects, formulas), and answers with that guide. It reads nothing from the video.
+Takes `about`, one of the topics of `prompt/how`, and answers with that guide. It reads nothing from the video.
 
 ## read
 

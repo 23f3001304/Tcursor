@@ -81,6 +81,12 @@ const ORDER = [
 const WHEN_USED: ReadonlySet<TrackId> = new Set(["camera", "sound", "music"]);
 const moved = (b: Block) => b.kind === "layout" && b.label !== LAYOUT_NAMES.screen;
 
+// The tracks of sounds are only there when something lies on them, so what a plan offers counts too.
+export const withSounds = (blocks: readonly Block[], hints: readonly Block[]): Block[] => [
+  ...blocks,
+  ...hints.filter((h) => h.track === "sound" || h.track === "music"),
+];
+
 export function tracksFor(blocks: readonly Block[], has: Has, also: TrackId | null = null): TrackId[] {
   return ORDER.filter((id) => {
     if (id === also) return true;

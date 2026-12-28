@@ -1,10 +1,10 @@
 # src-tauri/src/ai/director/prompt/how/mod.rs
 
-What the director looks up only when it writes its own text, effect or graphic, so that other runs do not pay for it. The words are in the `.md` files beside this one; tests check their examples work and every function and name is explained.
+What the director looks up only when it writes its own text, effect, graphic or sound, so that other runs do not pay for it. The words are in the `.md` files beside this one; tests check their examples work and every function and name is explained.
 
 ## TOPICS
 
-The ten topics: `text`, `movement`, `marks`, `texture`, `effects`, `graphics`, `charts`, `drawing`, `space`, `formulas`.
+The eleven topics: `text`, `movement`, `marks`, `texture`, `effects`, `graphics`, `charts`, `drawing`, `space`, `sound`, `formulas`.
 
 ## part
 

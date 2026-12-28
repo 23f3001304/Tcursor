@@ -3,7 +3,7 @@ use crate::ai::director::fixture::workspace;
 use crate::ai::director::tools::{run, tool};
 use serde_json::{json, Value};
 
-fn after(ops: Value) -> Vec<String> {
+pub fn after(ops: Value) -> Vec<String> {
     let (mut w, _) = workspace();
     let r = run(
         tool("apply").unwrap(),
@@ -14,7 +14,7 @@ fn after(ops: Value) -> Vec<String> {
     check(&mut w)
 }
 
-fn says(found: &[String], what: &str) -> bool {
+pub fn says(found: &[String], what: &str) -> bool {
     found.iter().any(|l| l.contains(what))
 }
 

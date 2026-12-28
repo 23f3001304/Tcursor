@@ -1,10 +1,11 @@
 mod says;
 
 pub use says::{area, line, name_of};
-use says::{look_more, mark_more, mark_name, num, own};
+use says::{look_more, mark_more, mark_name, music_more, num, own, sound_more};
 
 use crate::edit::model::{EditDoc, ZoomTarget};
 use crate::export::looks::catalog::entry;
+use crate::sound::catalog;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -21,6 +22,8 @@ pub enum BlockKind {
     Look,
     Mark,
     Camera,
+    Sound,
+    Music,
 }
 
 impl BlockKind {
@@ -37,6 +40,8 @@ impl BlockKind {
             Self::Look => ("look", "looks"),
             Self::Mark => ("mark", "marks"),
             Self::Camera => ("camera", "camera"),
+            Self::Sound => ("sound", "sounds"),
+            Self::Music => ("sound", "music"),
         }
     }
 }
@@ -207,6 +212,24 @@ pub fn blocks(doc: &EditDoc) -> Vec<Block> {
             "Webcam".into(),
             more,
         );
+    }
+    for s in &doc.sounds {
+        let span = if s.whole {
+            (0, 0)
+        } else {
+            (s.start_ms, s.end_ms)
+        };
+        let (kind, name, more) = match s.music.as_deref() {
+            Some(m) => {
+                let name = catalog::style(&m.style).map_or("Music", |e| &e.name);
+                (BlockKind::Music, name, music_more(s, m))
+            }
+            None => {
+                let name = catalog::effect(&s.kind).map_or(s.kind.as_str(), |e| &e.name);
+                (BlockKind::Sound, name, sound_more(s))
+            }
+        };
+        add(kind, &s.id, span, s.layer, name.to_string(), more);
     }
     for b in all.iter_mut().filter(|b| b.kind == BlockKind::Look) {
         let look = doc.looks.iter().find(|k| k.id == b.id);

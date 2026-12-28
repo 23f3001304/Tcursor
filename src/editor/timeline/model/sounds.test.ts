@@ -9,7 +9,7 @@ import { opsForChanges, removeOps } from "./blockOps";
 import { blocksOf, NO_COPY } from "./blocks";
 import { MUSIC_THINGS, SOUND_THINGS } from "./soundThings";
 import { addOp, keyOf, probeFor, spotFor, startFor } from "./things";
-import { tracksFor } from "./tracks";
+import { tracksFor, withSounds } from "./tracks";
 
 const DUR = 20_000;
 const doc = (sounds: SoundItem[], over: Partial<EditDoc> = {}): EditDoc => ({
@@ -49,6 +49,8 @@ describe("sounds on the timeline", () => {
     expect(tracksFor(blocks(doc([])), has, "music")).toContain("music");
     const got = tracksFor(blocks(doc([sound("a", "click", 0, 90), music("m", 0, DUR)])), has);
     expect(got.slice(0, 3)).toEqual(["film", "sound", "music"]);
+    const offered = blocks(doc([sound("a", "click", 0, 90)]));
+    expect(tracksFor(withSounds([], offered), has)).toContain("sound");
   });
 
   it("moves an effect to another row, and music that was moved is no longer that of the whole video", () => {

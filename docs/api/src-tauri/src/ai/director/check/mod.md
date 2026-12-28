@@ -18,6 +18,10 @@ Edges that meet a page in the middle of a change. See `cuts.md`.
 
 Too much at once. See `crowd.md`.
 
+## heard
+
+Silence and too many sounds. See `heard.md`.
+
 ## pace
 
 Times. See `pace.md`.

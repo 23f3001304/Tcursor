@@ -8,7 +8,7 @@ The names and descriptions. See `says.md`.
 
 ## BlockKind
 
-What a block is: zoom, cut, speed, clip, layout, text, caption, look, mark or camera. A look is an effect from the catalogue (a free text and a written effect are looks too), a mark is one of the four that point at or hide a part of the screen, camera is a move of the webcam. `text` is the older text block.
+What a block is: zoom, cut, speed, clip, layout, text, caption, look, mark, camera, sound or music. A look is an effect from the catalogue (a free text and a written effect are looks too), a mark is one of the four that point at or hide a part of the screen, camera is a move of the webcam. The op `sound` makes both sounds and music, but they are counted and cleared apart. `text` is the older text block.
 
 ## BlockKind::words
 
@@ -40,7 +40,7 @@ The word `clear` takes for it. A free text counts as `texts`, a graphic as `grap
 pub fn blocks(doc: &EditDoc) -> Vec<Block>
 ```
 
-All of them: clips, cuts, speeds, zooms, layouts, looks, marks, texts, captions, webcam moves, in this order.
+All of them: clips, cuts, speeds, zooms, layouts, looks, marks, texts, captions, webcam moves, sounds, in this order. What is on for the whole video has no end.
 
 ## ids
 

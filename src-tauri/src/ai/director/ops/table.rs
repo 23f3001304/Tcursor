@@ -1,5 +1,5 @@
 use super::build::motion::FEELS;
-use super::build::style;
+use super::build::{sound, style};
 use super::kinds::{may, must, Field, Kind, OpSpec};
 use crate::edit::ops::looks::MAX_PARTS;
 use crate::edit::ops::textops::{MAX_TEXT_CHARS, TEXT_STYLES};
@@ -33,9 +33,9 @@ const PLACES: [&str; 9] = [
     "bottom_center",
     "bottom_right",
 ];
-pub const CLEARS: [&str; 10] = [
+pub const CLEARS: [&str; 12] = [
     "zooms", "cuts", "speeds", "layouts", "texts", "graphics", "captions", "looks", "marks",
-    "camera",
+    "camera", "sounds", "music",
 ];
 
 const FROM: Field = must("from", Kind::At, "");
@@ -74,7 +74,7 @@ pub static OLD_TEXT: OpSpec = OpSpec {
     ],
 };
 
-pub static OPS: [OpSpec; 22] = [
+pub static OPS: [OpSpec; 23] = [
     OpSpec {
         name: "zoom",
         say: "Go closer to a thing, stay on it, and go back out before `to`. A zoom that starts where another one ends is reached directly, without going out in between.",
@@ -177,6 +177,11 @@ pub static OPS: [OpSpec; 22] = [
             may("art", Kind::Settings, "The drawing, or what is different from the ready-made one, as in {\"say\": \"Hours saved\", \"data\": {\"rows\": [[\"Before\", 6], [\"Now\", 1]]}}. In `parts`, an object changes parts by their id."),
             LAYER,
         ],
+    },
+    OpSpec {
+        name: "sound",
+        say: "A sound effect, or music that is written to fit the video. Read how_to sound before the first one.",
+        fields: &sound::FIELDS,
     },
     OpSpec {
         name: "caption",

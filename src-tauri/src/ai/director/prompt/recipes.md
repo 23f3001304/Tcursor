@@ -35,4 +35,4 @@ A good order begins with the most surprising of them, puts the calmest where peo
 - No clicks: go by what changes in the picture. Look at nine moments, then again between two that differ. Zoom to what is new.
 - No speech: the picture and short lines of text tell the story. Somebody speaks and there are captions: their sentences are the structure, and the edit follows what they say, when they say it.
 - A recording with little in it makes a short video. Say so in finish and suggest what to record.
-- A request you cannot fulfil with these tools, such as music or a spoken voice: do what you can, and say plainly in finish what is missing.
+- A request you cannot fulfil with these tools, such as a spoken voice: do what you can, and say plainly in finish what is missing.

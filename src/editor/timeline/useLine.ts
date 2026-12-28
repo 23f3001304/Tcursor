@@ -82,7 +82,10 @@ export function useLine(p: ShellProps, blocks: readonly Block[], draw: (line: En
   }, [mic, system, shown, blocks]);
   const clicks = useMemo(() => p.clicks.map((c) => c.t), [p.clicks]);
   const { sound, film, thumbs, dur, playing, lineUi, hasWebcam } = p;
-  const hints = useMemo(() => overBlocks(p.hints, blocks), [p.hints, blocks]);
+  const hints = useMemo(
+    () => overBlocks(p.hints, blocks).map((h) => (h.e > dur ? { ...h, e: dur } : h)),
+    [p.hints, blocks, dur],
+  );
   useEffect(() => {
     line?.set({
       blocks,

@@ -80,6 +80,14 @@ export function rowsUsed(blocks: readonly Block[], id: TrackId): number
 
 At least 1.
 
+## withSounds
+
+```ts
+export const withSounds = (blocks: readonly Block[], hints: readonly Block[]): Block[]
+```
+
+The blocks together with the sounds that a plan offers, so that these have a track to be shown on.
+
 ## tracksFor
 
 ```ts

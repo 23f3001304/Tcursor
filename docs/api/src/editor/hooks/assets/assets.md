@@ -18,6 +18,14 @@ export async function loadAssets(): Promise<void>
 
 Reads it again. When that fails the old list stays.
 
+## putAsset
+
+```ts
+export const putAsset = (a: Asset): Asset
+```
+
+Puts an asset on top of the list, also one that is on it already. What TCursor made comes in this way.
+
 ## addAsset
 
 ```ts

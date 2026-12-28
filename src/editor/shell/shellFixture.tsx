@@ -126,6 +126,7 @@ export function shellProps(over: Partial<ShellProps>): ShellProps {
     ask: noop,
     plan: NO_PLAN,
     openAi: noop,
+    openMaking: noop,
     captions: NO_ASR,
     writeCaptions: noop,
     dur: 5000,

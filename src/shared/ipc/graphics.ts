@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Art, ArtChange } from "../art/types";
 import type { Area } from "./looks";
+import type { MakeAsk } from "./make";
 
 export const graphicTry = (art: Art, change: ArtChange) => invoke<Art>("graphic_try", { art, change });
 
@@ -30,6 +31,8 @@ export interface Asset {
   moves: string[];
   from: string;
   added_ms: number;
+  // Of something that TCursor made: from which words, and with what.
+  made?: { ask: MakeAsk; by: string };
   // A small picture of it, if a file shows one. Others are drawn with `assetStill`.
   thumb: string | null;
 }

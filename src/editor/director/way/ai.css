@@ -1,4 +1,5 @@
-/* The AI part of the settings, and a text to copy, which the ask box shows too. */
+/* The parts of the settings about the AI and about making pictures, and a text to copy, which the ask box shows
+   too. */
 
 .e-ai { scroll-margin-top: 8px; }
 .e-ai > p { font-size: 12px; line-height: 16px; }
@@ -6,7 +7,9 @@
 .e-ai-key .e-input { height: 36px; }
 .e-ai-key .e-btn { height: 36px; border-radius: var(--e-r); }
 .e-ai-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 4px 4px 4px 12px; border-radius: var(--e-r); background: var(--e-fill); }
-.e-ai-row .e-btn { height: 28px; }
+.e-ai-row .e-btn { width: auto; height: 28px; }
+.e-ai-row > span:last-child:not(:first-child) { display: flex; gap: 8px; }
+.e-ai-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .e-copy { display: grid; gap: 8px; }
 .e-copy .e-input { font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
 .e-copy .e-btn { height: 36px; border-radius: var(--e-r); }

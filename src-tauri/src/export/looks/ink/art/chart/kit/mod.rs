@@ -68,8 +68,11 @@ impl<'a> Sheet<'a> {
             rows.sort_by(|a, b| b.value.total_cmp(&a.value));
         }
         let all = rows.iter().flat_map(|r| (0..r.columns()).map(|c| r.at(c)));
-        let digits = plot.digits.map(|d| d as usize);
-        let digits = digits.unwrap_or_else(|| all.map(needed).max().unwrap_or(0));
+        let digits = match plot.digits {
+            _ if all.clone().all(|v| v.fract() == 0.0) => 0,
+            Some(d) => d as usize,
+            None => all.map(needed).max().unwrap_or(0),
+        };
         let usual = (at[2] * 0.034).min(at[3] * 0.085).clamp(16.0, 44.0);
         Sheet {
             size: l.or(&p.size, usual).max(1.0),

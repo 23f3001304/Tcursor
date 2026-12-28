@@ -9,10 +9,11 @@ pub struct Known {
     pub place: Place,
     pub size: P3,
     pub things: Range<usize>,
+    gone: Range<usize>,
 }
 ```
 
-Where a part of the drawing is: its middle, how large it is in the units there, and its things.
+Where a part of the drawing is: its middle, how large it is in the units there, its things, and what of it was cut away as a whole.
 
 ## MOST
 
@@ -31,6 +32,7 @@ pub struct Cast {
     pub seen: u64,
     pub known: HashMap<u64, Known>,
     whole: Vec<Arc<Mesh>>,
+    gone: Vec<(Arc<Mesh>, Place)>,
     opened: Vec<(usize, P3)>,
     layers: Option<Layers>,
     blade: Option<Blade>,

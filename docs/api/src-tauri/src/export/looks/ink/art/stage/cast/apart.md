@@ -8,7 +8,7 @@ Moves the parts of something away from each other.
 pub fn deep(&self, k: &Known) -> (P3, f32)
 ```
 
-The middle of a part, and how deep it is. A group is as deep as what is in it, and its middle is the middle of that.
+The middle of a part, and how deep it is. A group is as deep as what is in it, and its middle is the middle of that. What was cut away counts too, so an eye does not leap when nothing is left of what it looks at.
 
 ## Cast::split
 

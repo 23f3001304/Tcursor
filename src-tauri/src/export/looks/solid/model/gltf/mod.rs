@@ -11,7 +11,8 @@ use serde_json::Value;
 const CLIPS: usize = 512;
 const TRACKS: usize = 20_000;
 const DRACO: &str = "This file is packed with Draco. Export it again without compression.";
-const KNOWN: [&str; 9] = [
+const KNOWN: [&str; 10] = [
+    "EXT_texture_webp",
     "KHR_mesh_quantization",
     "KHR_materials_unlit",
     "KHR_materials_clearcoat",

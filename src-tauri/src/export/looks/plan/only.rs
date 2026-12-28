@@ -2,7 +2,7 @@ use super::draft::Draft;
 use super::numbers::{row, Role};
 use super::told::{Moment, Told};
 use super::window::shared::moves_window;
-use super::{Draw, Out, Step};
+use super::{Draw, Out};
 use crate::edit::art::part::film::Film;
 use crate::edit::object::{Object, Of};
 use crate::export::looks::core::films::CutOut;
@@ -41,6 +41,8 @@ pub enum Why {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Part {
     pub nth: usize,
+    // The first shape of the same object, whatever its edge is like.
+    pub thing: usize,
     pub rest: bool,
     pub of: Of,
 }
@@ -72,8 +74,10 @@ pub fn shapes(told: &mut Vec<Told>, known: &[Known]) -> Vec<Shape> {
         if there.is_none() {
             all.push(shape);
         }
+        let same = |s: &Shape| s.object == only.object;
         t.only = Some(Part {
             nth,
+            thing: all.iter().position(same).unwrap_or(nth),
             rest: only.rest && !near,
             of,
         });
@@ -150,7 +154,7 @@ impl Draft {
             _ => Out::Nothing,
         };
         self.bare(Draw::Aside { out }, &all, Role::default());
-        self.panelled(p.of);
+        self.panelled(p);
         let from = self.steps.len();
         draw(self);
         if self.steps.len() == from {
@@ -166,29 +170,23 @@ impl Draft {
             Why::Moves(k) => (0.0, k),
         };
         u[row::KNOB] = [turned, if rest { 1.0 } else { 0.0 }, lifted, 0.0];
-        self.panelled(p.of);
+        if let Why::Moves(_) = why {
+            self.away.push(p);
+        }
+        self.panelled(p);
     }
 
     // What the webcam's panel covers of the window is not there. And a hole is a little larger than its object, but
-    // it ends where the window or the panel does.
-    fn panelled(&mut self, of: Of) {
-        let apart = |s: &Step| {
-            matches!(
-                s.draw,
-                Draw::Only {
-                    why: Why::Moves(_),
-                    ..
-                }
-            )
-        };
-        let whole = !self.steps.iter().any(apart);
+    // it ends where the window or the panel does, unless that has moved away from it or it has left that.
+    fn panelled(&mut self, p: Part) {
+        let whole = !self.away.iter().any(|a| a.rest || a.thing == p.thing);
         let Some(step) = self.steps.last_mut() else {
             return;
         };
         let u = &mut step.u.0;
         let ([x, y, w, h], round, alpha) = self.panel.unwrap_or_default();
         u[row::RECT] = [x, y, x + w, y + h];
-        u[row::RECT2] = match of {
+        u[row::RECT2] = match p.of {
             Of::Screen => [round, alpha, if whole { 1.0 } else { 0.0 }, 0.0],
             Of::Cam => [round, 0.0, 2.0, 0.0],
         };

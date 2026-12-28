@@ -14,6 +14,9 @@ fn blurred(p: vec2f, s: f32, one: f32) -> f32 {
   for (var i = 0; i < 40; i++) { let o = spot(i, 40.0) * 2.4; let w = exp(-dot(o, o) * 0.5); v += w * textureSampleLevel(s0, samp, (p + o * s) / size, lod).r; all += w; }
   return v / all;
 }
+// A point at the edge of the panel or the window is mixed with what is behind that already. So nearly all of it goes to
+// the side that has more of it, or dots would shine through there.
+fn side(covered: f32) -> f32 { return smoothstep(0.25, 0.75, covered); }
 fn ease(x: f32) -> f32 { let c = clamp(x, 0.0, 1.0); return c * c * (3.0 - 2.0 * c); }
 // How far a place is from the edge of the object, for one that is a sheet of points: a blurred edge says that.
 fn away(p: vec2f, s: f32, one: f32) -> f32 { let b = clamp(blurred(p, s, one), 0.0005, 0.9995); return -log(b / (1.0 - b)) / 1.7 * s; }
@@ -33,14 +36,14 @@ fn away(p: vec2f, s: f32, one: f32) -> f32 { let b = clamp(blurred(p, s, one), 0
     if (reach > 0.0) { far = away(p, reach * 0.42, one) - grow; }
   }
   if (reach > 0.0) { let k = clamp(1.0 - far / reach, 0.0, 1.0); v = k * k * (1.0 - v); }
-  if (u.knob.w > 0.5) { v *= clamp(0.5 - box(pos.xy - u.look.xy, u.look.zw, u.tint.x), 0.0, 1.0) * u.tint.y; }
+  if (u.knob.w > 0.5) { v *= side(0.5 - box(pos.xy - u.look.xy, u.look.zw, u.tint.x)) * u.tint.y; }
   return vec4f(v * u.knob.z);
 }
 // The shape on the window, where the window lies flat.
 @fragment fn fs_flat(@builtin(position) pos: vec4f) -> @location(0) vec4f {
   let c = cover(pos.xy); let p = at(u.inv, pos.xy); if (c <= 0.0) { return vec4f(0.0); }
   let one = length(at(u.inv, pos.xy + vec2f(1.0, 0.0)).xy - p.xy) * f32(textureDimensions(s0).x) / u.win.x;
-  return vec4f(textureSampleLevel(s0, samp, p.xy / u.win.xy, max(log2(one), 0.0)).r * c);
+  return vec4f(textureSampleLevel(s0, samp, p.xy / u.win.xy, max(log2(one), 0.0)).r * side(c));
 }
 // The same on a part that a look has lifted off the window and that lies over it now (s1 is the shape without it).
 @fragment fn fs_card(@builtin(position) pos: vec4f) -> @location(0) vec4f {

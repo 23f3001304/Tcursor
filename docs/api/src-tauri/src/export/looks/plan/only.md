@@ -29,10 +29,10 @@ Whether an effect changes the picture, words or a drawing stand on it, one clip 
 ## Part
 
 ```rust
-pub struct Part { pub nth: usize, pub rest: bool, pub of: Of }
+pub struct Part { pub nth: usize, pub thing: usize, pub rest: bool, pub of: Of }
 ```
 
-One shape of the plan's list, and which side of it.
+One shape of the plan's list, which side of it, and the first shape of the same object, which is the same for every edge it is asked for with.
 
 ## shapes
 
@@ -77,7 +77,7 @@ The same for several looks one after the other. Those that are for the same obje
 ## Draft::panelled
 
 ```rust
-fn panelled(&mut self, of: Of)
+fn panelled(&mut self, p: Part)
 ```
 
-Tells a step where the webcam's panel lies, because what it covers of an object on the window cannot be seen, and where a hole has to end: with the window for an object on it, with the panel for somebody in the webcam. Once an object has moved by itself the window has no single place, and holes end nowhere.
+Tells a step where the webcam's panel lies, because what it covers of an object on the window cannot be seen, and where a hole has to end: with the window for an object on it, with the panel for somebody in the webcam. Once the object itself or the window without it has moved, that place is not known any more, and its holes end nowhere.

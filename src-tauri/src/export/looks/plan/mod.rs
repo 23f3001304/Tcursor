@@ -188,6 +188,7 @@ pub fn plan(m: &Moment, looks: &[Look], before: bool) -> Option<Plan> {
         steps: Vec::new(),
         marked: false,
         panel: None,
+        away: Vec::new(),
     };
     let panel = m.webcam.then(|| {
         let (r, p) = (m.scene.camera.rect, &m.scene.camera);

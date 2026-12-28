@@ -195,3 +195,61 @@ fn a_drawing_can_show_an_object_with_nothing_around_it() {
     let nobody = of(Some("o9"), json!({}));
     assert_eq!(greens(&nobody), 0);
 }
+
+// A panel that ends within a row of points, and somebody in it who reaches down to its edge.
+#[test]
+fn the_last_row_of_the_panel_belongs_to_whatever_has_more_of_it() {
+    let (mut s, Some(mut e)) = (stage(), GpuEngine::new(OUT.0, OUT.1)) else {
+        return;
+    };
+    s.webcam(&solid(320, 180, [200, 200, 200, 255]), 320, 180);
+    let form = Form::Box {
+        rect: [0.25, 0.5, 0.5, 0.8],
+        round: 0.0,
+    };
+    let whole = Some(ShapeIn { form, there: 1.0 });
+    for (high, most) in [(90.85, true), (90.15, false)] {
+        s.scene.camera = panel(400.0, 100.0, 160.0, high, 1.0);
+        let plain = shot(&mut e, &s.frame(), Pixels::Bgra);
+        let all = drawn(&mut e, &s, &[black(Value::Null)], 3000);
+        let p = planned(&s, &[black(json!({"object": "o2"}))], 3000, false).unwrap();
+        let one = with(&s, &p, whole.clone(), |f| shot(&mut e, f, Pixels::Bgra));
+        let like = if most { &all } else { &plain };
+        assert!(
+            same(&one, like, 480, 190),
+            "{high}: {:?}",
+            at(&one, 480, 190)
+        );
+        assert!(same(&one, &all, 480, 180));
+    }
+}
+
+// The window has moved away, but the panel has not: what is in it still ends there.
+#[test]
+fn a_hole_in_the_panel_ends_there_although_the_window_moved() {
+    let (mut s, Some(mut e)) = (stage(), GpuEngine::new(OUT.0, OUT.1)) else {
+        return;
+    };
+    s.webcam(&solid(320, 180, [240, 240, 240, 255]), 320, 180);
+    s.scene.camera = panel(400.0, 100.0, 160.0, 90.0, 1.0);
+    let mut tilt = Given::look("tilt", FROM, 9000);
+    tilt.only = serde_json::from_value(json!({"object": "o1"})).unwrap();
+    let mut dark = black(json!({"object": "o2", "rest": true}));
+    let made =
+        json!({"on": "picture", "come": 0.0, "go": 0.0, "parts": [{"pixels": {"gain": "0.5"}}]});
+    dark.made = serde_json::from_value(made).unwrap();
+    let form = Form::Box {
+        rect: [0.25, 0.5, 0.5, 0.5],
+        round: 0.0,
+    };
+    let whole = Some(ShapeIn { form, there: 1.0 });
+    let p = planned(&s, &[tilt, dark], 4000, false).unwrap();
+    let px = with(&s, &p, whole, |f| shot(&mut e, f, Pixels::Bgra));
+    for y in 191..200 {
+        let (below, beside) = (at(&px, 480, y), at(&px, 430, y));
+        assert!(
+            below[1].abs_diff(beside[1]) < 4,
+            "{y}: {below:?} {beside:?}"
+        );
+    }
+}

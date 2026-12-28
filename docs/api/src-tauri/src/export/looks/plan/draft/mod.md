@@ -5,10 +5,10 @@ The plan while it is being built: helpers that add the steps of one look or of s
 ## Draft
 
 ```rust
-pub struct Draft { pub geo: Geo, pub all: Shared, pub page: Page, pub steps: Vec<Step> }
+pub struct Draft { pub geo: Geo, pub all: Shared, pub page: Page, pub steps: Vec<Step>, pub marked: bool, pub panel: Option<Panel>, pub away: Vec<Part> }
 ```
 
-`all` is what the looks say about the window in the finished picture. The steps for a shape get a `Shared` of their own.
+`all` is what the looks say about the window in the finished picture. The steps for a shape get a `Shared` of their own. `away` is what has moved apart from the rest: an object, or the window without it.
 
 ## alone
 

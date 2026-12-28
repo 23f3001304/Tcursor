@@ -3,6 +3,7 @@ mod words;
 use super::numbers::dusk::{self, Dusk, Light};
 use super::numbers::own::{members, TOGETHER};
 use super::numbers::{numbers, row, Geo, Role, U};
+use super::only::Part;
 use super::told::Told;
 use super::window::shared::Shared;
 use super::written::written;
@@ -26,6 +27,8 @@ pub struct Draft {
     pub marked: bool,
     // Where the webcam is, once it lies on the picture: its place in it, its corner and how much of it shows.
     pub panel: Option<Panel>,
+    // What has moved apart from the rest: an object, or the window without it.
+    pub away: Vec<Part>,
 }
 
 pub type Panel = ([f32; 4], f32, f32);

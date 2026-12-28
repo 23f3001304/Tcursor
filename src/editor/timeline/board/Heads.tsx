@@ -13,6 +13,8 @@ const MARKS: Record<TrackId, Mark> = {
   film: "recording",
   mic: "sound",
   system: "sound",
+  sound: "sound",
+  music: "music",
   zoom: "zoom",
   caption: "captions",
   layout: "layout",

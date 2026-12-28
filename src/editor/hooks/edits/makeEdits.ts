@@ -8,7 +8,7 @@ import { addOp, spotFor, startFor, type Spot, type Thing } from "../../timeline/
 import type { PickedFrom } from "../input/usePicks";
 import { copiesOf, newIds } from "./copies";
 import { makeLooks } from "./makeLooks";
-import { splitThing } from "./split";
+import { splitThing, SPLITS } from "./split";
 
 export interface EditIo {
   apply: (op: EditOp) => Promise<EditDoc | null>;
@@ -69,6 +69,7 @@ export function makeEdits(io: EditIo) {
   };
 
   const place = async (t: Thing, spot: Spot, more?: AddMore): Promise<string[]> => {
+    if (t.kind === "music") return placeMusic(t, spot, more);
     const row = t.kind === "zoom" && spot.row > 0 ? spot.row : null;
     const after = (id: string) => [
       ...(row === null ? [] : [{ op: "update_zoom", id, layer: row } as EditOp]),
@@ -78,6 +79,14 @@ export function makeEdits(io: EditIo) {
     if (t.id === "mix") await looks.boxes(ids);
     if (ids.length) lookAt(ids[0]);
     return ids;
+  };
+  const placeMusic = async (t: Thing, spot: Spot, more?: AddMore): Promise<string[]> => {
+    const there = blocks().find((b) => b.kind === "music" && b.s < spot.e && b.e > spot.s);
+    const op = addOp(t, spot);
+    if (!there) return addRun({ ...op, whole: spot.s <= 0 && spot.e >= io.dur() } as EditOp, more);
+    await run({ op: "update_sound", id: there.id, music: { style: t.sound!.style } });
+    io.pick([there.id], more?.from);
+    return [there.id];
   };
   const looks = makeLooks({ io, blocks, run, inTurn, place });
 
@@ -128,7 +137,7 @@ export function makeEdits(io: EditIo) {
     canSplit: (t: number = io.time()): boolean => {
       const picked = blocks().filter((b) => io.picks().includes(b.id) && b.kind !== "clip");
       return picked.length
-        ? picked.some((b) => b.kind !== "cut" && inside(b, t))
+        ? picked.some((b) => SPLITS.has(b.kind) && inside(b, t))
         : inside({ s: 0, e: io.dur() }, t);
     },
     change: async (changes: Change[]): Promise<readonly Block[] | null> => {

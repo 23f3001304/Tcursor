@@ -14,6 +14,10 @@ The kinds in the order in which they may give a step its glyph. An effect says m
 
 The preview of one block on the timeline, on its row. Its id is `hintId` of the block it changes.
 
+## endOf
+
+Music for the whole video comes without an end. The timeline draws it up to the last picture (`useLine.md`).
+
 ## markOf
 
 The glyph of a step.

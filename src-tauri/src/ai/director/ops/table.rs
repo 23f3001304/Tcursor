@@ -1,5 +1,5 @@
 use super::build::motion::FEELS;
-use super::build::style;
+use super::build::{sound, style};
 use super::kinds::{may, must, Field, Kind, OpSpec};
 use crate::edit::ops::looks::MAX_PARTS;
 use crate::edit::words::MAX_CHARS;
@@ -21,16 +21,16 @@ const ASPECTS: [&str; 5] = [
     "square_1x1",
     "classic_4x3",
 ];
-pub const CLEARS: [&str; 10] = [
+pub const CLEARS: [&str; 12] = [
     "zooms", "cuts", "speeds", "layouts", "texts", "graphics", "captions", "looks", "marks",
-    "camera",
+    "camera", "sounds", "music",
 ];
 
 pub(super) const FROM: Field = must("from", Kind::At, "");
 pub(super) const TO: Field = must("to", Kind::At, "");
 pub(super) const LAYER: Field = may("layer", Kind::Count(20), "The row. A higher row wins.");
 
-pub static OPS: [OpSpec; 23] = [
+pub static OPS: [OpSpec; 24] = [
     OpSpec {
         name: "zoom",
         say: "Go closer to a thing, stay on it, and go back out before `to`. A zoom that starts where another one ends is reached directly, without going out in between.",
@@ -141,6 +141,11 @@ pub static OPS: [OpSpec; 23] = [
             may("art", Kind::Settings, "The drawing, or what is different from the ready-made one, as in {\"say\": \"Hours saved\", \"data\": {\"rows\": [[\"Before\", 6], [\"Now\", 1]]}}. In `parts`, an object changes parts by their id."),
             LAYER,
         ],
+    },
+    OpSpec {
+        name: "sound",
+        say: "A sound effect, or music that is written to fit the video. Read how_to sound before the first one.",
+        fields: &sound::FIELDS,
     },
     OpSpec {
         name: "caption",

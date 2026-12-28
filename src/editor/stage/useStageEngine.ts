@@ -7,6 +7,7 @@ import { useStageMask } from "./mask/useStageMask";
 import { useCompositeLoop } from "../hooks/stage/useCompositeLoop";
 import { useEnginePicture } from "../hooks/stage/engine/useEnginePicture";
 import { useCursorSprites } from "../hooks/stage/useCursorSprites";
+import { useFilmSound } from "../hooks/stage/useFilmSound";
 import { useMediaPlayback } from "../hooks/stage/useMediaPlayback";
 import { useSyncRefs } from "../hooks/stage/useSyncRefs";
 import { clipDissolves, preseekAt } from "./clips/clipDissolve";
@@ -20,6 +21,7 @@ export interface StageElements {
   screenB: RefObject<HTMLVideoElement | null>;
   webcam: RefObject<HTMLVideoElement | null>;
   audio: RefObject<HTMLAudioElement | null>;
+  film: RefObject<HTMLAudioElement | null>;
   canvas: RefObject<HTMLCanvasElement | null>;
 }
 
@@ -138,12 +140,14 @@ export function useStageEngine(p: StageProps, el: StageElements, canvasW: number
     playRef: refs.playRef,
     scenesFrom: p.map.scenesFrom,
   });
+  useFilmSound(el.film, { src: p.filmSrc, playing, outMs: tOut, muted: p.muted, volume: p.volume });
   useCompositeLoop({
     ...refs,
     screenRef: el.screen,
     screenBRef: el.screenB,
     webcamRef: el.webcam,
     audioRef: el.audio,
+    filmRef: el.film,
     canvasRef: el.canvas,
     dragPoseRef: p.camDraftRef,
     spritesRef,

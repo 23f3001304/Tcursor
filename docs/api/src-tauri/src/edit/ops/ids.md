@@ -65,6 +65,14 @@ pub(crate) fn next_text_id(doc: &EditDoc) -> String
 
 `"t<n>"` for `doc.texts`.
 
+## next_sound_id
+
+```rust
+pub(crate) fn next_sound_id(doc: &EditDoc) -> String
+```
+
+`"snd<n>"` for `doc.sounds`.
+
 ## next_clip_id
 
 ```rust

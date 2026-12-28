@@ -29,6 +29,7 @@ export interface CompositeLoopRefs {
   screenBRef: RefObject<HTMLVideoElement | null>;
   webcamRef: RefObject<HTMLVideoElement | null>;
   audioRef: RefObject<HTMLAudioElement | null>;
+  filmRef: RefObject<HTMLAudioElement | null>;
   canvasRef: RefObject<HTMLCanvasElement | null>;
   playRef: RefObject<boolean>;
   timeRef: RefObject<number>;

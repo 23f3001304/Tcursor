@@ -1,6 +1,6 @@
 import type { Block, Span, TrackId } from "../model/blocks";
 import type { Change } from "../model/blockOps";
-import { tracksFor, type TrackLayout } from "../model/tracks";
+import { withSounds, tracksFor, type TrackLayout } from "../model/tracks";
 import { SWEEP_MS } from "../paint/frame";
 import { paintScene } from "../paint/scene";
 import { Moves } from "./moves";
@@ -145,7 +145,7 @@ export class Engine implements Scene {
 
   private arrange(dt: number): boolean {
     const { view, shelf, drop } = this;
-    const blocks = drop ? [...this.blocks, drop] : this.blocks;
+    const blocks = withSounds(drop ? [...this.blocks, drop] : this.blocks, this.state.hints);
     const ids = tracksFor(blocks, this.state.has, drop?.track);
     const how = { held: !!(this.pointer.hold || drop), still: this.still };
     shelf.plan(blocks, ids, { room: view.room, open: this.working }, how);

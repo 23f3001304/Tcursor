@@ -16,7 +16,18 @@ export interface AiStatus {
 }
 
 export type StepBlockKind =
-  "zoom" | "cut" | "speed" | "clip" | "layout" | "text" | "caption" | "look" | "mark" | "camera";
+  | "zoom"
+  | "cut"
+  | "speed"
+  | "clip"
+  | "layout"
+  | "text"
+  | "caption"
+  | "look"
+  | "mark"
+  | "camera"
+  | "sound"
+  | "music";
 
 export interface StepBlock {
   kind: StepBlockKind;

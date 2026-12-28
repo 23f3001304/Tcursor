@@ -6,6 +6,7 @@ import { findThings } from "../../timeline/add/findThings";
 import { assetsNow } from "../../hooks/assets/assets";
 import { assetThing, GRAPHIC_THINGS } from "../../timeline/model/graphicThings";
 import { EVERY_LOOK, wantsWords } from "../../timeline/model/lookThings";
+import { MUSIC_THINGS, SOUND_THINGS } from "../../timeline/model/soundThings";
 import { keyOf, thingsFor, type Thing } from "../../timeline/model/things";
 import { findSettings } from "../words/find";
 import { ideasFor } from "../words/ideas";
@@ -40,7 +41,14 @@ export function askRows(p: ShellProps, query: string): AskRow[] {
     run: () => void p.edits.add(t).then((ids) => ids.length && wantsWords(t) && p.focusWords()),
   });
   const meant = (t: Thing) => t.name.toLowerCase().startsWith(add.toLowerCase());
-  const all = [...thingsFor(p.hasWebcam), ...assetsNow().map(assetThing), ...EVERY_LOOK, ...GRAPHIC_THINGS];
+  const all = [
+    ...thingsFor(p.hasWebcam),
+    ...assetsNow().map(assetThing),
+    ...EVERY_LOOK,
+    ...GRAPHIC_THINGS,
+    ...MUSIC_THINGS,
+    ...SOUND_THINGS,
+  ];
   const things = findThings(all, add).slice(0, MOST_THINGS);
   const settings = findSettings(said, p.hasWebcam)
     .slice(0, MOST_SETTINGS)

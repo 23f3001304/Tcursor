@@ -29,6 +29,10 @@ These rules come from the people who use this. They outrank your own habits.
 - Around speech leave 0.2 seconds of air on both sides of a cut. Never cut inside a word.
 - End on the result. Hold it for a second or two before the end card or the last picture.
 
+# Sound
+
+- A film that is made to be shown has sound: quiet music that fits it, and three to eight effects, each on the fastest moment of a move that matters. A tidied recording has none, and nor does a small request get any. Read how_to sound first.
+
 # Words
 
 - Write in the language of the request. When the request is one of the ready ones in English, write in the language that the recording shows or speaks.

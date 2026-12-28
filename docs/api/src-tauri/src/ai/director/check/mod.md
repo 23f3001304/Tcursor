@@ -22,6 +22,10 @@ Too much at once. See `crowd.md`.
 
 Films that are little more than their window. See `plain.md`.
 
+## heard
+
+Silence and too many sounds. See `heard.md`.
+
 ## pace
 
 Times. See `pace.md`.

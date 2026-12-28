@@ -6,13 +6,13 @@ The Stage's hidden native media elements: the screen and webcam `<video>`s that 
 
 ```tsx
 export function StageMedia({
-  screenRef, screenBRef, wantsScreenB, webcamRef, audioRef, src, webcamSrc, audioSrc, err, onRetry,
+  screenRef, screenBRef, wantsScreenB, webcamRef, audioRef, filmRef, src, webcamSrc, audioSrc, filmSrc, err, onRetry,
   onScreenLoadedData, onScreenSeeked, onScreenEnded, onScreenLoadedMetadata, onScreenError,
   onWebcamLoadedData, onWebcamSeeked,
 }): JSX.Element
 ```
 
-Renders (in order) the screen `<video>` when `src` is set, the dissolve's second screen `<video>` when `src` is set and `wantsScreenB`, the webcam `<video>` when `webcamSrc` is set, the preview `<audio>` when `audioSrc` is set, and the error card when `err` is non-null.
+Renders (in order) the screen `<video>` when `src` is set, the dissolve's second screen `<video>` when `src` is set and `wantsScreenB`, the webcam `<video>` when `webcamSrc` is set, the preview `<audio>` when `audioSrc` is set, the `<audio>` with the added sounds when `filmSrc` is set, and the error card when `err` is non-null.
 
 ### Props
 

@@ -58,7 +58,10 @@ export function paintScene(line: Engine, now: number, dpr: number): void {
   drawWave(p, "mic", { ...wave, sound: state.mic, gain: state.gain.mic });
   drawWave(p, "system", { ...wave, sound: state.system, gain: state.gain.system });
   const blocks = all.filter((v) => !isFilm(v));
-  const paint = (v: Live, picked: boolean) => drawBlock(p, v, { picked, dim: state.off.has(v.b.track) });
+  const paint = (v: Live, picked: boolean) => {
+    const dim = state.off.has(v.b.track) || !!v.b.muted;
+    drawBlock(p, v, { picked, dim, wave: state.waves[v.b.id] });
+  };
   for (const v of blocks) if (!state.picks.has(v.b.id)) paint(v, false);
   for (const v of blocks) if (state.picks.has(v.b.id)) paint(v, true);
   drawDrop(p, line);

@@ -29,6 +29,7 @@ export const Stage = memo(function Stage(p: StageProps) {
   const screenB = useRef<HTMLVideoElement>(null);
   const webcam = useRef<HTMLVideoElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
+  const film = useRef<HTMLAudioElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -47,7 +48,7 @@ export const Stage = memo(function Stage(p: StageProps) {
     timeRef,
     playRef,
     onTimeRef,
-  } = useStageEngine(p, { screen, screenB, webcam, audio, canvas }, canvasW, canvasH);
+  } = useStageEngine(p, { screen, screenB, webcam, audio, film, canvas }, canvasW, canvasH);
 
   const { targetUnderPointer, reticle, aimDrag, onReticleDown } = useStagePointer({
     canvasRef: canvas,
@@ -163,9 +164,11 @@ export const Stage = memo(function Stage(p: StageProps) {
           wantsScreenB={wantsScreenB}
           webcamRef={webcam}
           audioRef={audio}
+          filmRef={film}
           src={p.src}
           webcamSrc={p.webcamSrc}
           audioSrc={p.audioSrc}
+          filmSrc={p.filmSrc}
           err={err}
           onScreenLoadedData={() => {
             setErr(null);
@@ -173,14 +176,12 @@ export const Stage = memo(function Stage(p: StageProps) {
           }}
           onScreenSeeked={redraw}
           onScreenEnded={() => {
-            const v = screen.current;
-            if (needsOutClock(p.map)) return;
-            if (v && isFinite(v.duration)) onTimeRef.current(Math.round(v.duration * 1000));
+            const secs = screen.current?.duration ?? NaN;
+            if (!needsOutClock(p.map) && isFinite(secs)) onTimeRef.current(Math.round(secs * 1000));
           }}
           onScreenLoadedMetadata={(e) => {
             const v = e.currentTarget;
-            const d = v.duration;
-            if (isFinite(d) && d > 0) p.onDuration(Math.round(d * 1000));
+            if (isFinite(v.duration) && v.duration > 0) p.onDuration(Math.round(v.duration * 1000));
             v.currentTime = Math.max(0, timeRef.current / 1000);
             if (playRef.current && !inScene(p.map, timeRef.current)) v.play().catch(() => {});
           }}

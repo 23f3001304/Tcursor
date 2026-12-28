@@ -1,6 +1,6 @@
 # src/editor/hooks/stage/useCompositeLoop.ts
 
-The Stage's single `requestAnimationFrame` loop. Reads the live time, jumps and rate-adjusts the three media elements over the edit's cuts and speed spans, keeps the webcam/audio roughly synced to the screen video, and - on a tick that is actually going to paint - hands the frame to `drawCompositeFrame` (`compositeFrame.ts`), which owns the whole picture. This file is the clock and the media; that one is the paint.
+The Stage's single `requestAnimationFrame` loop. Reads the live time, jumps and rate-adjusts the three media elements over the edit's cuts and speed spans, keeps the webcam/audio roughly synced to the screen video and the added sounds beside the film clock (`follow`), and - on a tick that is actually going to paint - hands the frame to `drawCompositeFrame` (`compositeFrame.ts`), which owns the whole picture. This file is the clock and the media; that one is the paint.
 
 ## useCompositeLoop
 

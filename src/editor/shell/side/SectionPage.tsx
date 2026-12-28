@@ -88,8 +88,6 @@ export function SectionPage({
         />
       );
     case "sound":
-      return (
-        <SoundPanel settings={set} mic={!!p.sound.mic} system={!!p.sound.system} onChange={saveDocSettings} />
-      );
+      return <SoundPanel p={p} />;
   }
 }

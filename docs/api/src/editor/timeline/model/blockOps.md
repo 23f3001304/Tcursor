@@ -22,7 +22,7 @@ export interface Change { from: Block; to: Block }
 export function opsForChanges(changes: Change[], blocks: readonly Block[], dur: number): EditOp[]
 ```
 
-Changes that move nothing are dropped. A row is sent only when it changed. The two trim ends become one `set_trim` with both values, where `out_ms: 0` means the end of the recording.
+Changes that move nothing are dropped. A row is sent only when it changed. Music that was moved no longer goes with the whole video. The two trim ends become one `set_trim` with both values, where `out_ms: 0` means the end of the recording.
 
 ## removeOp
 

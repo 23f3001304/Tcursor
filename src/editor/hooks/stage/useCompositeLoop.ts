@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { outOf } from "../../../shared/math/remap";
 import { isCutJump, playbackAction, skipsSource } from "../../stage/transport/playback";
 import { clipTick, mediaMs, needsOutClock, sceneTick } from "../../stage/transport/outClock";
+import { follow } from "../../stage/transport/filmSound";
 import { inScene } from "../../../shared/math/scenes";
 import { newSpotlightSimState } from "../../stage/fx/spotlightPreview";
 import { resetTilt } from "../../stage/cursor/cursorTilt";
@@ -16,6 +17,7 @@ export function useCompositeLoop(refs: CompositeLoopRefs) {
     screenRef,
     webcamRef,
     audioRef,
+    filmRef,
     canvasRef,
     playRef,
     timeRef,
@@ -92,6 +94,7 @@ export function useCompositeLoop(refs: CompositeLoopRefs) {
             wv.currentTime = sv.currentTime;
           if (!rests && av && Math.abs(av.currentTime - sv.currentTime) > 0.18)
             av.currentTime = sv.currentTime;
+          if (filmRef.current) follow(filmRef.current, tOut);
         }
         const ctx = c.getContext("2d");
         if (ctx) drawCompositeFrame(ctx, c, sv, refs, scratch, play, t, tOut, dtOut);

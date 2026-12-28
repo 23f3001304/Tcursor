@@ -18,6 +18,10 @@ The data of a graphic: charts, diagrams and drawings (`art/mod.md`).
 
 The type of one look on the timeline (`look.md`).
 
+## sound
+
+The type of one added sound on the timeline (`sound.md`).
+
 ## made
 
 Effects written as formulas (`made/mod.md`).

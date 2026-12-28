@@ -9,6 +9,7 @@ mod crowd;
 mod cuts;
 mod drawn;
 mod free;
+mod heard;
 mod pace;
 mod plain;
 mod scenes;
@@ -51,6 +52,8 @@ pub fn check(w: &mut Workspace) -> Vec<String> {
         zooms::restless(&w.draft.zooms, &clock),
         zooms::long(&w.draft.zooms, &clock),
         pace::dead(&moments, &all, &clock),
+        heard::silent(&w.draft, &clock),
+        heard::rattling(&w.draft, &clock),
     ]
     .into_iter()
     .flat_map(few)

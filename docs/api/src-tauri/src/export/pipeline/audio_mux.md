@@ -7,7 +7,7 @@ The sound is made while the frames are drawn (`Sound::start`), so it costs no ex
 ## Sound
 
 ```rust
-pub struct Sound<'a> { pub paths: &'a ProjectPaths, pub format: Format, pub mic_shift_ms: i64, pub sys_shift_ms: i64, pub mic_vol: f32, pub sys_vol: f32, pub out_dur_ms: u64, pub segs: &'a [AudioSeg] }
+pub struct Sound<'a> { pub paths: &'a ProjectPaths, pub format: Format, pub mic_shift_ms: i64, pub sys_shift_ms: i64, pub mic_vol: f32, pub sys_vol: f32, pub out_dur_ms: u64, pub segs: &'a [AudioSeg], pub film: Option<&'a Path> }
 ```
 
 What the sound is made from.
@@ -16,6 +16,7 @@ What the sound is made from.
 - `mic_vol`, `sys_vol` - linear gain, 0..1.5.
 - `out_dur_ms` - the video's length; the sound is cut there, or a trimmed video would be followed by the rest of the recording's audio.
 - `segs` - the kept ranges, cut and re-timed like the frames (`audio_segments`).
+- `film` - the sounds that were added to the film, one file already on its clock (`sound/film/keep.md`). It is mixed in after the cuts. Without it the ffmpeg arguments are what they always were, and with it a film has sound even when nothing was recorded.
 
 ## Sound::start
 
@@ -23,7 +24,7 @@ What the sound is made from.
 pub fn start(&self) -> Result<(Option<SoundJob>, Vec<String>)>
 ```
 
-Starts ffmpeg writing `tmp_export_sound.<ext>` and returns the job with warnings. A track is used when the format carries audio, the file exists and its duration is above zero; an unreadable one is left out with a warning. No track gives no job.
+Starts ffmpeg writing `tmp_export_sound.<ext>` and returns the job with warnings. A track is used when the format carries audio, the file exists and its duration is above zero; an unreadable one is left out with a warning. No track and no added sound give no job.
 
 ## SoundJob
 
@@ -57,6 +58,14 @@ fn join_args(tmp: &Path, sound: Option<&Path>, format: Format, out: &Path) -> Ve
 
 The stream-copy arguments, with the sound as a second input when there is one.
 
+## TOGETHER
+
+```rust
+const TOGETHER: &str = ..;
+```
+
+The limiter behind the recording and the added sounds. Each is under full by itself, their sum may not be.
+
 ## AudioTrack
 
 ```rust
@@ -68,10 +77,10 @@ One audio input.
 ## sound_args
 
 ```rust
-fn sound_args(tracks: &[AudioTrack], acodec: &str, out_dur_ms: u64, out: &Path, segs: &[AudioSeg]) -> Vec<OsString>
+fn sound_args(tracks: &[AudioTrack], acodec: &str, out_dur_ms: u64, out: &Path, segs: &[AudioSeg], film: Option<&Path>) -> Vec<OsString>
 ```
 
-The ffmpeg arguments for the sound file: each input with its early start trimmed, each level applied before `amix=normalize=0` (so muting one track leaves the other as recorded), the segment chain when there are cuts, the codec and `-t`.
+The ffmpeg arguments for the sound file: each input with its early start trimmed, each level applied before `amix=normalize=0` (so muting one track leaves the other as recorded), the segment chain when there are cuts, the added sounds with a limiter behind both, the codec and `-t`.
 
 ## run_ffmpeg
 

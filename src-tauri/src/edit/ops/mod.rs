@@ -14,6 +14,7 @@ pub mod region;
 pub mod sceneops;
 pub mod settle;
 pub mod smart_zoom;
+pub mod sounds;
 pub mod style;
 pub mod textops;
 pub mod timeops;

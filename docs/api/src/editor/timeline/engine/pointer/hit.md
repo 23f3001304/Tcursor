@@ -44,7 +44,7 @@ export function trackAt(scene: Scene, y: number): TrackBox | null
 export function hitAt(scene: Scene, x: number, y: number): Hit | null
 ```
 
-Trim handles win over the film under them. Later blocks win over earlier ones. Blocks under 14px wide have no edge grips, only move.
+Trim handles win over the film under them. Later blocks win over earlier ones. Blocks under 14px wide have no edge grips, only move. A short sound can be taken where it is drawn, which is wider than its time.
 
 ## emptySpot
 
@@ -60,7 +60,7 @@ The zoom a click on empty zoom track would add, centred on the pointer and fitte
 export function dropSpot(scene: Scene, thing: Block, row: number, at: number): (Span & { row: number }) | null
 ```
 
-Where a dragged card lands. Layered things and layouts keep the time and find a free row. Others move aside to a gap on their row.
+Where a dragged card lands. Layered things and layouts keep the time and find a free row. Others move aside to a gap on their row. Music takes the free stretch under the pointer, or the place of the music there (`musicSpot`).
 
 ### Behaviours
 

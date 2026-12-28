@@ -8,6 +8,14 @@ Draws a sound track's waveform.
 export interface WaveLook { sound: AudioPeaks | null; gain: number; playhead: number; playing: boolean }
 ```
 
+## loudest
+
+```ts
+export function loudest(peaks: readonly number[], from: number, to: number): number
+```
+
+The loudest peak in a span, or a blend of two peaks in a span shorter than one.
+
 ## drawWave
 
 ```ts

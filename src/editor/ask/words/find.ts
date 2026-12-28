@@ -42,6 +42,7 @@ export const SETTINGS: readonly Setting[] = [
   set("captions", "Look", "subtitles style"),
   set("captions", "Text size", "subtitles bigger font", true),
   set("captions", "Position", "subtitles top bottom", true),
+  set("sound", "Music", "song beat background add"),
   set("sound", "Microphone", "volume loud voice audio mute"),
   set("sound", "Computer", "volume loud system audio mute"),
   set("sound", "Voice timing", "sync delay offset late", true),

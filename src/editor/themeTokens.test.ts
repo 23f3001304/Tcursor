@@ -24,6 +24,7 @@ const SHEETS = [
   "editor/menu/menu.css",
   "editor/motion/motion.css",
   "editor/panels/pages.css",
+  "editor/panels/sound/sound.css",
   "editor/shell/dialogs/dialogs.css",
   "editor/shell/shell.css",
   "editor/shell/side/side.css",

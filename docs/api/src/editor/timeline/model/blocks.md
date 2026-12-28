@@ -5,13 +5,13 @@ The timeline's view of the edit document: every item as a block on a track and r
 ## TrackId
 
 ```ts
-export type TrackId = "film" | "mic" | "system" | "zoom" | "caption" | "layout" | "camera" | "effect"
+export type TrackId = "film" | "mic" | "system" | "sound" | "music" | "zoom" | "caption" | "layout" | "camera" | "effect"
 ```
 
 ## BlockKind
 
 ```ts
-export type BlockKind = "zoom" | "caption" | "layout" | "cam" | "fx" | "look" | "text" | "cut" | "speed" | "clip" | "trim"
+export type BlockKind = "zoom" | "caption" | "layout" | "cam" | "fx" | "look" | "text" | "sound" | "music" | "cut" | "speed" | "clip" | "trim"
 ```
 
 ## Span
@@ -25,10 +25,10 @@ Start and end in ms.
 ## Block
 
 ```ts
-export interface Block extends Span { id; kind; track; row; label; hint; rampIn; rampOut; mark?; covered? }
+export interface Block extends Span { id; kind; track; row; label; hint; rampIn; rampOut; mark?; covered?; muted?; loud? }
 ```
 
-`rampIn` and `rampOut` are the ms the item takes to come and go. `mark` is the icon at its start. `covered` means another change-over hides it all the time it is there.
+`rampIn` and `rampOut` are the ms the item takes to come and go. `mark` is the icon at its start. `covered` means another change-over hides it all the time it is there. `loud` is the volume of an added sound, 1 as it was made.
 
 ## TRIM_IN
 
@@ -58,7 +58,7 @@ export const TRACK_OF: Record<BlockKind, TrackId>
 export const LAYERED: ReadonlySet<BlockKind>
 ```
 
-Kinds whose row is saved in the document (`layer`): zoom, effects and text.
+Kinds whose row is saved in the document (`layer`): zoom, effects, text and sounds.
 
 ## NO_COPY
 
@@ -66,7 +66,15 @@ Kinds whose row is saved in the document (`layer`): zoom, effects and text.
 export const NO_COPY: ReadonlySet<string>
 ```
 
-Kinds that cannot be duplicated: speed, caption, clip, cut and trim.
+Kinds that cannot be duplicated: speed, caption, clip, cut, trim and music.
+
+## leastWide
+
+```ts
+export const leastWide = (b: Block): number
+```
+
+The least width of a block on the screen. A click lasts a tenth of a second, and one still has to see it and take hold of it.
 
 ## isPoint
 
@@ -98,21 +106,13 @@ export function restack(blocks: readonly Block[]): Block[]
 
 Packs layout rows again from 0. Layout rows are not saved, they follow from the times.
 
-## lookRamp
-
-```ts
-export function lookRamp(key: string, len: number): number
-```
-
-How far into an effect of the catalogue the playhead goes when it was added. A change-over is best seen in its middle.
-
 ## blocksOf
 
 ```ts
 export function blocksOf(doc: EditDoc, dur: number): Block[]
 ```
 
-The film is either clips or the two trim blocks. A block that would hide another on its row is moved to the next row. Effects and texts share the effect track. An effect that is on for the whole video has no block. An effect that somebody made has the name they gave it. A free text is named by its first line, and its ramps are the time it needs to come in and to leave. Effects run together, but a change-over that is hidden by another one says "Covered by Melt", or "Partly covered by Melt".
+The film is either clips or the two trim blocks. A block that would hide another on its row is moved to the next row. Effects and texts share the effect track (`lookBlock.md`). An effect that is on for the whole video has no block, but music that is has one from the first picture to the last. Sounds and music have a track each.
 
 A clip without a recording has `scene`, which gives it a tile, a page and longer edges of its own.
 
@@ -134,4 +134,4 @@ Takes the name off a hint that lies over the block it changes, so the two names 
 
 ### Behaviours
 
-`blocks.test.ts`: trim handles, clip numbering, row packing and `seenAt`. `lookBlocks.test.ts`: the effects of the catalogue.
+`blocks.test.ts`: trim handles, clip numbering, row packing and `seenAt`. `lookBlocks.test.ts`: the effects of the catalogue. `sounds.test.ts`: sounds and music.

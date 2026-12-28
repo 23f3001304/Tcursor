@@ -26,6 +26,7 @@ function loopRefs(map: TimeMap, media: HTMLVideoElement[]) {
     screenRef: { current: media[0] },
     webcamRef: { current: media[1] },
     audioRef: { current: media[2] },
+    filmRef: { current: null },
     canvasRef: { current: null },
     playRef: { current: false },
     timeRef: { current: 1000 },

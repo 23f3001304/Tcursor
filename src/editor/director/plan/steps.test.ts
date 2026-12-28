@@ -13,6 +13,20 @@ it("makes one readable row of each step, with its blocks for the timeline", () =
   ]);
 });
 
+it("shows sounds on their own tracks, and music for the whole video without an end", () => {
+  const block = (kind: "sound" | "music", from: number, to: number, name: string) => ({
+    ...{ kind, id: kind, from, to, name, layer: 0 },
+  });
+  const blocks = [block("sound", 2600, 3300, "Whoosh"), block("music", 0, 0, "Warm electronic")];
+  const step = { id: "s1", why: "It moves", what: "1 sound, music", at_ms: 0, acts: [], blocks };
+  const [row] = rowsOfPlan({ note: "", steps: [step] });
+  expect(row.mark).toBe("music");
+  expect(row.blocks.map((b) => [b.track, b.s, b.e])).toEqual([
+    ["sound", 2600, 3300],
+    ["music", 0, Infinity],
+  ]);
+});
+
 it("has words for a step without a block", () => {
   const step = { id: "s1", why: "Fits a phone", what: "new shape", at_ms: 0, acts: [], blocks: [] };
   expect(rowsOfPlan({ note: "", steps: [step] })[0]).toMatchObject({ more: "new shape", mark: "cut" });

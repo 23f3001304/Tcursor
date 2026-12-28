@@ -43,19 +43,22 @@ export function fade(
   return g;
 }
 
+// The width of what fitted.
 export function writeIn(
   pen: CanvasRenderingContext2D,
   text: string,
   x: number,
   y: number,
   max: number,
-): void {
+): number {
   let t = text;
   if (pen.measureText(t).width > max) {
     while (t && pen.measureText(`${t}…`).width > max) t = t.slice(0, -1);
     t = `${t.trimEnd()}…`;
   }
-  if (t.length > 1) pen.fillText(t, x, y);
+  if (t.length < 2) return 0;
+  pen.fillText(t, x, y);
+  return pen.measureText(t).width;
 }
 
 export const smooth = (f: number): number => {

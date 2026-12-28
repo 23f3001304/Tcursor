@@ -14,6 +14,7 @@ export interface EngineState {
   mic: AudioPeaks | null;
   system: AudioPeaks | null;
   gain: { mic: number; system: number };
+  waves: Readonly<Record<string, readonly number[]>>;
   clicks: readonly number[];
   thumbs: readonly string[];
   dur: number;
@@ -71,6 +72,7 @@ export const EMPTY: EngineState = {
   mic: null,
   system: null,
   gain: { mic: 1, system: 1 },
+  waves: {},
   clicks: [],
   thumbs: [],
   dur: 1,

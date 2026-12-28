@@ -14,6 +14,7 @@ pub mod ops;
 pub mod remap_doc;
 pub mod scene;
 pub mod seed;
+pub mod sound;
 pub mod stand;
 pub mod text;
 pub mod words;

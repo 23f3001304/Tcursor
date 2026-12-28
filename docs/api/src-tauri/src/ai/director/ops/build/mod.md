@@ -18,6 +18,10 @@ Zooms, layouts and the webcam. See `motion.md`.
 
 Free texts and written effects (`text` and `effect`). See `own.md`.
 
+## sound
+
+Sound effects and music (`sound`). See `sound.md`.
+
 ## style
 
 The look of the whole video. See `style/mod.md`.

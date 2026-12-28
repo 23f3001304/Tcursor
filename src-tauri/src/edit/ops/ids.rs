@@ -56,6 +56,7 @@ pub(crate) fn separate_caption_ids(doc: &mut EditDoc) {
         .chain(doc.speed.iter().map(|x| &x.id))
         .chain(doc.cuts.iter().map(|x| &x.id))
         .chain(doc.clips.iter().map(|x| &x.id))
+        .chain(doc.sounds.iter().map(|x| &x.id))
         .cloned()
         .collect();
     for i in 0..doc.captions.len() {
@@ -90,6 +91,12 @@ pub(crate) fn next_look_id(doc: &EditDoc) -> String {
         .map(|m| m + 1)
         .unwrap_or(doc.looks.len() as u32);
     format!("look{}", n)
+}
+
+pub(crate) fn next_sound_id(doc: &EditDoc) -> String {
+    let own = |id: &str| id.strip_prefix("snd").and_then(|d| d.parse::<u32>().ok());
+    let last = doc.sounds.iter().filter_map(|x| own(&x.id)).max();
+    format!("snd{}", last.map_or(0, |m| m + 1))
 }
 
 pub(crate) fn next_clip_id(doc: &EditDoc) -> String {

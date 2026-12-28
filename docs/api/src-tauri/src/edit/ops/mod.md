@@ -34,6 +34,10 @@ Turns an older text block into a free text (`free.md`).
 
 The edit ops of looks, and `taken`, the rows that effects and looks already use (`looks.md`).
 
+## sounds
+
+The edit ops of added sounds (`sounds.md`).
+
 ## metrics
 
 Read-only summary statistics over an `EditDoc`, split out of `api.rs` (size budget) - the one thing in this group that never mutates the doc. Key items: `metrics(doc) -> Metrics`, `Metrics` struct (`duration_ms`, `kept_ms`, `zoom_count`, `cut_count`).

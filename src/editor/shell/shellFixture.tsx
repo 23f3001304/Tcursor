@@ -2,6 +2,7 @@ import { identityMap } from "../../shared/math/remap";
 import { DEFAULT_CAPTION_STYLE } from "../panels/captions/captionLook";
 import type { EditDoc, Zoom } from "../../shared/edit";
 import type { Plan } from "../director/plan/usePlan";
+import { NO_FILM_AUDIO } from "../hooks/doc/useFilmSounds";
 import type { Transcribe } from "../hooks/doc/useTranscribe";
 import type { Picks } from "../hooks/input/usePicks";
 import { makeAuto } from "../hooks/edits/makeAuto";
@@ -151,6 +152,7 @@ export function shellProps(over: Partial<ShellProps>): ShellProps {
     srcUrl: "",
     webcamSrc: "",
     audioUrl: "",
+    film: NO_FILM_AUDIO,
     bg: { url: "", assetUrl: "", assetPath: "", kind: "mesh", dim: 0 },
     map: identityMap(5000),
     outDoc: DOC,

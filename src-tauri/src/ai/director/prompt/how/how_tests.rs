@@ -56,6 +56,22 @@ fn every_drawing_in_the_guide_can_be_drawn() {
 }
 
 #[test]
+fn every_sound_in_the_guide_can_be_made_and_every_one_is_named() {
+    use crate::ai::director::{fixture::workspace, ops::build::tests::put};
+    let all = examples("sound");
+    assert!(all.len() > 4);
+    for v in all {
+        put(&mut workspace().0, v.clone()).unwrap_or_else(|e| panic!("{v}: {e}"));
+    }
+    let text = part("sound").unwrap();
+    let list = crate::sound::catalog::catalog();
+    let effects = list.effects.iter().map(|e| &e.key);
+    for key in effects.chain(list.styles.iter().map(|s| &s.key)) {
+        assert!(text.contains(&format!("`{key}`")), "{key}");
+    }
+}
+
+#[test]
 fn every_part_can_be_paid_for_and_keeps_the_house_rules() {
     for about in TOPICS {
         let text = part(about).unwrap();

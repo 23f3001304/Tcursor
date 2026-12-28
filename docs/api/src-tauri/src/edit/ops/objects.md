@@ -40,4 +40,12 @@ A new object is there for the whole recording and is called "Object 2" until it 
 pub fn cover(doc: &mut EditDoc)
 ```
 
-An object is there for as long as anything is for it, and a second longer on each side. So a shape is only looked for where it is needed, and moving an effect takes its object along.
+An object is there for as long as anything is for it, and a second longer on each side. So a shape is only looked for where it is needed, and moving an effect takes its object along. An object that is cut out in a graphic is still needed while the next graphic takes that part over. What lies in a scene needs none.
+
+## last_ms
+
+```rust
+fn last_ms(doc: &EditDoc) -> u32
+```
+
+Where the time of an object ends: with the recording. A scene after it shows nothing of it.

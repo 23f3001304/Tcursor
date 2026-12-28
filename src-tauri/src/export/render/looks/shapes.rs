@@ -142,22 +142,27 @@ fn there(o: &Object, ms: u32, all_ms: u32) -> f32 {
     come.min(go).clamp(0.0, 1.0)
 }
 
+// `film` is the moment of the recording, or none in a scene, which shows nothing of it.
 impl FrameRenderer {
-    pub(super) fn shapes_of(&mut self, wanted: &[Shape], film_ms: u32) -> Vec<Option<ShapeIn>> {
+    pub(super) fn shapes_of(
+        &mut self,
+        wanted: &[Shape],
+        film: Option<u32>,
+    ) -> Vec<Option<ShapeIn>> {
         let shapes = &mut self.looks.shapes;
-        let all = wanted.iter().map(|s| shapes.at(&s.object, film_ms));
+        let all = wanted.iter().map(|s| shapes.at(&s.object, film?));
         all.collect()
     }
 
     // A drawing that shows a moment of the recording shows the object as it was then.
-    pub(super) fn cuts_of(&mut self, wanted: &[CutOut], film_ms: u32) -> Vec<Option<ShapeIn>> {
+    pub(super) fn cuts_of(&mut self, wanted: &[CutOut], film: Option<u32>) -> Vec<Option<ShapeIn>> {
         let shapes = &mut self.looks.shapes;
         let all = wanted.iter().map(|c| {
             let ms = match c.film {
-                Film::Moment(ms) => ms,
-                _ => film_ms,
+                Film::Moment(ms) => Some(ms),
+                _ => film,
             };
-            shapes.at(&c.object, ms)
+            shapes.at(&c.object, ms?)
         });
         all.collect()
     }

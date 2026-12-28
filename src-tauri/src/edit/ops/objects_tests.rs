@@ -1,6 +1,8 @@
 use super::*;
+use crate::edit::clip::Clip;
+use crate::edit::look::Look;
 use crate::edit::ops::api::apply;
-use serde_json::json;
+use serde_json::{json, Value};
 
 fn doc() -> EditDoc {
     EditDoc {
@@ -145,4 +147,75 @@ fn a_drawing_shows_all_of_its_picture_once_the_object_is_gone() {
     assert_eq!(only(&d), "o1");
     run(&mut d, json!({"op": "remove_object", "id": "o1"}));
     assert_eq!(only(&d), "");
+}
+
+#[test]
+fn an_object_ends_with_the_recording_and_not_in_a_scene() {
+    let mut d = with_card();
+    d.clip_ms = 10_000;
+    let clip = |id: &str, src_in_ms, src_out_ms| Clip {
+        id: id.into(),
+        src_in_ms,
+        src_out_ms,
+        transition_in_ms: 0,
+    };
+    d.clips = vec![clip("c0", 0, 10_000), clip("s0", 10_000, 16_000)];
+    let look = |from: u32, to: u32| json!({"op": "add_look", "look": "sunlight", "start_ms": from, "end_ms": to, "only": {"object": "o1"}});
+    run(&mut d, look(6000, 9500));
+    assert_eq!(d.objects[0].end_ms, 10_000);
+    let was = d.objects.clone();
+    run(&mut d, look(11_000, 14_000));
+    assert_eq!(d.objects, was, "a scene shows nothing of it");
+}
+
+fn graphic(id: &str, at: (u32, u32), come: Value) -> Look {
+    let mut p = json!({"id": "card", "kind": "picture", "asset": "@screen", "only": "o1"});
+    if !come.is_null() {
+        p["only"] = "".into();
+        p["come"] = come;
+    }
+    let art = json!({"parts": [p]});
+    let k = json!({"id": id, "look": "graphic", "start_ms": at.0, "end_ms": at.1, "art": art});
+    serde_json::from_value(k).unwrap()
+}
+
+#[test]
+fn what_goes_over_into_the_next_graphic_is_there_a_little_longer() {
+    let mut d = with_card();
+    (d.objects[0].start_ms, d.objects[0].end_ms) = (1000, 3000);
+    d.looks = vec![
+        graphic("look0", (1000, 3000), Value::Null),
+        graphic("look1", (3000, 6000), json!({"how": "carry"})),
+    ];
+    cover(&mut d);
+    assert_eq!((d.objects[0].start_ms, d.objects[0].end_ms), (1000, 5000));
+}
+
+#[test]
+fn graphics_that_go_on_into_each_other_are_for_the_same_object() {
+    let mut d = with_card();
+    let carry = || json!({"how": "carry"});
+    d.looks = vec![
+        graphic("look0", (0, 2000), Value::Null),
+        graphic("look1", (2000, 4000), carry()),
+        graphic("look2", (4000, 6000), carry()),
+        graphic("look3", (7000, 9000), carry()),
+    ];
+    let only = |d: &EditDoc| d.looks.iter().map(|k| k.only.is_some()).collect::<Vec<_>>();
+    let behind = json!({"object": "o1", "rest": true});
+    run(
+        &mut d,
+        json!({"op": "update_look", "id": "look1", "only": behind}),
+    );
+    assert_eq!(only(&d), [true, true, true, false]);
+    run(
+        &mut d,
+        json!({"op": "update_look", "id": "look2", "end_ms": 5900}),
+    );
+    assert_eq!(only(&d), [true, true, true, false]);
+    run(
+        &mut d,
+        json!({"op": "update_look", "id": "look2", "only": null}),
+    );
+    assert_eq!(only(&d), [false; 4]);
 }

@@ -3,6 +3,7 @@ use crate::edit::model::EditDoc;
 use crate::edit::object::{Kind, Object, Of};
 use crate::edit::ops::api::EditOp;
 use crate::edit::ops::region::dur_bound;
+use crate::export::looks::plan::near::before;
 use serde::{Deserialize, Serialize};
 
 // What can be changed about an object. A field that is missing stays as it is.
@@ -54,8 +55,16 @@ pub fn changed(o: Object, with: ObjectChange, all_ms: u32) -> Object {
     .tidy(all_ms)
 }
 
+// INVARIANT: an object is in the recording, so its time ends there and never reaches into a scene.
+fn last_ms(doc: &EditDoc) -> u32 {
+    match doc.clip_ms {
+        0 => dur_bound(doc),
+        ms => ms,
+    }
+}
+
 pub fn apply_object(doc: &mut EditDoc, op: EditOp) {
-    let all_ms = dur_bound(doc);
+    let all_ms = last_ms(doc);
     match op {
         EditOp::AddObject { with } => {
             let id = next_object_id(doc);
@@ -96,15 +105,19 @@ pub fn cover(doc: &mut EditDoc) {
     if doc.objects.is_empty() {
         return;
     }
-    let all_ms = dur_bound(doc);
+    let all_ms = last_ms(doc);
     let mut spans: Vec<(String, u32, u32)> = Vec::new();
     for k in &doc.looks {
         let on = match k.whole {
             true => (0, all_ms),
             false => (k.start_ms, k.end_ms),
         };
-        let cut_outs = k.art.iter().flat_map(|a| a.cut_outs());
-        for (film, id) in cut_outs {
+        let own = k.art.iter().flat_map(|a| a.cut_outs()).map(|c| (c, on));
+        // What this one takes over from another graphic is still seen while it begins.
+        let old = before(&doc.looks, k).and_then(|b| b.look.art.as_deref());
+        let begins = (k.start_ms, k.start_ms.saturating_add(SPARE_MS));
+        let old = old.into_iter().flat_map(|a| a.cut_outs());
+        for ((film, id), on) in own.chain(old.map(|c| (c, begins))) {
             let at = match film {
                 Film::Moment(ms) => (ms, ms),
                 _ => on,
@@ -117,6 +130,9 @@ pub fn cover(doc: &mut EditDoc) {
     spans.extend(lights.filter_map(|e| Some((e.object.clone()?, e.start_ms, e.end_ms))));
     for (id, from, to) in spans {
         let to = to.min(all_ms);
+        if from > to || from >= all_ms {
+            continue;
+        }
         let Some(o) = doc.objects.iter_mut().find(|o| o.id == id) else {
             continue;
         };
@@ -124,7 +140,7 @@ pub fn cover(doc: &mut EditDoc) {
             o.start_ms = from.saturating_sub(SPARE_MS);
         }
         if to > o.end_ms {
-            o.end_ms = (to + SPARE_MS).min(all_ms);
+            o.end_ms = to.saturating_add(SPARE_MS).min(all_ms);
         }
     }
 }

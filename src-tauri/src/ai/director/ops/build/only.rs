@@ -1,8 +1,11 @@
 use super::Args;
+use crate::ai::director::draft::time::{say, say_span};
 use crate::ai::director::ops::kinds::{may, must, Field, Kind};
+use crate::edit::look::Look;
 use crate::edit::model::EditDoc;
 use crate::edit::object::Only;
-use crate::edit::ops::api::EditOp;
+use crate::edit::ops::api::{apply, EditOp};
+use crate::export::looks::plan::near;
 use serde_json::json;
 
 // The word that lets a block work on everything again.
@@ -52,15 +55,52 @@ fn told(a: &Args, doc: &EditDoc, dur_ms: u32) -> Result<Option<Option<Only>>, St
 
 // Lays what a block is for over the edit that makes or changes it.
 pub fn lay(ops: &mut [EditOp], a: &Args, doc: &EditDoc, dur_ms: u32) -> Result<(), String> {
-    let Some(only) = told(a, doc, dur_ms)? else {
-        return Ok(());
-    };
-    for op in ops {
+    let only = told(a, doc, dur_ms)?;
+    let mut looks = false;
+    for op in &mut *ops {
         if let EditOp::AddLook { with, .. } | EditOp::UpdateLook { with, .. } = op {
-            with.only = Some(only.clone());
+            looks = true;
+            with.only = only.clone().or(with.only.take());
         }
     }
-    Ok(())
+    if !looks {
+        return Ok(());
+    }
+    let (mut after, before) = (doc.clone(), broken(doc));
+    ops.iter().cloned().for_each(|op| apply(&mut after, op));
+    let mut new = broken(&after).into_iter().filter(|b| !before.contains(b));
+    new.next().map_or(Ok(()), Err)
+}
+
+fn side(k: &Look) -> String {
+    k.only.as_ref().map_or("without \"only\"".into(), |o| {
+        let own = json!({ "object": o.object, "rest": o.rest });
+        format!("with \"only\": {own}")
+    })
+}
+
+// Blocks that would look broken although each of them could be made.
+fn broken(doc: &EditDoc) -> Vec<String> {
+    let in_scene = |k: &Look| doc.clip_ms > 0 && k.start_ms >= doc.clip_ms && !k.whole;
+    let one = |k: &Look| {
+        if k.only.is_some() && in_scene(k) {
+            return Some(format!(
+                "{} is in a scene, which shows nothing of the recording, so no object is there. Leave \"only\" out",
+                say_span(k.start_ms, k.end_ms)
+            ));
+        }
+        let was = near::before(&doc.looks, k)?.look;
+        (side(was) != side(k)).then(|| {
+            format!(
+                "At {} s a part goes on from {} into the next graphic, and only one of the two is for an object, or each for another: the part would jump to the other side of it there. {} is {}, so make the other one like that too, or let the part come in another way than carry",
+                say(k.start_ms),
+                was.id,
+                was.id,
+                side(was)
+            )
+        })
+    };
+    doc.looks.iter().filter_map(one).collect()
 }
 
 // The object of a spotlight, as the edit takes it.

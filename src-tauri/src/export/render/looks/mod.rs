@@ -200,8 +200,9 @@ impl FrameRenderer {
         };
         let plan = plan(&moment, &self.looks.list, before)?;
         let stills = self.stills_of(&plan.stills);
-        let shapes = self.shapes_of(&plan.shapes, pose.film_t);
-        let cuts = self.cuts_of(&plan.cuts, pose.film_t);
+        let film = (!pose.empty).then_some(pose.film_t);
+        let shapes = self.shapes_of(&plan.shapes, film);
+        let cuts = self.cuts_of(&plan.cuts, film);
         let on_window = match plan.window {
             true => self.fx_on_window(pose, stills.len()),
             false => Vec::new(),

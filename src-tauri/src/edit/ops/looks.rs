@@ -1,4 +1,5 @@
 mod kind;
+mod sides;
 
 use crate::edit::art::{self, GRAPHIC};
 use crate::edit::look::{Look, LookValue, DEFAULT_STRENGTH, MAX_STILLS};
@@ -14,6 +15,7 @@ use crate::edit::words::{patched, FREE_TEXT};
 use crate::export::looks::catalog::{entry, mix, Place};
 use kind::{keep_known, knob, turn_into};
 use serde::{Deserialize, Serialize};
+use sides::{known, together};
 use std::collections::BTreeMap;
 
 pub const MAX_PARTS: usize = 7;
@@ -174,13 +176,6 @@ fn change(k: &mut Look, with: LookChange, dur: u32) {
     }
 }
 
-// An effect cannot be for an object that is not in the project.
-fn known(doc: &EditDoc, mut with: LookChange) -> LookChange {
-    let there = |o: &Only| doc.objects.iter().any(|k| k.id == o.object);
-    with.only = with.only.filter(|o| o.as_ref().is_none_or(there));
-    with
-}
-
 fn add(doc: &mut EditDoc, look: String, start_ms: u32, end_ms: u32, with: LookChange) {
     if entry(&look).is_none() {
         return;
@@ -259,8 +254,12 @@ pub fn apply_look(doc: &mut EditDoc, op: EditOp) {
         } => add(doc, look, start_ms, end_ms, with),
         EditOp::UpdateLook { id, with } => {
             let (with, dur) = (known(doc, with), dur_bound(doc));
+            let side = with.only.is_some();
             if let Some(k) = doc.looks.iter_mut().find(|k| k.id == id) {
                 change(k, with, dur);
+            }
+            if side {
+                together(&mut doc.looks, &id);
             }
         }
         EditOp::RemoveLook { id } => doc.looks.retain(|k| k.id != id),

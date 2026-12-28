@@ -77,18 +77,18 @@ How much of an object there is: it comes and goes within 200 ms at the ends of i
 ## FrameRenderer::shapes_of
 
 ```rust
-pub(super) fn shapes_of(&mut self, wanted: &[Shape], film_ms: u32) -> Vec<Option<ShapeIn>>
+pub(super) fn shapes_of(&mut self, wanted: &[Shape], film: Option<u32>) -> Vec<Option<ShapeIn>>
 ```
 
-The shapes a plan asks for.
+The shapes a plan asks for. `film` is the moment of the recording. In a scene there is none, and no object.
 
 ## FrameRenderer::cuts_of
 
 ```rust
-pub(super) fn cuts_of(&mut self, wanted: &[CutOut], film_ms: u32) -> Vec<Option<ShapeIn>>
+pub(super) fn cuts_of(&mut self, wanted: &[CutOut], film: Option<u32>) -> Vec<Option<ShapeIn>>
 ```
 
-The shapes of the objects its drawings cut out. A drawing that shows an earlier moment gets the object as it was then.
+The shapes of the objects its drawings cut out. A drawing that shows an earlier moment gets the object as it was then, also in a scene.
 
 ## Shapes::renew
 

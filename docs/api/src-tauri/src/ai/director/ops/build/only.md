@@ -32,7 +32,7 @@ Reads `only`. The outer `None` means that nothing was said, the inner one that t
 pub fn lay(ops: &mut [EditOp], a: &Args, doc: &EditDoc, dur_ms: u32) -> Result<(), String>
 ```
 
-Lays it over the edits that make or change the look.
+Lays it over the edits that make or change the look. Then it tries them on a copy of the project and refuses what would look broken, but not for something that was broken before.
 
 ## lit
 
@@ -41,3 +41,19 @@ pub fn lit(a: &Args, doc: &EditDoc) -> Result<serde_json::Value, String>
 ```
 
 The same for a spotlight, as the edit takes it.
+
+## side
+
+```rust
+fn side(k: &Look) -> String
+```
+
+What a look is for, in the words of the model.
+
+## broken
+
+```rust
+fn broken(doc: &EditDoc) -> Vec<String>
+```
+
+Blocks that would look broken although each of them could be made: a look for an object that lies in a scene, and two graphics that go on into each other but are not for the same object.

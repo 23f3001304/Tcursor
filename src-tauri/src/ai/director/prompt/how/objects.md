@@ -19,6 +19,9 @@ Find it with `find_object`, always before you use it:
 - On a cut, `rest` true lets the object stay while everything else changes over, and it becomes what it is in the next part at the end. For the same button, title or product in both parts.
 - The op mark: "kind": "spotlight" with "object" keeps the light on it, wherever the pointer is.
 - In a graphic, a picture part shows the object cut out: `asset` "@screen" (the recording), "@cam" (the webcam) or "@7.2" (the recording standing still at 7.2 s) with "only": "o1". `line` and `thick` draw an outline around it, `shade` 0 to 1 throws a shadow. Put a box of one colour behind it.
+- From one graphic into the next with carry ("drawing"), a cut-out travels like any other part. "part": "@screen" lifts it off the page from the very place it has there, which is the best beginning for a chart or a card. One object turns into another by melting.
+- Graphics that go on into each other are for the same object with `only`, or none of them is: a change of one is a change of all, and a new one that differs is refused, because what goes over would jump from behind the object to the front. A text of the op text cannot be carried, words in a graphic can.
+- In a scene there is no object, so `only` is refused there. A picture part of "@7.2" with "only" shows one in it.
 
 What looks like a studio made it: one object at a time, for 2 to 5 seconds. The effect for the rest is strong and plain (grey, dark, dots, one flat colour), the object is left alone. Two effects may share an object: the room dark, and a light close around it. Not good: an outline on a moving page, an effect on the object that makes its words hard to read, three objects at once.
 

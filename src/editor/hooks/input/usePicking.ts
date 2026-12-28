@@ -32,6 +32,7 @@ export interface Picking {
 }
 
 const NOTHING = "Nothing was found there. Try another place on it.";
+const NO_FILM = "This part of the film has no recording. Go to a moment that shows it.";
 const EMPTY = { id: "", name: "", start_ms: 0, end_ms: 0 };
 
 export function usePicking(a: {
@@ -69,6 +70,11 @@ export function usePicking(a: {
 
   const look = async (draft: FilmObject, corners: boolean) => {
     const own = ++turn.current;
+    const recorded = latest.current.doc?.clip_ms || Infinity;
+    if (draft.at_ms > recorded) {
+      setPick((p) => p && { ...p, draft: null, shape: null, busy: false, why: NO_FILM });
+      return;
+    }
     setPick((p) => p && { ...p, draft, busy: true, why: "" });
     const lit = await objectGlimpse(latest.current.folder, draft, corners).catch((e: unknown) => String(e));
     if (own !== turn.current) return;

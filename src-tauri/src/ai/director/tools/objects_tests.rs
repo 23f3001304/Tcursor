@@ -142,3 +142,71 @@ fn a_look_for_an_object_the_user_has_removed_is_reported() {
     assert_eq!(replay(&mut doc, &plan, &[]), ["Only the card"]);
     assert!(doc.looks.is_empty());
 }
+
+fn card(w: &mut Workspace, at: [u32; 2], more: Value, only: Value) -> Reply {
+    let mut p = json!({"id": "card", "kind": "box", "w": 400, "h": 300, "fill": "#ff5500"});
+    if more.is_object() {
+        p["come"] = more;
+    }
+    let mut op = json!({"do": "graphic", "from": at[0], "to": at[1], "art": {"say": "A card", "parts": [p]}});
+    if only.is_object() {
+        op["only"] = only;
+    }
+    ask(w, "apply", json!({"why": "A card behind it", "ops": [op]}))
+}
+
+#[test]
+fn graphics_that_go_on_into_each_other_are_for_the_same_object() {
+    let (mut w, _) = workspace();
+    found(&mut w);
+    let behind = || json!({"object": "o1", "rest": true});
+    let carry = || json!({"how": "carry", "secs": 1});
+    assert!(!card(&mut w, [5, 8], Value::Null, behind()).error);
+    let r = card(&mut w, [8, 11], carry(), Value::Null);
+    let why = "would jump to the other side of it";
+    assert!(r.error && r.text.contains(why), "{}", r.text);
+    assert_eq!(w.draft.looks.len(), 1);
+    let r = card(&mut w, [8, 11], carry(), behind());
+    assert!(!r.error, "{}", r.text);
+
+    // A change of one is a change of both.
+    let id = w.draft.looks[0].id.clone();
+    let op = json!({"do": "change", "id": id, "only": {"object": "o1"}});
+    let r = ask(
+        &mut w,
+        "apply",
+        json!({"why": "In front of it", "ops": [op]}),
+    );
+    assert!(!r.error, "{}", r.text);
+    let rest: Vec<_> = w
+        .draft
+        .looks
+        .iter()
+        .map(|k| k.only.as_ref().unwrap().rest)
+        .collect();
+    assert_eq!(rest, [false, false]);
+}
+
+#[test]
+fn there_are_no_objects_in_a_scene() {
+    let (mut w, _) = workspace();
+    found(&mut w);
+    let recorded = w.take.dur_ms / 1000;
+    let op = json!({"do": "scene", "at": recorded, "secs": 6});
+    let r = ask(&mut w, "apply", json!({"why": "A drawn end", "ops": [op]}));
+    assert!(!r.error, "{}", r.text);
+    let r = card(
+        &mut w,
+        [recorded + 1, recorded + 5],
+        Value::Null,
+        json!({"object": "o1"}),
+    );
+    assert!(
+        r.error && r.text.contains("shows nothing of the recording"),
+        "{}",
+        r.text
+    );
+    let given = json!({"name": "Card", "at": recorded + 2, "box": [0.2, 0.2, 0.3, 0.3]});
+    let r = ask(&mut w, "find_object", given);
+    assert!(r.error && r.text.contains("no recording"), "{}", r.text);
+}

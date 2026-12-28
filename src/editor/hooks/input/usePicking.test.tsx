@@ -23,7 +23,12 @@ const CHART: FilmObject = {
   start_ms: 0,
   end_ms: 9000,
 };
-const doc = { looks: [{ id: "look1", look: "tilt" }], effects: [], objects: [CHART] } as unknown as EditDoc;
+const doc = {
+  clip_ms: 9000,
+  looks: [{ id: "look1", look: "tilt" }],
+  effects: [],
+  objects: [CHART],
+} as unknown as EditDoc;
 const ops: EditOp[] = [];
 const seeks: number[] = [];
 let now = 1000;
@@ -62,6 +67,16 @@ beforeEach(() => {
 afterEach(() => act(() => root.unmount()));
 
 describe("showing what an effect is for", () => {
+  it("finds nothing in a scene, which has no recording", () => {
+    act(() => p.begin(["look1"], false));
+    now = 9500;
+    act(() => p.point([0.2, 0.2], true));
+    expect(asked).toHaveLength(0);
+    expect(p.pick?.why).toContain("no recording");
+    act(() => p.done());
+    expect(ops).toHaveLength(0);
+  });
+
   it("takes a click, adds and takes away with others, and keeps it all in one step", async () => {
     act(() => p.begin(["look1"], true));
     act(() => p.point([0.2, 0.2], true));

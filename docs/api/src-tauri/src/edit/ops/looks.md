@@ -76,11 +76,3 @@ pub fn apply_look(doc: &mut EditDoc, op: EditOp)
 ### Used by
 
 - `src-tauri/src/edit/ops/api.rs` - the look arms of `apply`.
-
-## known
-
-```rust
-fn known(doc: &EditDoc, mut with: LookChange) -> LookChange
-```
-
-Leaves out `only` when it names an object the project does not have.

@@ -66,6 +66,12 @@ fn by_words(w: &mut Workspace, ms: u32, words: &str) -> Result<[f32; 4], String>
 
 fn told(w: &mut Workspace, a: &Args) -> Result<Object, String> {
     let at_ms = a.ms("at").unwrap_or(0);
+    if at_ms > w.take.dur_ms {
+        return Err(format!(
+            "{} s lies in a scene, which has no recording. An object is found in the recording",
+            say(at_ms)
+        ));
+    }
     let of = match a.text("of").as_deref() {
         Some("camera") if !w.has_webcam => return Err("This recording has no webcam".into()),
         Some("camera") => Of::Cam,

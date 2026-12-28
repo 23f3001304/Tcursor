@@ -32,7 +32,7 @@ The smallest surface that these words stand on, or the words themselves.
 fn told(w: &mut Workspace, a: &Args) -> Result<Object, String>
 ```
 
-The object as the AI has described it. A box stays a box; points and `outline` need a model; the camera alone means the person.
+The object as the AI has described it. A box stays a box; points and `outline` need a model; the camera alone means the person. A moment in a scene is refused, because nothing was recorded there.
 
 ## way
 

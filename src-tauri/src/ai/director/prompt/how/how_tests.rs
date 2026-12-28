@@ -29,6 +29,31 @@ fn every_example_works_as_it_is_written() {
 }
 
 #[test]
+fn every_change_over_of_rectangles_and_letters_has_its_line() {
+    let ready = made::recipes::ready();
+    let text = part("cuts").unwrap();
+    let own = ["grids", "blocks", "letters"];
+    for r in ready.all.iter().filter(|r| own.contains(&r.group.as_str())) {
+        assert!(text.contains(&format!("\n- {}: ", r.key)), "{}", r.key);
+    }
+    let all = examples("cuts");
+    assert!(all.len() > 1);
+    for v in all {
+        let key = v["like"].as_str().unwrap();
+        let r = made::recipes::named(key).unwrap_or_else(|| panic!("{key}"));
+        let change = v.get("made").cloned().unwrap_or(serde_json::json!({}));
+        made::patched(&r.made, &change).unwrap_or_else(|e| panic!("{v}: {e}"));
+        for k in v["set"].as_object().into_iter().flatten() {
+            assert!(
+                r.made.knobs.iter().any(|own| own.key == *k.0),
+                "{key}: {}",
+                k.0
+            );
+        }
+    }
+}
+
+#[test]
 fn every_drawing_in_the_guide_can_be_drawn() {
     for about in ["graphics", "charts", "drawing", "space"] {
         let all = examples(about);

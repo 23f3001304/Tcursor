@@ -60,7 +60,7 @@ describe("the ready-made effects", () => {
     const groups = (look: string) => new Set(readyFor({ look }).map((r) => r.group));
     const onText = ["type", ...TEXT_GROUPS.map((g) => g.key)];
     expect(onText).toEqual(expect.arrayContaining([...groups("free-text")]));
-    expect([...groups("made-cut")]).toEqual(["changes"]);
+    expect([...groups("made-cut")]).toEqual(["changes", "grids", "blocks", "letters"]);
     expect(groups("made-space").has("changes")).toBe(false);
     expect(groups("made-space").has("type")).toBe(false);
   });

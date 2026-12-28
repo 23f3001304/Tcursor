@@ -1,0 +1,161 @@
+[
+  {
+    "key": "through-the-word",
+    "name": "Through the word",
+    "group": "letters",
+    "secs": 1.1,
+    "best": 0.38,
+    "say": "A colour rises with a large word in it. The next clip is in the letters, and the camera goes through them.",
+    "made": {
+      "on": "cut",
+      "tones": ["#ff4b1f"],
+      "knobs": [
+        { "key": "rest", "name": "Rest on the word", "from": 0, "to": 0.5, "at": 0.24 },
+        { "key": "ground", "name": "Colour behind it", "from": 0, "to": 1, "at": 1 },
+        { "key": "deep", "name": "Zoom of the clip", "from": 1, "to": 2, "at": 1.3 }
+      ],
+      "word": { "text": "NEXT", "font": "rounded", "weight": 900 },
+      "parts": [
+        {
+          "pixels": {
+            "with": "up = snap(0.14 + k / 0.36); go = clamp((k - 0.14 - rest * 0.6) / (0.8 - rest * 0.6)); g = go * go * (2.2 - 1.2 * go); far = length(w, 1) / 2 / stem_r * 1.25; z = exp(log(far) * g) * (1 + 0.05 * k); m_ = ease(go * 1.5); xx = stem_x + (x - stem_x * (1 - m_)) / z; yy = stem_y + (y - (1 - up) * 0.6 - stem_y * (1 - m_)) / z; panel = fill(1 - v - up * 1.002); on = max(word(xx, yy), ease((go - 0.85) / 0.15)) * panel; s2 = mix(deep, 1, ease((k - 0.1) / 0.9))",
+            "x": "x",
+            "y": "y - up * 0.12",
+            "x2": "x / s2",
+            "y2": "y / s2",
+            "next": "max(on, panel * step(0.99, ground))",
+            "paint": "panel * (1 - on) * ground"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "through-the-o",
+    "name": "Through the O",
+    "group": "letters",
+    "secs": 1.1,
+    "best": 0.4,
+    "say": "The word stands there, the next clip is already in its O or in the dot of its i, and the camera flies in.",
+    "made": {
+      "on": "cut",
+      "tones": ["#f2ede2", "#14110f"],
+      "knobs": [
+        { "key": "rest", "name": "Rest on the word", "from": 0, "to": 0.5, "at": 0.24 },
+        { "key": "ground", "name": "Colour behind it", "from": 0, "to": 1, "at": 1 },
+        { "key": "deep", "name": "Zoom of the clip", "from": 1, "to": 2, "at": 1.4 }
+      ],
+      "word": { "text": "GO", "font": "rounded", "weight": 900 },
+      "parts": [
+        {
+          "pixels": {
+            "with": "up = snap(0.14 + k / 0.36); go = clamp((k - 0.14 - rest * 0.6) / (0.8 - rest * 0.6)); g = go * go * (2.2 - 1.2 * go); far = max(w / 2 / hole_w, 0.5 / hole_h) * 1.6; z = exp(log(far) * g) * (1 + 0.05 * k); m_ = ease(go * 1.5); xx = hole_x + (x - hole_x * (1 - m_)) / z; yy = hole_y + (y - (1 - up) * 0.6 - hole_y * (1 - m_)) / z; panel = fill(1 - v - up * 1.002); ink_ = word(xx, yy) * panel; hole_ = word_hole(xx, yy); on = max(hole_, ease((go - 0.85) / 0.15)) * panel; rim = 1 - step(0.5, word(hole_x, hole_y, 0.004)); s2 = mix(deep, 1, ease((k - 0.1) / 0.9))",
+            "x": "x",
+            "y": "y - up * 0.12",
+            "x2": "x / s2",
+            "y2": "y / s2",
+            "next": "max(on, panel * max(step(0.99, ground), step(0.0001, on)))",
+            "tone": "if(hole_ > 0, rim, ink_)",
+            "paint": "max(panel * ground, ink_) * (1 - on)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "letter-columns",
+    "name": "Letters in columns",
+    "group": "letters",
+    "secs": 1.1,
+    "best": 0.5,
+    "say": "Letters stretched into the cells of a grid run through in columns, up and down, and leave the next clip behind them.",
+    "made": {
+      "on": "cut",
+      "tones": ["#ff4b1f", "#f2ede2", "#14110f"],
+      "knobs": [
+        { "key": "many", "name": "Columns", "from": 2, "to": 10, "at": 5 },
+        { "key": "rows", "name": "Letters in the height", "from": 1, "to": 5, "at": 2 },
+        { "key": "lag", "name": "One after the other", "from": 0, "to": 0.4, "at": 0.2 },
+        { "key": "wild", "name": "Different widths", "from": 0, "to": 1, "at": 0.7 }
+      ],
+      "word": { "text": "NEXT", "font": "rounded", "weight": 900 },
+      "parts": [
+        {
+          "pixels": {
+            "with": "n_ = max(round(many * min(1, w * 1.3)), 2); m_ = clamp(u + wild * 0.42 / n_ * (sin(u * n_ * 2.1 + 1 + k * 4) - sin(1 + k * 4) * (1 - u) - sin(n_ * 2.1 + 1 + k * 4) * u), 0, 0.9999); i = floor(m_ * n_); fu = fract(m_ * n_); way = 1 - 2 * mod(i, 2); d = one_of(i, 0.3, 0, 0.7, 0.45, 1) * lag; c = 0.08 + 0.86 * (k - d) / (1 - lag); long = 1.35; e = (0.5 * snap(c / 0.62) + 0.5 * snap((c - 0.38) / 0.62)) * (1 + long); past = e - if(way > 0, 1 - v, v); hc = 1 / round(rows * max(1, 0.9 / w)); r_ = floor(past / hc); fv = if(way > 0, fract(past / hc), 1 - fract(past / hc)); on = fill(-past); gone = fill(long - past); ink_ = letter_at(i * 2 + r_, (fu - 0.5) * 1.14 + 0.5, (fv - 0.5) * 1.14 + 0.5); dark = step(0.5, mod(i + r_, 2)); flip = step(0.5, mod(i + floor(r_ / 2), 2)); s2 = snap((c - 0.3) / 0.7)",
+            "x": "x",
+            "y": "y + way * snap(c / 0.62) * 0.15",
+            "x2": "x",
+            "y2": "y - way * (1 - s2) * 0.2",
+            "next": "if(gone > 0, on, 0)",
+            "paint": "on * (1 - gone)",
+            "tone": "0.5 + if(dark, 0.5, -0.5) * mix(ink_, 1 - ink_, flip)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "word-wall",
+    "name": "Wall of words",
+    "group": "letters",
+    "secs": 1.1,
+    "best": 0.45,
+    "say": "Rows of the same word run against each other. They open one by one and close one by one, with the next clip behind them.",
+    "made": {
+      "on": "cut",
+      "tones": ["#ff4b1f", "#f2ede2", "#14110f"],
+      "knobs": [
+        { "key": "many", "name": "Rows", "from": 2, "to": 10, "at": 5 },
+        { "key": "run_", "name": "How fast they run", "from": 0, "to": 2, "at": 0.8 },
+        { "key": "lag", "name": "One after the other", "from": 0, "to": 0.4, "at": 0.26 },
+        { "key": "space", "name": "Space between", "from": 0, "to": 1, "at": 0.25 }
+      ],
+      "word": { "text": "NEXT", "font": "rounded", "weight": 900 },
+      "parts": [
+        {
+          "pixels": {
+            "with": "n_ = round(many * max(1, 0.9 / w)); i = floor(v * n_); fv = fract(v * n_); way = 1 - 2 * mod(i, 2); d = i / max(n_ - 1, 1) * lag; e1 = snap(0.18 + (k - d) / 0.5); e2 = snap(0.13 + (k - 0.6 + lag - d) / 0.5); in_ = if(way > 0, fv, 1 - fv); c1 = fill((in_ - e1 * 1.004) / n_) * step(0.0005, e1); c2 = fill((in_ - e2 * 1.004) / n_) * step(0.0005, e2); size = 0.74 / n_ / ah; tile = (aw + ah * (0.15 + space)) * size; sx = x + way * run_ * (k - 0.5) * 0.8 + i * tile * 0.37; xx = (mod(sx, tile) - tile / 2) / size; ink_ = word(xx, (fv - 0.5) / n_ / size); dark = step(0.5, mod(i, 2))",
+            "next": "if(c2 > 0, c1, 0)",
+            "x2": "x + way * (1 - e2) * 0.06",
+            "y2": "y",
+            "paint": "clamp(c1 - c2)",
+            "tone": "0.5 + if(dark, 0.5, -0.5) * mix(ink_, 1 - ink_, step(1.5, mod(i, 3)))"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "letter-tiles",
+    "name": "Letter blocks",
+    "group": "letters",
+    "secs": 1.1,
+    "best": 0.45,
+    "say": "A row of blocks, one letter on each. They grow into columns, the letters with them, and then the columns part.",
+    "made": {
+      "on": "cut",
+      "tones": ["#ff4b1f", "#f2ede2", "#14110f"],
+      "knobs": [
+        { "key": "lag", "name": "One after the other", "from": 0, "to": 0.3, "at": 0.16 },
+        { "key": "size", "name": "Blocks at first", "from": 0.1, "to": 0.8, "at": 0.32 },
+        { "key": "clear", "name": "Next clip in the letters", "from": 0, "to": 1, "at": 1 }
+      ],
+      "word": { "text": "NEXT", "font": "rounded", "weight": 900 },
+      "parts": [
+        {
+          "pixels": {
+            "with": "flat = step(1, w); n_ = max(word_n, 1); p_ = if(flat, u, v); high = if(flat, 1, w); i = min(floor(p_ * n_), n_ - 1); fu = p_ * n_ - i; way = 1 - 2 * mod(i, 2); d = i / n_ * lag; h0 = min(size, if(flat, w, 1) / n_); e1 = out((k - d) / 0.24); e2 = snap((k - 0.1 - d) / 0.4); e3 = snap((k - 0.5 - d) / (0.57 - lag * 0.99)); half = mix(h0 * e1, 1.004 * high, e2) / 2; yy = if(flat, y, x) + way * e3 * 1.004 * high; edge_ = abs(yy) - half; on = fill(edge_) * step(0.0005, e1); fv = yy / max(half * 2, 0.0001) + 0.5; ink_ = letter_at(i, (if(flat, fu, fv) - 0.5) * 1.22 + 0.5, (if(flat, fv, fu) - 0.5) * 1.22 + 0.5); behind = step(0.995, e2); odd = mod(i, 2); see = on * ink_ * clear * (1 - odd); s2 = mix(1.25, 1, snap((k - 0.1) / 0.88))",
+            "x": "x",
+            "y": "y",
+            "x2": "x / s2",
+            "y2": "y / s2",
+            "next": "max(behind, on * step(0.0001, see))",
+            "paint": "on * (1 - see)",
+            "tone": "odd * 0.5 + 0.5 * ink_ * (1 - clear * (1 - odd))"
+          }
+        }
+      ]
+    }
+  }
+]

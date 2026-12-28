@@ -19,7 +19,7 @@ pub const LIST_LOOKS: Tool = Tool {
     fields: &[may(
         "group",
         Kind::Words(40),
-        "depth, clicks, movement, light, point-out, words, business or mixes; for the op effect changes, stage, print, glass or space; for the op text texts, type, material, lit, apart, moving, layout, interface, screen or deep; for the op graphic graphics; for the op style: style.",
+        "depth, clicks, movement, light, point-out, words, business or mixes; for the op effect changes, grids, blocks, letters, stage, print, glass or space; for the op text texts, type, material, lit, apart, moving, layout, interface, screen or deep; for the op graphic graphics; for the op style: style.",
     )],
     run: list,
 };

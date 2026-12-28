@@ -93,7 +93,7 @@ describe("Change over with", () => {
   it("lists every change-over and puts it right on the join", async () => {
     const row = film({ clips }, 8900);
     const [old, ready] = [LOOKS.filter((e) => e.place === "cut" && e.group !== "own"), READY];
-    const changes = ready.filter((r) => r.group === "changes").map((r) => r.name);
+    const changes = ready.filter((r) => r.made.on === "cut").map((r) => r.name);
     expect(names(row.sub)).toEqual(["Nothing", ...changes, ...old.map((e) => e.name)]);
     expect(rowOf(row.sub!, "Nothing").on).toBe(true);
     rowOf(row.sub!, "Page turn").run!();

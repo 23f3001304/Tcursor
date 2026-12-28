@@ -1,0 +1,290 @@
+[
+  {
+    "key": "grid-switch",
+    "name": "Grid switch",
+    "group": "grids",
+    "secs": 0.9,
+    "best": 0.45,
+    "say": "Thin lines cut the picture into cells, and from the last click outwards each cell jumps to the next clip.",
+    "made": {
+      "on": "cut",
+      "tones": ["#f2ede2"],
+      "knobs": [
+        { "key": "many", "name": "Cells", "from": 3, "to": 16, "at": 8 },
+        { "key": "line", "name": "Lines", "from": 0, "to": 0.02, "at": 0.005 },
+        { "key": "chance", "name": "By chance", "from": 0, "to": 1, "at": 0.25 },
+        { "key": "lag", "name": "One after the other", "from": 0.1, "to": 0.7, "at": 0.5 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "long = max(w, 1); nx = max(1, round(many * w / long)); ny = max(1, round(many / long)); cw = w / nx; ch = 1 / ny; i = floor(u * nx); j = floor(v * ny); a = (fract(u * nx) - 0.5) * cw; b = (fract(v * ny) - 0.5) * ch; ex = abs(x + w / 2 - round(round(u * nx) * cw / one_px) * one_px); ey = abs(y + 0.5 - round(round(v * ny) * ch / one_px) * one_px); mx = if(ca < 3, cx, 0); my = if(ca < 3, cy, 0); far = length(x - a - mx, y - b - my) / length(abs(mx) + w / 2, abs(my) + 0.5); d = mix(far, shuffled(i + j * nx, nx * ny), chance); at = 0.1 + d * lag; on = step(at, k); z = if(on, 1 + 0.5 * (1 - out((k - at) / 0.4)), 1 - 0.12 * into((k - at + 0.16) / 0.16)); open = out(k * 7 - far * 1.4) * (1 - ease((k - 0.3 - far * 0.46) / 0.2)); ln = fill(min(ex, ey) - line * open * 0.5) * step(0.02, open)",
+            "x": "x - a + a / z",
+            "y": "y - b + b / z",
+            "next": "on",
+            "paint": "ln"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "grid-slide",
+    "name": "Grid slide",
+    "group": "grids",
+    "secs": 0.9,
+    "best": 0.5,
+    "say": "Column by column the cells push the next clip in, one column up, the next one down.",
+    "made": {
+      "on": "cut",
+      "tones": ["#14110f"],
+      "knobs": [
+        { "key": "many", "name": "Cells", "from": 3, "to": 16, "at": 6 },
+        { "key": "line", "name": "Lines", "from": 0, "to": 0.02, "at": 0.005 },
+        { "key": "lag", "name": "One after the other", "from": 0, "to": 0.7, "at": 0.45 },
+        { "key": "side", "name": "Sideways", "from": 0, "to": 1, "at": 0 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "long = max(w, 1); nx = max(1, round(many * w / long)); ny = max(1, round(many / long)); cw = w / nx; ch = 1 / ny; i = floor(u * nx); j = floor(v * ny); a = (fract(u * nx) - 0.5) * cw; b = (fract(v * ny) - 0.5) * ch; ex = abs(x + w / 2 - round(round(u * nx) * cw / one_px) * one_px); ey = abs(y + 0.5 - round(round(v * ny) * ch / one_px) * one_px); flat = step(0.5, side); row = if(flat, j / ny, i / nx); way = 1 - 2 * mod(if(flat, j, i), 2); d = lag * (row * 0.75 + 0.25 * fract(if(flat, i / nx, j / ny) * way)); c = 0.13 + 0.76 * (k - d) / (1 - lag); e = snap(c); f = snap(c + 0.02) - snap(c - 0.02); size = if(flat, cw, ch); q = if(flat, a, b) * way / size + 0.5 + e; on = fill((1 - q) * size); open = out(k * 4 - v * 0.4) * (1 - into((k - 0.72) / 0.28)); ln = fill(min(ex, ey) - line * open * 0.5) * step(0.02, open)",
+            "x": "x + flat * e * way * size",
+            "y": "y + (1 - flat) * e * way * size",
+            "x2": "x + flat * (e - 1) * way * size",
+            "y2": "y + (1 - flat) * (e - 1) * way * size",
+            "next": "on",
+            "smear_x": "flat * f * size * 0.4",
+            "smear_y": "(1 - flat) * f * size * 0.4",
+            "paint": "ln"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "grid-turn",
+    "name": "Grid turn",
+    "group": "grids",
+    "secs": 1.0,
+    "best": 0.48,
+    "say": "Every cell turns over like a card and has the next clip on its back.",
+    "made": {
+      "on": "cut",
+      "tones": ["#14110f"],
+      "knobs": [
+        { "key": "many", "name": "Cells", "from": 2, "to": 12, "at": 6 },
+        { "key": "lag", "name": "One after the other", "from": 0, "to": 0.7, "at": 0.5 },
+        { "key": "deep", "name": "Depth", "from": 0, "to": 1, "at": 0.5 },
+        { "key": "chance", "name": "By chance", "from": 0, "to": 1, "at": 0 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "long = max(w, 1); nx = max(1, round(many * w / long)); ny = max(1, round(many / long)); cw = w / nx; ch = 1 / ny; i = floor(u * nx); j = floor(v * ny); a = (fract(u * nx) - 0.5) * cw; b = (fract(v * ny) - 0.5) * ch; d = mix((i / nx + j / ny) * nx * ny / max(nx * ny * 2 - nx - ny, 1), shuffled(i + j * nx, nx * ny), chance); e = snap(0.13 + 0.76 * (k - d * lag) / (1 - lag)) * pi; back = step(pi / 2, e); g = e - back * pi; eye = cw * mix(6, 1.6, deep); si = sin(g); co = max(cos(g), 0.001); z = 1 - 0.16 * abs(sin(e)); pa = a / z; pb = b / z; qa = pa * eye / max(co * eye - pa * si, 0.0001); qb = pb * (eye + qa * si) / eye; on = fill(max((abs(qa) - cw / 2) * co, abs(qb) - ch / 2) * z) * step(0.0005, cos(g))",
+            "x": "x - a + if(on > 0, qa, a)",
+            "y": "y - b + if(on > 0, qb, b)",
+            "next": "back",
+            "gain": "1 - 0.55 * abs(sin(e)) * (0.6 + 0.4 * sign(g))",
+            "paint": "1 - on"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "chequers",
+    "name": "Chequerboard",
+    "group": "grids",
+    "secs": 0.95,
+    "best": 0.47,
+    "say": "Squares with the next clip grow in every other cell, and half a beat later in the cells between them, from the last click outwards.",
+    "made": {
+      "on": "cut",
+      "knobs": [
+        { "key": "many", "name": "Cells", "from": 2, "to": 16, "at": 8 },
+        { "key": "lag", "name": "One after the other", "from": 0, "to": 0.6, "at": 0.35 },
+        { "key": "beat", "name": "Second beat", "from": 0, "to": 0.4, "at": 0.2 },
+        { "key": "deep", "name": "Zoom", "from": 1, "to": 3, "at": 1.6 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "long = max(w, 1); nx = max(1, round(many * w / long)); ny = max(1, round(many / long)); cw = w / nx; ch = 1 / ny; i = floor(u * nx); j = floor(v * ny); a = (fract(u * nx) - 0.5) * cw; b = (fract(v * ny) - 0.5) * ch; mx = if(ca < 3, cx, 0); my = if(ca < 3, cy, 0); far = length(x - a - mx, y - b - my) / length(abs(mx) + w / 2, abs(my) + 0.5); c_ = (k - far * lag - mod(i + j, 2) * beat) / (1 - lag - beat); c = 0.17 + 0.8 * c_; e = (ease(c) + snap(c)) / 2; on = fill(max(abs(a) - e * cw / 2, abs(b) - e * ch / 2)) * step(0.05, e); full = step(0.9999, e); z = mix(deep, 1, e)",
+            "x": "x - a * 0.12 * e",
+            "y": "y - b * 0.12 * e",
+            "x2": "x - a + a / z",
+            "y2": "y - b + b / z",
+            "next": "max(on, full)",
+            "gain": "1 - 0.5 * ease(c_ / 0.25) * (1 - max(on, full))"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "swiss-tiles",
+    "name": "Swiss tiles",
+    "group": "grids",
+    "secs": 1.1,
+    "best": 0.34,
+    "say": "The cells flip through flat colours and simple shapes before they show the next clip.",
+    "made": {
+      "on": "cut",
+      "tones": ["#ff4b1f", "#f2ede2", "#14110f"],
+      "knobs": [
+        { "key": "many", "name": "Cells", "from": 2, "to": 12, "at": 6 },
+        { "key": "lag", "name": "One after the other", "from": 0, "to": 0.6, "at": 0.4 },
+        { "key": "chance", "name": "By chance", "from": 0, "to": 1, "at": 0.3 },
+        { "key": "calm", "name": "Plain tiles", "from": 0, "to": 1, "at": 0.2 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "long = max(w, 1); nx = max(1, round(many * w / long)); ny = max(1, round(many / long)); cw = w / nx; ch = 1 / ny; i = floor(u * nx); j = floor(v * ny); a = (fract(u * nx) - 0.5) * cw; b = (fract(v * ny) - 0.5) * ch; d = mix((i / nx + j / ny) * nx * ny / max(nx * ny * 2 - nx - ny, 1), shuffled(i + j * nx, nx * ny), chance); c = 0.1 + 2.8 * clamp((k - d * lag) / (1 - lag)); e = snap(c) + snap(c - 1) + snap(c - 2); up = mod(i + j, 2); way = 1 - 2 * step(0.5, rand(i, j + 3)); q = if(up, b / ch, a / cw) * way + 0.5 + e; n_ = floor(q); fq = (fract(q) - 0.5) * way; fa = if(up, a / cw, fq); fb = if(up, fq, b / ch); px_ = ch / one_px; h = floor(rand(i * 3.7 + n_, j * 1.9 + 7) * 5.999); turn = floor(rand(i + 11, j * 2.3 + n_) * 3.999) * pi / 2; s1 = rot_x(fa, fb, turn); s2 = rot_y(fa, fb, turn); shape = one_of(h, fill(length(s1 + 0.5, s2 + 0.5) - 1, 1 / px_), fill(s1, 1 / px_), fill(length(s1, s2) - 0.32, 1 / px_), fill(max(abs(s1) - 0.5, abs(abs(s2) - 0.25) - 0.125), 1 / px_), fill(max(abs(s1) + s2 - 0.18, max(-s2 - 0.36, 0 - 1)), 1 / px_), fill(length(s1 - 0.5, s2 + 0.5) - 1, 1 / px_)); some = step(calm, rand(i * 5.1 + n_, j + 40)); dark = step(0.5, rand(i + n_ * 3, j + n_)); flip = step(0.5, rand(i + 9, j + n_ * 7)); tile = step(0.5, n_) * step(n_, 2.5)",
+            "x": "x - a + if(up, a, a + e * way * cw)",
+            "y": "y - b + if(up, b + e * way * ch, b)",
+            "x2": "x - a + if(up, a, a + (e - 3) * way * cw)",
+            "y2": "y - b + if(up, b + (e - 3) * way * ch, b)",
+            "next": "step(2.5, n_)",
+            "tone": "0.5 + if(dark, 0.5, -0.5) * mix(shape * some, 1 - shape * some, flip)",
+            "paint": "tile"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "quarter-circles",
+    "name": "Quarter circles",
+    "group": "grids",
+    "secs": 0.95,
+    "best": 0.46,
+    "say": "Quarter circles grow in the cells, four of them to a ring, first in one colour and then with the next clip.",
+    "made": {
+      "on": "cut",
+      "tones": ["#ff4b1f", "#14110f"],
+      "knobs": [
+        { "key": "many", "name": "Cells", "from": 2, "to": 14, "at": 8 },
+        { "key": "lag", "name": "One after the other", "from": 0, "to": 0.7, "at": 0.5 },
+        { "key": "ring", "name": "Colour", "from": 0, "to": 0.4, "at": 0.18 },
+        { "key": "way", "name": "Direction", "from": 0, "to": 360, "at": 40 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "long = max(w, 1); nx = max(1, round(many * w / long)); ny = max(1, round(many / long)); cw = w / nx; ch = 1 / ny; i = floor(u * nx); j = floor(v * ny); a = (fract(u * nx) - 0.5) * cw; b = (fract(v * ny) - 0.5) * ch; g = way * pi / 180; ci = floor((i + 1) / 2); cj = floor((j + 1) / 2); d = rot_x(ci * 2 / nx - 0.5, cj * 2 / ny - 0.5, -g) / (abs(cos(g)) + abs(sin(g))) + 0.5; c = 0.18 + 0.7 * (k - d * lag) / (1 - lag - ring); qx = 0.5 + a / cw * (1 - 2 * mod(i, 2)); qy = 0.5 + b / ch * (1 - 2 * mod(j, 2)); r1 = snap(c) * 1.46 - 0.03; r2 = snap(c - 0.7 * ring / (1 - lag - ring)) * 1.46 - 0.03; dd = length(qx * cw, qy * ch) / length(cw, ch) * 1.4142; c1 = fill((dd - r1) * ch) * step(0, r1); c2 = fill((dd - r2) * ch) * step(0, r2)",
+            "next": "if(c2 > 0, c1, 0)",
+            "paint": "clamp(c1 - c2)",
+            "tone": "mod(ci + cj, 2)",
+            "x2": "x + (1 - out(k * 1.4 - 0.4)) * 0.12 * cos(g)",
+            "y2": "y + (1 - out(k * 1.4 - 0.4)) * 0.12 * sin(g)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "many-windows",
+    "name": "Many windows",
+    "group": "grids",
+    "secs": 1.1,
+    "best": 0.42,
+    "say": "Small windows onto the next clip pop up side by side, until one of them pushes the others out and fills the picture.",
+    "made": {
+      "on": "cut",
+      "tones": ["#14110f"],
+      "knobs": [
+        { "key": "gap", "name": "Space between", "from": 0, "to": 0.04, "at": 0.014 },
+        { "key": "lag", "name": "One after the other", "from": 0.1, "to": 0.5, "at": 0.3 },
+        { "key": "deep", "name": "Zoom", "from": 1, "to": 2, "at": 1.25 }
+      ],
+      "parts": [
+        {
+          "sheets": {
+            "of": "next",
+            "under": "picture",
+            "glass": true,
+            "many": 10,
+            "lit": "0",
+            "shadow": "0",
+            "with": "flat = step(1, w); j = i - 1; veil = step(j, -0.5); main = max(step(7.5, j), veil); p0 = if(main, -0.24, one_of(j, -0.24, 0.12, -0.24, -0.46, 0.12, -0.46, 0.02, 0.32)); p1 = if(main, 0.1, one_of(j, 0.1, 0.3, 0, -0.26, 0.3, -0.26, 0.46, 0.46)); q0 = if(main, -0.2, one_of(j, -0.42, -0.42, 0.24, -0.42, -0.04, -0.08, 0.24, -0.42)); q1 = if(main, 0.22, one_of(j, -0.22, -0.06, 0.42, -0.1, 0.2, 0.42, 0.42, 0.2)); pop = out((k - lag * if(main, 0.12, 0.2 + j * 0.1)) / 0.26); c = (k - lag * 0.9) / (1 - lag * 0.9); e = (ease(c) + snap(c)) / 2; gp = gap * (1 - e) / if(flat, w, 1); gq = gap * (1 - e) / if(flat, 1, w); zp = exp(-log(0.34) * e); zq = exp(-log(0.42) * e); side = mod(j, 2); a = if(side, u, pop * u); b = if(side, pop * v, v); sp = if(flat, a, b); sq = if(flat, b, a); pp = ((mix(p0, p1, sp) + 0.07) * zp - 0.07 * (1 - e)) + gp * (0.5 - sp); qq = ((mix(q0, q1, sq) - 0.01) * zq + 0.01 * (1 - e)) + gq * (0.5 - sq); fp = if(main, pp / mix(deep - 0.2 * k, 1, e), pp / 1.5 - (p0 + p1) * 0.7 + (k - 0.5) * 0.08); fq = if(main, qq / mix(deep - 0.2 * k, 1, e), qq / 1.5 - (q0 + q1) * 0.7)",
+            "x": "if(veil, u - 0.5, if(flat, pp, qq)) * w",
+            "y": "if(veil, v - 0.5, if(flat, qq, pp))",
+            "z": "-0.0001",
+            "pu": "clamp(0.5 + if(flat, fp, fq))",
+            "pv": "clamp(0.5 + if(flat, fq, fp))",
+            "paint": "veil",
+            "show": "if(veil, 0.55 * ease(k / 0.2), step(0.001, pop))"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "windows-shut",
+    "name": "Windows shut",
+    "group": "grids",
+    "secs": 1.1,
+    "best": 0.6,
+    "say": "The picture shrinks to one window among many, and then they shut one after the other over the next clip.",
+    "made": {
+      "on": "cut",
+      "tones": ["#14110f"],
+      "knobs": [
+        { "key": "gap", "name": "Space between", "from": 0, "to": 0.04, "at": 0.014 },
+        { "key": "lag", "name": "One after the other", "from": 0.1, "to": 0.5, "at": 0.3 },
+        { "key": "deep", "name": "Zoom", "from": 1, "to": 2, "at": 1.25 }
+      ],
+      "parts": [
+        {
+          "sheets": {
+            "of": "picture",
+            "under": "next",
+            "glass": true,
+            "many": 10,
+            "lit": "0",
+            "shadow": "0",
+            "with": "flat = step(1, w); j = i - 1; veil = step(j, -0.5); main = max(step(7.5, j), veil); p0 = if(main, -0.24, one_of(j, -0.24, 0.12, -0.24, -0.46, 0.12, -0.46, 0.02, 0.32)); p1 = if(main, 0.1, one_of(j, 0.1, 0.3, 0, -0.26, 0.3, -0.26, 0.46, 0.46)); q0 = if(main, -0.2, one_of(j, -0.42, -0.42, 0.24, -0.42, -0.04, -0.08, 0.24, -0.42)); q1 = if(main, 0.22, one_of(j, -0.22, -0.06, 0.42, -0.1, 0.2, 0.42, 0.42, 0.2)); pop = 1 - snap((k - 0.66 + lag * if(main, 0, 0.15 + j * 0.09)) / 0.38); c = 1 - k / (0.85 - lag); e = ease(c) * 0.7 + snap(c) * 0.3; gp = gap * (1 - e) / if(flat, w, 1); gq = gap * (1 - e) / if(flat, 1, w); zp = exp(-log(0.34) * e); zq = exp(-log(0.42) * e); side = mod(j, 2); a = if(side, u, pop * u); b = if(side, pop * v, v); sp = if(flat, a, b); sq = if(flat, b, a); pp = ((mix(p0, p1, sp) + 0.07) * zp - 0.07 * (1 - e)) + gp * (0.5 - sp); qq = ((mix(q0, q1, sq) - 0.01) * zq + 0.01 * (1 - e)) + gq * (0.5 - sq); fp = if(main, pp / mix(deep - 0.2 * (1 - k), 1, e), pp / 1.5 - (p0 + p1) * 0.7 + (0.5 - k) * 0.08); fq = if(main, qq / mix(deep - 0.2 * (1 - k), 1, e), qq / 1.5 - (q0 + q1) * 0.7)",
+            "x": "if(veil, u - 0.5, if(flat, pp, qq)) * w",
+            "y": "if(veil, v - 0.5, if(flat, qq, pp))",
+            "z": "-0.0001",
+            "pu": "clamp(0.5 + if(flat, fp, fq))",
+            "pv": "clamp(0.5 + if(flat, fq, fp))",
+            "paint": "veil",
+            "show": "if(veil, 0.55 * (1 - ease((k - 0.55) / 0.42)), step(0.001, pop))"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "one-of-many",
+    "name": "One of many",
+    "group": "grids",
+    "secs": 1.1,
+    "best": 0.5,
+    "say": "The picture shrinks to one tile of a wall, the camera moves on to the next one and goes in.",
+    "made": {
+      "on": "cut",
+      "tones": ["#ff4b1f", "#14110f", "#f2ede2"],
+      "knobs": [
+        { "key": "far", "name": "How far back", "from": 1.5, "to": 6, "at": 3.4 },
+        { "key": "gap", "name": "Space between", "from": 0, "to": 0.2, "at": 0.05 },
+        { "key": "way", "name": "Direction", "from": 0, "to": 3, "at": 0 },
+        { "key": "some", "name": "Pictures on the wall", "from": 0, "to": 1, "at": 0.45 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "b1 = ease(k / 0.5); b2 = ease((k - 0.42) / 0.58); z = exp(-log(far) * (b1 - b2)); e = snap((k - 0.1) / 0.8); dir = floor(way + 0.5); tx = one_of(dir, 1, 0, -1, 1) * if(w > 1, 1, 1); ty = one_of(dir, 0, 1, 0, 1); tw = w + gap; th = 1 + gap; wx_ = x / z + e * tx * tw; wy_ = y / z + e * ty * th; i = round(wx_ / tw); j = round(wy_ / th); a = wx_ - i * tw; b = wy_ - j * th; old = step(abs(i) + abs(j), 0.5); new_ = step(abs(i - tx) + abs(j - ty), 0.5); main = max(old, new_); r1 = rand(i * 3 + 5, j * 7 + 2); r2 = rand(i + 31, j * 3); pic = max(main, step(r1, some)); zoom_ = if(main, 1, 2.2); ox = if(main, 0, (r2 - 0.5) * w * 0.5); oy = if(main, 0, (r1 / max(some, 0.01) - 0.5) * 0.5); in_ = fill(max(abs(a) - w / 2, abs(b) - 0.5) * z)",
+            "x": "a / zoom_ + ox",
+            "y": "b / zoom_ + oy",
+            "next": "if(main, new_, step(0.5, r2))",
+            "paint": "1 - in_ * pic",
+            "tone": "0.5 + in_ * (1 - pic) * if(r2 > 0.45, 0.5, -0.5)"
+          }
+        }
+      ]
+    }
+  }
+]

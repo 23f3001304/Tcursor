@@ -1,4 +1,7 @@
 import cuts from "../../../src-tauri/src/edit/made/recipes/cuts.json";
+import blocks from "../../../src-tauri/src/edit/made/recipes/cuts/blocks.json";
+import grids from "../../../src-tauri/src/edit/made/recipes/cuts/grids.json";
+import letters from "../../../src-tauri/src/edit/made/recipes/cuts/letters.json";
 import glass from "../../../src-tauri/src/edit/made/recipes/glass.json";
 import groups from "../../../src-tauri/src/edit/made/recipes/groups.json";
 import print from "../../../src-tauri/src/edit/made/recipes/print.json";
@@ -28,6 +31,9 @@ export interface Ready {
 
 export const READY = [
   cuts,
+  grids,
+  blocks,
+  letters,
   stage,
   print,
   glass,

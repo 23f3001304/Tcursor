@@ -2,13 +2,21 @@
 
 The scale of line charts.
 
+## from_zero
+
+```rust
+fn from_zero(lo: f32, hi: f32, shown: bool) -> bool
+```
+
+Whether lines with the numbers `lo` to `hi` start at zero. `shown` says that figures stand beside the scale.
+
 ## ends
 
 ```rust
 pub fn ends(s: &Sheet, columns: usize) -> [f32; 2]
 ```
 
-The lowest and highest value of the scale, on round steps. An `area` chart and numbers near zero start at zero or below. Numbers far from zero start near the lowest one. `plot.least` and `plot.most` override the ends.
+The lowest and highest value of the scale, on round steps. An `area` chart and numbers near zero start at zero or below. Numbers far from zero start near the lowest one, and with `plot.grid` they do so sooner, because the figures beside the lines say where the scale starts. `plot.least` and `plot.most` override the ends.
 
 ## apart
 

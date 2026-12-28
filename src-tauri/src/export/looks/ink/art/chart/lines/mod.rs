@@ -124,7 +124,7 @@ fn limit(pen: &mut Pen, s: &Sheet, f: &Field) {
 fn line(pen: &mut Pen, s: &Sheet, f: &Field, points: &[P2], c: Rgb, strong: bool, q: f32) {
     let seen = between(points, 0.0, length(points) * q);
     let Some(&end) = seen.last() else { return };
-    let wide = (s.size * 0.12).clamp(2.5, 6.0) * if strong { 1.0 } else { 0.5 };
+    let wide = (s.size * 0.15).clamp(2.5, 8.0) * if strong { 1.0 } else { 0.45 };
     let ground = f.at(0, f.ends[0].max(0.0).min(f.ends[1]))[1];
     if s.plot.kind == Chart::Area {
         let top = points.iter().map(|p| p[1]).fold(f32::MAX, f32::min);
@@ -134,7 +134,7 @@ fn line(pen: &mut Pen, s: &Sheet, f: &Field, points: &[P2], c: Rgb, strong: bool
     }
     pen.line(&seen, wide, c);
     if strong {
-        pen.dot(end, wide * 2.2, s.l.ink("ground"));
-        pen.dot(end, wide * 1.5, c);
+        pen.dot(end, wide * 2.0, s.l.ink("ground"));
+        pen.dot(end, wide * 1.4, c);
     }
 }

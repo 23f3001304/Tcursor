@@ -58,6 +58,14 @@ pub fn missing(art: &Art) -> Vec<String>
 
 The assets a graphic names that are in no folder.
 
+## first
+
+```rust
+pub fn first(id: &str) -> Option<Vec<u8>>
+```
+
+The picture a made asset came from, so that the same character can be made again. `None` for others.
+
 ## dir
 
 The folder of an id.

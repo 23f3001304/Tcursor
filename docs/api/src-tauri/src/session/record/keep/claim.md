@@ -26,6 +26,14 @@ pub fn abandoned(folder: &Path) -> Option<Self>
 
 The claim of a take whose program is gone, locked by the caller now. `None` when there is no such file (an ordinary folder) or somebody still holds it.
 
+## Claim::running
+
+```rust
+pub fn running(base: &Path) -> bool
+```
+
+Whether some TCursor records a take in `base` right now. It only tries the locks and takes none, so a take that waits to be recovered stays as it is. Making pictures asks it, because the graphics card belongs to the recording.
+
 ## Claim::release
 
 ```rust
@@ -37,3 +45,4 @@ Lets go and deletes the file: the take was stopped properly, or has been recover
 ### Behaviors
 
 - `only_a_take_whose_program_is_gone_counts_as_abandoned`
+- `a_take_that_runs_is_seen_from_outside_and_one_that_was_left_is_not`

@@ -3,6 +3,9 @@ pub mod mock;
 #[cfg(windows)]
 pub mod windows;
 
+#[cfg(windows)]
+pub use windows::tie::Tie;
+
 use crate::ports::audio::SystemAudioPort;
 use crate::ports::capture::CapturePort;
 use crate::ports::input::InputPort;
@@ -51,6 +54,19 @@ pub fn own_stdio() -> std::io::Result<(std::fs::File, std::fs::File)> {
     #[cfg(not(windows))]
     {
         unimplemented!("no platform adapter for this target yet")
+    }
+}
+
+// How many bytes still fit where this folder is.
+pub fn free_bytes(folder: &std::path::Path) -> Option<u64> {
+    #[cfg(windows)]
+    {
+        windows::system::free_bytes(folder)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = folder;
+        None
     }
 }
 

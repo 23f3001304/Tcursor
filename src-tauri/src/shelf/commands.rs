@@ -13,7 +13,7 @@ pub struct Shown {
     pub thumb: Option<PathBuf>,
 }
 
-fn shown(root: &Path, asset: Asset) -> Shown {
+pub fn shown(root: &Path, asset: Asset) -> Shown {
     let thumb = Some(root.join(&asset.id).join(THUMB)).filter(|t| t.is_file());
     Shown { asset, thumb }
 }

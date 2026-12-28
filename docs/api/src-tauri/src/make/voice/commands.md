@@ -17,11 +17,10 @@ pub struct Speakers {
     by: &'static str,
     voices: Vec<Voice>,
     usual: String,
-    told: bool,
 }
 ```
 
-Who speaks, all voices, the usual one, and whether words on how to say it are understood.
+Who speaks, all voices, and the usual one.
 
 ## aside
 

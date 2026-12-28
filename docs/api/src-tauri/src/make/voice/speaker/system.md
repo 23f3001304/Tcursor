@@ -37,7 +37,7 @@ All that are installed.
 ## System::say
 
 ```rust
-fn say(&self, o: &Order, w: &Watch) -> Result<Vec<Spoken>, String>
+fn say(&self, o: &Order, w: &Watch, each: Each) -> Result<(), String>
 ```
 
 Says the sentences one by one.

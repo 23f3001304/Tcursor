@@ -35,11 +35,7 @@ impl Job<'_> {
     // INVARIANT: only what this voice listens to is in the name. One that does not understand "calm" says the same
     // with and without it, and would only say it twice.
     fn name(&self, line: &str) -> String {
-        let how = if self.speaker.told() {
-            &self.of.how
-        } else {
-            ""
-        };
+        let how = if self.voice.told { &self.of.how } else { "" };
         let pace = format!("{:.3}", self.of.pace);
         let (who, tongue) = (&self.voice.name, &self.of.language);
         keep::name(&[self.speaker.name(), who, tongue, how, &pace, line])
@@ -59,12 +55,9 @@ impl Job<'_> {
             of: &self.of,
             room: self.room,
         };
-        let all = self.speaker.say(&order, &self.w.within(0.0, 0.85))?;
-        if all.len() != missing.len() {
-            return Err(format!("{} did not say all of it.", self.speaker.name()));
-        }
-        let mut both = missing.iter().zip(all);
-        both.try_for_each(|(line, said)| self.keep(line, said))
+        let w = self.w.within(0.0, 0.85);
+        let mut each = |i: usize, said| self.keep(&missing[i], said);
+        self.speaker.say(&order, &w, &mut each)
     }
 
     fn keep(&self, line: &str, said: Spoken) -> Result<(), String> {

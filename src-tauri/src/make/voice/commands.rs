@@ -20,8 +20,6 @@ pub struct Speakers {
     voices: Vec<Voice>,
     // The one that speaks when no other is picked.
     usual: String,
-    // Whether it understands in words how something is to be said.
-    told: bool,
 }
 
 async fn aside<T: Send + 'static>(
@@ -46,7 +44,6 @@ pub async fn voice_list() -> Result<Speakers, String> {
         Ok(Speakers {
             by: by.name(),
             usual: usual.name,
-            told: by.told(),
             voices,
         })
     })

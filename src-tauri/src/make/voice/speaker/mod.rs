@@ -1,8 +1,11 @@
+mod eleven;
+mod google;
+mod here;
 mod system;
 
-pub use system::System;
-
 use crate::edit::speech::Say;
+use crate::make::engine::key;
+use crate::make::online::Which;
 use crate::make::setup::{Bench, Voices};
 use crate::make::watch::Watch;
 use crate::ports::secrets::SecretPort;
@@ -18,6 +21,11 @@ pub struct Voice {
     pub about: String,
     // As in "en-US". Empty when it speaks every language.
     pub language: String,
+    // Whether it understands in words how something is to be said.
+    pub told: bool,
+    // How a service calls it.
+    #[serde(skip)]
+    pub id: String,
 }
 
 pub struct Order<'a> {
@@ -29,28 +37,35 @@ pub struct Order<'a> {
     pub room: &'a Path,
 }
 
+// Takes what was said for the sentence with this number.
+pub type Each<'a> = &'a mut dyn FnMut(usize, Spoken) -> Result<(), String>;
+
 // Something that speaks: the system, a program on this computer, or a service.
 pub trait Speaker {
     fn name(&self) -> &'static str;
     fn voices(&self) -> Result<Vec<Voice>, String>;
-    // Whether it understands in words how something is to be said.
-    fn told(&self) -> bool {
-        false
-    }
     // Whether it speaks slower or faster by itself.
     fn paced(&self) -> bool {
         false
     }
-    // One sound file for each sentence, with when each word begins if it knows that.
-    fn say(&self, o: &Order, w: &Watch) -> Result<Vec<Spoken>, String>;
+    // Hands over one sound file for each sentence, with when each word begins if it knows that. INVARIANT: as soon
+    // as it has it, so that nothing that was paid for is lost when a later one does not work.
+    fn say(&self, o: &Order, w: &Watch, each: Each) -> Result<(), String>;
 }
+
+const NOT_YET: &str =
+    "The voices for this computer are not there yet. Fetch them in Settings, under Speaking.";
 
 // The one the person picked. INVARIANT: when that one is not ready the answer is an error and never another
 // one: a service costs money and gets to read the words.
-pub fn pick(b: &Bench, _secrets: &dyn SecretPort) -> Result<Box<dyn Speaker>, String> {
-    match b.choice().voices {
-        Voices::Windows => Ok(Box::new(System::new())),
-    }
+pub fn pick(b: &Bench, secrets: &dyn SecretPort) -> Result<Box<dyn Speaker>, String> {
+    let key = |of| key(secrets, of);
+    Ok(match b.choice().voices {
+        Voices::Windows => Box::new(system::System::new()),
+        Voices::Here => Box::new(here::Here::new(b).ok_or(NOT_YET)?),
+        Voices::Google => Box::new(google::Google::new(key(Which::Google)?)),
+        Voices::Elevenlabs => Box::new(eleven::Eleven::new(key(Which::Elevenlabs)?)),
+    })
 }
 
 fn names(all: &[Voice]) -> String {
@@ -90,3 +105,7 @@ pub fn voice(all: &[Voice], of: &Say, usual: &str) -> Result<Voice, String> {
 #[cfg(test)]
 #[path = "speaker_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "service_tests.rs"]
+mod service_tests;

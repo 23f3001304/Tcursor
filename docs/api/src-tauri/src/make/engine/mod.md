@@ -37,7 +37,7 @@ The error when 3D models are off.
 ## key
 
 ```rust
-fn key(secrets: &dyn SecretPort, of: online::Which) -> Result<crate::ports::secrets::Secret, String>
+pub(super) fn key(secrets: &dyn SecretPort, of: online::Which) -> Result<crate::ports::secrets::Secret, String>
 ```
 
 The key of a service, or that it is missing.

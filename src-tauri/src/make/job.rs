@@ -23,7 +23,7 @@ const PICTURE_PART: f32 = 0.2;
 
 // INVARIANT: one at a time on this computer. The window and the program that an AI talks to are two
 // programs, so the lock is a file, and the system opens it again when its program ends.
-fn alone(b: &Bench) -> Result<File, String> {
+pub(super) fn alone(b: &Bench) -> Result<File, String> {
     let kept = |e: std::io::Error| format!("The folder of TCursor cannot be written: {e}");
     std::fs::create_dir_all(&b.own).map_err(kept)?;
     let lock = File::create(b.own.join("making.lock")).map_err(kept)?;

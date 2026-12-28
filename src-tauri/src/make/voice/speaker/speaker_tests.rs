@@ -1,7 +1,7 @@
 use super::*;
 
 fn all() -> Vec<Voice> {
-    System::new().voices().unwrap()
+    system::System::new().voices().unwrap()
 }
 
 fn of(voice: &str, language: &str) -> Say {

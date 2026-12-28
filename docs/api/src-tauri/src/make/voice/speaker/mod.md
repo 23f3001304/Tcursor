@@ -9,10 +9,12 @@ pub struct Voice {
     pub name: String,
     pub about: String,
     pub language: String,
+    pub told: bool,
+    pub id: String,
 }
 ```
 
-A voice: its name, what it is like, and its language.
+A voice: its name, what it is like, its language, whether it understands in words how to say something, and how its service calls it.
 
 ## Order
 
@@ -27,28 +29,33 @@ pub struct Order<'a> {
 
 What a speaker gets: the sentences, the voice, the request, and an empty folder.
 
+## Each
+
+```rust
+pub type Each<'a> = &'a mut dyn FnMut(usize, Spoken) -> Result<(), String>;
+```
+
+Who takes each sentence as soon as it was said.
+
 ## Speaker
 
 ```rust
 pub trait Speaker {
     fn name(&self) -> &'static str;
     fn voices(&self) -> Result<Vec<Voice>, String>;
-    fn told(&self) -> bool {
-        false
-    }
     fn paced(&self) -> bool {
         false
     }
-    fn say(&self, o: &Order, w: &Watch) -> Result<Vec<Spoken>, String>;
+    fn say(&self, o: &Order, w: &Watch, each: Each) -> Result<(), String>;
 }
 ```
 
-What every one of them can do. It gives one sound file for each sentence, with the times of the words if it knows them.
+What every one of them can do. It hands over one sound file for each sentence, with the times of the words if it knows them, and each at once, so that nothing that was paid for gets lost.
 
 ## pick
 
 ```rust
-pub fn pick(b: &Bench, _secrets: &dyn SecretPort) -> Result<Box<dyn Speaker>, String>
+pub fn pick(b: &Bench, secrets: &dyn SecretPort) -> Result<Box<dyn Speaker>, String>
 ```
 
 The one the person picked. When it is not ready the answer is an error and never another one.

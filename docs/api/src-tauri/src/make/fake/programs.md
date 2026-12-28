@@ -42,6 +42,14 @@ pub fn vision(args: &[String])
 
 The fake cutter. What it cuts out is blue, so that a test can tell it.
 
+## audio
+
+```rust
+pub fn audio(args: &[String])
+```
+
+Hums each request, as audio.cpp would speak it, and looks whether it was asked rightly.
+
 ## triangle
 
 ```rust

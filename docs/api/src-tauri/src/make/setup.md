@@ -23,10 +23,13 @@ Off, on this computer or at Tripo.
 ```rust
 pub enum Voices {
     Windows,
+    Here,
+    Google,
+    Elevenlabs,
 }
 ```
 
-Who speaks.
+Who speaks: Windows, programs on this computer, Google or ElevenLabs.
 
 ## Choice
 

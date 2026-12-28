@@ -1,6 +1,6 @@
 use super::fetch::{self, Pack};
 use super::online::Which;
-use super::setup::{Bench, Change, Models, Pictures};
+use super::setup::{Bench, Change, Models, Pictures, Voices};
 use super::watch::{Now, Watch};
 use super::{job, Ask, What};
 use crate::platform::secrets;
@@ -28,6 +28,7 @@ pub struct Line {
 pub struct Status {
     pictures: Pictures,
     models: Models,
+    voices: Voices,
     folder: PathBuf,
     // The services there is a key for. INVARIANT: never the key.
     keys: Vec<Which>,
@@ -62,11 +63,12 @@ fn status(b: &Bench) -> Status {
     let keys = Which::ALL.into_iter().filter(|w| s.get(w.key()).is_some());
     Status {
         keys: keys.collect(),
-        packs: vec![line(&fetch::PICTURES), line(&fetch::MODELS)],
+        packs: fetch::ALL.into_iter().map(line).collect(),
         no_picture: job::ready(b, s.as_ref(), What::Picture).err(),
         no_model: job::ready(b, s.as_ref(), What::Model).err(),
         pictures: choice.pictures,
         models: choice.models,
+        voices: choice.voices,
         folder,
     }
 }
@@ -87,7 +89,7 @@ pub async fn make_status() -> Result<Status, String> {
 pub async fn make_choose(change: Change) -> Result<Status, String> {
     aside(move |b| {
         let begun = |p: &Pack| fetch::missing(&b.folder(), p) < fetch::whole(p);
-        if change.folder.is_some() && (begun(&fetch::PICTURES) || begun(&fetch::MODELS)) {
+        if change.folder.is_some() && fetch::ALL.into_iter().any(begun) {
             return Err("Remove what is there first. Then pick another folder.".into());
         }
         b.choose(change)?;

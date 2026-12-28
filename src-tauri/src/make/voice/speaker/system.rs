@@ -1,4 +1,4 @@
-use super::{Order, Speaker, Spoken, Voice};
+use super::{Each, Order, Speaker, Voice};
 use crate::make::watch::Watch;
 use crate::ports::voice::VoicePort;
 
@@ -29,6 +29,7 @@ impl Speaker for System {
                 name: v.name.trim_start_matches(MAKER).into(),
                 about: if v.woman { "Woman" } else { "Man" }.into(),
                 language: v.language,
+                ..Voice::default()
             })
             .collect())
     }
@@ -37,17 +38,15 @@ impl Speaker for System {
         true
     }
 
-    fn say(&self, o: &Order, w: &Watch) -> Result<Vec<Spoken>, String> {
+    fn say(&self, o: &Order, w: &Watch, each: Each) -> Result<(), String> {
         let known = self.0.voices().into_iter().map(|v| v.name);
         let own = known.filter(|n| n.trim_start_matches(MAKER) == o.voice.name);
         let own = own.last().unwrap_or_default();
-        let count = o.lines.len() as f32;
-        let all = o.lines.iter().enumerate();
-        all.map(|(i, line)| {
+        for (i, line) in o.lines.iter().enumerate() {
             w.check()?;
-            w.say("Speaking", i as f32 / count);
-            self.0.say(line, &own, o.of.pace)
-        })
-        .collect()
+            w.say("Speaking", i as f32 / o.lines.len() as f32);
+            each(i, self.0.say(line, &own, o.of.pace)?)?;
+        }
+        Ok(())
     }
 }

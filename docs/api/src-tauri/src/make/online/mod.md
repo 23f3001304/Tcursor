@@ -5,15 +5,25 @@ The services that make pictures and models with the user's own key.
 ## Which
 
 ```rust
-pub enum Which
+pub enum Which {
+    Google,
+    Openai,
+    Tripo,
+    Elevenlabs,
+}
 ```
 
-Google, OpenAI or Tripo.
+Google, OpenAI, Tripo or ElevenLabs. One key is enough for everything a service makes.
 
 ## Which::ALL
 
 ```rust
-pub const ALL: [Which; 3]
+pub const ALL: [Which; 4] = [
+    Which::Google,
+    Which::Openai,
+    Which::Tripo,
+    Which::Elevenlabs,
+];
 ```
 
 All three.

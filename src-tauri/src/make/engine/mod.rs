@@ -1,4 +1,4 @@
-mod run;
+pub(super) mod run;
 mod sd;
 mod trellis;
 mod vision;
@@ -45,7 +45,7 @@ const NOT_YET: &str =
 const NO_MODELS: &str =
     "Making 3D models is not switched on. It is in Settings, under Making pictures.";
 
-fn key(
+pub(super) fn key(
     secrets: &dyn SecretPort,
     of: online::Which,
 ) -> Result<crate::ports::secrets::Secret, String> {

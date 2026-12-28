@@ -137,7 +137,8 @@ fn beside(c: &Call, w: &Watch) -> Result<Got, String> {
 
 pub fn said(body: &Value) -> &str {
     let at = |v: &'static str| body.pointer(v).and_then(Value::as_str);
-    at("/error/message").or(at("/message")).unwrap_or_default()
+    let all = ["/error/message", "/message", "/detail/message"];
+    all.into_iter().find_map(at).unwrap_or_default()
 }
 
 // Sends it and waits for the answer. INVARIANT: something that is paid for is asked again only when the

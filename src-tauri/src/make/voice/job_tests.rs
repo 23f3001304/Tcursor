@@ -113,14 +113,15 @@ impl Speaker for Mute {
     fn voices(&self) -> Result<Vec<Voice>, String> {
         Ok(vec![Voice::default()])
     }
-    fn say(&self, o: &Order, _: &Watch) -> Result<Vec<Spoken>, String> {
+    fn say(&self, o: &Order, _: &Watch, each: speaker::Each) -> Result<(), String> {
         self.0.fetch_add(o.lines.len(), Ordering::Relaxed);
         use crate::ports::voice::fake::{hum, wav};
-        let one = |l: &String| Spoken {
-            wav: wav(&hum(l, 24_000, 1.0).0, 24_000),
-            marks: Vec::new(),
-        };
-        Ok(o.lines.iter().map(one).collect())
+        let mut all = o.lines.iter().enumerate();
+        all.try_for_each(|(i, l)| {
+            let wav = wav(&hum(l, 24_000, 1.0).0, 24_000);
+            let marks = Vec::new();
+            each(i, Spoken { wav, marks })
+        })
     }
 }
 

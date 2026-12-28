@@ -30,6 +30,9 @@ pub enum Models {
 pub enum Voices {
     #[default]
     Windows,
+    Here,
+    Google,
+    Elevenlabs,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]

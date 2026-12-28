@@ -5,10 +5,10 @@ use crate::make::watch::Watch;
 use crate::ports::secrets::Secret;
 use serde_json::{json, Value};
 
-const HOST: &str = "https://generativelanguage.googleapis.com";
+pub const HOST: &str = "https://generativelanguage.googleapis.com";
 const MODEL: &str = "gemini-nano-banana-3";
 // The way requests look is fixed by this day.
-const SINCE: &str = "2026-05-20";
+pub const SINCE: &str = "2026-05-20";
 const SHAPES: [(&str, f32); 10] = [
     ("1:1", 1.0),
     ("2:3", 2.0 / 3.0),
@@ -36,7 +36,7 @@ impl Google {
     }
 }
 
-fn bad(status: u16, body: &Value) -> Bad {
+pub fn bad(status: u16, body: &Value) -> Bad {
     let code = body["error"]["code"].as_str().unwrap_or_default();
     let said = body["error"]["message"].as_str().unwrap_or_default();
     match (status, code) {

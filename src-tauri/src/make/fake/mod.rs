@@ -38,6 +38,7 @@ impl Place {
                 let name = match f.to {
                     fetch::SD => "sd-cli",
                     fetch::VISION => "vision-cli",
+                    fetch::AUDIO => "audiocpp_cli",
                     _ => "trellis-cli",
                 };
                 let own = std::env::current_exe().unwrap();
@@ -87,6 +88,7 @@ fn program() {
     match own[0].as_str() {
         "sd-cli" => programs::sd(&own[1..]),
         "vision-cli" => programs::vision(&own[1..]),
+        "audiocpp_cli" => programs::audio(&own[1..]),
         _ => programs::trellis(&own[1..]),
     }
 }

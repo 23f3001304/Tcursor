@@ -1,4 +1,5 @@
 use crate::make::clean::Pixels;
+use crate::ports::voice::fake::{hum, wav};
 use std::io::Write;
 use std::path::Path;
 use std::time::Duration;
@@ -131,6 +132,52 @@ pub fn vision(args: &[String]) {
     });
     std::fs::write(one("-o"), out.png()).unwrap();
     std::fs::write(one("--composite"), out.png()).unwrap();
+}
+
+// Hums each request. INVARIANT: a voice that only knows words gets no numbers, and only one of its own files.
+pub fn audio(args: &[String]) {
+    let pairs = [
+        "--task",
+        "--family",
+        "--model",
+        "--backend",
+        "--threads",
+        "--request-sequence",
+        "--out-dir",
+    ];
+    let all = options(args, &pairs, &["--metrics"]);
+    let one = |n: &str| all.iter().find(|(k, _)| k == n).unwrap().1.clone();
+    assert_eq!(one("--task"), "tts");
+    assert!(Path::new(&one("--model")).is_file());
+    let asks = std::fs::read_to_string(one("--request-sequence")).unwrap();
+    let asks: serde_json::Value = serde_json::from_str(&asks).unwrap();
+    for ask in asks["requests"].as_array().unwrap() {
+        let (id, text) = (ask["id"].as_str().unwrap(), ask["text"].as_str().unwrap());
+        if text.contains("FAIL") {
+            eprintln!("error: the weights are broken");
+            std::process::exit(1);
+        }
+        match one("--family").as_str() {
+            "gradium_phonon" => {
+                assert!(!text.contains(|c: char| c.is_ascii_digit()), "{text}");
+                let own = ask["options"]["voice_embedding_file"].as_str().unwrap();
+                assert!(Path::new(own).is_file(), "{own}");
+            }
+            "qwen3_tts" => {
+                assert_eq!(one("--backend"), "vulkan");
+                assert_eq!(ask["voice_id"], "ryan");
+                assert_eq!(
+                    (&ask["instruct"], &ask["language"]),
+                    (&"calm".into(), &"de".into())
+                );
+            }
+            other => panic!("{other}"),
+        }
+        let (x, _) = hum(text, 24_000, 1.0);
+        let to = Path::new(&one("--out-dir")).join(format!("{id}.wav"));
+        std::fs::write(to, wav(&x, 24_000)).unwrap();
+        said(&format!("metrics[{id}].wall_ms=12\n"));
+    }
 }
 
 // The smallest GLB there is: one triangle.

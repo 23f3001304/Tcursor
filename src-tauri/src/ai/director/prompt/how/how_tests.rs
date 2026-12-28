@@ -30,7 +30,7 @@ fn every_example_works_as_it_is_written() {
 
 #[test]
 fn every_drawing_in_the_guide_can_be_drawn() {
-    for about in ["graphics", "charts", "drawing", "space"] {
+    for about in ["graphics", "charts", "drawing", "space", "world"] {
         let all = examples(about);
         assert!(all.len() > 1, "{about}");
         for v in all {

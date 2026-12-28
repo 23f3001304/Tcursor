@@ -2,7 +2,7 @@
 
 Things with depth: solid words and numbers, bars on a floor, a logo, a character, a 3D file of the user. A `stage` is a part of a graphic with a room in it. What lies in its `parts` becomes solid and stands in one light, throws one shadow and is seen by one eye. Titles stay flat, over the stage.
 
-Ready-made: solid-word, solid-number, solid-icon, solid-bars, podium, stairs, coins, layers-apart, orbit, trophy, sunny (a character), solid-confetti. Take one through `like` and change its data, words, icon and tones.
+Ready-made: solid-word, solid-number, solid-icon, solid-bars, podium, stairs, coins, layers-apart, orbit, trophy, sunny (a character), solid-confetti. Take one through `like` and change its data, words, icon and tones. Bodies that are cut open or come apart, labels that hold on to them, streams of things and an eye that goes from place to place: read "world".
 
 The stage has a box as every part. In it x and y count from its corner, y down, in the units of the sheet; `z` comes towards the viewer. `deep` is how deep a part is. Kinds in a stage:
 

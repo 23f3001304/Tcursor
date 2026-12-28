@@ -10,6 +10,7 @@ What to take, by what it says:
 - which is larger: bars, columns. Over time: line, area. Parts of a whole: donut, strip, waffle; people for "7 out of 10". Lost on the way: funnel. Then and now: slope. Ranking over years: race. Parts of each of several things: stacked. Two numbers for each thing: dots. Days against hours: heat.
 - an order: steps, timeline, cycle. What belongs together: flow, hub, layers, venn, pyramid. Yes and no: compare, checklist.
 - with depth, for a name, a win or an opening: solid-word, solid-number, solid-icon, solid-bars, podium, stairs, coins, layers-apart, orbit, trophy, sunny, solid-confetti. Read "space".
+- told in space, for a film that explains: device-open, three-stations, chart-town, slab-stack. Read "world".
 - a person: name-card. What somebody said: quote. A shortcut: keyboard. One spot on the screen: hand-arrow, ring-around. The seconds until something: countdown. A smile: friend, bubble, confetti, badge.
 
 Begin with a ready-made one through `like` and change its `data`, `tones` and the parts whose words are yours. Draw freely when none of them says it: read "drawing", for charts "charts", for things with depth "space".

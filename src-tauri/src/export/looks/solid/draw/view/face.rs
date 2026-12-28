@@ -28,6 +28,9 @@ impl Face {
     }
 }
 
+// The least height of a face, in parts of its longest side.
+const THIN: f32 = 1e-6;
+
 // INVARIANT: a side is worked out from the same end by both faces that share it, so the two results
 // are the same number with the other sign and no point falls between them.
 fn side(a: Spot, b: Spot) -> [f32; 3] {
@@ -45,7 +48,13 @@ fn side(a: Spot, b: Spot) -> [f32; 3] {
 // The sides of a face around its corners, larger inside, and how it gets deeper. None when it has no size.
 pub fn plane(s: [Spot; 3]) -> Option<([[f32; 3]; 3], [f32; 3], f32)> {
     let area = (s[1].x - s[0].x) * (s[2].y - s[0].y) - (s[1].y - s[0].y) * (s[2].x - s[0].x);
-    if !area.is_finite() || area.abs() < 1e-7 {
+    // Of a face thinner than this only the rounding of its numbers would be seen.
+    let long = [(0, 1), (1, 2), (2, 0)].map(|(a, b)| {
+        let (x, y) = (s[a].x - s[b].x, s[a].y - s[b].y);
+        x * x + y * y
+    });
+    let least = (THIN * long[0].max(long[1]).max(long[2])).max(1e-7);
+    if !area.is_finite() || area.abs() < least {
         return None;
     }
     let flip = if area < 0.0 { -1.0 } else { 1.0 };

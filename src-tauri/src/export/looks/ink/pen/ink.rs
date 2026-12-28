@@ -75,8 +75,18 @@ impl Pen {
             Some(at) => {
                 let (a, b) = self.quads.split_at(at);
                 let (ma, mb) = self.marks.split_at(at);
-                let side = |quads, marks| Side { quads, marks };
-                shots(side(a, ma), side(b, mb), self.page.size, self.page.k)
+                let (ua, ub) = self.units.split_at(at);
+                let side = |quads, marks, units| Side {
+                    quads,
+                    marks,
+                    units,
+                };
+                shots(
+                    side(a, ma, ua),
+                    side(b, mb, ub),
+                    self.page.size,
+                    self.page.k,
+                )
             }
         };
         Ink {

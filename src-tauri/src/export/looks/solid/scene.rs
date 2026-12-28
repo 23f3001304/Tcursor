@@ -35,6 +35,8 @@ impl Mesh {
 pub struct Picture {
     pub size: [u32; 2],
     pub data: Vec<u8>,
+    // Whether it lies on something once. Any other begins again beyond its ends.
+    pub(super) alone: bool,
     pub(super) smaller: OnceLock<Vec<Copy>>,
 }
 

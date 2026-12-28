@@ -149,6 +149,14 @@ pub fn scale(&mut self, x: f32, y: f32)
 
 Scales what is drawn next.
 
+## finer
+
+```rust
+pub fn finer(&mut self, k: f32)
+```
+
+From here on `k` units are what one was, and everything stays as large as it is. The pen keeps the unit of everything it draws (`Pen::unit`), which the motion blur needs.
+
 ## onto
 
 ```rust

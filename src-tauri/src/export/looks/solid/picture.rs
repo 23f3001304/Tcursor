@@ -14,8 +14,18 @@ impl Picture {
         (whole > 0 && data.len() == whole).then(|| Picture {
             size,
             data,
+            alone: false,
             smaller: Default::default(),
         })
+    }
+
+    // The same picture for something that shows it once, such as a card: what is looked at beyond its ends is its
+    // edge, and not its other side.
+    pub fn alone(self) -> Picture {
+        Picture {
+            alone: true,
+            ..self
+        }
     }
 
     fn copies(&self) -> &[Copy] {
@@ -43,9 +53,16 @@ impl Picture {
         };
         let at = |i: usize| {
             let n = size[i] as f32;
-            let v = (uv[i] - uv[i].floor()) * n - 0.5;
+            let within = match self.alone {
+                true => uv[i].clamp(0.0, 1.0),
+                false => uv[i] - uv[i].floor(),
+            };
+            let v = within * n - 0.5;
             let low = v.floor();
-            let wrap = |v: f32| (v as i64).rem_euclid(size[i] as i64) as usize;
+            let wrap = |v: f32| match self.alone {
+                true => v.clamp(0.0, n - 1.0) as usize,
+                false => (v as i64).rem_euclid(size[i] as i64) as usize,
+            };
             (wrap(low), wrap(low + 1.0), v - low)
         };
         let ((x0, x1, fx), (y0, y1, fy)) = (at(0), at(1));
@@ -61,7 +78,7 @@ impl Picture {
     }
 
     // The colour at `uv`, where one pixel of the result goes over `across` and `down` of the
-    // picture. It repeats beyond its ends.
+    // picture. It repeats beyond its ends, unless it is `alone`.
     pub fn colour(&self, uv: [f32; 2], across: [f32; 2], down: [f32; 2]) -> [f32; 4] {
         if !uv.iter().chain(&across).chain(&down).all(|v| v.is_finite()) || self.size[0] == 0 {
             return [0.0; 4];

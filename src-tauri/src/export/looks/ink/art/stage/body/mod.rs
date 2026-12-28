@@ -199,7 +199,7 @@ pub fn dressed(skin: &mut Skin, p: &Part, image: &Image) {
         [own(c[0]), own(c[1]), own(c[2]), c[3]]
     };
     let data = image.data.chunks_exact(4).flat_map(plain).collect();
-    skin.picture = Picture::new([w, h], data).map(Arc::new);
+    skin.picture = Picture::new([w, h], data).map(|p| Arc::new(p.alone()));
     skin.holes = image.data.iter().skip(3).step_by(4).any(|a| *a < 250);
     if p.solid.stuff.is_none() {
         skin.rough = 0.6;

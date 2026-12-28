@@ -1,8 +1,9 @@
 use super::super::super::light::surface::Stuff;
 use super::super::super::light::tone::linear;
 use super::super::super::place::{add, by, dot, sub, unit, P3};
+use super::super::view::{plane, Corner, Face, Way};
 use super::super::{Id, Set};
-use super::cover::{Mask, AT, NONE, SPOTS};
+use super::cover::{moved, when, Mask, AT, NONE, SPOTS};
 
 // Surfaces in one pixel that look less alike than this are lit one by one.
 const ALIKE: f32 = 0.93;
@@ -19,6 +20,77 @@ pub struct Point {
     across: [[f32; 2]; 2],
 }
 
+// A face as it lies on the picture at one time, with its corners.
+struct On<'a> {
+    face: &'a Face,
+    corners: [&'a Corner; 3],
+    sides: [[f32; 3]; 3],
+    ways: Option<[Way; 3]>,
+}
+
+fn beside(m: [f32; 2], spot: usize) -> [f32; 2] {
+    [m[0] + AT[spot][0], m[1] + AT[spot][1]]
+}
+
+impl On<'_> {
+    fn of<'a>(set: &'a Set, id: Id) -> On<'a> {
+        let seen = &set.seen[id[0] as usize];
+        let face = &seen.faces[id[1] as usize];
+        On {
+            face,
+            corners: face.corners.map(|i| &seen.corners[i as usize]),
+            sides: face.sides,
+            ways: seen.ways(face),
+        }
+    }
+
+    // At the time when the pixel around `m` looks at it with one of its spots.
+    fn at<'a>(set: &'a Set, id: Id, spot: usize, m: [f32; 2]) -> On<'a> {
+        let mut on = On::of(set, id);
+        if let Some(ways) = &on.ways {
+            let spots = moved(on.corners.map(|c| c.spot), ways, when(ways, spot, m));
+            on.sides = plane(spots).map_or(on.sides, |p| p.0);
+        }
+        on
+    }
+
+    // How much of each corner is in a point of the picture, and by what that was divided.
+    fn shares(&self, [x, y]: [f32; 2]) -> (P3, f32) {
+        let w = [0, 1, 2].map(|i| {
+            let s = self.sides[i];
+            ((s[0] * x + s[1] * y + s[2]) * self.corners[i].spot.one).max(0.0)
+        });
+        let all = w[0] + w[1] + w[2];
+        match all > 1e-12 {
+            true => (w.map(|v| v / all), all),
+            false => ([1.0 / 3.0; 3], 0.0),
+        }
+    }
+
+    fn uv(&self, w: P3) -> [f32; 2] {
+        [0, 1].map(|k| (0..3).map(|i| self.corners[i].uv[k] * w[i]).sum())
+    }
+
+    // How the picture goes on at `uv` for one pixel to the right and for one down.
+    fn across(&self, uv: [f32; 2], whole: f32) -> [[f32; 2]; 2] {
+        if whole <= 0.0 {
+            return [[0.0; 2]; 2];
+        }
+        [0, 1].map(|to| {
+            let more = [0, 1, 2].map(|i| self.sides[i][to] * self.corners[i].spot.one);
+            let all: f32 = more.iter().sum();
+            let own = self.uv(more);
+            [0, 1].map(|k| (own[k] - uv[k] * all) / whole)
+        })
+    }
+
+    // How far it goes at `m`, in a part of the time.
+    fn way(&self, ways: &[Way; 3], m: [f32; 2], part: f32) -> [f32; 2] {
+        let w = self.shares(m).0;
+        [0, 1].map(|k| (0..3).map(|i| ways[i][k] * w[i]).sum::<f32>() * 2.0 * part)
+    }
+}
+
 impl Point {
     pub fn flat(thing: u32, at: P3, normal: P3) -> Point {
         Point {
@@ -31,27 +103,9 @@ impl Point {
         }
     }
 
-    pub fn on(set: &Set, id: Id, [x, y]: [f32; 2]) -> Point {
-        let seen = &set.seen[id[0] as usize];
-        let f = &seen.faces[id[1] as usize];
-        let c = f.corners.map(|i| &seen.corners[i as usize]);
-        let share = |x: f32, y: f32, inside: bool| {
-            let w = [0, 1, 2].map(|i| {
-                let s = f.sides[i];
-                let v = (s[0] * x + s[1] * y + s[2]) * c[i].spot.one;
-                if inside {
-                    v.max(0.0)
-                } else {
-                    v
-                }
-            });
-            let all = w[0] + w[1] + w[2];
-            match all.abs() > 1e-12 {
-                true => w.map(|v| v / all),
-                false => [1.0 / 3.0; 3],
-            }
-        };
-        let w = share(x, y, true);
+    fn lying(set: &Set, id: Id, on: &On, at: [f32; 2]) -> Point {
+        let (f, c) = (on.face, &on.corners);
+        let (w, whole) = on.shares(at);
         let all = |v: [P3; 3]| [0, 1, 2].map(|k| v[0][k] * w[0] + v[1][k] * w[1] + v[2][k] * w[2]);
         let at = all(c.map(|c| c.at));
         let mut normal = unit(all(c.map(|c| c.normal)));
@@ -68,20 +122,26 @@ impl Point {
             bend: f.bend,
             ..Point::flat(id[0], at, normal)
         };
-        if set.scene.things[id[0] as usize].skin.picture.is_some() {
-            let of = |w: P3| [0, 1].map(|k| (0..3).map(|i| c[i].uv[k] * w[i]).sum::<f32>());
-            p.uv = of(w);
-            let own = of(share(x, y, false));
-            p.across = [share(x + 1.0, y, false), share(x, y + 1.0, false)].map(|w| {
-                let n = of(w);
-                [n[0] - own[0], n[1] - own[1]]
-            });
-            if let Some(ways) = seen.ways(f) {
-                let way = [0, 1].map(|k| (0..3).map(|i| ways[i][k] * w[i] * 2.0).sum::<f32>());
-                p.passing(way);
-            }
+        if set.pictured(id) {
+            p.uv = on.uv(w);
+            p.across = on.across(p.uv, whole);
         }
         p
+    }
+
+    // What is seen of a face in the middle of the time.
+    pub fn on(set: &Set, id: Id, m: [f32; 2]) -> Point {
+        let on = On::of(set, id);
+        let mut p = Point::lying(set, id, &on, m);
+        if let Some(ways) = on.ways.filter(|_| set.pictured(id)) {
+            p.passing(on.way(&ways, m, 1.0));
+        }
+        p
+    }
+
+    // What the pixel around `m` sees of a face with one of its spots.
+    pub fn at(set: &Set, id: Id, spot: usize, m: [f32; 2]) -> Point {
+        Point::lying(set, id, &On::at(set, id, spot, m), beside(m, spot))
     }
 
     // The picture goes by under a pixel by so many pixels, and all of that is seen in it.
@@ -95,14 +155,36 @@ impl Point {
         }
     }
 
-    // A face that covers only a part of the pixel around `m`, seen in the middle of that part.
-    pub fn over(set: &Set, id: Id, mask: Mask, m: [f32; 2]) -> Point {
+    // A face that covers only a part of the pixel around `m`, seen in the middle of that part. `id` tells which face
+    // of the thing lies at each of its spots.
+    // INVARIANT: of something that moves each spot is looked up when it was seen. In the middle of the time the pixel
+    // may lie beside the face, and beside one as thin as a hair nothing is known about it.
+    pub fn over(set: &Set, id: impl Fn(usize) -> Id, mask: Mask, m: [f32; 2]) -> Point {
+        let spots = || (0..SPOTS).filter(|s| mask >> s & 1 == 1);
         let n = mask.count_ones().max(1) as f32;
-        let on = |i: usize| {
-            let all = (0..SPOTS).filter(|s| mask >> s & 1 == 1).map(|s| AT[s][i]);
-            m[i] + all.sum::<f32>() / n
+        let first = id(spots().next().unwrap_or(0));
+        let Some(ways) = On::of(set, first).ways else {
+            let on = |i: usize| m[i] + spots().map(|s| AT[s][i]).sum::<f32>() / n;
+            return Point::on(set, first, [on(0), on(1)]);
         };
-        Point::on(set, id, [on(0), on(1)])
+        let time = |s: &usize| when(&ways, *s, m);
+        let middle = spots().min_by(|a, b| time(a).abs().total_cmp(&time(b).abs()));
+        let middle = middle.unwrap_or(0);
+        let mut p = Point::at(set, id(middle), middle, m);
+        if set.pictured(first) {
+            let (mut uv, mut ends) = ([0.0; 2], [f32::MAX, f32::MIN]);
+            for s in spots() {
+                let on = On::at(set, id(s), s, m);
+                let own = on.uv(on.shares(beside(m, s)).0);
+                uv = [0, 1].map(|i| uv[i] + own[i] / n);
+                ends = [ends[0].min(time(&s)), ends[1].max(time(&s))];
+            }
+            p.uv = uv;
+            // Only what went by while it was seen.
+            let part = (ends[1] - ends[0]) / 2.0 + 1.0 / SPOTS as f32;
+            p.passing(On::of(set, first).way(&ways, m, part));
+        }
+        p
     }
 
     // On the same surface, close enough to share its light.
@@ -176,7 +258,7 @@ pub fn groups(set: &Set, list: &[Id], ids: &[u32; SPOTS], m: [f32; 2]) -> Vec<(P
         }
         let mask = (s..SPOTS).fold(0, |a, i| a | (same(set, list, ids[i], ids[s]) as Mask) << i);
         done |= mask;
-        let p = Point::over(set, list[ids[s] as usize], mask, m);
+        let p = Point::over(set, |s| list[ids[s] as usize], mask, m);
         let like =
             |(o, _): &&mut (Point, Mask)| o.thing == p.thing && dot(o.normal, p.normal) > ALIKE;
         match out.iter_mut().find(like) {

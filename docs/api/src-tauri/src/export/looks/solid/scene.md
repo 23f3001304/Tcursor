@@ -38,11 +38,12 @@ Whether every corner that a face names is there and has a normal. Any other mesh
 pub struct Picture {
     pub size: [u32; 2],
     pub data: Vec<u8>,
+    pub(super) alone: bool,
     pub(super) smaller: OnceLock<Vec<Copy>>,
 }
 ```
 
-Colours as a file has them: red, green, blue and opacity, which is not in the colours. Smaller copies are made the first time they are needed.
+Colours as a file has them: red, green, blue and opacity, which is not in the colours. Smaller copies are made the first time they are needed. `alone` is a picture that lies on something once; any other begins again beyond its ends.
 
 ### Behaviors
 

@@ -5,18 +5,26 @@ Faces that move while the picture is shown. Each of the 16 spots of a pixel is l
 ## Moving
 
 ```rust
-pub type Moving = [[[f32; 3]; 3]; 2];
+pub type Moving = ([Spot; 3], [Way; 3]);
 ```
 
 The corners of a face on the picture and their ways.
 
-## moving
+## when
 
 ```rust
-pub fn moving(spots: [Spot; 3], ways: [Way; 3]) -> Moving
+pub fn when(ways: &[Way; 3], spot: usize, m: [f32; 2]) -> f32
 ```
 
-Brings both together.
+When the pixel around `m` looks at a face with one of its spots, from -1 (the shutter opens) to 1 (it closes).
+
+## moved
+
+```rust
+pub fn moved(spots: [Spot; 3], ways: &[Way; 3], t: f32) -> [Spot; 3]
+```
+
+The corners of a face at that time.
 
 ## Cover::moved
 

@@ -1,4 +1,4 @@
-use super::shapes::{FILM, LETTER, PICTURE, PRINT};
+use super::shapes::{BOX, FILM, LETTER, PICTURE, PRINT};
 use super::turn::{away, put, undo, Turn};
 use super::Quad;
 use std::collections::HashMap;
@@ -10,11 +10,15 @@ const EACH: f32 = 1.6;
 const MOST: usize = 40;
 // A turn of the card carries things this near to the eye anywhere.
 const NEAR: f32 = 0.05;
+// Two boxes are alike when they differ by no more than this part of their longer side.
+const ALIKE: f32 = 0.03;
 
 // Everything on a page at one moment, with whom each of them belongs to.
 pub struct Side<'a> {
     pub quads: &'a [Quad],
     pub marks: &'a [u32],
+    // How many of its own units are one of the drawing's.
+    pub units: &'a [f32],
 }
 
 type Pair = (Option<usize>, Option<usize>);
@@ -115,11 +119,78 @@ fn moves(a: &Quad, b: &Quad, [w, h]: [f32; 2]) -> f32 {
     far
 }
 
+// Which numbers of an edge are lengths.
+fn lengths(kind: f32) -> Range<usize> {
+    match kind {
+        LETTER | PICTURE => 1..4,
+        PRINT => 2..4,
+        _ => 0..4,
+    }
+}
+
+// The same thing said in other units, of which `p` is what was `p * k + to` before.
+fn said(q: &Quad, k: f32, to: [f32; 2]) -> Quad {
+    let mut out = *q;
+    let r = &mut out.0;
+    let [a, b, c, d] = r[0];
+    let w = (1.0 + r[10][0] * to[0] + r[10][1] * to[1]).max(1e-3);
+    r[0] = r[0].map(|v| v * k / w);
+    r[1][0] = (r[1][0] + a * to[0] + c * to[1]) / w;
+    r[1][1] = (r[1][1] + b * to[0] + d * to[1]) / w;
+    r[10][0] *= k / w;
+    r[10][1] *= k / w;
+    let own = |r: [f32; 4]| [0, 1, 2, 3].map(|i| (r[i] - to[i % 2]) / k);
+    r[2] = own(r[2]);
+    let kind = r[1][2];
+    // An edge that is not there is said by a number far away.
+    let edges = r[4][lengths(kind)].iter_mut();
+    edges.filter(|v| v.abs() < 1e5).for_each(|v| *v /= k);
+    r[1][3] /= k;
+    if kind == PRINT && r[12] != [0.0; 4] {
+        r[12] = own(r[12]);
+    }
+    out
+}
+
+// How the box of one letter or shape lies over the box of another: how many times as large it is, and how far away.
+// Nothing for two that do not have the same proportions.
+fn over(near: &Quad, far: &Quad) -> Option<(f32, [f32; 2])> {
+    // What the atlas keeps around it is wider for a small one.
+    let ink = |q: &Quad| {
+        let ([x, y, r, b], room) = (q.0[2], q.0[1][3] / 2.0);
+        [r - x - 2.0 * room, b - y - 2.0 * room].map(|v| v.max(1e-3))
+    };
+    let mid = |q: &Quad| [0, 1].map(|i| (q.0[2][i] + q.0[2][i + 2]) / 2.0);
+    let ([w, h], [fw, fh]) = (ink(near), ink(far));
+    let (kw, kh) = (fw / w, fh / h);
+    let k = if w > h { kw } else { kh };
+    // How far apart the two ways to size it are, seen on its longer side.
+    let off = ((kw - k).abs() * w).max((kh - k).abs() * h) / (k * w.max(h));
+    let (a, b) = (mid(near), mid(far));
+    (off < ALIKE).then(|| (k, [0, 1].map(|i| b[i] - a[i] * k)))
+}
+
 // The rows of a quad that are places and sizes: they go from one moment to the other. The rest is taken as it is at
 // the nearer one, such as colours that are packed into one number.
-fn between(a: &Quad, b: &Quad, p: f32) -> Quad {
+// INVARIANT: both are said in the units of the nearer one. Its size and its place are multiplied with each other, and
+// halfway between two units that would give neither the one nor the other: it would slide out of its corner.
+fn between((a, ka): (&Quad, f32), (b, kb): (&Quad, f32), p: f32) -> Quad {
+    let kind = a.0[1][2];
+    // INVARIANT: the box of a letter belongs to its place in the atlas, so both come from one moment.
+    let kept = matches!(kind, LETTER | PICTURE | PRINT) && a.0[3] != b.0[3];
+    let as_near = |near: &Quad, far: &Quad, k: f32| {
+        let own = [LETTER, PICTURE, PRINT, BOX].contains(&kind) && k != 1.0;
+        let far = if own { said(far, k, [0.0; 2]) } else { *far };
+        // A shape that grows is cut anew for each size, and is another one in the atlas.
+        let over = over(near, &far).filter(|_| kept);
+        over.map_or(far, |(k, to)| said(&far, k, to))
+    };
+    let (a, b) = match p < 0.5 {
+        true => (*a, as_near(a, b, kb / ka)),
+        false => (as_near(b, a, ka / kb), *b),
+    };
     let near = if p < 0.5 { a } else { b };
-    let mut out = *near;
+    let mut out = near;
     let mut go = |row: usize, cells: Range<usize>| {
         for i in cells {
             out.0[row][i] = a.0[row][i] + (b.0[row][i] - a.0[row][i]) * p;
@@ -129,9 +200,6 @@ fn between(a: &Quad, b: &Quad, p: f32) -> Quad {
     go(1, 0..2);
     go(4, 0..4);
     go(10, 0..2);
-    let kind = a.0[1][2];
-    // INVARIANT: the box of a letter belongs to its place in the atlas, so both come from one moment.
-    let kept = matches!(kind, LETTER | PICTURE | PRINT) && a.0[3] != b.0[3];
     if !kept {
         go(2, 0..4);
         go(3, 0..4);
@@ -165,7 +233,10 @@ pub fn shots(a: Side, b: Side, page: [f32; 2], k: f32) -> (Vec<Quad>, Vec<usize>
     for i in 0..n {
         let p = (i as f32 + 0.5) / n as f32;
         quads.extend(pairs.iter().filter_map(|pair| match *pair {
-            (Some(x), Some(y)) => Some(between(&a.quads[x], &b.quads[y], p)),
+            (Some(x), Some(y)) => {
+                let (one, two) = ((&a.quads[x], a.units[x]), (&b.quads[y], b.units[y]));
+                Some(between(one, two, p))
+            }
             (Some(x), None) => (p <= 0.5).then_some(a.quads[x]),
             (None, Some(y)) => (p > 0.5).then_some(b.quads[y]),
             _ => None,

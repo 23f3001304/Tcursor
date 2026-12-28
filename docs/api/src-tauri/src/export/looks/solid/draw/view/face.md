@@ -34,7 +34,7 @@ How deep it is at a spot, as if it went on without end.
 pub fn plane(s: [Spot; 3]) -> Option<([[f32; 3]; 3], [f32; 3], f32)>
 ```
 
-The sides of a face around its corners and how it gets deeper. None when it has no size.
+The sides of a face around its corners and how it gets deeper. None when it has no size, or is so thin (`THIN`, a millionth of its longest side) that only the rounding of its numbers would be seen.
 
 ## face
 

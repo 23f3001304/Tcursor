@@ -28,6 +28,14 @@ pub fn grain(&self, thing: u32, p: P3) -> f32
 
 How much brighter or darker a thing is at a point, by its grain.
 
+## Set::pictured
+
+```rust
+pub fn pictured(&self, id: Id) -> bool
+```
+
+Whether a picture lies on the thing that a face belongs to.
+
 ## Window
 
 ```rust

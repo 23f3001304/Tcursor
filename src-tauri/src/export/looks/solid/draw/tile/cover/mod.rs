@@ -1,10 +1,11 @@
+mod asked;
 mod moving;
 mod slice;
 
 use super::super::view::Face;
 use super::WIDE;
 
-pub use moving::moving;
+pub use moving::{moved, when};
 pub use slice::Slice;
 
 pub const SPOTS: usize = 16;
@@ -42,6 +43,8 @@ pub struct Layer {
     pub mask: Mask,
     pub face: u32,
     pub deep: f32,
+    // Where its depth at each spot is kept, NONE for one that stands still.
+    each: u32,
 }
 
 // What is seen at the spots of one pixel, and how near it is.
@@ -55,6 +58,9 @@ pub struct Cover {
     ends: Vec<[f32; 2]>,
     spots: Vec<Spots>,
     layers: Vec<Layer>,
+    // How deep a moving layer is at each of its spots, and where the one of a pixel lies while its face is laid.
+    each: Vec<[f32; SPOTS]>,
+    open: Vec<u32>,
     slice: Slice,
 }
 
@@ -94,6 +100,8 @@ impl Cover {
         self.spots
             .resize(WIDE * WIDE, ([NONE; SPOTS], [0.0; SPOTS]));
         self.layers.clear();
+        self.each.clear();
+        self.open.resize(WIDE * WIDE, NONE);
     }
 
     // Calls `on` for each pixel that a face may touch, with whether it covers all of it.
@@ -216,54 +224,9 @@ impl Cover {
                     mask,
                     face: id,
                     deep: mid,
+                    each: NONE,
                 });
             }
         });
-    }
-
-    // How deep the nearest solid thing in a pixel is. None when there is none.
-    pub fn nearest(&self, pixel: usize) -> Option<f32> {
-        (self.one[pixel] != NONE).then_some(self.ends[pixel][1])
-    }
-
-    // INVARIANT: to be called once after every face of the tile is laid, before `through`. The layers go
-    // from far to near.
-    pub fn order(&mut self) {
-        self.layers.sort_unstable_by(|a, b| {
-            let deep = a.deep.total_cmp(&b.deep);
-            a.pixel.cmp(&b.pixel).then(deep).then(a.face.cmp(&b.face))
-        });
-    }
-
-    // The one face over a whole pixel, NONE when nothing is there. No answer when there are several.
-    pub fn one(&self, pixel: usize) -> Option<u32> {
-        match self.one[pixel] {
-            SOME => {
-                let ids = &self.spots[pixel].0;
-                ids.iter().all(|v| *v == ids[0]).then_some(ids[0])
-            }
-            id => Some(id),
-        }
-    }
-
-    pub fn ids(&self, pixel: usize) -> [u32; SPOTS] {
-        match self.one[pixel] {
-            SOME => self.spots[pixel].0,
-            id => [id; SPOTS],
-        }
-    }
-
-    pub fn seen_through(&self) -> bool {
-        !self.layers.is_empty()
-    }
-
-    pub fn through(&self, pixel: usize) -> &[Layer] {
-        let p = pixel as u32;
-        let from = self.layers.partition_point(|l| l.pixel < p);
-        let n = self.layers[from..]
-            .iter()
-            .take_while(|l| l.pixel == p)
-            .count();
-        &self.layers[from..from + n]
     }
 }

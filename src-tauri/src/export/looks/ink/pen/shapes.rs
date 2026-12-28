@@ -3,7 +3,7 @@ use super::{Edge, Pen, FILL};
 use crate::export::looks::core::space::P2;
 use std::f32::consts::{FRAC_PI_2, TAU};
 
-const BOX: f32 = 0.0;
+pub(super) const BOX: f32 = 0.0;
 pub(super) const LETTER: f32 = 1.0;
 const ARC: f32 = 2.0;
 const LINE: f32 = 3.0;

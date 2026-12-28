@@ -89,12 +89,14 @@ impl Pen {
         if w <= 0.0 || h <= 0.0 || glyph.empty() {
             return;
         }
-        let was = (self.at, self.stuff);
+        let was = (self.at, self.unit, self.stuff);
         self.shift(x, y);
         // The grain follows the size on the page. A box of other proportions stretches the picture.
         let em = w / glyph.ink[2];
-        let high = h / (glyph.ink[3] * em) / k;
-        self.scale(1.0 / k, high);
+        let flat = h / (glyph.ink[3] * em);
+        let high = flat / k;
+        self.finer(k);
+        self.scale(1.0, flat);
         let own = |[x0, y0, x1, y1]: [f32; 4]| {
             let on = |px: f32, py: f32| [(px - x) * k, (py - y) / high];
             let ([a, b], [c, d]) = (on(x0, y0), on(x1, y1));
@@ -117,7 +119,7 @@ impl Pen {
         if self.many() > n {
             self.letters.push((n as u32, key));
         }
-        (self.at, self.stuff) = was;
+        (self.at, self.unit, self.stuff) = was;
     }
 
     // One of the pictures of the recording, all of which would lie on this box.

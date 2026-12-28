@@ -32,6 +32,11 @@ pub struct Set<'a> {
 }
 
 impl Set<'_> {
+    // Whether a picture lies on the thing that a face belongs to.
+    pub fn pictured(&self, id: Id) -> bool {
+        self.scene.things[id[0] as usize].skin.picture.is_some()
+    }
+
     // How much brighter or darker a thing is at a point, by its grain.
     pub fn grain(&self, thing: u32, p: P3) -> f32 {
         match self.grains.get(thing as usize) {
@@ -210,6 +215,9 @@ pub fn part(scene: &Scene, w: usize, h: usize, window: Window) -> Vec<u8> {
     out.pixels
 }
 
+#[cfg(test)]
+#[path = "passing_tests.rs"]
+mod passing_tests;
 #[cfg(test)]
 #[path = "draw_tests.rs"]
 mod tests;

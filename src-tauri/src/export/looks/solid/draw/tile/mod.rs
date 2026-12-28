@@ -1,12 +1,13 @@
 mod cover;
 mod light;
+mod pixel;
 mod point;
 
 use super::super::light::tone::within;
-use super::super::place::{add, by, P3};
-use super::halo::{grain, CELL};
+use super::super::place::P3;
+use super::halo::grain;
 use super::{Id, Set};
-use cover::{moving, Cover, Layer, Mask, NONE, SPOTS};
+use cover::{Cover, Mask, NONE, SPOTS};
 use light::{Floor, Light, STEP};
 use point::Point;
 
@@ -61,7 +62,7 @@ impl Tile {
             let s = &set.seen[list[i as usize][0] as usize];
             let ways = s.ways(face(i))?;
             let spots = face(i).corners.map(|c| s.corners[c as usize].spot);
-            Some(moving(spots, ways))
+            Some((spots, ways))
         };
         let clear = |i: &u32| set.stuff[list[*i as usize][0] as usize].clear;
         let first = |a: u32, b: u32| b == NONE || list[a as usize] < list[b as usize];
@@ -84,13 +85,18 @@ impl Tile {
         // Where something fast goes by, no pixel shows one thing alone, but its light changes slowly.
         let fast =
             |id: &u32| *id != NONE && !set.seen[list[*id as usize][0] as usize].ways.is_empty();
-        let any = |pixel: usize| cover.ids(pixel).into_iter().find(fast);
+        let any = |pixel: usize, m: [f32; 2]| {
+            let ids = cover.ids(pixel);
+            let spot = (0..SPOTS).find(|s| fast(&ids[*s]))?;
+            Some(Point::at(set, list[ids[spot] as usize], spot, m))
+        };
         self.light.begin(
             &set.studio,
             if list.is_empty() { 4 } else { 2 },
-            |x, y| match cover.one(y * WIDE + x).or_else(|| any(y * WIDE + x))? {
-                NONE => floor.as_ref().and_then(|f| f.point(set, middle(x, y))),
-                id => Some(Point::on(set, list[id as usize], middle(x, y))),
+            |x, y| match cover.one(y * WIDE + x) {
+                None => any(y * WIDE + x, middle(x, y)),
+                Some(NONE) => floor.as_ref().and_then(|f| f.point(set, middle(x, y))),
+                Some(id) => Some(Point::on(set, list[id as usize], middle(x, y))),
             },
         );
         self.shine.clear();
@@ -195,64 +201,6 @@ impl Tile {
             }
         }
         self.light.four(set, [cx, cy], &faces[..n])
-    }
-
-    // What shines more than its own colour lights up the air around it.
-    fn shining(&mut self, set: &Set, p: &Point, share: f32, at: [usize; 2]) {
-        let s = &set.stuff[p.thing as usize];
-        if s.glow > 1.0 {
-            let n = SIZE / CELL;
-            self.shine.resize(n * n, [0.0; 3]);
-            let to = &mut self.shine[at[1] / CELL * n + at[0] / CELL];
-            let k = (s.glow - 1.0) * s.alpha * share / (CELL * CELL) as f32;
-            *to = add(*to, by(set.scene.things[p.thing as usize].skin.tone, k));
-        }
-    }
-
-    fn pixel(
-        &mut self,
-        set: &Set,
-        list: &[Id],
-        floor: Option<&Floor>,
-        at: [usize; 2],
-        m: [f32; 2],
-    ) -> [f32; 4] {
-        let pixel = at[1] * WIDE + at[0];
-        let one = self.cover.one(pixel);
-        let ids = self.cover.ids(pixel);
-        let mut empty = [0.0; 4];
-        if let Some(f) = floor.filter(|_| ids.contains(&NONE)) {
-            empty = self.light.shadow(set, f, at, m);
-        }
-        let clear = self.cover.through(pixel);
-        match one.filter(|_| clear.is_empty()) {
-            Some(NONE) => return empty,
-            Some(id) => {
-                let p = Point::on(set, list[id as usize], m);
-                self.shining(set, &p, 1.0, at);
-                return self.light.colour(set, &p, at);
-            }
-            None => {}
-        }
-        let mut all = point::groups(set, list, &ids, m);
-        let over = |l: &Layer| (Point::over(set, list[l.face as usize], l.mask, m), l.mask);
-        all.extend(clear.iter().map(over));
-        let mut each = [empty; SPOTS];
-        for (p, mask) in &all {
-            self.shining(set, p, mask.count_ones() as f32 / SPOTS as f32, at);
-            let c = self.light.colour(set, p, at);
-            for (_, e) in each
-                .iter_mut()
-                .enumerate()
-                .filter(|(s, _)| mask >> s & 1 == 1)
-            {
-                *e = [0, 1, 2, 3].map(|i| c[i] + e[i] * (1.0 - c[3]));
-            }
-        }
-        let all = each
-            .iter()
-            .fold([0.0; 4], |a, b| [0, 1, 2, 3].map(|i| a[i] + b[i]));
-        all.map(|v| v / SPOTS as f32)
     }
 }
 

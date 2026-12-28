@@ -66,8 +66,10 @@ pub struct Pen {
     // code that belongs to it.
     pub stuff: [[f32; 4]; 2],
     pub own: Option<Arc<Own>>,
-    // Whom the next things belong to, for a page that is drawn twice.
+    // Whom the next things belong to, for a page that is drawn twice, and how many of their own units are one of
+    // the drawing's: letters and shapes are said as large as they get on the page.
     pub mark: u32,
+    pub unit: f32,
     // Where the second time begins: the page as it is when the shutter opens, then as it is when it closes.
     pub again: Option<usize>,
     // For what is slow to draw and lies on both times. What of a box is on the page at either of them, in parts of the
@@ -77,6 +79,7 @@ pub struct Pen {
     pub drawn: HashMap<u32, (Window, [usize; 2])>,
     quads: Vec<Quad>,
     marks: Vec<u32>,
+    units: Vec<f32>,
     letters: Vec<(u32, Key)>,
     cells: HashMap<Key, Cell>,
 }
@@ -94,12 +97,14 @@ impl Pen {
             stuff: [[0.0; 4]; 2],
             own: None,
             mark: 0,
+            unit: 1.0,
             again: None,
             scouts: false,
             seen: HashMap::new(),
             drawn: HashMap::new(),
             quads: Vec::new(),
             marks: Vec::new(),
+            units: Vec::new(),
             letters: Vec::new(),
             cells: HashMap::new(),
         }
@@ -108,11 +113,23 @@ impl Pen {
     // Draws with its own place, opacity, clip and way of emoji; they are as before when it is done.
     pub fn apart(&mut self, draw: impl FnOnce(&mut Pen)) {
         let was = (
-            self.at, self.alpha, self.clip, self.emoji, self.dust, self.stuff, self.mark,
+            (self.at, self.unit),
+            self.alpha,
+            self.clip,
+            self.emoji,
+            self.dust,
+            self.stuff,
+            self.mark,
         );
         draw(self);
         (
-            self.at, self.alpha, self.clip, self.emoji, self.dust, self.stuff, self.mark,
+            (self.at, self.unit),
+            self.alpha,
+            self.clip,
+            self.emoji,
+            self.dust,
+            self.stuff,
+            self.mark,
         ) = was;
     }
 
@@ -122,6 +139,7 @@ impl Pen {
             at: self.at,
             alpha: self.alpha,
             mark: self.mark,
+            unit: self.unit,
             scouts: true,
             ..Pen::new(self.page)
         }
@@ -164,6 +182,12 @@ impl Pen {
 
     pub fn scale(&mut self, x: f32, y: f32) {
         self.at = after(&self.at, &flat([x, 0.0, 0.0, y, 0.0, 0.0]));
+    }
+
+    // From here on `k` units are what one was, and everything stays as large as it is.
+    pub fn finer(&mut self, k: f32) {
+        self.scale(1.0 / k, 1.0 / k);
+        self.unit *= k;
     }
 
     // Where a point of the current place lies on the page.
@@ -212,6 +236,7 @@ impl Pen {
         }
         let g = p.along();
         self.marks.push(self.mark);
+        self.units.push(self.unit);
         self.quads.push(Quad([
             [m[0], m[1], m[2], m[3]],
             [m[4], m[5], kind, 0.0],

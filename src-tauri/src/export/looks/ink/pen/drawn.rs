@@ -40,11 +40,11 @@ impl Pen {
             inner: e.inner * k,
             soft: e.soft * k,
         };
-        let was = (self.at, self.dust);
+        let was = (self.at, self.unit, self.dust);
         self.dust = 0.0;
         self.shift(b[0], b[1]);
-        self.scale(1.0 / k, 1.0 / k);
+        self.finer(k);
         self.sole(glyph, em * k, 0.0, e, p);
-        (self.at, self.dust) = was;
+        (self.at, self.unit, self.dust) = was;
     }
 }

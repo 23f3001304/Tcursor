@@ -147,7 +147,7 @@ pub fn ink(pen: &mut Pen, all: &Laid, [x, y]: [f32; 2], how: &Dress) {
     };
     pen.apart(|pen| {
         pen.shift(x, y);
-        let small = |pen: &mut Pen| pen.scale(1.0 / k, 1.0 / k);
+        let small = |pen: &mut Pen| pen.finer(k);
         if let Some((p, much)) = how.mark.filter(|m| m.1 > 0.0) {
             pen.apart(|pen| {
                 small(pen);

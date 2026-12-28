@@ -49,6 +49,8 @@ pub enum Fun {
     Cells,
     Cell,
     Glyph,
+    OneOf,
+    Shuffled,
     // What a picture shows at a place. Only a formula that works on a picture knows these.
     Red,
     Green,
@@ -60,12 +62,17 @@ pub enum Fun {
     InkSoft,
     InkMost,
     InkMean,
+    LetterAt,
+    WordHole,
 }
 
 use Fun::*;
 
+// The most values a function takes.
+pub const MOST: usize = 9;
+
 // Every function by its name, with the fewest and the most values it takes.
-pub const FUNS: [(&str, Fun, usize, usize); 44] = [
+pub const FUNS: [(&str, Fun, usize, usize); 46] = [
     ("if", If, 3, 3),
     ("sin", Sin, 1, 1),
     ("cos", Cos, 1, 1),
@@ -120,13 +127,19 @@ pub const FUNS: [(&str, Fun, usize, usize); 44] = [
     ("cell", Cell, 2, 2),
     // A sign from a small machine font: how full it is from 0 to 1, and the place in it from 0 to 1.
     ("glyph", Glyph, 3, 3),
+    // The value with this number out of a list, which begins again behind its last one.
+    ("one_of", OneOf, 3, MOST),
+    // Where number i of n comes in an order by chance that is always the same: 0 for the first, 1 for the last.
+    ("shuffled", Shuffled, 2, 2),
 ];
 
 // Red, green, blue, brightness, how much of the words there is, and the brightness of the next clip. The
 // third value is how far around the place is looked. `ink_edge` is how far the place is from the edge of the words,
 // as far as the third value, and negative inside of them; `ink_soft` how much of them lies around it. The last two
 // go along a line from one place to another: the most there is on the way, and as much as there is on the whole.
-pub const PICTURE: [(&str, Fun, usize, usize); 10] = [
+// Two are only for the word of an effect: letter number i of it stretched over a box, by a place in that box from
+// 0 to 1, and how much of its largest hole is at a place.
+pub const PICTURE: [(&str, Fun, usize, usize); 12] = [
     ("red", Red, 2, 3),
     ("green", Green, 2, 3),
     ("blue", Blue, 2, 3),
@@ -137,6 +150,8 @@ pub const PICTURE: [(&str, Fun, usize, usize); 10] = [
     ("ink_soft", InkSoft, 3, 3),
     ("ink_most", InkMost, 4, 4),
     ("ink_mean", InkMean, 4, 4),
+    ("letter_at", LetterAt, 3, 3),
+    ("word_hole", WordHole, 2, 2),
 ];
 
 impl Fun {

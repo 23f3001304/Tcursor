@@ -42,8 +42,11 @@ pub struct AllReady {
 }
 
 const BEST: f32 = 0.45;
-const FILES: [&str; 9] = [
+const FILES: [&str; 12] = [
     include_str!("cuts.json"),
+    include_str!("cuts/grids.json"),
+    include_str!("cuts/blocks.json"),
+    include_str!("cuts/letters.json"),
     include_str!("stage.json"),
     include_str!("print.json"),
     include_str!("glass.json"),

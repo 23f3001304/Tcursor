@@ -8,6 +8,7 @@ pub mod numbers;
 mod spoken;
 pub mod told;
 mod window;
+mod written;
 
 use crate::edit::art::part::film::Film;
 use crate::edit::look::Look;

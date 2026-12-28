@@ -1,5 +1,8 @@
 [
   { "key": "changes", "name": "Changes" },
+  { "key": "grids", "name": "Grids" },
+  { "key": "blocks", "name": "Blocks" },
+  { "key": "letters", "name": "Letters" },
   { "key": "stage", "name": "Stage" },
   { "key": "print", "name": "Print" },
   { "key": "glass", "name": "Glass" },

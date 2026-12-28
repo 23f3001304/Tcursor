@@ -1,5 +1,5 @@
 use crate::edit::made::check::ReadPart;
-use crate::edit::made::names::{EVERY, ON_SHEET, SEEN};
+use crate::edit::made::names::{EVERY, ON_SHEET, SEEN, WORD};
 use crate::edit::made::parts::Stage;
 use crate::edit::made::Made;
 
@@ -26,6 +26,12 @@ pub fn here(m: &Made, read: &ReadPart) -> String {
     out += "fn begin() -> Here {\n  var h: Here;\n";
     let every = EVERY.iter().enumerate().filter(|(_, n)| read.uses(n));
     every.for_each(|(i, n)| out += &format!("  h.n_{n} = every({i});\n"));
+    let rows = [
+        "19].x", "20].x", "20].y", "20].z", "20].w", "21].x", "21].y", "21].z",
+    ];
+    let own = WORD.iter().zip(rows);
+    let own = own.filter(|(n, _)| m.word.is_some() && read.uses(n));
+    own.for_each(|(n, at)| out += &format!("  h.n_{n} = u.pts[{at};\n"));
     let knobs = m.knobs.iter().enumerate();
     knobs.for_each(|(i, k)| out += &format!("  h.n_{} = opt({i});\n", k.key));
     out += "  return h;\n}\n";

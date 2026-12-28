@@ -32,6 +32,25 @@ fn sums_are_worked_out_as_people_write_them() {
 }
 
 #[test]
+fn a_list_begins_again_and_a_chance_order_has_every_place_once() {
+    let one = |i: f32| at("one_of(x, 5, 7, 9)", [i, 0.0, 0.0]);
+    assert_eq!(
+        [0.0, 1.0, 2.0, 3.0, -1.0].map(one),
+        [5.0, 7.0, 9.0, 5.0, 9.0]
+    );
+    for n in [1, 2, 3, 12, 40, 144, 1000] {
+        let place = |i: i32| at("shuffled(x, t)", [i as f32, n as f32, 0.0]);
+        let last = (n - 1).max(1) as f32;
+        let mut all: Vec<i32> = (0..n).map(|i| (place(i) * last).round() as i32).collect();
+        let along = all.windows(2).filter(|w| w[1] == w[0] + 1).count();
+        assert!(n < 12 || along * 4 < all.len(), "{n}: {along} in a row");
+        all.sort();
+        assert_eq!(all, (0..n).collect::<Vec<_>>());
+        assert_eq!(place(n), place(0));
+    }
+}
+
+#[test]
 fn a_step_has_a_name_and_can_be_used_after_it() {
     assert_eq!(at("a = x * 2; b = a + 1; a * b", [3.0, 0.0, 0.0]), 42.0);
     assert_eq!(at("a = 5; a;", [0.0; 3]), 5.0);
@@ -94,7 +113,17 @@ pub fn all_functions() -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for (name, _, least, most) in FUNS {
         for many in (least..=most).filter(|n| name != "clamp" || *n != 2) {
-            let values = ["x * 0.7", "t", "i * 0.3 + 0.1", "0.31", "0.07", "t * 0.3"];
+            let values = [
+                "x * 0.7",
+                "t",
+                "i * 0.3 + 0.1",
+                "0.31",
+                "0.07",
+                "t * 0.3",
+                "2",
+                "x",
+                "i",
+            ];
             out.push(format!("{name}({})", values[..many].join(", ")));
         }
     }

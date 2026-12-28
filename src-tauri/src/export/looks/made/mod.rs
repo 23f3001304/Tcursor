@@ -1,4 +1,5 @@
 pub mod code;
+pub mod letters;
 mod values;
 
 use crate::edit::made::check::read_frame;
@@ -36,7 +37,8 @@ pub type AllDrawn = Arc<Vec<Drawn>>;
 // The code of an effect depends on its formulas alone, not on where its sliders stand.
 // INVARIANT: this holds everything `code` looks at.
 fn key(m: &Made) -> String {
-    format!("{:?}|{:?}|{:?}", m.on, m.knob_keys(), m.parts)
+    let word = m.word.is_some();
+    format!("{:?}|{:?}|{word}|{:?}", m.on, m.knob_keys(), m.parts)
 }
 
 // The parts of an effect, made once and then remembered. Nothing when a formula makes no sense.

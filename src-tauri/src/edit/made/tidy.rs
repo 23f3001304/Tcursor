@@ -54,6 +54,9 @@ pub fn tidy(mut m: Made) -> Made {
     within(&mut m.go, 0.0, LONGEST);
     within(&mut m.fps, 0.0, 60.0);
     within(&mut m.ground, 0.0, 1.0);
+    if let Some(word) = &mut m.word {
+        word.tidy();
+    }
     m.parts.truncate(MAX_PASSES);
     for p in &mut m.parts {
         if let Part::Sheets(s) = p {

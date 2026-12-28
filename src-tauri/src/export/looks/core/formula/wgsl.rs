@@ -1,4 +1,4 @@
-use super::fun::Fun;
+use super::fun::{Fun, MOST};
 use super::{Formula, Node};
 
 pub const HELP: &str = include_str!("help.wgsl");
@@ -90,6 +90,13 @@ fn write(n: &Node, names: &[String], lines: &mut Vec<String>) -> String {
             lines.push(format!("({a} * sin({c}) + {b} * cos({c}))"));
             return format!("a{}", lines.len());
         }
+        (Fun::OneOf, n) => {
+            let none = ", 0.0".repeat(MOST - n);
+            let list = format!("array<f32, {}>({}{none})", MOST - 1, parts[1..].join(", "));
+            lines.push(format!("f_one_of({}, {}.0, {list})", parts[0], n - 1));
+            return format!("a{}", lines.len());
+        }
+        (Fun::Shuffled, _) => ("f_shuffled(", ", ", ")"),
         (Fun::Box, 5) => ("f_box(", ", ", ")"),
         (Fun::Box, _) => ("f_box(", ", ", ", 0.0)"),
         (Fun::Seg, _) => ("f_seg(", ", ", ")"),
@@ -109,6 +116,8 @@ fn write(n: &Node, names: &[String], lines: &mut Vec<String>) -> String {
         (Fun::InkSoft, _) => ("p_ink_soft(", ", ", ")"),
         (Fun::InkMost, _) => ("p_ink_way(", ", ", ").x"),
         (Fun::InkMean, _) => ("p_ink_way(", ", ", ").y"),
+        (Fun::LetterAt, _) => ("p_letter_at(", ", ", ")"),
+        (Fun::WordHole, _) => ("p_word_hole(", ", ", ")"),
     };
     lines.push(format!("{open}{}{close}", parts.join(mid)));
     format!("a{}", lines.len())

@@ -89,12 +89,21 @@ export interface Knob { key: string; name: string; from: number; to: number; at:
 
 A slider. The formulas know its value by `key`.
 
+## Word
+
+```ts
+export interface Word { text: string; font: string; weight: number }
+```
+
+A word whose letters the formulas of an effect use as shapes.
+
 ## Made
 
 ```ts
 export interface Made {
   like?: string; name: string; say?: string; on: On; knobs?: Knob[]; tones?: string[];
-  come: number; go: number; ease: Ease; fps?: number; parts: Part[];
+  come: number; go: number; ease: Ease; fps?: number; ground?: number;
+  word?: Word | null; parts: Part[];
 }
 ```
 
@@ -103,7 +112,7 @@ export interface Made {
 ## MadeChange
 
 ```ts
-export type MadeChange = { [K in keyof Made]?: Made[K] | null };
+export type MadeChange = { [K in keyof Omit<Made, "word">]?: Made[K] | null } & { word?: Partial<Word> | null };
 ```
 
-A list takes the place of the old one, `null` puts something back, and another `like` begins again from that one. The same `like` changes nothing.
+A list takes the place of the old one, `null` puts something back, a part of the word leaves the rest of it as it is, and another `like` begins again from that one. The same `like` changes nothing.

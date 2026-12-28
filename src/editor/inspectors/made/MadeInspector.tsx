@@ -15,6 +15,7 @@ import { Times } from "../parts/Times";
 import { Area } from "./fields/Area";
 import { hasKnobs, Knobs } from "./fields/Knobs";
 import { comes, Movement, steps } from "./fields/Movement";
+import { OwnWord } from "./fields/OwnWord";
 import { Formulas } from "./formulas/Formulas";
 import { madeChange } from "./model/moved";
 import { KeepEffect } from "./ready/KeepEffect";
@@ -50,6 +51,11 @@ export function MadeInspector(p: MadePageProps) {
         )}
       </Item>
       {one && <CoverNote look={look} looks={p.looks} onFront={() => void edits.front(look.id)} />}
+      {one && made.word && (
+        <Item>
+          <OwnWord word={made.word} send={sendMade} />
+        </Item>
+      )}
       {hasKnobs(look, alike) && (
         <Item>
           <Knobs look={look} made={made} alike={alike} send={send} />

@@ -1,4 +1,4 @@
-use super::fun::Fun;
+use super::fun::{Fun, MOST};
 use super::more::more;
 use super::{Formula, Node};
 use crate::edit::words::motion::Ease;
@@ -60,7 +60,7 @@ fn part(v: f32, most: f32) -> f32 {
     v - by * (v / by).floor()
 }
 
-fn work(f: Fun, v: [f32; 6], many: usize) -> f32 {
+fn work(f: Fun, v: [f32; MOST], many: usize) -> f32 {
     let [a, b, c, ..] = v;
     let yes = |v: bool| v as u8 as f32;
     match f {

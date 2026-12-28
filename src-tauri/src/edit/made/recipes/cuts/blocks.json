@@ -1,0 +1,191 @@
+[
+  {
+    "key": "strips",
+    "name": "Strips",
+    "group": "blocks",
+    "secs": 0.95,
+    "best": 0.45,
+    "say": "Upright strips of the next clip, each as wide as it likes, come from above and from below and close to one picture.",
+    "made": {
+      "on": "cut",
+      "knobs": [
+        { "key": "many", "name": "Strips", "from": 2, "to": 14, "at": 7 },
+        { "key": "lag", "name": "One after the other", "from": 0, "to": 0.7, "at": 0.45 },
+        { "key": "wild", "name": "Different widths", "from": 0, "to": 1, "at": 0.7 },
+        { "key": "level", "name": "Lying down", "from": 0, "to": 1, "at": 0 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "flat = step(0.5, level); p_ = if(flat, v, u); q_ = if(flat, u, v); n_ = round(many); m_ = clamp(p_ + wild * 0.42 / n_ * (sin(p_ * n_ * 2.1 + 1) - sin(1) * (1 - p_) - sin(n_ * 2.1 + 1) * p_), 0, 0.9999); i = floor(m_ * n_); way = 1 - 2 * mod(i, 2); d = abs(i + 0.5 - n_ / 2) / n_ * 2 * 0.7 + 0.3 * shuffled(i, n_); c = 0.13 + 0.76 * (k - d * lag) / (1 - lag); e = snap(c); f = snap(c + 0.02) - snap(c - 0.02); off = (1 - e) * way; hi = if(flat, w, 1); on = fill((abs(q_ - 0.5 - off) - 0.5) * hi) * step(0.0005, e); push = k * 0.08",
+            "x": "x / (1 + push)",
+            "y": "y / (1 + push)",
+            "x2": "x - flat * off * w",
+            "y2": "y - (1 - flat) * off",
+            "next": "on",
+            "smear_x": "on * flat * f * w * 0.4",
+            "smear_y": "on * (1 - flat) * f * 0.4",
+            "gain": "1 - (1 - on) * 0.3 * snap(k * 1.1)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "accordion",
+    "name": "Accordion",
+    "group": "blocks",
+    "secs": 1.0,
+    "best": 0.3,
+    "say": "The columns are pushed together to one side and pulled to the other, and come out as the next clip.",
+    "made": {
+      "on": "cut",
+      "knobs": [
+        { "key": "many", "name": "Columns", "from": 3, "to": 14, "at": 7 },
+        { "key": "far", "name": "How far", "from": 0.3, "to": 2, "at": 1.25 },
+        { "key": "fold", "name": "Folds", "from": 0, "to": 1, "at": 0.55 },
+        { "key": "level", "name": "Lying down", "from": 0, "to": 1, "at": 0 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "flat = step(0.5, abs(step(1, w) - step(0.5, level))); q = if(flat, u, v); n_ = round(many); kk = ease(k); l = far * sin(kk * tau); pw = exp(abs(l)); m_ = if(l > 0, pow(q, 1 / pw), 1 - pow(1 - q, 1 / pw)); i = clamp(floor(m_ * n_), 0, n_ - 1); mid = (i + 0.5) / n_; on = step(0.22 + mid * 0.56, kk); deep = abs(l) / far; lo = if(l > 0, pow(i / n_, pw), 1 - pow(1 - i / n_, pw)); hi = if(l > 0, pow((i + 1) / n_, pw), 1 - pow(1 - (i + 1) / n_, pw)); t_ = clamp((q - lo) / max(hi - lo, 0.0001)); c = (i + t_) / n_",
+            "x": "if(flat, (c - 0.5) * w, x)",
+            "y": "if(flat, y, c - 0.5)",
+            "next": "on",
+            "beyond": "mirror",
+            "gain": "1 - fold * deep * mix(0.08, 0.75, if(mod(i, 2) > 0.5, t_, 1 - t_))"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "block-push",
+    "name": "Blocks push",
+    "group": "blocks",
+    "secs": 0.95,
+    "best": 0.48,
+    "say": "Three beams run through the picture against each other. Each pushes the old clip out and pulls the next one in.",
+    "made": {
+      "on": "cut",
+      "tones": ["#ff4b1f", "#f2ede2", "#14110f"],
+      "knobs": [
+        { "key": "block", "name": "Colour", "from": 0, "to": 0.8, "at": 0.3 },
+        { "key": "lag", "name": "One after the other", "from": 0, "to": 0.4, "at": 0.18 },
+        { "key": "level", "name": "Upright", "from": 0, "to": 1, "at": 0 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "flat = step(0.5, abs(step(1, w) - step(0.5, level))); p_ = if(flat, u, v); q_ = if(flat, v, u); long = if(flat, w, 1); row = step(0.24, q_) + step(0.66, q_); way = 1 - 2 * mod(row, 2); d = one_of(row, 0.5, 0, 1) * lag; c = 0.13 + 0.76 * (k - d) / (1 - lag); full = 1 + block; e = snap(c) * full; f = (snap(c + 0.015) - snap(c - 0.015)) * full; past = (if(way > 0, e - p_, p_ + e - 1)) * long; c1 = fill(-past); c2 = fill(block * long - past)",
+            "x": "x - flat * way * e * w",
+            "y": "y - (1 - flat) * way * e",
+            "x2": "x - flat * way * (e - full) * w",
+            "y2": "y - (1 - flat) * way * (e - full)",
+            "next": "if(c2 > 0, c1, 0)",
+            "paint": "clamp(c1 - c2)",
+            "tone": "row * 0.5",
+            "smear_x": "flat * f * w * 0.4",
+            "smear_y": "(1 - flat) * f * 0.4"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "split-twice",
+    "name": "Split twice",
+    "group": "blocks",
+    "secs": 1.0,
+    "best": 0.64,
+    "say": "The picture splits upright and its halves part up and down, then it splits level and the next clip comes from both sides.",
+    "made": {
+      "on": "cut",
+      "tones": ["#14110f", "#ff4b1f"],
+      "knobs": [
+        { "key": "where", "name": "Where it splits", "from": 0.2, "to": 0.8, "at": 0.5 },
+        { "key": "near_by", "name": "Overlap", "from": 0, "to": 0.4, "at": 0.22 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "run = 0.5 + near_by / 2; r1 = 0.13 + 0.8 * k / run; r2 = 0.08 + 0.8 * (k - 1 + run) / run; e1 = snap(r1); e2 = snap(r2); f1 = snap(r1 + 0.02) - snap(r1 - 0.02); f2 = snap(r2 + 0.02) - snap(r2 - 0.02); top = 1 - 2 * step(where, v); xx = x + top * e2 * w; c2 = fill(w / 2 - top * xx); half_ = 1 - 2 * step((where - 0.5) * w, xx); yy = y + half_ * e1; c1 = fill(0.5 - half_ * yy)",
+            "x": "xx",
+            "y": "yy",
+            "x2": "xx - top * w",
+            "y2": "y",
+            "next": "if(c2 > 0, 1, 0)",
+            "paint": "c1 * (1 - c2)",
+            "tone": "step(0, half_)",
+            "smear_x": "f2 * w * 0.4",
+            "smear_y": "(1 - c2) * f1 * 0.4"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "three-colours",
+    "name": "Three colours",
+    "group": "blocks",
+    "secs": 1.0,
+    "best": 0.32,
+    "say": "Three full colours one after the other. The edge comes from another side each time, and the last one brings the next clip.",
+    "made": {
+      "on": "cut",
+      "tones": ["#ff4b1f", "#f2ede2", "#14110f"],
+      "knobs": [
+        { "key": "apart", "name": "Time between", "from": 0.08, "to": 0.24, "at": 0.18 },
+        { "key": "turn", "name": "Turn of the edge", "from": -180, "to": 180, "at": 90 },
+        { "key": "way", "name": "Direction", "from": 0, "to": 360, "at": 0 },
+        { "key": "slant", "name": "Slant", "from": -1, "to": 1, "at": 0 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "run = 1 - apart * 3; g0 = way * pi / 180; g1 = g0 + turn * pi / 180; g2 = g1 + turn * pi / 180; g3 = g2 + turn * pi / 180; m0 = (abs(cos(g0)) * w + abs(sin(g0))) / 2; m1 = (abs(cos(g1)) * w + abs(sin(g1))) / 2; m2 = (abs(cos(g2)) * w + abs(sin(g2))) / 2; m3 = (abs(cos(g3)) * w + abs(sin(g3))) / 2; t0 = 0.12 + 0.77 * k / run; t1 = t0 - 0.77 * apart / run; t2 = t1 - 0.77 * apart / run; e3 = snap(t2 - 0.77 * apart / run); c0 = fill(rot_x(x, y, -g0) + slant * rot_y(x, y, -g0) - (snap(t0) * 2 - 1) * m0 * (1 + abs(slant))); c1 = fill(rot_x(x, y, -g1) - slant * rot_y(x, y, -g1) - (snap(t1) * 2 - 1) * m1 * (1 + abs(slant))); c2 = fill(rot_x(x, y, -g2) + slant * rot_y(x, y, -g2) - (snap(t2) * 2 - 1) * m2 * (1 + abs(slant))); c3 = fill(rot_x(x, y, -g3) - slant * rot_y(x, y, -g3) - (e3 * 2 - 1) * m3 * (1 + abs(slant)))",
+            "x": "x - snap(t0) * 0.15 * cos(g0)",
+            "y": "y - snap(t0) * 0.15 * sin(g0)",
+            "x2": "x + (1 - e3) * 0.25 * cos(g3)",
+            "y2": "y + (1 - e3) * 0.25 * sin(g3)",
+            "next": "if(c3 > 0, max(c0, max(c1, c2)), 0)",
+            "paint": "clamp(max(c0, max(c1, c2)) - c3)",
+            "tone": "if(c2 > 0.5, 1, if(c1 > 0.5, 0.5, 0))"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "stairs",
+    "name": "Stairs",
+    "group": "blocks",
+    "secs": 0.95,
+    "best": 0.45,
+    "say": "Block after block rises like a staircase, in two colours and then with the next clip.",
+    "made": {
+      "on": "cut",
+      "tones": ["#ff4b1f", "#14110f"],
+      "knobs": [
+        { "key": "many", "name": "Steps", "from": 3, "to": 16, "at": 8 },
+        { "key": "lag", "name": "One after the other", "from": 0.1, "to": 0.7, "at": 0.42 },
+        { "key": "ring", "name": "Colour", "from": 0, "to": 0.3, "at": 0.12 },
+        { "key": "way", "name": "Direction", "from": 0, "to": 3, "at": 0 }
+      ],
+      "parts": [
+        {
+          "pixels": {
+            "with": "dir = floor(way + 0.5); flat = step(1.5, dir); turn = 1 - 2 * mod(dir, 2); long = max(w, 1); side = if(flat, 1, w); n_ = max(2, round(many * side / long)); i = floor(if(flat, v, u) * n_); up = if(flat, w, 1); q = 0.5 + if(flat, x / w, y) * turn; run = 1 - lag - ring * 2; d = i / (n_ - 1) * lag; c = 0.18 + 0.72 * (k - d) / run; e0 = snap(c); e1 = snap(c - 0.72 * ring / run); e2 = snap(c - 1.44 * ring / run); c0 = fill((1 - q - e0 * 1.002) * up); c1 = fill((1 - q - e1 * 1.002) * up); c2 = fill((1 - q - e2 * 1.002) * up)",
+            "x": "x",
+            "next": "if(c2 > 0, c0, 0)",
+            "x2": "x - flat * turn * (1 - e2) * 0.3 * w",
+            "y2": "y - (1 - flat) * (1 - e2) * 0.3 * turn",
+            "paint": "clamp(c0 - c2)",
+            "tone": "c1"
+          }
+        }
+      ]
+    }
+  }
+]

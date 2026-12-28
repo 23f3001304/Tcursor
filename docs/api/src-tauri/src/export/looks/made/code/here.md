@@ -24,4 +24,4 @@ The strings as slices, for the formula writer.
 pub fn here(m: &Made, read: &ReadPart) -> String
 ```
 
-Writes `struct Here`, `every(i)`, `begin()` (frame values and knobs), a function `s_<name>` for each step, `early` and `later` (steps that need no colour, then steps that do) and the constants `ON_WINDOW` and `NEAR`. Only the values of `EVERY` that are used are filled. Steps keep the order in which they were read, since a step knows only the ones before it.
+Writes `struct Here`, `every(i)`, `begin()` (frame values and knobs), a function `s_<name>` for each step, `early` and `later` (steps that need no colour, then steps that do) and the constants `ON_WINDOW` and `NEAR`. Only the values of `EVERY` and `WORD` that are used are filled. Steps keep the order in which they were read, since a step knows only the ones before it.

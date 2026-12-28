@@ -83,7 +83,7 @@ export function Formulas({
           Add a slider
         </Btn>
       )}
-      <Help part={body.parts[at] ?? body.parts[0]} />
+      <Help part={body.parts[at] ?? body.parts[0]} word={!!made.word} />
     </Disclosure>
   );
 }

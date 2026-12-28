@@ -1,6 +1,6 @@
 # src-tauri/src/export/looks/core/formula/wgsl.rs
 
-Writes a formula as a WGSL function that gives the same result as `eval.rs`. Each call becomes a `let` line of its own, so long formulas do not nest deeply. The functions it writes call `f_...` helpers from `help.wgsl`, and picture functions call `p_...` helpers that the surrounding shader has to provide (`made/code/ink.wgsl` has those for the letters). The result of each step and of the whole formula is clamped to -1000000 and 1000000.
+Writes a formula as a WGSL function that gives the same result as `eval.rs`. Each call becomes a `let` line of its own, so long formulas do not nest deeply. The functions it writes call `f_...` helpers from `help.wgsl`, and picture functions call `p_...` helpers that the surrounding shader has to provide (`made/code/ink.wgsl`, `words.wgsl` and `letters.wgsl` have those for the letters). The result of each step and of the whole formula is clamped to -1000000 and 1000000.
 
 ## HELP
 

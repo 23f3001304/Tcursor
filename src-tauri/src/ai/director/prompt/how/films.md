@@ -23,7 +23,7 @@ How one thing becomes the next. At the join both stand at the same place in the 
 - One word stays, the words around it change. Or the last line grows past the camera while the next is already there.
 - The thing drops out below and the words arrive where it was.
 
-So put what belongs together into ONE graphic that is as long as several beats, and not a new one for each. Between two graphics let the last picture of one be the first of the other, or use a change-over. There is never an empty picture.
+So put what belongs together into ONE graphic that is as long as several beats, and not a new one for each. Between two graphics let the last picture of one be the first of the other, or use a change-over; "cuts" has those out of grids, blocks and letters. There is never an empty picture.
 
 The interface, drawn again: only the piece that matters. A field in which somebody types, one button and a pointer, a switch, a message, three rows of a table, one day of a calendar. Drawn by you it is sharp at any size, says what you want and can turn into something. With "@12.5" and `see` a real piece of the recording stands in a scene just the same. The whole window is rare and short, as proof that it is real.
 

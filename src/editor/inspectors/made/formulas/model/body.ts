@@ -1,5 +1,11 @@
 import { bodyOf, isSheets, withBody } from "../../../../../shared/made/made";
-import { LOOKING, MADE_FUNCTIONS, PIXEL_NAMES, SHEET_NAMES } from "../../../../../shared/made/names";
+import {
+  LOOKING,
+  MADE_FUNCTIONS,
+  PIXEL_NAMES,
+  SHEET_NAMES,
+  WORD_NAMES,
+} from "../../../../../shared/made/names";
 import type { FormulaKey, Knob, Made, Part } from "../../../../../shared/made/types";
 import { whyNot } from "../../../free/formula/formulas";
 import { BY_ITSELF } from "./keys";
@@ -68,7 +74,7 @@ export function renameKnob(b: Body, at: number, key: string): Body {
 
 const GIVEN = new Set([
   ...BY_ITSELF,
-  ...[...PIXEL_NAMES, ...SHEET_NAMES].flatMap((g) => g.names.map(([name]) => name)),
+  ...[...PIXEL_NAMES, ...SHEET_NAMES, WORD_NAMES].flatMap((g) => g.names.map(([name]) => name)),
   ...[...MADE_FUNCTIONS, ...LOOKING].map((f) => f.split("(")[0]),
 ]);
 const STEP = /(?:^|;)\s*(\w+)\s*=/g;

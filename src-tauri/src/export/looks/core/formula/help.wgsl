@@ -50,6 +50,16 @@ fn f_near(x: f32, y: f32) -> vec2f {
   }
   return best;
 }
+fn f_one_of(i: f32, n: f32, all: array<f32, 8>) -> f32 { var v = all; return v[i32(f_mod(floor(i + 0.5), n))]; }
+fn f_shuffled(i: f32, n: f32) -> f32 {
+  let m = clamp(floor(n + 0.5), 1.0, 65536.0); let many = u32(m); var x = u32(f_mod(floor(i + 0.5), m)) % many;
+  let bits = max(32u - countLeadingZeros(many - 1u), 1u); let all = (1u << bits) - 1u; let half = (bits + 1u) / 2u;
+  for (var k = 0; k < 64; k++) {
+    x = (x * 2654435769u + 20737779u) & all; x ^= x >> half; x = (x * 1597334677u + 12479177u) & all; x ^= x >> half; x = (x * 3812015801u + 29781373u) & all; x ^= x >> half;
+    if (x < many) { break; }
+  }
+  return f32(x) / f32(max(many - 1u, 1u));
+}
 fn f_glyph(n: f32, a: f32, b: f32) -> f32 {
   var f_signs = array<vec2u, 12>(vec2u(0u, 0u), vec2u(0u, 128u), vec2u(128u, 128u), vec2u(458752u, 0u), vec2u(139792u, 1058u), vec2u(1020032u, 132u),
     vec2u(141856u, 554u), vec2u(31744u, 31u), vec2u(574912u, 465u), vec2u(139891u, 26402u), vec2u(359754u, 10591u), vec2u(718382u, 30781u));

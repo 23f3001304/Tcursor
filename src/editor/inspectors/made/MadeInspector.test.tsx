@@ -12,6 +12,7 @@ import {
   button,
   choose,
   docWith,
+  fromPicker,
   key,
   lit,
   named,
@@ -71,6 +72,22 @@ describe("the page of an effect that somebody made", () => {
     key("Halo", "ArrowRight");
     act(() => void slider("Halo")!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })));
     expect(ops).toMatchObject([{ set: { halo: 0.76 } }, { set: { halo: null } }]);
+  });
+
+  it("writes the word of an effect in letters of its own", async () => {
+    await show([k({ ...withGain("word(ax, ay)"), word: { text: "Go", font: "rounded", weight: 900 } })]);
+    type(field("Word"), "Invite");
+    await settle();
+    fromPicker("Letters", "Poster");
+    key("Weight", "ArrowLeft");
+    expect(ops).toMatchObject([
+      { made: { word: { text: "Invite" } } },
+      { made: { word: { font: "poster" } } },
+      { made: { word: { weight: 899 } } },
+    ]);
+    expect(named("Place")).toBeNull();
+    await show([k()]);
+    expect(field("Word")).toBeNull();
   });
 
   it("shows only what its formulas listen to", async () => {

@@ -54,5 +54,9 @@ pub fn pixels(m: &Made, nth: usize, p: &Pixels, read: &ReadPart) -> String {
         has(&["smear_x", "smear_y", "blur", "split_x", "split_y"]),
     );
     out += &flag("HIGH", has(&["high"]));
-    out + include_str!("pixels.wgsl") + include_str!("ink.wgsl")
+    let words = match m.word {
+        Some(_) => include_str!("letters.wgsl"),
+        None => include_str!("words.wgsl"),
+    };
+    out + include_str!("pixels.wgsl") + words + include_str!("ink.wgsl")
 }

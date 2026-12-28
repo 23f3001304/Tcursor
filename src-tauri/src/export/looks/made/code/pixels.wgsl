@@ -21,8 +21,6 @@ fn p_green(x: f32, y: f32, r: f32) -> f32 { return p_see(x, y, r).g; }
 fn p_blue(x: f32, y: f32, r: f32) -> f32 { return p_see(x, y, r).b; }
 fn p_lum(x: f32, y: f32, r: f32) -> f32 { return lum(p_see(x, y, r)); }
 fn p_next(x: f32, y: f32, r: f32) -> f32 { return lum(T(to_px(vec2f(x, y)), p_lod(r))); }
-fn p_words(uv: vec2f, lod: f32) -> f32 { return textureSampleLevel(s2, samp, uv, lod).a; }
-fn p_word(x: f32, y: f32, r: f32) -> f32 { return p_words(to_px(vec2f(x, y)) / u.size.xy, p_lod(r)); }
 
 // A colour, already multiplied by how much of it there is.
 struct Got { c: vec3f, a: vec3f };

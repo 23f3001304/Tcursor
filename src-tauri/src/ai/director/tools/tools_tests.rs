@@ -16,7 +16,10 @@ fn every_tool_can_be_told_to_an_ai() {
         assert!(!format!("{}{}", t.say(), t.schema()).contains('\u{2014}'));
     }
     let ops = &tool("apply").unwrap().schema()["properties"]["ops"]["items"]["anyOf"];
-    assert_eq!(ops.as_array().unwrap().len(), 23);
+    assert_eq!(
+        ops.as_array().unwrap().len(),
+        crate::ai::director::ops::OPS.len()
+    );
 }
 
 #[test]

@@ -12,6 +12,7 @@ mod free;
 mod heard;
 mod pace;
 mod plain;
+mod rhythm;
 mod scenes;
 mod zooms;
 
@@ -22,6 +23,7 @@ pub fn check(w: &mut Workspace) -> Vec<String> {
     let (clock, all) = (w.clock(), blocks(&w.draft));
     let shots = w.shots();
     let missed = zooms::missed(w, &shots);
+    let rhythm = rhythm::rhythm(w);
     let halfway = cuts::halfway(w);
     let over = free::over_each_other(w, &clock);
     let moments = w.moments();
@@ -40,6 +42,7 @@ pub fn check(w: &mut Workspace) -> Vec<String> {
         pace::cut_words(&w.draft),
         scenes::empty(&w.draft),
         plain::window_only(&w.draft, &clock),
+        rhythm,
         halfway,
         cuts::flashes(looks, &clock),
         crowd::one_change(looks),

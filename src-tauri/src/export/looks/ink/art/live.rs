@@ -99,8 +99,9 @@ impl<'a> Live<'a> {
         }
     }
 
-    pub fn say(&self, formula: &str) -> f32 {
-        let v = [
+    // What the names of a formula stand for, in the order of `NAMES`.
+    pub fn values(&self) -> [f32; NAMES.len()] {
+        [
             self.t,
             (self.len - self.t).max(0.0),
             self.len,
@@ -115,8 +116,11 @@ impl<'a> Live<'a> {
             self.row.map_or(0.0, |r| r.at(2)),
             self.most,
             self.sum,
-        ];
-        known(formula, NAMES).map_or(0.0, |f| f.eval(&v))
+        ]
+    }
+
+    pub fn say(&self, formula: &str) -> f32 {
+        known(formula, NAMES).map_or(0.0, |f| f.eval(&self.values()))
     }
 
     pub fn num(&self, n: &Num) -> f32 {

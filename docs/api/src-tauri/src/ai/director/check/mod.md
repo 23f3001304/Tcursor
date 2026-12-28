@@ -22,6 +22,10 @@ Too much at once. See `crowd.md`.
 
 Films that are little more than their window. See `plain.md`.
 
+## rhythm
+
+How a drawn film feels when it runs: empty pictures, dead stops, one layout again and again. See `rhythm/mod.md`.
+
 ## heard
 
 Silence and too many sounds. See `heard.md`.

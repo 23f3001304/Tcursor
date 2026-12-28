@@ -7,8 +7,13 @@ use serde::{Deserialize, Serialize};
 // counted. In copies `i` is the number of this one from 0, `n` how
 // many there are, `r` a chance number of its own, `j` the number in the copies around these; `v` is the value of
 // its row, `v2` and `v3` its next columns, `most` the largest value, `sum` all of them together.
-pub const NAMES: &[&str] = &[
+pub const NAMES: &[&str; 14] = &[
     "t", "left", "len", "p", "grow", "i", "n", "r", "j", "v", "v2", "v3", "most", "sum",
+];
+
+// The same for a line that is led by formulas: `u` goes from 0 at its start to 1 at its end.
+pub const ALONG: &[&str; 15] = &[
+    "t", "left", "len", "p", "grow", "i", "n", "r", "j", "v", "v2", "v3", "most", "sum", "u",
 ];
 
 pub const MAX_KEYS: usize = 24;

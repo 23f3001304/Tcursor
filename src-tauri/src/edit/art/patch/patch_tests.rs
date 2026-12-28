@@ -184,3 +184,21 @@ fn parts_lie_only_in_what_can_hold_them() {
     let inner = json!({"parts": [{"id": "card", "kind": "box", "parts": [{"kind": "oval"}]}]});
     assert!(made(inner).unwrap_err().contains("group"));
 }
+
+#[test]
+fn a_line_needs_points_or_two_formulas_that_make_sense() {
+    let line = |v: Value| made(json!({"parts": [v]}));
+    let wave = json!({"id": "wave", "kind": "line", "curve": ["u * 1600", "450 + 90 * sin(u * 40 - t * 6)"]});
+    let art = line(wave).unwrap();
+    let text = serde_json::to_string(&art).unwrap();
+    assert_eq!(serde_json::from_str::<Art>(&text).unwrap(), art);
+    let bad = line(json!({"id": "wave", "kind": "line", "curve": ["u * 1600", "wobble(u)"]}));
+    assert!(bad.unwrap_err().contains("\"wave.curve\""));
+    let none = line(json!({"id": "wave", "kind": "line"}));
+    assert!(none.unwrap_err().contains("or a curve"));
+    let moving =
+        json!({"kind": "line", "points": [["t * 4", 0], [10, [[0, 1], [1, 9, "linear"]]]]});
+    assert!(line(moving).is_ok());
+    let lost = line(json!({"kind": "line", "points": [["u", 0], [10, 1]]}));
+    assert!(lost.unwrap_err().contains("points"));
+}

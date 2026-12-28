@@ -1,7 +1,7 @@
 mod faulty;
 mod solid;
 
-use crate::edit::art::num::NAMES;
+use crate::edit::art::num::{ALONG, NAMES};
 use crate::edit::art::part::kinds::{Fill, Kind};
 use crate::edit::art::part::stage::Body;
 use crate::edit::art::part::Part;
@@ -148,9 +148,19 @@ impl Sheet<'_> {
         }
         match p.kind {
             Kind::Path => drop(read(&p.d).map_err(at("d"))?),
-            Kind::Line if p.points.len() < 2 => {
-                return Err(at("points")("a line needs at least two points".into()));
-            }
+            Kind::Line => match &p.curve {
+                Some(both) => {
+                    for f in both {
+                        Formula::read(f, ALONG).map_err(at("curve"))?;
+                    }
+                }
+                None if p.points.len() < 2 => {
+                    return Err(at("points")(
+                        "a line needs at least two points, or a curve".into(),
+                    ));
+                }
+                None => {}
+            },
             Kind::Link => {
                 self.id(&p.from).map_err(at("from"))?;
                 self.id(&p.to).map_err(at("to"))?;

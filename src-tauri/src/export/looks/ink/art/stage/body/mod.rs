@@ -5,6 +5,7 @@ mod lines;
 use super::super::draw::{outline, piece};
 use super::super::live::Live;
 use super::super::places::{frame, Places};
+use crate::edit::art::num::Num;
 use crate::edit::art::part::kinds::Kind;
 use crate::edit::art::part::stage::Body;
 use crate::edit::art::part::Part;
@@ -131,7 +132,10 @@ fn solid(p: &Part, l: &Live, [w, h, deep]: [f32; 3], round: Option<f32>, k: f32)
             vec![(ring, Place::sized([1.0, h / w.max(1e-6), 1.0]).after(&up))]
         }
         Body::Turned => {
-            let line: Vec<[f32; 2]> = p.points.iter().map(|[r, y]| [r * k, y * k]).collect();
+            let line: Vec<[f32; 2]> = {
+                let on = |n: &Num| l.num(n) * k;
+                p.points.iter().map(|q| q.each_ref().map(on)).collect()
+            };
             let (lo, hi) = line.iter().fold((f32::MAX, f32::MIN), |(lo, hi), p| {
                 (lo.min(p[1]), hi.max(p[1]))
             });

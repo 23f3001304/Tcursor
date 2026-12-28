@@ -82,7 +82,10 @@ pub struct Part {
     pub part: Option<Num>,
 
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub points: Vec<[f32; 2]>,
+    pub points: Vec<[Num; 2]>,
+    // The way of a line as two formulas, across and down, in which `u` goes from 0 to 1.
+    #[serde(skip_serializing_if = "none")]
+    pub curve: Option<[String; 2]>,
     #[serde(skip_serializing_if = "usual")]
     pub d: String,
     // Another outline, and how far it has turned into that one.
@@ -168,8 +171,10 @@ impl Part {
         ];
         let own = self.shown.numbers().into_iter().chain(self.solid.numbers());
         let there = all.into_iter().chain(own).chain(self.letters.numbers());
+        let points = self.points.iter_mut().flatten();
         there
             .filter_map(|(key, n, lo, hi)| n.as_mut().map(|n| (key, n, lo, hi)))
+            .chain(points.map(|n| ("points", n, -FAR, FAR)))
             .collect()
     }
 }

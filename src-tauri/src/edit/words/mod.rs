@@ -1,4 +1,5 @@
 pub mod commands;
+mod ease;
 pub mod finish;
 pub mod ink;
 pub mod marks;

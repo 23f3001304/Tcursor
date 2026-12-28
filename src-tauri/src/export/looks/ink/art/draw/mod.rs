@@ -1,5 +1,6 @@
 pub mod line;
 mod outline;
+pub mod way;
 pub mod words;
 
 use super::live::Live;
@@ -245,9 +246,8 @@ pub fn sign(pen: &mut Pen, p: &Part, l: &Live, drawn: f32) {
         name => name,
     };
     let at = frame(p, l);
-    let usual = Fill::One("ink".into());
-    let said = p.fill.as_ref().unwrap_or(&usual);
-    let Some(c) = paint(l, said, at) else { return };
+    let said = p.fill.clone().unwrap_or(Fill::One("ink".into()));
+    let Some(c) = paint(l, &said, at) else { return };
     let draw = l.or(&p.draw, 1.0) * drawn;
     mark(pen, name, at, l.or(&p.thick, at[2] / 12.0), draw, c);
 }

@@ -3,6 +3,14 @@
 An auto-zoom screen recorder for Windows that turns a raw capture into a polished, intentional-looking
 demo - automatic cursor-follow zooms, a built-in editor, and an AI that edits the video when you ask it to.
 
+- **Record** a screen, a window, the webcam and sound. A recording survives a crash.
+- **Edit** by hand on a clean timeline: zooms, layouts, more than 200 effects and text styles, and
+  graphics such as charts, steps, characters and 3D scenes. Everything has its own settings.
+- **Bring your own**: characters, logos, photos, GIFs, SVG drawings and 3D models (glb, gltf, obj).
+- **Ask the AI** for a whole video or a single change. It reads the recording, draws its own
+  infographics, uses what you added, and hands you a plan to accept step by step. Use your own API
+  key, your Claude app through MCP, or a model on your computer.
+
 Built with Tauri v2 (Rust) and React/TypeScript. GPU compositor (wgpu) for export, FFmpeg for
 muxing and proxies.
 

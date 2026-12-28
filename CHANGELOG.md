@@ -42,6 +42,8 @@ Graphics: numbers, charts, diagrams, figures and 3D scenes, made by you or by th
 
 - A file dropped onto the window no longer opens in place of TCursor.
 - What the AI sets for the brightness of the window and the webcam is kept.
+- Captions are easier to read: the box is stronger by default, and the word being spoken stands out from it in every theme colour.
+- While a part of the window is raised, the pointer stays with the window behind it. Before, it was drawn once more on top.
 
 ## 0.2.0
 

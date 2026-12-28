@@ -29,6 +29,7 @@ export interface OnProps {
 }
 
 const px = (v: number) => `${v} px`;
+const left = (s: number) => (s < 60 ? "less than a minute left" : `about ${Math.ceil(s / 60)} min left`);
 
 function Found({ id, objects }: { id: string; objects: Objects }) {
   const { now, trouble } = objects;
@@ -38,6 +39,7 @@ function Found({ id, objects }: { id: string; objects: Objects }) {
       <div className="e-busy" role="status">
         <span>
           {now.line || "Looking for it"}, {Math.round(now.part * 100)}%
+          {now.left_s != null && `, ${left(now.left_s)}`}
         </span>
         <Btn kind="soft" onClick={objects.stop}>
           Stop

@@ -16,4 +16,4 @@ The blocks, the choices, and what was found.
 function OnFields({ ids, doc, only, sides, edge, objects, picking, hasWebcam, onApply }: OnProps)
 ```
 
-Everything, one object, or all but one. Objects that are there are picked by name, a new one in the picture. The fields for its edge are folded away.
+Everything, one object, or all but one. Objects that are there are picked by name, a new one in the picture. While one is looked for it says how far that is and about how long it still takes. The fields for its edge are folded away.

@@ -11,7 +11,8 @@ export interface ObjectsState {
   folder: string;
   // The ids of those whose shape is there.
   found: string[];
-  now: (Busy & { id: string }) | null;
+  // `left_s`: about how many seconds it still takes, once that can be said.
+  now: (Busy & { id: string; left_s?: number | null }) | null;
   // The ids of those that were not found, and why.
   trouble: [string, string][];
 }

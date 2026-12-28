@@ -1,5 +1,8 @@
+mod air;
 mod flow;
 pub mod order;
+
+pub use air::aired;
 
 use super::fonts::{face, kern, Face, Font, Glyph};
 use super::shape::needs;

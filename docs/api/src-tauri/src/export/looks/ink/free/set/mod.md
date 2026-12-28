@@ -108,12 +108,12 @@ Sets the lines into a room of `wide` by `high` units. A word longer than a line 
 pub fn kept(lines: &[Vec<Run>], w: &Words, room: [f32; 2]) -> Set
 ```
 
-The same in as many lines as they need to keep their size.
+The same in as many lines as they need to keep their size. Words stay apart when their letters are set close.
 
 ## Set::with
 
 ```rust
-fn with(lines: &[Vec<Run>], w: &Words, room: [f32; 2], fit: impl FnOnce(&[Typed]) -> Vec<Fit>) -> Set
+fn with(lines: &[Vec<Run>], w: &Words, room: [f32; 2], airy: bool, fit: impl FnOnce(&[Typed]) -> Vec<Fit>) -> Set
 ```
 
-What both share: `fit` says how large the letters are and where the lines break.
+What both share: `fit` says how large the letters are and where the lines break. With `airy`, close letters leave the words apart.

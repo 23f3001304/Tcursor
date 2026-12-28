@@ -44,6 +44,7 @@ pub struct Typed {
     pub pieces: Vec<Piece>,
     pub held: Vec<Held>,
     pub back: bool,
+    pub airy: bool,
 }
 ```
 
@@ -64,6 +65,14 @@ pub fn of(runs: &[Run], w: &Words, counts: &mut Vec<Count>) -> Typed
 ```
 
 Shapes the runs and collects their counting numbers into `counts`.
+
+## Typed::air
+
+```rust
+pub fn air(&mut self)
+```
+
+Words stay apart although their letters are set close. Call `hold` afterwards.
 
 ## Typed::hold
 

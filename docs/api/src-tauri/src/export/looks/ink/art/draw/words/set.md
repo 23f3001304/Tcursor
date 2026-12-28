@@ -10,18 +10,6 @@ const ROWS: usize = 12;
 
 The most lines a text is broken into.
 
-## AIR
-
-```rust
-const AIR: f32 = 0.22;
-```
-
-The least space between two words, in ems, when their font has that much.
-
-## apart
-
-Letters set close must not pull their words together, or a line reads as one long word.
-
 ## Line
 
 ```rust

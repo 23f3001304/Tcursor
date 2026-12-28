@@ -127,21 +127,23 @@ impl Set {
     // The words of these typed lines, no wider and no higher than this.
     pub fn of(lines: &[Vec<Run>], w: &Words, room: [f32; 2]) -> Set {
         let blocked = w.face.block && w.spot.path != Path::Circle;
-        Set::with(lines, w, room, |all| match blocked {
+        let fit = |all: &[Typed]| match blocked {
             true => block::fitted(all, &w.face, room[0]),
             false => fitted(all, &w.face, room[0], w.spot.path == Path::Circle),
-        })
+        };
+        Set::with(lines, w, room, false, fit)
     }
 
-    // The same in as many lines as they need to keep their size.
+    // The same in as many lines as they need to keep their size, with words that stay apart.
     pub fn kept(lines: &[Vec<Run>], w: &Words, room: [f32; 2]) -> Set {
-        Set::with(lines, w, room, |all| kept(all, &w.face, room[0]))
+        Set::with(lines, w, room, true, |all| kept(all, &w.face, room[0]))
     }
 
     fn with(
         lines: &[Vec<Run>],
         w: &Words,
         [wide, high]: [f32; 2],
+        airy: bool,
         fit: impl FnOnce(&[Typed]) -> Vec<Fit>,
     ) -> Set {
         let mut set = Set::default();
@@ -156,6 +158,9 @@ impl Set {
             let k = t.pieces.iter().map(|p| p.k).fold(1.0, f32::max);
             for p in &mut t.pieces {
                 p.text.split((wide / (least * k)).max(1.0));
+            }
+            if airy {
+                t.air();
             }
             t.hold(style(&w.face));
         }

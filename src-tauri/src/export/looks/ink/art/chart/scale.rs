@@ -4,8 +4,13 @@ use crate::edit::words::ink::Side;
 use crate::export::looks::core::space::P2;
 use crate::export::looks::ink::pen::Pen;
 
-// The lowest and the highest number of a scale. Fields stand on zero; lines may start above it when all of
-// their numbers are far away from it.
+// Whether lines stand on zero, or start above it because all of their numbers are far away from it. They do so
+// sooner when a scale beside them says where it starts.
+fn from_zero(lo: f32, hi: f32, shown: bool) -> bool {
+    lo < (hi - lo) * if shown { 0.6 } else { 1.5 }
+}
+
+// The lowest and the highest number of a scale. Fields always stand on zero.
 pub fn ends(s: &Sheet, columns: usize) -> [f32; 2] {
     let all = || {
         s.rows
@@ -15,7 +20,7 @@ pub fn ends(s: &Sheet, columns: usize) -> [f32; 2] {
     let mark = s.plot.mark.as_ref().map(|m| m.value);
     let hi = all().chain(mark).fold(f32::MIN, f32::max);
     let lo = all().chain(mark).fold(f32::MAX, f32::min);
-    let near = s.plot.kind == Chart::Area || lo < (hi - lo) * 1.5;
+    let near = s.plot.kind == Chart::Area || from_zero(lo, hi, s.plot.grid);
     let by = step((hi - if near { lo.min(0.0) } else { lo }).max(1e-6), 4.0);
     let lo = if near {
         (lo.min(0.0) / by).floor() * by
@@ -101,3 +106,7 @@ pub fn scale(pen: &mut Pen, s: &Sheet, f: &Field) {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "scale_tests.rs"]
+mod tests;

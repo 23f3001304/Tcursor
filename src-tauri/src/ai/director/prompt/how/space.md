@@ -23,7 +23,7 @@ A character from solids: a ball for the body, balls pressed flat for the eyes (`
 What looks right:
 
 - One hero. Three to six things, large, with room around them. Rounded edges, two or three colours, one accent.
-- Things that stand have their lower edge on the floor. Text in the room: size 46 or more, `deep` a fifth of its size, never a sentence.
+- Things that stand have their lower edge on the floor. Text in the room: size 46 or more, `deep` a fifth of its size, never a sentence. Words the camera flies past stand left and right by turns, and the next one comes only when nothing in front of it covers it: two words over each other can be read by nobody. A sentence that explains stays flat, over the stage.
 - Let things come with pop, up, down or grow, or let them grow with `grow`; fade makes them look like glass.
 - Bars in a room are for few numbers, each with its value on it. For reading exact numbers take a flat chart.
 - On a dark ground a wide, very soft oval of "card" under the stage gives the floor light.

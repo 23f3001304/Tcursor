@@ -6,12 +6,12 @@ Rhythm: the speaker for 3 to 6 s, an insert for 2 to 7 s, hard cuts nearly every
 
 What an insert shows, by what is said:
 
-- something that was written, a law, a headline, a statement: like "article" with the real words. Only words that were really written; without them do not make one up, take "meaning" or plain letters.
+- something that was written, a law, a headline, a statement: like "article", several like "headlines", with the real words. Only words that were really written; without them do not make one up, take "meaning" or plain letters.
 - a person, a place, a thing: a photo or a clip the user has added, on the full picture with a slow push ("scale": "1.04 + 0.015 * t"), or in a frame on paper (photo-note). Look at list_assets first.
-- another time: "year", with the clip behind it in two colours (`tint`).
+- another time: "then-and-now" when both can be shown, or "year", with the clip behind it in two colours (`tint`).
 - something imagined, or how it was once: the clip in an old television, `tube` 0.6 on a black ground with `round` corners and a soft light around it.
 - how much, how many: one large figure, or a chart. A comparison: both beside each other.
-- how it works: a drawn scene of 5 to 10 s, see explainers. One that scrolls: the thing stays in the middle, road, houses and signs go by ("x": "1600 - 260 * t"), the sentence stands in the sky.
+- how it works: a drawn scene of 5 to 10 s, see explainers. One that scrolls: the thing stays in the middle, the land goes by, the sentence stands in the sky: like "drive".
 - the questions of the film: "questions" at its beginning. Each part begins with "chapter", 1.2 to 2 s.
 - a word not everybody knows: "meaning".
 - a story with several stations: "road".

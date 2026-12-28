@@ -7,9 +7,9 @@ The ready-made drawings. A change with `like` and one of their keys begins from 
 - `diagrams.json`: timeline, steps, checklist, flow and others.
 - `solids.json`: graphics with a stage, such as bars in a room, a podium or a trophy.
 - `figures.json`: name card, speech bubble, drawn arrow, a figure that waves and others.
-- `interface.json`: things people do on a screen, without a recording: a request that is typed and answered, things picked up by a pointer, a switch, a button that calls.
-- `film.json`: moments of a film: tiles one after the other with a flying camera, cards on a wheel, shapes that close to a ring around a name, a promise on a cloud of colour.
-- `essay.json`: what a filmed essay needs: the questions, a chapter, a year, the meaning of a word, an article under a felt pen, a photo with a note, a road from station to station.
+- `interface.json`: things people do on a screen, without a recording: a request that is typed and answered, things picked up by a pointer, a switch, a button that calls, a word pulled larger, settings, notices, a page that builds itself, a search, a calendar, a wall of apps, a conversation, a board with several people, lines of code, dictation.
+- `film.json`: moments of a film: tiles one after the other with a flying camera, cards on a wheel, shapes that close to a ring around a name, a promise on a cloud of colour, a round shape that stays while the world around it changes, a day over a town, rows of one word, dots that gather into a disc.
+- `essay.json`: what a filmed essay needs: the questions, a chapter, a year, the meaning of a word, an article under a felt pen, a photo with a note, a road from station to station, headlines, then and now, a drive, letters in columns.
 
 Each entry is a complete `Art` as JSON. Its `group` is the name of its file.
 

@@ -1,4 +1,4 @@
-use super::{span, Args, Ops};
+use super::{only, span, Args, Ops};
 use crate::edit::art::{self, Art, GRAPHIC};
 use crate::edit::model::EditDoc;
 use crate::edit::ops::api::EditOp;
@@ -17,7 +17,7 @@ fn change_of(a: &Args) -> Option<Value> {
 
 // INVARIANT: the edit drops a faulty change without a word, so everything is tried here first and the reason
 // is given back.
-fn tried(now: &Art, change: &Value) -> Result<Art, String> {
+fn tried(now: &Art, change: &Value, doc: &EditDoc) -> Result<Art, String> {
     let art = art::patched(now, change).map_err(|e| format!("\"art\": {e}"))?;
     if art.parts.is_empty() {
         return Err("\"art\": it has no \"parts\", so nothing would be seen".into());
@@ -27,13 +27,16 @@ fn tried(now: &Art, change: &Value) -> Result<Art, String> {
             "\"art\": there is no asset \"{id}\". list_assets names those there are"
         ));
     }
+    for (_, object) in art.cut_outs() {
+        only::known(doc, &object).map_err(|e| format!("\"art\": {e}"))?;
+    }
     Ok(art)
 }
 
-pub fn graphic(a: &Args) -> Ops {
+pub fn graphic(a: &Args, doc: &EditDoc) -> Ops {
     let (start_ms, end_ms) = span(a)?;
     let change = change_of(a).ok_or("it needs \"like\" or \"art\"")?;
-    let art = tried(&Art::default(), &change)?;
+    let art = tried(&Art::default(), &change, doc)?;
     if art.say.trim().is_empty() {
         return Err(
             "\"art\": \"say\" is missing: a few words for what it shows, its name on the timeline"
@@ -57,7 +60,7 @@ pub fn change(a: &Args, id: &str, doc: &EditDoc) -> Result<EditOp, String> {
     let now = old.and_then(|k| k.art.as_deref()).ok_or("it is gone")?;
     let art = change_of(a);
     if let Some(c) = &art {
-        tried(now, c)?;
+        tried(now, c, doc)?;
     }
     Ok(EditOp::UpdateLook {
         id: id.into(),

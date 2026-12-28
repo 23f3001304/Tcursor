@@ -1,9 +1,12 @@
 use crate::ai::context::take::tests::{ev, take};
 use crate::ai::director::draft::workspace::Workspace;
 use crate::ai::director::eyes::{Eyes, Frame};
+use crate::ai::screen::Area;
 use crate::edit::captions::{Caption, CaptionWord};
 use crate::edit::model::EditDoc;
+use crate::edit::object::{Kind as ObjectKind, Object};
 use crate::events::model::EventKind;
+use crate::objects::find::Glimpse;
 use std::sync::{Arc, Mutex};
 
 pub type Seen = Arc<Mutex<Vec<(bool, u32)>>>;
@@ -15,6 +18,26 @@ impl Eyes for FlatEyes {
     fn recording(&mut self, at_ms: u32) -> Result<Frame, String> {
         self.0.lock().unwrap().push((false, at_ms));
         Ok(Frame::flat(320, 180, [40, 80, 160]))
+    }
+
+    // A box has round corners, and around a point there is a disc.
+    fn object(&mut self, o: &Object, corners: bool) -> Result<Glimpse, String> {
+        let mut object = o.clone();
+        if corners && o.kind == ObjectKind::Box {
+            object.round = 12.0;
+        }
+        let at = |i: usize| ((i % 320) as f32 / 320.0, (i / 320) as f32 / 180.0);
+        let on = |i: usize| match (o.rect, o.points.first()) {
+            (_, Some(p)) => (at(i).0 - p[0]).hypot(at(i).1 - p[1]) < 0.1,
+            (Some(r), None) => Area::of(r).has(at(i).0, at(i).1),
+            _ => true,
+        };
+        Ok(Glimpse {
+            object,
+            size: (320, 180),
+            rgb: vec![120; 320 * 180 * 3],
+            shape: (0..320 * 180).map(|i| on(i) as u8 * 255).collect(),
+        })
     }
 
     fn draft(&mut self, _doc: &EditDoc, out_ms: u32) -> Result<Frame, String> {

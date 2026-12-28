@@ -1,6 +1,8 @@
 use super::*;
+use crate::ai::director::ops::build::{build, Facts};
 use crate::edit::art::{self, Art};
 use crate::edit::made::{self, Made};
+use crate::edit::ops::api::EditOp;
 use crate::edit::words::{self, Words};
 use serde_json::Value;
 
@@ -43,6 +45,33 @@ fn every_drawing_in_the_guide_can_be_drawn() {
     for g in art::ready::graphics::graphics() {
         assert!(text.contains(&g.key), "{}", g.key);
     }
+}
+
+#[test]
+fn every_op_about_objects_is_taken() {
+    let (mut w, _) = crate::ai::director::fixture::workspace();
+    for _ in 0..3 {
+        let with = Default::default();
+        crate::edit::ops::api::apply(&mut w.draft, EditOp::AddObject { with });
+    }
+    let all = examples("objects");
+    assert!(all.len() > 5);
+    for v in all {
+        let facts = Facts {
+            doc: &w.draft,
+            dur_ms: w.take.dur_ms,
+            has_webcam: true,
+            shot: None,
+        };
+        let ops = build(&v, &facts).unwrap_or_else(|e| panic!("{v}: {e}"));
+        let made = w
+            .edit(ops)
+            .unwrap_or_else(|| panic!("{v}: nothing came of it"));
+        assert!(!made.is_empty());
+    }
+    let looks = &w.draft.looks;
+    assert_eq!(looks.iter().filter(|k| k.only.is_some()).count(), 5);
+    assert_eq!(w.draft.effects[0].object.as_deref(), Some("o1"));
 }
 
 #[test]

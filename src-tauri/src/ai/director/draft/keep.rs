@@ -1,6 +1,8 @@
 use super::blocks::ids;
 use super::plan::{act, id_of, with_id, Plan};
+use super::refs::renamed;
 use crate::edit::model::EditDoc;
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 
 // Repeats the steps of a plan on the edit as it is now, without the steps that are switched off.
@@ -33,6 +35,20 @@ pub fn replay(doc: &mut EditDoc, plan: &Plan, off: &[String]) -> Vec<String> {
                     None
                 }
             };
+            // The same for the objects an op is for. What was for an object that is gone is not for everything now.
+            let gone = Cell::new(false);
+            let named = |id: &str| match now.get(id) {
+                Some(real) => real.clone(),
+                None => {
+                    let there = doc.objects.iter().any(|o| o.id == id);
+                    gone.set(gone.get() || !there);
+                    there.then(|| id.to_string())
+                }
+            };
+            let op = op.and_then(|op| renamed(&op, named));
+            if gone.get() {
+                fits = false;
+            }
             let was = doc.clone();
             let done = op.and_then(|op| act(doc, op, &mut None));
             if done.is_some() && !a.made.is_empty() && *doc == was {

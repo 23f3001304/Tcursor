@@ -108,6 +108,14 @@ fn check(f: &Field, v: &Value, dur_ms: u32) -> Result<(), String> {
             numbers(v, 2, 0.0, 1.0),
             "[x, y], both from 0 to 1. 0, 0 is the top left".into(),
         ),
+        Kind::Spots(most) => {
+            let list = v.as_array().filter(|a| !a.is_empty() && a.len() <= most);
+            let good = list.is_some_and(|a| a.iter().all(|p| numbers(p, 2, 0.0, 1.0)));
+            ok(
+                good,
+                format!("one to {most} places, each [x, y] from 0 to 1"),
+            )
+        }
         Kind::Shift => ok(
             numbers(v, 2, -0.5, 0.5),
             "[x, y], both from -0.5 to 0.5".into(),

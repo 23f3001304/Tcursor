@@ -16,6 +16,7 @@ Repeats the steps on the edit as it is now, without those that are switched off,
 
 - Ids of the draft are not ids of this edit. A block the plan made is found by the one its op made here. Up to the act that makes it, the same id means the user's own block (see `told.md`). If the step that made it is off, everything about it is left out without a word, because that is what the user asked for.
 - A block of the user's that a step wants to change must still be there. If it is gone, the step is named as one that no longer fits.
+- The objects of the recording are treated the same way. What was only for an object that is gone is left out, never put on everything.
 - An op that made something in the draft and changes nothing here has no room any more. Its step is named too.
 
 ### Used by

@@ -38,9 +38,10 @@ pub fn mark_name(kind: EffectKind) -> &'static str {
 }
 
 pub fn mark_more(e: &EffectRegion) -> String {
-    match &e.rect {
-        Some(r) => format!("box {}", area(r)),
-        None => "follows the pointer".into(),
+    match (&e.object, &e.rect) {
+        (Some(o), _) => format!("stays on the object {o}"),
+        (None, Some(r)) => format!("box {}", area(r)),
+        (None, None) => "follows the pointer".into(),
     }
 }
 
@@ -67,6 +68,14 @@ pub fn look_more(k: &Look) -> String {
         out.push(format!("moments {}", at.join(", ")));
     }
     out.join(", ")
+}
+
+// What a look is for, when that is not everything.
+pub fn only(k: &Look) -> String {
+    let told = k.only.as_ref().map(serde_json::to_string);
+    told.map_or(String::new(), |o| {
+        format!(", only {}", o.unwrap_or_default())
+    })
 }
 
 // A drawing can be long, so a list of blocks only names its parts. read_edit with its id says all of it.

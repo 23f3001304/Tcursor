@@ -11,6 +11,7 @@ pub enum Kind {
     Pick(&'static [&'static str]),
     Words(usize),
     Spot,
+    Spots(usize),
     Shift,
     Area,
     Areas(usize),
@@ -75,6 +76,7 @@ impl Kind {
             Kind::Pick(of) => json!({"type": "string", "enum": of}),
             Kind::Words(most) => json!({"type": "string", "maxLength": most}),
             Kind::Spot => list(part, 2, 2),
+            Kind::Spots(most) => list(list(part, 2, 2), 1, most),
             Kind::Shift => list(
                 json!({"type": "number", "minimum": -0.5, "maximum": 0.5}),
                 2,

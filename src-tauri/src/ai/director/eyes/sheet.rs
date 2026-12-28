@@ -30,7 +30,7 @@ pub fn crop(f: &Frame, part: [f32; 4]) -> Frame {
     }
 }
 
-fn scaled(f: Frame, w: u32, h: u32) -> Result<Frame, String> {
+pub(super) fn scaled(f: Frame, w: u32, h: u32) -> Result<Frame, String> {
     if (f.w, f.h) == (w, h) {
         return Ok(f);
     }

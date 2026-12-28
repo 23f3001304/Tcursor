@@ -56,7 +56,7 @@ A number of blocks in the user's words: `2 zooms`.
 
 ## what
 
-The second line of a row of the plan card. Up to three effects and marks are named, a free text by its words in quotes; more are counted.
+The second line of a row of the plan card. Up to three effects and marks are named, a free text by its words in quotes; more are counted. A found object is named too.
 
 ## settled
 

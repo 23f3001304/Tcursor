@@ -10,8 +10,10 @@ use crate::edit::ops::api::EditOp;
 use serde_json::{json, Value};
 
 mod drawn;
+mod gone;
 mod looks;
 pub mod motion;
+pub mod only;
 mod own;
 pub mod style;
 mod words;
@@ -76,14 +78,20 @@ impl Facts<'_> {
 // bend or drop is refused here instead, with the reason.
 pub fn build(v: &Value, f: &Facts) -> Ops {
     let (spec, a) = read(v, f.dur_ms)?;
+    let mut ops = made(v, spec, &a, f)?;
+    only::lay(&mut ops, &a, f.doc, f.dur_ms)?;
+    Ok(ops)
+}
+
+fn made(v: &Value, spec: &OpSpec, a: &Args, f: &Facts) -> Ops {
     match spec.name {
-        "zoom" => motion::zoom(&a, f),
+        "zoom" => motion::zoom(a, f),
         "cut" => {
-            let (start_ms, end_ms) = span(&a)?;
+            let (start_ms, end_ms) = span(a)?;
             Ok(vec![EditOp::AddCut { start_ms, end_ms }])
         }
         "speed" => {
-            let (start_ms, end_ms) = span(&a)?;
+            let (start_ms, end_ms) = span(a)?;
             let factor = a.num("times").unwrap_or(1.0);
             Ok(vec![EditOp::SetSpeed {
                 start_ms,
@@ -92,37 +100,37 @@ pub fn build(v: &Value, f: &Facts) -> Ops {
             }])
         }
         "trim" => {
-            let (in_ms, out_ms) = span(&a)?;
+            let (in_ms, out_ms) = span(a)?;
             Ok(vec![EditOp::SetTrim { in_ms, out_ms }])
         }
         "split" => Ok(vec![EditOp::SplitAt {
             at_ms: a.ms("at").unwrap_or(0),
         }]),
         "move_clip" => Ok(vec![EditOp::MoveClip {
-            id: f.clip(&a)?.id,
+            id: f.clip(a)?.id,
             to_index: a.num("place").unwrap_or(0.0) as usize,
         }]),
-        "join" => join(&a, f),
-        "dissolve" => dissolve(&a, f),
-        "layout" => f.webcam().and_then(|_| motion::layout(&a)),
-        "camera" => f.webcam().and_then(|_| motion::camera(&a)),
-        "text" => own::text(&a),
-        "effect" => own::effect(&a),
-        "graphic" => drawn::graphic(&a),
-        "caption" => words::caption(&a),
-        "look" => looks::look(&a),
-        "mix" => looks::mix(&a),
-        "mark" => looks::mark(&a),
-        "style" => style::style(&a, f),
+        "join" => join(a, f),
+        "dissolve" => dissolve(a, f),
+        "layout" => f.webcam().and_then(|_| motion::layout(a)),
+        "camera" => f.webcam().and_then(|_| motion::camera(a)),
+        "text" => own::text(a),
+        "effect" => own::effect(a),
+        "graphic" => drawn::graphic(a, f.doc),
+        "caption" => words::caption(a),
+        "look" => looks::look(a),
+        "mix" => looks::mix(a),
+        "mark" => looks::mark(a, f.doc),
+        "style" => style::style(a, f),
         "aspect" => Ok(vec![edit(
             json!({"op": "set_aspect", "aspect": a.text("shape")}),
         )?]),
         CHANGE => change(v, &f.block(&a.text("id").unwrap_or_default())?, f),
         "remove" => {
             let ids: Vec<String> = a.get("ids").unwrap_or_default();
-            ids.iter().map(|id| remove(&f.block(id)?)).collect()
+            ids.iter().map(|id| gone::one(id, f)).collect()
         }
-        "clear" => clear(&a.text("what").unwrap_or_default(), f.doc),
+        "clear" => gone::all(&a.text("what").unwrap_or_default(), f.doc),
         other => Err(format!("There is no op \"{other}\"")),
     }
 }
@@ -204,36 +212,9 @@ fn change(v: &Value, b: &Block, f: &Facts) -> Ops {
         })),
         BlockKind::Clip => Err("a clip cannot be changed this way".into()),
     };
-    Ok(vec![op?])
-}
-
-fn remove(b: &Block) -> Result<EditOp, String> {
-    let op = match b.kind {
-        BlockKind::Zoom => "remove_zoom",
-        BlockKind::Cut => "remove_cut",
-        BlockKind::Speed => "remove_speed",
-        BlockKind::Clip => "remove_clip",
-        BlockKind::Layout => "remove_layout_seg",
-        BlockKind::Text => "remove_text",
-        BlockKind::Caption => "remove_caption",
-        BlockKind::Look => "remove_look",
-        BlockKind::Mark => "remove_effect",
-        BlockKind::Camera => "remove_camera_move",
-    };
-    edit(json!({"op": op, "id": b.id}))
-}
-
-fn clear(what: &str, doc: &EditDoc) -> Ops {
-    let all = blocks(doc);
-    let ops: Result<Vec<EditOp>, String> = all
-        .iter()
-        .filter(|b| b.many() == what)
-        .map(remove)
-        .collect();
-    match ops {
-        Ok(v) if v.is_empty() => Err(format!("there are no {what} in the draft")),
-        other => other,
-    }
+    let mut ops = vec![op?];
+    only::lay(&mut ops, &a, f.doc, f.dur_ms)?;
+    Ok(ops)
 }
 
 // A key that must be one of a list, with the nearest ones when it is not.

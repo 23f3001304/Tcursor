@@ -38,7 +38,7 @@ In the `art` of a graphic a moment can be a word instead of a number of seconds.
 {"say": "Three things on their words", "size": [1600, 900], "fit": "cover", "behind": {"tone": "ground", "much": 1}, "view": [{"drift": 0.02}, {"at": "closer -0.3", "secs": 0.9, "to": "card", "room": 0.14, "drift": 0.02}], "parts": [{"id": "dot", "kind": "oval", "x": 340, "y": 410, "w": 80, "h": 80, "fill": "accent", "come": {"how": "pop", "at": "click"}}, {"id": "card", "kind": "box", "x": 620, "y": 210, "w": 720, "h": 480, "round": 36, "fill": "card", "come": {"how": "up", "at": "camera"}}, {"id": "word", "kind": "words", "text": "stays", "x": 980, "y": 450, "size": 150, "weight": 800, "come": {"how": "soft", "at": "stays", "secs": 0.3}, "alpha": [["read", 1], ["read +0.4", 0.3]]}]}
 
 - "clicks" is the first time it is said while the graphic stands, "clicks #2" the second. Several words are found too: "three clicks". "clicks -0.2" is a little earlier, "clicks +0.5" later.
-- What appears should be there on the word: let small things come exactly on it with `secs` up to 0.3, a camera or a large move set off 0.2 to 0.3 before it.
+- What appears should be there on the word, and it is seen only a little after it sets off. So let small things set off 0.1 before the word ("camera -0.1") with `secs` up to 0.25, a camera or a large move 0.2 to 0.3 before it. With `secs` 0 it stands there at once: put it right on the word.
 - One graphic that lives as long as the paragraph, with its parts on their words, is better than one graphic for each sentence.
 - Do not print the sentence that is being said: nobody can read and listen at once. Show the thing it speaks of. At most one word of it stands large, on that word.
 - Something new every two to four seconds, while the voice says why. Where it names nothing, the picture rests.
@@ -46,4 +46,8 @@ In the `art` of a graphic a moment can be a word instead of a number of seconds.
 
 ## With the rest
 
-Music goes under the voice by itself: "ambient", "serious" or "warm" at gain 0.7. No effect lies over a word; put it into the pause before or after. If the recording has a voice of its own, cut there or stay silent: two voices at once are none. {"do": "captions"} in apply makes subtitles out of what was said, for films that are watched without sound. check names words that are cut off, two voices at once, and long sentences during which nothing happens.
+Music goes under the voice by itself. Take "ambient", "serious" or "warm":
+
+{"do": "sound", "kind": "music", "whole": true, "gain": 0.8, "music": {"style": "ambient"}}
+
+No effect lies over a word; put it into the pause before or after. If the recording has a voice of its own, cut there or stay silent: two voices at once are none. {"do": "captions"} in apply makes subtitles out of what was said, for films that are watched without sound. check names words that are cut off, two voices at once, and long sentences during which nothing happens.

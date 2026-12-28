@@ -105,7 +105,7 @@ fn every_narration_in_the_guide_can_be_said_and_its_picture_waits_for_the_words(
     w.making.bench = Some(place.0.clone());
     let all = examples("voice");
     let (said, drawn): (Vec<_>, Vec<_>) = all.iter().partition(|v| v.get("why").is_some());
-    assert_eq!((said.len(), drawn.len()), (3, 1));
+    assert_eq!((said.len(), drawn.len()), (3, 2));
     for v in said {
         let r = tools::run(tools::tool("speak").unwrap(), &mut w, v);
         assert!(!r.error, "{v}: {}", r.text);

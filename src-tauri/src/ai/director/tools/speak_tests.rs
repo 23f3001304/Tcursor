@@ -30,6 +30,8 @@ fn a_narration_gets_a_scene_and_a_block_for_each_paragraph() {
     assert!(!r.error, "{}", r.text);
     let scene = w.draft.clips.last().unwrap().clone();
     assert_eq!(scene.src_in_ms, 30_000);
+    let place = format!("the new scene {}, 30 to ", scene.id);
+    assert!(r.text.contains(&place), "{}", r.text);
     let (first, last) = (span(&w, "snd0"), span(&w, "snd1"));
     assert_eq!(first.0, 30_000 + BEFORE_MS);
     assert_eq!(last.0, first.1 + 1_000);

@@ -180,8 +180,7 @@ fn run(w: &mut Workspace, a: &Args) -> Result<Reply, String> {
             let ms = BEFORE_MS + long + AFTER_MS;
             let scene = EditOp::AddScene { at_ms: None, ms };
             acts.extend(w.edit(vec![scene]).ok_or("There is no room for a scene")?);
-            let own = made(&acts).and_then(|id| w.draft.clips.iter().find(|c| c.id == id));
-            if let Some(c) = own {
+            if let Some(c) = w.draft.clips.last() {
                 let span = say_span(c.src_in_ms, c.src_out_ms);
                 place += &format!(" It stands on the new scene {}, {span}.", c.id);
             }

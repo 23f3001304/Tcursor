@@ -1,0 +1,51 @@
+{
+  "groups": [
+    { "key": "move", "name": "Movement" },
+    { "key": "hit", "name": "Hits" },
+    { "key": "touch", "name": "Clicks and keys" },
+    { "key": "sign", "name": "Signals" },
+    { "key": "paper", "name": "Paper and pen" },
+    { "key": "broken", "name": "Tape and glitch" },
+    { "key": "room", "name": "Rooms" }
+  ],
+  "effects": [
+    { "key": "whoosh", "name": "Whoosh", "group": "move", "say": "Air that something quick pushes aside", "secs": 0.7, "least": 0.25, "most": 2.0, "hit": 0.52, "wave": "00000011122456789877555332111000" },
+    { "key": "whoosh-long", "name": "Long whoosh", "group": "move", "say": "A wide move or a slow zoom", "secs": 1.6, "least": 0.8, "most": 4.0, "hit": 0.6, "wave": "00000001112335567998777532211000" },
+    { "key": "whoosh-turn", "name": "Turning whoosh", "group": "move", "say": "Goes past from the left to the right", "secs": 1.1, "least": 0.4, "most": 3.0, "hit": 0.47, "wave": "00001112234567697766543222110000" },
+    { "key": "whip", "name": "Whip", "group": "move", "say": "Very short and sharp, for a whip or a hard cut", "secs": 0.36, "least": 0.15, "most": 0.8, "hit": 0.62, "wave": "00000001122344677999787643211100" },
+    { "key": "riser", "name": "Riser", "group": "move", "say": "Grows until the change comes", "secs": 2.6, "least": 1.0, "most": 8.0, "hit": 0.86, "wave": "00011112222343344555667788893221" },
+    { "key": "reverse", "name": "Reverse riser", "group": "move", "say": "A cymbal played backwards that pulls into the cut", "secs": 1.8, "least": 0.6, "most": 5.0, "hit": 0.86, "wave": "11111112222222333445556689993221" },
+    { "key": "sub-drop", "name": "Sub drop", "group": "hit", "say": "The floor sinks away. Felt more than heard", "secs": 1.8, "least": 0.8, "most": 4.0, "hit": 0.0, "wave": "99999998888777766655554444332110" },
+    { "key": "low-hit", "name": "Low hit", "group": "hit", "say": "Deep and short, for a title or a number", "secs": 1.6, "least": 0.5, "most": 4.0, "hit": 0.0, "wave": "98887766544333222111111111000000" },
+    { "key": "soft-hit", "name": "Soft hit", "group": "hit", "say": "A quiet knock, for a card or a line of text", "secs": 1.0, "least": 0.3, "most": 2.5, "hit": 0.0, "wave": "98765544333322221111111111000000" },
+    { "key": "impact", "name": "Impact", "group": "hit", "say": "The one big moment, with a long tail", "secs": 3.2, "least": 1.5, "most": 6.0, "hit": 0.0, "wave": "88988776554443332222111111100000" },
+    { "key": "tick", "name": "Tick", "group": "touch", "say": "As small as it gets, for a value that counts up", "secs": 0.12, "least": 0.08, "most": 0.3, "hit": 0.0, "wave": "95332111000000011000000000000000" },
+    { "key": "click", "name": "Mouse click", "group": "touch", "say": "Down and up again", "secs": 0.2, "least": 0.12, "most": 0.4, "hit": 0.0, "wave": "96311001111000421000000000000000" },
+    { "key": "key", "name": "Key press", "group": "touch", "say": "One key of a keyboard", "secs": 0.2, "least": 0.12, "most": 0.4, "hit": 0.0, "wave": "99543221111114532211110000000000" },
+    { "key": "typing", "name": "Typing", "group": "touch", "say": "Many keys, for as long as the block is", "secs": 2.5, "least": 0.4, "most": 30.0, "hit": 0.0, "fills": true, "wave": "88888200889478682884946638473820" },
+    { "key": "shutter", "name": "Camera shutter", "group": "touch", "say": "A picture is taken", "secs": 0.25, "least": 0.15, "most": 0.6, "hit": 0.0, "wave": "85343329742111111100000000000000" },
+    { "key": "pop", "name": "Pop", "group": "sign", "say": "Something small appears", "secs": 0.25, "least": 0.1, "most": 0.6, "hit": 0.0, "wave": "97543222111111100000000000000000" },
+    { "key": "bubble", "name": "Bubble", "group": "sign", "say": "Round and friendly, for messages", "secs": 0.6, "least": 0.2, "most": 1.5, "hit": 0.0, "wave": "63211174211853286321952211100000" },
+    { "key": "ping", "name": "Glass ping", "group": "sign", "say": "A nail on a glass, for one thing to look at", "secs": 1.8, "least": 0.5, "most": 4.0, "hit": 0.0, "wave": "98876655544433322222221111100000" },
+    { "key": "success", "name": "Success", "group": "sign", "say": "Two or three notes up: it worked", "secs": 1.4, "least": 0.7, "most": 3.0, "hit": 0.0, "wave": "66998876665544433322221111110000" },
+    { "key": "error", "name": "Soft error", "group": "sign", "say": "Two dull notes down: it did not work", "secs": 0.7, "least": 0.4, "most": 1.5, "hit": 0.0, "wave": "77654898765544332222111111100000" },
+    { "key": "sparkle", "name": "Sparkle", "group": "sign", "say": "Many tiny bells, for something made new", "secs": 1.8, "least": 0.7, "most": 4.0, "hit": 0.1, "wave": "46899888988767765655443322211000" },
+    { "key": "swish", "name": "Paper swish", "group": "paper", "say": "A sheet that slides over the table", "secs": 0.45, "least": 0.2, "most": 1.2, "hit": 0.42, "wave": "00123354666897868875553321110000" },
+    { "key": "page", "name": "Page turn", "group": "paper", "say": "A page of a book", "secs": 0.8, "least": 0.4, "most": 1.6, "hit": 0.54, "wave": "13343333354656679767664644220200" },
+    { "key": "marker", "name": "Marker stroke", "group": "paper", "say": "A felt pen draws, for as long as the block is", "secs": 0.9, "least": 0.25, "most": 6.0, "hit": 0.0, "fills": true, "wave": "66868577667789878668666777869753" },
+    { "key": "tape-stop", "name": "Tape stop", "group": "broken", "say": "Everything slows down until it stands", "secs": 1.2, "least": 0.5, "most": 3.0, "hit": 0.0, "wave": "98777679887777676989887664542100" },
+    { "key": "glitch", "name": "Glitch", "group": "broken", "say": "A signal that breaks into pieces", "secs": 0.6, "least": 0.2, "most": 2.0, "hit": 0.0, "wave": "88888666661177989889881666666110" },
+    { "key": "hum", "name": "Machine hum", "group": "room", "say": "A machine that runs, under a whole stretch", "secs": 6.0, "least": 1.0, "most": 60.0, "hit": 0.0, "fills": true, "wave": "88777778767676778777878888988887" },
+    { "key": "room-tone", "name": "Room tone", "group": "room", "say": "The air of a quiet room, so that a pause is not dead", "secs": 8.0, "least": 1.0, "most": 60.0, "hit": 0.0, "fills": true, "wave": "77879788887989888878787898789779" }
+  ],
+  "styles": [
+    { "key": "warm", "name": "Warm electronic", "say": "Soft pulses and warm chords. For most product films", "bpm": 110, "wave": "76868888889978888878889988986531" },
+    { "key": "house", "name": "Soft house", "say": "A steady kick and short chords. For launches with speed", "bpm": 121, "wave": "75857575888787888888888988976631" },
+    { "key": "curious", "name": "Plucked and curious", "say": "Plucked strings and marimba. For how something works", "bpm": 104, "wave": "87779799898899887899898989974310" },
+    { "key": "ambient", "name": "Ambient", "say": "Wide and without a beat. Under a voice that explains", "bpm": 74, "wave": "56655688787887768877888878988742" },
+    { "key": "lofi", "name": "Lo-fi beat", "say": "A slow dusty beat and an electric piano. For tutorials", "bpm": 82, "wave": "66544488888888788887988989997532" },
+    { "key": "cinematic", "name": "Cinematic pulse", "say": "Low strings, large drums. For a trailer or a big reveal", "bpm": 100, "wave": "77767888878788777888798898887642" },
+    { "key": "bright", "name": "Bright and playful", "say": "Kalimba, guitar and claps. For friendly apps", "bpm": 116, "wave": "74759888988898989878888888985421" },
+    { "key": "serious", "name": "Serious", "say": "Piano, strings and a quiet clock. For essays and history", "bpm": 80, "wave": "76564698878778887788987888988642" }
+  ]
+}

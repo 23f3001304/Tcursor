@@ -49,6 +49,12 @@ fn sample_doc() -> EditDoc {
             easing_out: "smooth".into(),
             arrangement: None,
         }],
+        sounds: vec![crate::edit::sound::SoundItem::new(
+            "snd0".into(),
+            "whoosh".into(),
+            300,
+            900,
+        )],
         looks: vec![crate::edit::look::Look {
             id: "look0".into(),
             look: "tilt".into(),

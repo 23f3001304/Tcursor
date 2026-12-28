@@ -21,6 +21,7 @@ pub fn mux(
         sys_vol,
         out_dur_ms,
         segs,
+        film: None,
     };
     let (job, left_out) = sound.start()?;
     join(tmp, job, paths, format)?;
@@ -84,7 +85,7 @@ fn track(path: &str, shift_ms: i64, vol: f32) -> AudioTrack<'_> {
 }
 
 fn args_of(tracks: &[AudioTrack], segs: &[AudioSeg]) -> Vec<String> {
-    sound_args(tracks, "aac", 1500, Path::new("s.mp4"), segs)
+    sound_args(tracks, "aac", 1500, Path::new("s.mp4"), segs, None)
         .iter()
         .map(|a| a.to_string_lossy().into_owned())
         .collect()

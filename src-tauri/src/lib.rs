@@ -16,6 +16,7 @@ pub mod session;
 pub mod settings;
 pub mod shelf;
 pub mod shell;
+pub mod sound;
 
 static CLOSING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -120,6 +121,8 @@ pub fn run() {
             export::preview::thumbs::ensure_waveform,
             export::preview::peaks::audio_peaks,
             export::preview::thumbs::ensure_preview_audio,
+            sound::film::commands::film_sounds,
+            sound::film::commands::try_sound,
             export::preview::preprocess::preprocess_project,
             export::preview::preprocess::join_segments,
             commands::set_capturable,

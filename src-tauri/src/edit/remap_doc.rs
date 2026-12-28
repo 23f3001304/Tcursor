@@ -152,6 +152,8 @@ pub fn remap_doc(doc: &EditDoc, map: &TimeMap) -> EditDoc {
     out.cuts.clear();
     out.clips.clear();
     out.speed.clear();
+    // Sounds are laid on the clock of the film by `sound::film`, each by its strongest moment.
+    out.sounds.clear();
     out.clip_ms = map.out_dur_ms();
     out
 }

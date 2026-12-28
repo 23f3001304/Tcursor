@@ -6,6 +6,7 @@ use crate::edit::ops::region::{
     clamp_order, dur_bound, valid_cam_shape, valid_easing, valid_layout, CAM_KF_SNAP_MS,
 };
 use crate::edit::ops::settle::Before;
+use crate::edit::ops::sounds::SoundChange;
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -172,6 +173,22 @@ pub enum EditOp {
         id: String,
     },
     ClearLooks,
+    AddSound {
+        kind: String,
+        start_ms: u32,
+        end_ms: u32,
+        #[serde(flatten)]
+        with: SoundChange,
+    },
+    UpdateSound {
+        id: String,
+        #[serde(flatten)]
+        with: SoundChange,
+    },
+    RemoveSound {
+        id: String,
+    },
+    ClearSounds,
     AddMix {
         mix: String,
         start_ms: u32,
@@ -463,6 +480,10 @@ pub(crate) fn apply_one(doc: &mut EditDoc, op: EditOp) {
         | EditOp::RemoveLook { .. }
         | EditOp::ClearLooks
         | EditOp::AddMix { .. }) => crate::edit::ops::looks::apply_look(doc, op),
+        op @ (EditOp::AddSound { .. }
+        | EditOp::UpdateSound { .. }
+        | EditOp::RemoveSound { .. }
+        | EditOp::ClearSounds) => crate::edit::ops::sounds::apply_sound(doc, op),
         EditOp::AddCameraMove {
             t_ms,
             x,

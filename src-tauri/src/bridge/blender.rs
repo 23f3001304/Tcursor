@@ -4,6 +4,19 @@ use std::process::Command;
 
 pub struct Blender;
 
+// Materials, shapes, light, a camera and a render that keeps to its time. A script takes it with `from tc import *`.
+const KIT: [(&str, &[u8]); 6] = [
+    ("tc.py", include_bytes!("kit/tc.py")),
+    ("tc_matter.py", include_bytes!("kit/tc_matter.py")),
+    ("tc_shape.py", include_bytes!("kit/tc_shape.py")),
+    ("tc_light.py", include_bytes!("kit/tc_light.py")),
+    ("tc_shot.py", include_bytes!("kit/tc_shot.py")),
+    (
+        "tcursor.ttf",
+        include_bytes!("../../assets/fonts/GoogleSansFlex-Bold.ttf"),
+    ),
+];
+
 // The newest of the folders "Blender 4.5", "Blender 5.0".
 fn newest(home: &Path) -> Option<PathBuf> {
     let number = |p: &PathBuf| {
@@ -48,6 +61,10 @@ impl Bridge for Blender {
 
     fn frame(&self) -> &'static str {
         include_str!("frame.py")
+    }
+
+    fn kit(&self) -> &'static [(&'static str, &'static [u8])] {
+        &KIT
     }
 
     fn refused(&self) -> &'static str {

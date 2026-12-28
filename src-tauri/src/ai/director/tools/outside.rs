@@ -1,3 +1,4 @@
+use super::proof::proof;
 use super::{Reply, Tool};
 use crate::ai::director::draft::time::say;
 use crate::ai::director::draft::workspace::Workspace;
@@ -23,6 +24,7 @@ pub struct Outside {
 // How long a tool waits for the answer of the user.
 const PATIENCE: Duration = Duration::from_secs(120);
 const LONGEST_SCRIPT: usize = 60_000;
+const MOST_WITH: usize = 12;
 const ADDRESS: Field = must(
     "at",
     Kind::Words(400),
@@ -68,11 +70,12 @@ pub const SHOOT: Tool = Tool {
 pub const RUN_IN: Tool = Tool {
     name: "run_in",
     title: "Working in another program",
-    say: "Runs a script of yours in Blender (Python) or After Effects (ExtendScript), unseen, and puts what it makes on the shelf, where a graphic can use it by its id. Read how_to demos first. The user reads your first script for a project and says yes or no.",
+    say: "Runs a script of yours in Blender (Python) or After Effects (ExtendScript), unseen, and puts what it makes on the shelf, where a graphic can use it by its id. You see what came out. For real objects, light and a camera in Blender read how_to rendered first, else how_to demos. The user reads your first script for a project and says yes or no.",
     timed: false,
     fields: &[
         must("program", Kind::Pick(&["blender", "after_effects"]), ""),
         must("script", Kind::Words(LONGEST_SCRIPT), "The whole script. In Blender it writes into the folder OUT: a .glb, a .png, or a folder of .png pictures for a film. In After Effects it makes a composition called TCursor, at most 12 s long."),
+        may("with", Kind::Texts(MOST_WITH, 64), "Blender: ids of pictures from the shelf that the script puts on something. They lie in the folder IN as <id>.png."),
     ],
     run: run_in,
 };
@@ -167,6 +170,14 @@ fn run_in(w: &mut Workspace, a: &Args) -> Result<Reply, String> {
     let b = bridge::bridge(&program).ok_or("there is no such program")?;
     let script = a.text("script").unwrap_or_default();
     allowed(b, &script)?;
+    let with: Vec<String> = a.get("with").unwrap_or_default();
+    let with = with
+        .into_iter()
+        .map(|id| match crate::shelf::shown(&id) {
+            Some(file) => Ok((id, file)),
+            None => Err(format!("There is no picture \"{id}\" on the shelf.")),
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     let project = w
         .outside
         .project
@@ -177,12 +188,14 @@ fn run_in(w: &mut Workspace, a: &Args) -> Result<Reply, String> {
         project: project.to_string_lossy().into_owned(),
     };
     Desk::of_user().ask(what, &script, PATIENCE, &w.outside.watch)?;
-    let made = bridge::run(b, &script, &crate::shelf::home(), &w.outside.watch)?;
+    let made = bridge::run(b, &script, &with, &crate::shelf::home(), &w.outside.watch)?;
     let mut said = format!("On the shelf now: {}", made.assets.join(", "));
     if !made.said.trim().is_empty() {
         said += &format!("\nThe script said: {}", made.said.trim());
     }
-    Ok(Reply::text(said))
+    let mut reply = Reply::text(said);
+    reply.pictures = proof(&made.assets);
+    Ok(reply)
 }
 
 #[cfg(test)]

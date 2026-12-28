@@ -17,6 +17,7 @@ mod looks;
 pub mod making;
 mod objects;
 pub mod outside;
+mod proof;
 pub mod screen;
 mod seeing;
 mod sketch;

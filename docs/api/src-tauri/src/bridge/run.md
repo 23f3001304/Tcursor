@@ -18,14 +18,6 @@ const LOOK_UP: Duration = Duration::from_millis(100);
 
 How often is looked whether it ended.
 
-## MOST
-
-```rust
-const MOST: usize = 8;
-```
-
-The most things one run brings to the shelf.
-
 ## Made
 
 ```rust
@@ -90,13 +82,21 @@ fn drop(&mut self)
 
 Takes it away.
 
+## far
+
+```rust
+fn far(folder: &Path) -> Option<(u32, u32)>
+```
+
+How far a render is: pictures done and pictures in all, from `now.txt`, which the kit writes.
+
 ## wait
 
 ```rust
-fn wait(mut c: Command, name: &str, until: Instant, watch: &Watch) -> Result<(), String>
+fn wait(mut c: Command, name: &str, folder: &Path, until: Instant, watch: &Watch) -> Result<(), String>
 ```
 
-Starts an order and waits for its end, for a stop or for the time limit.
+Starts an order and waits for its end, for a stop or for the time limit. Meanwhile it tells how many pictures are rendered.
 
 ## told
 
@@ -106,42 +106,18 @@ fn told(folder: &Path, name: &str) -> Result<String, String>
 
 What the script said, or why it did not work, with the line.
 
-## ending
+## lay_ready
 
 ```rust
-fn ending(p: &Path) -> String
+fn lay_ready(b: &dyn Bridge, at: &Path, with: &[(String, PathBuf)]) -> std::io::Result<()>
 ```
 
-The ending of a file in small letters.
-
-## inside
-
-```rust
-fn inside(dir: &Path) -> Vec<PathBuf>
-```
-
-What lies in a folder, in order.
-
-## film
-
-```rust
-fn film(dir: &Path) -> Result<Option<PathBuf>, String>
-```
-
-Makes a folder of pictures into a film of 30 pictures a second that keeps what is see-through.
-
-## bring
-
-```rust
-fn bring(out: &Path, shelf: &Path) -> Result<Vec<String>, String>
-```
-
-Puts everything that came out on the shelf. Other files than pictures, films and models are left behind.
+Puts the kit and the asked pictures into the folder of the run, and `told.json` with the free graphics memory in MiB, or nothing when nobody knows.
 
 ## run
 
 ```rust
-pub fn run(b: &dyn Bridge, script: &str, shelf: &Path, watch: &Watch) -> Result<Made, String>
+pub fn run(b: &dyn Bridge, script: &str, with: &[(String, PathBuf)], shelf: &Path, watch: &Watch) -> Result<Made, String>
 ```
 
-All of it, for a script the person agreed to.
+All of it, for a script the person agreed to. `with` are pictures that the script finds in its folder `in`, each under its name.

@@ -43,13 +43,12 @@ You get every step back with its seconds, its box and the moment of the click. T
 
 For what a drawing cannot do: a real object, light, a camera around it. What comes out lies on the shelf, and a picture part shows it by its id. The user reads the first script of a project before it runs. Say in a comment on the first line what it makes.
 
-Blender: Python with `bpy` ready and an empty stage of its own. Begin with `bpy.ops.wm.read_factory_settings(use_empty=True)`. Write into the folder `OUT`:
+Blender: Python. For shots with materials, light and a camera take the kit in "rendered". Without it there are `bpy` and an empty stage of your own, which begins with `bpy.ops.wm.read_factory_settings(use_empty=True)`. Write into the folder `OUT`:
 
 - a model to turn on a stage: `bpy.ops.export_scene.gltf(filepath=OUT + "/cup.glb")`
-- a still: render to `OUT + "/cup.png"`
-- a film: `scene.render.filepath = OUT + "/cup/"` and `bpy.ops.render.render(animation=True)`. The pictures in that folder become one film of 30 pictures a second with a see-through ground.
+- a still: `OUT + "/cup.png"`. A film: a folder of numbered pictures, `OUT + "/cup/"`, 30 a second.
 
-`scene.render.film_transparent = True` and PNG with RGBA for the last two. Use EEVEE, at most 1080 x 1080 and 120 pictures; 15 minutes are the most. Three lights: a large soft one from the upper left, a weak one from the right, a rim from behind. View transform "Standard" for colours of a brand. Bevel edges a little, shade smooth, keep to three materials. Only `bpy`, `bmesh`, `mathutils`, `math`, `random`, `colorsys`, `numpy` and the like: files elsewhere, the network and other programs are closed.
+What is see-through stays so. See-through films are at most 1080 x 1080 and 360 pictures; 15 minutes are the most. Only `bpy`, `bmesh`, `mathutils`, `math`, `random`, `colorsys`, `numpy` and the like: files elsewhere, the network and other programs are closed.
 
 After Effects: ExtendScript. Make one composition called `TCursor` of at most 12 seconds, without a background; it is rendered with a see-through ground. Only shapes, text and effects that come with After Effects. It must not be open while this runs. Text and shapes of TCursor itself are faster and stay editable: take it only for what they cannot do.
 

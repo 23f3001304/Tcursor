@@ -11,6 +11,7 @@ import numpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
+IN = os.path.join(HERE, "in")
 SCRIPT = os.path.join(HERE, "script.py")
 said = {"ok": False, "why": "", "line": 0, "said": ""}
 
@@ -65,11 +66,12 @@ class Deaf:
         pass
 
 
+sys.path.insert(0, HERE)
 sys.stdout = sys.stderr = Deaf()
 bpy.context.preferences.filepaths.use_scripts_auto_execute = False
 sys.addaudithook(watch)
 try:
-    runpy.run_path(SCRIPT, init_globals={"bpy": bpy, "OUT": OUT, "print": tell}, run_name="__main__")
+    runpy.run_path(SCRIPT, init_globals={"bpy": bpy, "OUT": OUT, "IN": IN, "print": tell}, run_name="__main__")
     said["ok"] = True
 except SystemExit as e:
     said["ok"] = not e.code

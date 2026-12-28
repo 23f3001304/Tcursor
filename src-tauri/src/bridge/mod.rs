@@ -2,6 +2,7 @@
 // came out to the shelf.
 mod after_effects;
 mod blender;
+mod bring;
 mod run;
 mod sieve;
 
@@ -30,6 +31,11 @@ pub trait Bridge: Sync {
 
     // The script of ours that runs the other one.
     fn frame(&self) -> &'static str;
+
+    // Files that lie beside the script, for it to use: what we know better than whoever writes it.
+    fn kit(&self) -> &'static [(&'static str, &'static [u8])] {
+        &[]
+    }
 
     // Words that lead out of the program, with commas between them: other programs, the internet, settings.
     fn refused(&self) -> &'static str;

@@ -1,7 +1,7 @@
+use super::bring::bring;
 use super::{allowed, Bridge};
+use crate::card::Card;
 use crate::platform::Tie;
-use crate::process::proc::ffcmd;
-use crate::shelf::add::{add, MOVING, SOLID, STILL};
 use crate::shoot::run::Watch;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -11,7 +11,6 @@ use std::time::{Duration, Instant};
 
 const LONGEST: Duration = Duration::from_secs(15 * 60);
 const LOOK_UP: Duration = Duration::from_millis(100);
-const MOST: usize = 8;
 
 // What a script made: names of things on the shelf, and what the script itself said.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -72,7 +71,20 @@ impl Drop for Folder {
     }
 }
 
-fn wait(mut c: Command, name: &str, until: Instant, watch: &Watch) -> Result<(), String> {
+// How far a render is: `done` of `all` pictures, as the kit writes it down.
+fn far(folder: &Path) -> Option<(u32, u32)> {
+    let said = std::fs::read_to_string(folder.join("now.txt")).ok()?;
+    let (done, all) = said.trim().split_once(' ')?;
+    Some((done.parse().ok()?, all.parse().ok().filter(|n| *n > 0)?))
+}
+
+fn wait(
+    mut c: Command,
+    name: &str,
+    folder: &Path,
+    until: Instant,
+    watch: &Watch,
+) -> Result<(), String> {
     quiet(&mut c);
     c.stdout(Stdio::null());
     let child = c
@@ -80,12 +92,18 @@ fn wait(mut c: Command, name: &str, until: Instant, watch: &Watch) -> Result<(),
         .map_err(|e| format!("{name} does not start: {e}"))?;
     let tie = Tie::to(&child);
     let mut run = Running { child, tie };
+    let mut seen = (0, 0);
     while run.child.try_wait().map_err(|e| e.to_string())?.is_none() {
         watch.check()?;
         if Instant::now() > until {
             return Err(format!(
                 "{name} took more than 15 minutes, so it was ended."
             ));
+        }
+        if let Some((done, all)) = far(folder).filter(|n| *n != seen) {
+            seen = (done, all);
+            let share = 0.1 + 0.8 * done as f32 / all as f32;
+            watch.say(&format!("Rendering {} of {all}", done + 1), share);
         }
         std::thread::sleep(LOOK_UP);
     }
@@ -111,75 +129,32 @@ fn told(folder: &Path, name: &str) -> Result<String, String> {
     }
 }
 
-fn ending(p: &Path) -> String {
-    let e = p.extension().map(|e| e.to_string_lossy().to_lowercase());
-    e.unwrap_or_default()
-}
-
-fn inside(dir: &Path) -> Vec<PathBuf> {
-    let all = std::fs::read_dir(dir).into_iter().flatten().flatten();
-    let mut all: Vec<PathBuf> = all.map(|f| f.path()).collect();
-    all.sort();
-    all
-}
-
-// A folder of pictures becomes a film that keeps what is see-through.
-fn film(dir: &Path) -> Result<Option<PathBuf>, String> {
-    let all: Vec<PathBuf> = inside(dir)
-        .into_iter()
-        .filter(|p| ending(p) == "png")
-        .collect();
-    if all.is_empty() {
-        return Ok(None);
+// The kit, the pictures the script asked for, and what it should know about this computer.
+fn lay_ready(b: &dyn Bridge, at: &Path, with: &[(String, PathBuf)]) -> std::io::Result<()> {
+    for (name, bytes) in b.kit() {
+        std::fs::write(at.join(name), bytes)?;
     }
-    let to = dir.with_extension("mov");
-    // Whatever numbers the pictures have, they are counted anew.
-    let row = dir.with_extension("row");
-    std::fs::create_dir_all(&row).map_err(|e| e.to_string())?;
-    for (i, p) in all.iter().enumerate() {
-        std::fs::rename(p, row.join(format!("{i}.png"))).map_err(|e| e.to_string())?;
+    let from = at.join("in");
+    std::fs::create_dir_all(&from)?;
+    for (id, file) in with {
+        std::fs::copy(file, from.join(format!("{id}.png")))?;
     }
-    let done = ffcmd("ffmpeg")
-        .args([
-            "-y",
-            "-v",
-            "error",
-            "-framerate",
-            "30",
-            "-start_number",
-            "0",
-            "-i",
-        ])
-        .arg(row.join("%d.png"))
-        .args(["-c:v", "png", "-pix_fmt", "rgba"])
-        .arg(&to)
-        .status();
-    match done.is_ok_and(|s| s.success()) {
-        true => Ok(Some(to)),
-        false => Err("The pictures could not be made into a film.".into()),
-    }
-}
-
-fn bring(out: &Path, shelf: &Path) -> Result<Vec<String>, String> {
-    let mut ids = Vec::new();
-    for p in inside(out) {
-        let file = match p.is_dir() {
-            true => film(&p)?,
-            false => Some(p).filter(|p| {
-                let e = ending(p);
-                [&STILL[..], &MOVING, &SOLID].concat().contains(&e.as_str())
-            }),
-        };
-        if let Some(f) = file.filter(|_| ids.len() < MOST) {
-            ids.push(add(shelf, &f)?.id);
-        }
-    }
-    Ok(ids)
+    let room = Card::now().map(|c| c.room());
+    std::fs::write(
+        at.join("told.json"),
+        serde_json::json!({ "room": room }).to_string(),
+    )
 }
 
 // Runs a script in a program and brings what it made to the shelf. INVARIANT: only called for scripts the
 // person agreed to.
-pub fn run(b: &dyn Bridge, script: &str, shelf: &Path, watch: &Watch) -> Result<Made, String> {
+pub fn run(
+    b: &dyn Bridge,
+    script: &str,
+    with: &[(String, PathBuf)],
+    shelf: &Path,
+    watch: &Watch,
+) -> Result<Made, String> {
     allowed(b, script)?;
     let name = b.name();
     let program = b.find().ok_or(format!("{name} is not on this computer."))?;
@@ -191,12 +166,13 @@ pub fn run(b: &dyn Bridge, script: &str, shelf: &Path, watch: &Watch) -> Result<
     let write = |n: &str, text: &str| std::fs::write(at.join(format!("{n}.{}", b.ending())), text);
     write("script", script)
         .and_then(|()| write("frame", b.frame()))
+        .and_then(|()| lay_ready(b, at, with))
         .map_err(|e| e.to_string())?;
     let until = Instant::now() + LONGEST;
     let mut said = String::new();
     for (i, order) in b.orders(&program, at).into_iter().enumerate() {
         watch.say(&format!("Working in {name}"), 0.1 + 0.4 * i as f32);
-        wait(order, name, until, watch)?;
+        wait(order, name, at, until, watch)?;
         if i == 0 {
             said = told(at, name)?;
         }

@@ -1,6 +1,6 @@
 use super::image;
 use super::roots::find;
-use super::{Asset, Kind, ABOUT, DRAWING, FIRST, LIKE};
+use super::{Asset, Kind, ABOUT, CLEAR, DRAWING, FIRST, FRAMES, FULL, LIKE, PICTURE, THUMB};
 use crate::edit::art::ready::photos::photo;
 use crate::edit::art::Art;
 use serde_json::{json, Value};
@@ -119,6 +119,19 @@ pub fn missing(art: &Art) -> Vec<String> {
 // The picture that was kept so that the same character can be made again.
 pub fn first(id: &str) -> Option<Vec<u8>> {
     std::fs::read(dir(id)?.join(LIKE).join(FIRST)).ok()
+}
+
+// A file that shows it: the picture itself, the first frame of a film, or the small picture of a model.
+pub fn shown(id: &str) -> Option<PathBuf> {
+    let dir = dir(id)?;
+    let frame = |end| dir.join(FRAMES).join(format!("0001.{end}"));
+    let all = [
+        dir.join(PICTURE),
+        frame(CLEAR),
+        frame(FULL),
+        dir.join(THUMB),
+    ];
+    all.into_iter().find(|p| p.is_file())
 }
 
 pub(super) fn dir(id: &str) -> Option<PathBuf> {

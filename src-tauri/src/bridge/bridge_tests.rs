@@ -90,6 +90,16 @@ fn play_the_program() {
             }
             say(r#"{"ok":true}"#);
         }
+        "kit" => {
+            for own in ["tc.py", "tc_shot.py", "tcursor.ttf", "in/label-1.png"] {
+                assert!(at.join(own).is_file(), "{own}");
+            }
+            let told = std::fs::read_to_string(at.join("told.json")).unwrap();
+            assert!(told.starts_with("{\"room\":"), "{told}");
+            std::fs::write(at.join("now.txt"), "3 9").unwrap();
+            dot(at.join("out/leaf.png"), [10, 200, 90, 255]);
+            say(r#"{"ok":true,"said":"all there"}"#);
+        }
         "wrong" => say(r#"{"ok":false,"why":"NameError: name 'x' is not defined","line":7}"#),
         "nothing" => say(r#"{"ok":true}"#),
         "long" => std::thread::sleep(std::time::Duration::from_secs(60)),
@@ -106,7 +116,13 @@ fn shelf(name: &str) -> PathBuf {
 
 fn play(part: &'static str) -> Result<Made, String> {
     let shelf = shelf(part);
-    let made = run(&Fake { part, ..FAKE }, "make it", &shelf, &Watch::default());
+    let made = run(
+        &Fake { part, ..FAKE },
+        "make it",
+        &[],
+        &shelf,
+        &Watch::default(),
+    );
     if let Ok(m) = &made {
         assert!(m.assets.iter().all(|id| shelf.join(id).is_dir()));
     }
@@ -137,13 +153,65 @@ fn what_goes_wrong_is_told_in_plain_words() {
         assert!(e.contains(says), "{e}");
     }
     let shelf = shelf("none");
-    let go = |f: Fake| run(&f, "make it", &shelf, &Watch::default()).unwrap_err();
+    let go = |f: Fake| run(&f, "make it", &[], &shelf, &Watch::default()).unwrap_err();
     assert!(go(Fake {
         there: false,
         ..FAKE
     })
     .contains("not on this computer"));
     assert_eq!(go(Fake { busy: true, ..FAKE }), "Fake is open.");
+    std::fs::remove_dir_all(shelf).unwrap();
+}
+
+// A stand-in whose folder is looked into: the kit of Blender, and a picture that somebody asked for.
+struct Kitted;
+
+impl Bridge for Kitted {
+    fn key(&self) -> &'static str {
+        FAKE.key()
+    }
+
+    fn name(&self) -> &'static str {
+        FAKE.name()
+    }
+
+    fn find(&self) -> Option<PathBuf> {
+        FAKE.find()
+    }
+
+    fn ending(&self) -> &'static str {
+        FAKE.ending()
+    }
+
+    fn frame(&self) -> &'static str {
+        FAKE.frame()
+    }
+
+    fn kit(&self) -> &'static [(&'static str, &'static [u8])] {
+        bridge("blender").unwrap().kit()
+    }
+
+    fn refused(&self) -> &'static str {
+        FAKE.refused()
+    }
+
+    fn orders(&self, program: &Path, folder: &Path) -> Vec<Command> {
+        Fake {
+            part: "kit",
+            ..FAKE
+        }
+        .orders(program, folder)
+    }
+}
+
+#[test]
+fn the_kit_and_the_pictures_lie_beside_the_script() {
+    let shelf = shelf("kit");
+    let given = shelf.join("given.bin");
+    std::fs::write(&given, "a picture").unwrap();
+    let with = [("label-1".to_string(), given)];
+    let made = run(&Kitted, "make it", &with, &shelf, &Watch::default()).unwrap();
+    assert_eq!(made.said, "all there");
     std::fs::remove_dir_all(shelf).unwrap();
 }
 
@@ -162,6 +230,7 @@ fn it_ends_at_once_when_it_is_stopped() {
             ..FAKE
         },
         "make it",
+        &[],
         &shelf,
         &watch,
     )
@@ -169,53 +238,6 @@ fn it_ends_at_once_when_it_is_stopped() {
     assert_eq!(e, crate::shoot::run::STOPPED);
     assert!(t.elapsed().as_secs() < 20);
     std::fs::remove_dir_all(shelf).unwrap();
-}
-
-#[test]
-fn scripts_that_want_out_are_turned_down() {
-    let blender = bridge("blender").unwrap();
-    for bad in [
-        "import subprocess",
-        "import os\nos.system('dir')",
-        "from socket import create_connection",
-        "import urllib.request",
-        "bpy.ops.wm.url_open(url='x')",
-        "bpy.ops.wm.open_mainfile(filepath=p)",
-        "bpy.context.preferences.system",
-        "__import__('os')",
-        "getattr(os, 'sys' + 'tem')('dir')",
-        "open('C:/Users/me/a.txt')",
-        "open(\"d:\\\\a.txt\")",
-        "open('../a.txt')",
-        "open(OUT + '/../a.txt')",
-        "bpy.data.images.load('//server/a.png')",
-        "x = 'https://example.com'",
-        "",
-    ] {
-        assert!(allowed(blender, bad).is_err(), "{bad}");
-    }
-    for good in [
-        "import bpy, os, math\nbpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'a.blend'))",
-        "for socket in node.inputs:\n    socket.default_value = 0.5",
-        "group.interface.new_socket(name='Size', socket_type='NodeSocketFloat')",
-        "bpy.context.scene.render.filepath = OUT + '/a.png'",
-        "evaluated = obj.evaluated_get(depsgraph)",
-    ] {
-        allowed(blender, good).unwrap_or_else(|e| panic!("{good}: {e}"));
-    }
-    let after = bridge("after_effects").unwrap();
-    for bad in [
-        "system.callSystem('dir')",
-        "var f = new File('a.txt')",
-        "new Socket()",
-        "$.evalFile(x)",
-        "eval('1')",
-        "app.open()",
-    ] {
-        assert!(allowed(after, bad).is_err(), "{bad}");
-    }
-    let good = "var c = app.project.items.addComp('TCursor', 1920, 1080, 1, 4, 30);\nfunction ease(p) { return p; }\nvar profile = 1;";
-    allowed(after, good).unwrap();
 }
 
 // A tool, not a check: runs script.py of the folder it is given in the Blender of this computer, unseen.
@@ -226,10 +248,19 @@ fn run_the_given_script_in_blender() {
     let script = std::fs::read_to_string(folder.join("script.py")).expect("script.py");
     let shelf = folder.join("shelf");
     std::fs::create_dir_all(&shelf).unwrap();
+    let given = std::fs::read_dir(folder.join("with"))
+        .into_iter()
+        .flatten()
+        .flatten();
+    let with: Vec<(String, PathBuf)> = given
+        .map(|f| f.path())
+        .filter_map(|p| Some((p.file_stem()?.to_string_lossy().into_owned(), p)))
+        .collect();
     let t = std::time::Instant::now();
     let made = run(
         bridge("blender").unwrap(),
         &script,
+        &with,
         &shelf,
         &Watch::default(),
     );

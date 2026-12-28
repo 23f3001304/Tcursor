@@ -74,6 +74,10 @@ pub fn first(id: &str) -> Option<Vec<u8>>
 
 The picture a made asset came from, so that the same character can be made again. `None` for others.
 
+## shown
+
+A file that shows an asset: the picture itself, the first frame of a film, or the small picture of a model. Nothing for one that comes with TCursor, which has no folder.
+
 ## dir
 
 The folder of an id.

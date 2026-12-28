@@ -49,3 +49,7 @@ pub fn allowed(b: &dyn Bridge, script: &str) -> Result<(), String> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "sieve_tests.rs"]
+mod tests;

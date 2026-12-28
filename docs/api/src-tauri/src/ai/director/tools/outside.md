@@ -1,6 +1,6 @@
 # src-tauri/src/ai/director/tools/outside.rs
 
-The tools that reach out of the edit: `look_at_page` and `shoot` film a website, `run_in` runs a script in Blender or After Effects. INVARIANT: they never give a picture back, only words and boxes, and none of them starts before the person agreed to the site or the script (`consent`).
+The tools that reach out of the edit: `look_at_page` and `shoot` film a website, `run_in` runs a script in Blender or After Effects. INVARIANT: of a website they give back only words and boxes, never a picture; what `run_in` made is shown (`proof`). None of them starts before the person agreed to the site or the script (`consent`).
 
 ## Outside
 

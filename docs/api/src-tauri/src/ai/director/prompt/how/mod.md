@@ -17,7 +17,8 @@ The twenty-eight topics.
 - `voice`: how to write a narration, have it said, and set pictures to its words.
 - `sound`: every sound effect and style of music.
 - `assets`: making pictures and 3D models of its own.
-- `demos`: how a website is filmed, and how Blender and After Effects are worked.
+- `rendered`: real things in real light, rendered in Blender with the kit of TCursor.
+- `demos`: how a website is filmed, and how After Effects is worked.
 
 ## part
 

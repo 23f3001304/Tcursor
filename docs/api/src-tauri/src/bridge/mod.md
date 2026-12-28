@@ -58,6 +58,14 @@ fn frame(&self) -> &'static str
 
 What it really runs, with the script inside.
 
+## Bridge::kit
+
+```rust
+fn kit(&self) -> &'static [(&'static str, &'static [u8])]
+```
+
+Files that lie beside the script for it to use. None, unless a program brings some.
+
 ## Bridge::refused
 
 ```rust

@@ -52,6 +52,8 @@ fn a_change_over_that_is_tried_on_leaves_another_moment() {
         was: None,
         dt_ms: 16.0,
         cut: None,
+        empty: false,
+        leaves: None,
     };
     let from = |s: &LookState| {
         let left = s.leaves(1000, Some(&last), None).unwrap();

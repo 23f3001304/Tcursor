@@ -7,7 +7,7 @@ Why a film looks like all the others: the whole window on a wallpaper, a zoom, a
 First write the film, for yourself:
 
 1. The sentence: what somebody knows or wants at the end.
-2. The family: one ground, two or three colours, one way to set letters, and one idea for the pictures that fits THIS subject and no other. Paper and pen for notes, tiles on a sheet for connections, solid bodies for a machine, dots for sound, type alone for a claim. Ask what the thing would be if one could hold it.
+2. The family: one ground, two or three colours, one way to set letters, and one idea for the pictures that fits THIS subject and no other. Paper and pen for notes, tiles on a sheet for connections, solid bodies for a machine, dots for sound, type alone for a claim. Ask what the thing would be if one could hold it. Say too what it is made of: clean shapes, or a material laid over your own scene, such as ink dots, a coarse print, pencil, paper or an old screen ("styles"). A film can also begin in one material and become real at the end.
 3. Something that comes back: a dot, a line, the pointer, a shape from the logo. It opens the film, carries it across the joins and closes it.
 4. The beats, 1.2 to 3 s each, one of them long: beside each its sentence, what is seen, what moves, and what of it becomes the next.
 

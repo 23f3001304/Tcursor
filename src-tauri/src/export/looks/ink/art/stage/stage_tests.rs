@@ -3,6 +3,7 @@ use crate::edit::art::{patched, Art};
 use crate::export::looks::ink::art::part::sheet;
 use crate::export::looks::ink::pen::{Ink, Page, Pen};
 use serde_json::{json, Value};
+use std::sync::Mutex;
 
 pub fn art(parts: Value) -> Art {
     patched(
@@ -12,7 +13,11 @@ pub fn art(parts: Value) -> Art {
     .unwrap()
 }
 
+// INVARIANT: one at a time. Pictures wait in a store with room for a few frames, and many large ones at the same moment
+// would push each other out before they are on the sheet.
 pub fn drawn(art: &Art, t: f32) -> Ink {
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let mut pen = Pen::new(Page::of(
         [1920.0, 1080.0],
         [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],

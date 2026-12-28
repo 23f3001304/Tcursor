@@ -296,6 +296,14 @@ export const getEdit = (folder: string) => invoke<EditDoc>("get_edit", { folder 
 
 `useEditorData` (`src/editor/hooks/doc/useEditorData.ts`) - fetched once per `[folder]` into `doc`.
 
+## editLost
+
+```ts
+export const editLost = (folder: string) => invoke<boolean>("edit_lost", { folder })
+```
+
+Whether the edits of this project could not be read and were moved aside. True once; asked right after `getEdit` (`src/editor/hooks/doc/useLostEdits.ts`).
+
 ## applyEditOp
 
 ```ts

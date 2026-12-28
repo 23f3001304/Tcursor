@@ -46,6 +46,19 @@ fn opening_a_project_whose_edits_cannot_be_read_never_overwrites_them() {
 }
 
 #[test]
+fn edits_that_make_no_sense_are_kept_beside_the_new_ones_and_told_about_once() {
+    let paths = project("broken");
+    let told = || crate::edit::commands::edit_lost(paths.folder.to_string_lossy().into_owned());
+    assert_eq!((load_or_seed(&paths).zooms.len(), told()), (1, false));
+    std::fs::write(paths.edit(), b"{ \"version\": ").unwrap();
+    assert!(load_or_seed(&paths).zooms.is_empty());
+    let kept = std::fs::read(paths.folder.join("edit.json.corrupt")).unwrap();
+    assert_eq!(kept, b"{ \"version\": ");
+    assert_eq!((told(), told()), (true, false));
+    let _ = std::fs::remove_dir_all(&paths.folder);
+}
+
+#[test]
 fn an_edit_on_a_project_whose_edits_cannot_be_read_fails_and_keeps_them() {
     let paths = project("edit");
     let folder = paths.folder.to_string_lossy().into_owned();

@@ -33,6 +33,15 @@ Inside `tauri::async_runtime::spawn_blocking`:
 2. Delegate FULLY to `edit::seed::try_load_or_seed`, which returns an existing `edit.json` or builds and writes a default one from the recording. No lock taken here directly - `load_or_seed` is self-locking (`edit::lock::doc_lock`, taken and released internally for the span of any write it makes), and this command does nothing to `edit.json` beyond what `load_or_seed` itself already does. *Why not also wrap this call in its own `doc_lock` acquisition:* the lock is a plain `std::sync::Mutex`, NOT reentrant - a second acquisition here (before calling into a function that acquires it again) would deadlock.
 3. Return the doc. A `spawn_blocking` join failure maps to `Err(String)`.
 
+## edit_lost
+
+```rust
+#[tauri::command]
+pub fn edit_lost(folder: String) -> bool
+```
+
+Whether the edits of this project could not be read and were moved aside to `edit.json.corrupt`. True once for each time (`edit::lost::take`); the editor asks after `get_edit` and shows a card.
+
 ## apply_edit_op
 
 ```rust

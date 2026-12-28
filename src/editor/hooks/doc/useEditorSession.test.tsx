@@ -29,6 +29,7 @@ vi.mock("../../../shared/ipc", () => {
   return {
     DEFAULT_PROXY_HEIGHT: 720,
     getEdit: () => read(),
+    editLost: async () => false,
     applyEditOp: async (_: string, op: EditOp) => {
       calls.push(op.op);
       if (blocked) throw UNREAD;

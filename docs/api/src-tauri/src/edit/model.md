@@ -347,7 +347,7 @@ pub fn read(path: &std::path::Path) -> std::io::Result<Option<EditDoc>>
 Reads and deserializes `edit.json`, then fills in missing cut ids (`assign_missing_ids`) and renames captions that share an id with another item (`ops::ids::separate_caption_ids`).
 
 - No file: `Ok(None)`.
-- A file that is not valid JSON: moved aside to `<path>.corrupt` by `process::proc::preserve_corrupt`, then `Ok(None)`, so the caller can seed a new one and the old bytes survive for recovery. (`settings::store::load_from` shares this helper for `config.json`.)
+- A file that is not valid JSON: moved aside to `<path>.corrupt` by `process::proc::preserve_corrupt`, then `Ok(None)`, so the caller can seed a new one and the old bytes survive for recovery. `edit::lost::note` remembers it, so that the editor can say so. (`settings::store::load_from` shares this helper for `config.json`.)
 - A file that exists but cannot be read (a virus scanner or a sync tool holds it, no permission): `read_when_free` tries again for about 200 ms, then the error is returned. *Why not `None`:* `None` means "no edits yet", and the caller would save a default over the user's work.
 
 ## read_when_free

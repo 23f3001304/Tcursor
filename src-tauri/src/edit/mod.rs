@@ -7,6 +7,7 @@ pub mod commands;
 pub mod effect;
 mod lock;
 pub mod look;
+pub mod lost;
 pub mod made;
 mod migrate;
 pub mod model;

@@ -51,6 +51,7 @@ export const cancelExport = () => invoke<void>("cancel_export");
 export const getSettings = () => invoke<Settings>("get_settings");
 export const setSettings = (settings: Settings) => invoke<void>("set_settings", { settings });
 export const getEdit = (folder: string) => invoke<EditDoc>("get_edit", { folder });
+export const editLost = (folder: string) => invoke<boolean>("edit_lost", { folder });
 export const applyEditOp = (folder: string, op: EditOp) => invoke<EditDoc>("apply_edit_op", { folder, op });
 export const clickZooms = (folder: string) => invoke<Zoom[]>("click_zooms", { folder });
 export const saveEdit = (folder: string, doc: EditDoc) => invoke<void>("save_edit", { folder, doc });

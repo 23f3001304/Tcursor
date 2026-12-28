@@ -72,6 +72,7 @@ pub fn run() {
             commands::get_settings,
             commands::set_settings,
             edit::commands::get_edit,
+            edit::commands::edit_lost,
             edit::commands::apply_edit_op,
             edit::commands::save_edit,
             edit::commands::click_zooms,

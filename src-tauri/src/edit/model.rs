@@ -230,6 +230,7 @@ impl EditDoc {
             }
             Err(e) => {
                 crate::process::proc::preserve_corrupt(path, &e);
+                crate::edit::lost::note(path);
                 Ok(None)
             }
         }

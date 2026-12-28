@@ -18,6 +18,11 @@ pub async fn get_edit(folder: String) -> Result<EditDoc, String> {
     .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+pub fn edit_lost(folder: String) -> bool {
+    crate::edit::lost::take(&paths(&folder).edit())
+}
+
 fn zoom_span(doc: &EditDoc, id: &str) -> Option<(u32, u32)> {
     let z = doc.zooms.iter().find(|z| z.id == id)?;
     Some((z.start_ms, z.end_ms))

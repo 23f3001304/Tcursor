@@ -12,6 +12,7 @@ import type { CamSample, ClickSample, PreviewLayout, LayoutPresets } from "../..
 import type { Notice } from "../../stage/StageNotice";
 import { useCursorData } from "./useCursorData";
 import { useFilmSounds } from "./useFilmSounds";
+import { useLostEdits } from "./useLostEdits";
 import { useMediaAssets } from "./useMediaAssets";
 import { usePreviewBg } from "./usePreviewBg";
 
@@ -91,6 +92,7 @@ export function useEditorData(folder: string, rev: number, quality: number) {
     };
   }, [folder]);
 
+  useLostEdits(folder, !!doc, setNotice);
   const bg = usePreviewBg(folder, doc);
   const cursor = useCursorData(folder, doc);
   const media = useMediaAssets(folder, quality, setPlaying, saved?.settings);

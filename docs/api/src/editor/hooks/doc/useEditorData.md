@@ -29,7 +29,7 @@ A flat object: the state pairs `doc`/`setDoc`, `notice`/`setNotice` and `playing
 
 ### Behavior
 
-**Doc load.** `getEdit(folder)` fetches the doc once per `[folder]`; the same effect calls `setCapturable(true)` so the editor window becomes screen-capturable. An edit file that cannot be read is an error, not an empty document: `doc` stays `null` and `notice` holds what to show (`../../stage/StageNotice.md`), with Rust's own sentence and a retry that reads the file again. It used to fail in silence, behind a loading line that never ended.
+**Doc load.** `getEdit(folder)` fetches the doc once per `[folder]`; the same effect calls `setCapturable(true)` so the editor window becomes screen-capturable. An edit file that cannot be read is an error, not an empty document: `doc` stays `null` and `notice` holds what to show (`../../stage/StageNotice.md`), with Rust's own sentence and a retry that reads the file again. It used to fail in silence, behind a loading line that never ended. Edits that can be read but make no sense are `useLostEdits.md`.
 
 **The saved document (`markSaved`).** `useMediaAssets` needs the settings that are in the FILE. The first read sets them, and the session calls `markSaved` after each write lands (`useEditorSession.md`).
 

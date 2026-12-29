@@ -14,6 +14,14 @@ const MIB: u64 = 1 << 20;
 // Cards with less of their own than this work in the memory of the computer.
 const OWN: u64 = 1536 * MIB;
 
+// Microsoft makes no graphics cards. Without a driver for the real one, its stand-in that draws with the processor is
+// the first in the list, and then it is not marked as software.
+const MICROSOFT: u32 = 0x1414;
+
+fn real(d: &DXGI_ADAPTER_DESC1) -> bool {
+    d.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32 == 0 && d.VendorId != MICROSOFT
+}
+
 fn cards() -> Vec<DXGI_ADAPTER_DESC1> {
     let factory: Result<IDXGIFactory1, _> = unsafe { CreateDXGIFactory1() };
     let Ok(factory) = factory else {
@@ -21,8 +29,7 @@ fn cards() -> Vec<DXGI_ADAPTER_DESC1> {
     };
     let all = (0..).map_while(|i| unsafe { factory.EnumAdapters1(i) }.ok());
     let told = all.filter_map(|a| unsafe { a.GetDesc1() }.ok());
-    told.filter(|d| d.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32 == 0)
-        .collect()
+    told.filter(real).collect()
 }
 
 // What a counter of Windows says for each of its instances.

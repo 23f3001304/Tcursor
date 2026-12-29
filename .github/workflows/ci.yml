@@ -100,4 +100,4 @@ jobs:
       - name: Tests
         working-directory: src-tauri
         shell: pwsh
-        run: ../tools/ci/run-logged.ps1 -Title "Rust tests" -Command "cargo test"
+        run: ../tools/ci/run-logged.ps1 -Title "Rust tests" -Command "cargo test --no-fail-fast"

@@ -2,13 +2,21 @@
 
 What is free on the graphics card. DXGI names the cards and their size. What all programs together use comes from the counters that the Task Manager shows, because DXGI only tells a program about itself.
 
+## real
+
+```rust
+fn real(d: &DXGI_ADAPTER_DESC1) -> bool
+```
+
+Whether this is a card. Drawing by software is not one, and neither is the stand-in of Windows: on a computer without a driver for its card, such as many virtual ones, it is listed first and not marked as software.
+
 ## cards
 
 ```rust
 fn cards() -> Vec<DXGI_ADAPTER_DESC1>
 ```
 
-All real cards. The drawing by software is not one.
+All real cards.
 
 ## counted
 

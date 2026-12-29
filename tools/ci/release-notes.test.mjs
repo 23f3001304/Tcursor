@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compose, sectionOf, titleOf, versionOf } from "./release-notes.mjs";
+import { broughtAlong, compose, sectionOf, titleOf, versionOf } from "./release-notes.mjs";
 
 const CHANGELOG = [
   "# Changelog",
@@ -88,4 +88,15 @@ test("an unsigned build explains SmartScreen, a signed one credits SignPath inst
   const signed = compose({ ...base, signed: true });
   assert.doesNotMatch(signed, /SmartScreen/);
   assert.match(signed, /Free code signing provided by SignPath\.io, certificate by SignPath Foundation/);
+});
+
+test("a version that was never released by itself comes along with the next one", () => {
+  const log = CHANGELOG.replace("## [0.1.0]", "## 0.1.0 (released with 0.2.0)");
+  assert.deepEqual(broughtAlong(log, "0.2.0"), ["0.1.0"]);
+  assert.deepEqual(broughtAlong(log, "0.1.0"), []);
+  assert.deepEqual(broughtAlong(CHANGELOG, "0.2.0"), []);
+  const earlier = [{ version: "0.1.0", section: sectionOf(log, "0.1.0") }];
+  const body = compose({ tag: "v0.2.0", section: "New.", earlier, sums: "", repo: "a/b", sha: "1", runUrl: "", signed: false });
+  assert.match(body, /New\.[^]*Also new: everything from 0\.1\.0[^]*First public release\.[^]*## Install/);
+  assert.doesNotMatch(body, /Older/);
 });

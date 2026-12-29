@@ -4,7 +4,8 @@ What changed in each TCursor release, newest first. The Release workflow copies 
 tagged version into the GitHub release (`tools/ci/release-notes.mjs`) and refuses to build a release
 whose version has no section here, so this file is where "what changed" gets written: in the same
 pull request as the change, or at the latest before tagging. A release candidate (`v0.1.0-rc.1`)
-uses the section of the version it is a candidate for.
+uses the section of the version it is a candidate for. A version that was never released by itself says so
+in its heading, `(released with <version>)`, and its section goes into that release too.
 
 ## 0.4.0
 
@@ -28,15 +29,17 @@ Effects for one thing in the picture, all AI models on one page of the settings,
 - Tables, beats and new kinds of charts for graphics you or the AI draw.
 - The AI designs its films as drawings that show how a thing works, not as a row of photos.
 - A library of 173 infographic forms, 42 layouts, 28 treatments and 29 movements. The AI looks up what fits the content and mixes one of each kind; 30 of the forms are ready to use in the editor under "Forms".
+- The AI can render shots in Blender with materials, light and a camera made for it: metal, wood, leather, paper, knitting and wool, things that move with weight, and signs with real letters. TCursor asks you before such a script runs.
 - Before it draws a film, the AI writes down its story in five lines: who it is about, what they want, what is in the way, where it turns, and how it ends. The sketch then says where one scene only follows another without a reason.
 
 ### Fixed
 
+- When the edits of a project cannot be read, TCursor says so and shows where the old file is, instead of opening an empty timeline without a word.
 - Moving shapes and photos blur without lines in them.
 - Free graphics memory is read correctly when Windows lists the same card twice.
 - A cut in a 3D body no longer flashes or leaps, and glow and soft edges keep to what can be seen.
 
-## 0.3.0
+## 0.3.0 (released with 0.4.0)
 
 The AI makes whole films: launch films, explainers and essays, from a recording or from one sentence. With graphics, 3D scenes, pictures, voices, music and sound.
 

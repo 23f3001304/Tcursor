@@ -1,6 +1,8 @@
 // Writes the description of a GitHub release: what TCursor is, what changed (the tagged
 // version's section of CHANGELOG.md), how to install, and what the files hash to.
 // A release candidate (v0.1.0-rc.1) uses the section of the version it is a candidate for.
+// A version that was never released by itself is headed "## 0.3.0 (released with 0.4.0)", and its
+// section follows in the release that brought it.
 // A version without a section is refused, so a release cannot go out without saying what changed.
 // Usage: node tools/ci/release-notes.mjs <tag> <SHA256SUMS file> <output file>
 //        node tools/ci/release-notes.mjs <tag> --check      only checks the tag and its section,
@@ -30,13 +32,18 @@ export function sectionOf(changelog, version) {
   return section;
 }
 
+export function broughtAlong(changelog, version) {
+  const heading = /^##\s+(\d+\.\d+\.\d+)\s+\(released with (\d+\.\d+\.\d+)\)\s*$/gm;
+  return [...changelog.replace(/\r\n/g, "\n").matchAll(heading)].filter((m) => m[2] === version).map((m) => m[1]);
+}
+
 const UNSIGNED =
   '> The installers are not code-signed yet, so Windows SmartScreen shows "Windows protected your PC". ' +
   "Click **More info**, then **Run anyway**. You can check a download against the checksums below, " +
   "and you can build from source, which never triggers SmartScreen.";
 const SIGNED = "> These installers are code-signed. Free code signing provided by SignPath.io, certificate by SignPath Foundation.";
 
-export function compose({ tag, section, sums, repo, sha, runUrl, signed }) {
+export function compose({ tag, section, earlier = [], sums, repo, sha, runUrl, signed }) {
   const { version, pre } = versionOf(tag);
   const out = [
     "TCursor is an auto-zoom screen recorder for Windows that turns a raw capture into a polished demo: " +
@@ -47,6 +54,9 @@ export function compose({ tag, section, sums, repo, sha, runUrl, signed }) {
     out.push(`> This is a pre-release (${pre}) of ${version}: a build to try, not the final ${version}.`, "");
   }
   out.push("## What changed", "", section, "");
+  for (const e of earlier) {
+    out.push(`## Also new: everything from ${e.version}`, "", `${e.version} was never released by itself.`, "", e.section, "");
+  }
   out.push(
     "## Install",
     "",
@@ -80,7 +90,10 @@ export function titleOf(tag) {
 function main() {
   const [tag, sumsFile, outFile] = process.argv.slice(2);
   const env = process.env;
-  const section = sectionOf(readFileSync("CHANGELOG.md", "utf8"), versionOf(tag ?? "").version);
+  const changelog = readFileSync("CHANGELOG.md", "utf8");
+  const { version } = versionOf(tag ?? "");
+  const section = sectionOf(changelog, version);
+  const earlier = broughtAlong(changelog, version).map((v) => ({ version: v, section: sectionOf(changelog, v) }));
   if (sumsFile === "--check") {
     console.log(`${titleOf(tag)}: CHANGELOG.md has a section of ${section.split("\n").length} lines`);
     return;
@@ -91,6 +104,7 @@ function main() {
   const body = compose({
     tag,
     section,
+    earlier,
     sums: readFileSync(sumsFile, "utf8"),
     repo,
     sha: env.GITHUB_SHA ?? "",

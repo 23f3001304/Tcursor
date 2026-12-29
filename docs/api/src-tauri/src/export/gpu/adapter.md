@@ -10,6 +10,14 @@ pub fn small_chip() -> bool
 
 Only in tests: whether a trial was told with `TCURSOR_SMALL_CHIP` to keep off the card, for drawing and for writing video, because somebody else needs it.
 
+## no_chip
+
+```rust
+fn no_chip() -> bool
+```
+
+Only in tests: whether `TCURSOR_NO_CHIP` asks to draw with the processor, the way a build machine without a card does. For finding out here what would fail there.
+
 ## power
 
 ```rust
